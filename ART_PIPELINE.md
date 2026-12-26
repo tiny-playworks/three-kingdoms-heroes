@@ -14,3 +14,6 @@ Gemini 已保存风格 @han_25d_town（汉末古风2.5D小镇）；主角林青�
 
 ## 云谷观星台候选（2026-12-27）
 - `art_reference/cloud_valley_observatory_target.webp`：Gemini 原创 2560×1600 斜视场景概念图。保留青石平台、浑仪、亭阁、演武区和出谷石阶的空间参考；非直接可行走地图，无人物/UI。后续拆分可独立使用的建筑、道具、地形和遮挡层，并配合实际碰撞与导航。
+
+## 跨账号美术风格包
+- [han_25d_town 可迁移规范与提示词](art_reference/HAN_25D_TOWN_STYLE.md)，配合同目录参考图，无需绑定任何 Google 账号。
