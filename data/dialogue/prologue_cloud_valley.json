@@ -1,0 +1,142 @@
+{
+  "pack_id": "prologue_cloud_valley",
+  "category": "mainline_prologue",
+  "location": "cloud_valley_observatory",
+  "events": {
+    "cv_awakening_intro": {
+      "event_id": "cv_awakening_intro",
+      "title": "云谷初醒 · 残盘异响",
+      "conditions": { "missing_flag": "cv_awakened" },
+      "set_flags_on_finish": ["cv_awakened"],
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "异世来客",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "咳……松脂和湿青苔的味道？方才闭馆前我明明还站在博物馆的汉代铜仪展柜前核对展签……手机彻底黑屏了，连时间都停在零点。"
+        },
+        {
+          "speaker": "左慈",
+          "title": "云谷隐士 · 观变派",
+          "portrait": "",
+          "text": "醒得倒比老道算的早半柱香。你掌心那块冷铁板在这山谷里可照不出星位。来，先抿口热姜茶，免得听完来龙去脉腿肚子打颤。"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "异世来客",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "慢着！那石坛中央的青铜九曜浑仪……怎么和展馆里那件残品纹丝不差，连断口处都还泛着新铜色？你们究竟是什么人？"
+        },
+        {
+          "speaker": "南华",
+          "title": "云谷隐士 · 守史派",
+          "portrait": "",
+          "text": "贫道南华，这两位是于吉、左慈道友。此处乃东汉末年嵩山之南的云谷观星台。九曜浑仪遭洛阳旧脉仪官陆衡远程夺仪而碎，九枚因果星枢散落神州。你命无汉籍、心存全史，方才借残盘逆引至此。"
+        },
+        {
+          "speaker": "于吉",
+          "title": "云谷隐士 · 济民派",
+          "portrait": "",
+          "text": "是我等三人仓促动仪牵连了无辜小友。谷外时序已乱，本该丰年之处旱荒四起、流民失所……我们身陷汉末命网，踏出山谷一步便会令天裂扩大，万般无奈才请异世之人走这一遭。",
+          "choices": [
+            {
+              "id": "cv_q_wisdom",
+              "label": "【智】先说清楚：那个夺仪的陆衡图谋什么？为何我踩进裂隙不会引爆天裂？",
+              "style": "jade",
+              "virtue_delta": { "wisdom": 3, "benevolence": 0, "courage": 0 },
+              "next_event": "cv_three_hermits_debate_wis"
+            },
+            {
+              "id": "cv_q_benevolence",
+              "label": "【仁】谷外既已旱荒劫掠，百姓如今怎样了？我能先去看看最近的集镇吗？",
+              "style": "jade",
+              "virtue_delta": { "wisdom": 0, "benevolence": 3, "courage": 0 },
+              "next_event": "cv_three_hermits_debate_ben"
+            },
+            {
+              "id": "cv_q_courage",
+              "label": "【勇】既来之则安之！把回家的条件和随身家伙给我，我自己去闯出一条路！",
+              "style": "crimson",
+              "virtue_delta": { "wisdom": 0, "benevolence": 0, "courage": 3 },
+              "next_event": "cv_three_hermits_debate_cou"
+            }
+          ]
+        }
+      ]
+    },
+    "cv_three_hermits_debate_wis": {
+      "event_id": "cv_three_hermits_debate_wis",
+      "lines": [
+        {
+          "speaker": "左慈",
+          "title": "云谷隐士",
+          "text": "好个临危不乱的{player_name}！陆衡昔年乃灵台司天仪官，看透洛阳焚城惨状后彻底绝望，妄图用九曜浑仪将汉末冻结在无战争亦无自由的『永寂之纪』。你命不属汉末，既是活体史书坐标，又不会扯裂地脉。"
+        },
+        {
+          "speaker": "南华",
+          "title": "云谷隐士",
+          "text": "切记：贫道只望你守史归正，使失散英杰各归原轨，待星枢归稳便干干净净返回你的时代，切勿妄改苍生大局。"
+        },
+        {
+          "speaker": "于吉",
+          "title": "云谷隐士",
+          "text": "南华道兄，竹简写『十室九空』不过四字，落到活人身上却是血肉生离。{player_name}小友，若你眼前有人可救，莫被死板史册捆住手脚。"
+        },
+        {
+          "speaker": "左慈",
+          "title": "云谷隐士",
+          "text": "行啦，两位别争了。先给{player_name}换上汉末游侠青衣、旧铁剑、草药散、一百八十枚铜钱和浑仪残盘。去演武坪试两招竖向战棋与时序推演，觉得顺手了，随时出谷向东南西北自由行去！"
+        }
+      ]
+    },
+    "cv_three_hermits_debate_ben": {
+      "event_id": "cv_three_hermits_debate_ben",
+      "lines": [
+        {
+          "speaker": "于吉",
+          "title": "云谷隐士",
+          "text": "好孩子！谷南数里便是汝南槐荫镇，近日传闻救荒粮车遭劫，乡亲正翘首盼援。这是我配的草药散与青衣旧剑，若能护住几户寻常百姓，便是莫大功德。"
+        },
+        {
+          "speaker": "南华",
+          "title": "云谷隐士",
+          "text": "仁心可嘉，但乱世险恶，仅凭怜悯护不住自身。切记星枢未稳则归途难续，去演武坪练熟行动时序，再携残盘自由行遍神州罢。"
+        }
+      ]
+    },
+    "cv_three_hermits_debate_cou": {
+      "event_id": "cv_three_hermits_debate_cou",
+      "lines": [
+        {
+          "speaker": "左慈",
+          "title": "云谷隐士",
+          "text": "痛快！{player_name}这股子不服输的劲头，倒有几分游侠气。听好了：出了云谷东南西北任你选，只是四方险地强弱有别——近处汝南槐荫镇正起风波，远方虎牢西凉群雄虎踞，量力而行、打不过莫忘撤退！"
+        },
+        {
+          "speaker": "南华",
+          "title": "云谷隐士",
+          "text": "旧铁剑与行囊已备好。演武坪可略试木桩战棋（亦可跳过直出山谷），愿你早日稳固星枢，重寻归路。"
+        }
+      ]
+    },
+    "cv_post_huaiyin_debrief": {
+      "event_id": "cv_post_huaiyin_debrief",
+      "title": "初枢共鸣 · 回谷复盘",
+      "conditions": { "min_quest_stage": 4, "missing_flag": "cv_debrief_1_done" },
+      "set_flags_on_finish": ["cv_debrief_1_done"],
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "浑仪游侠",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "三位道长，槐荫镇粮车已安然护回，许褚兄也愿随我同行。方才残盘忽然温热发亮——原来第一枚星枢『天枢·护民之锚』不在强盗身上，而在乡亲活下来、许褚卸下心结的那一刻！"
+        },
+        {
+          "speaker": "左慈",
+          "title": "云谷隐士",
+          "text": "哈哈，{player_name}总算悟透了！星枢结在人心，不在死物。如今魏蜀吴三方各有错位名将散落神州——许昌、南阳、新野、长沙、建业，东南西北皆无禁令，你与许仲康可随时按自己心意启程。"
+        }
+      ]
+    }
+  }
+}

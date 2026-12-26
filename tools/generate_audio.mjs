@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const outDir = "f:/CodeWork/three-kingdoms-heroes/assets/audio";
+const outDir = fileURLToPath(new URL("../assets/audio", import.meta.url));
 fs.mkdirSync(outDir, { recursive: true });
 
 function writeWav(filename, samples, sampleRate = 22050) {

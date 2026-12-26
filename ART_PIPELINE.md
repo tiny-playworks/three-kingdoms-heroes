@@ -9,3 +9,8 @@
 Gemini 已保存风格 @han_25d_town（汉末古风2.5D小镇）；主角林青云四向候选设定 art_reference/lin_qingyun_idle_four_directions.webp。绿背景需抠图、校齐脚点、尺寸、方向和佩剑位置，仅为候选。用同一角色参考扩充行走/战斗帧。原图统一归档在用户本机 Downloads/ThreeKingdomsArt。
 
 首批 @han_25d_town 候选资产：lin_qingyun_walk_four_directions.webp（16帧中第3行末帧、第4行首帧朝向明显不一致，部分步态重复，不能直接整表当动画）、town_buildings_sheet.webp（酒肆/药铺/民居/兵器铺）、xu_chu_idle_four_directions.webp。先切割/去绿/去绿色溢出/对齐真实脚点并检查角色武器跨方向的固定侧别，不替换玩家已可玩的实现直到验收。最新用户建议：主角及可招募队友采用八方向独立站立和连续行走帧，战斗动作按实际出招方向合理复用；普通NPC只需少量四方向或固定朝向。运行时纯2D，不能因八方向再做实时3D。首轮四向图作为角色身份/画风参考，后续补八向，不强行镜像导致佩剑/战锤换边。
+
+00:22 新增主角及许褚八向静立候选：art_reference/lin_qingyun_idle_eight_directions.webp、xu_chu_idle_eight_directions.webp。排列2行4列，行1 S SW W NW，行2 N NE E SE，人工看过均有八个不同方向；武器侧别与脚点仍需统一检查。此为静立，不是八向行走动画。后续需按实际方向逐组生成行走/战斗动作，而非整表冒充。
+
+## 云谷观星台候选（2026-12-27）
+- `art_reference/cloud_valley_observatory_target.webp`：Gemini 原创 2560×1600 斜视场景概念图。保留青石平台、浑仪、亭阁、演武区和出谷石阶的空间参考；非直接可行走地图，无人物/UI。后续拆分可独立使用的建筑、道具、地形和遮挡层，并配合实际碰撞与导航。

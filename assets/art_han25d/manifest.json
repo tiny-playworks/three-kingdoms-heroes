@@ -1,0 +1,364 @@
+{
+	"buildings": {
+		"apothecary": {
+			"anchor_x": 268,
+			"anchor_y": 530,
+			"facing": "SE",
+			"height": 539,
+			"path": "res://assets/art_han25d/buildings/apothecary.webp",
+			"width": 560
+		},
+		"residence": {
+			"anchor_x": 202,
+			"anchor_y": 526,
+			"facing": "SE",
+			"height": 535,
+			"path": "res://assets/art_han25d/buildings/residence.webp",
+			"width": 560
+		},
+		"tea_tavern": {
+			"anchor_x": 163,
+			"anchor_y": 478,
+			"facing": "SE",
+			"height": 486,
+			"path": "res://assets/art_han25d/buildings/tea_tavern.webp",
+			"width": 560
+		},
+		"weapon_shop": {
+			"anchor_x": 273,
+			"anchor_y": 485,
+			"facing": "SW",
+			"height": 492,
+			"path": "res://assets/art_han25d/buildings/weapon_shop.webp",
+			"width": 560
+		}
+	},
+	"characters": {
+		"lin_qingyun": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 69,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_E.webp",
+					"width": 121
+				},
+				"N": {
+					"foot_x": 53,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_N.webp",
+					"width": 98
+				},
+				"NE": {
+					"foot_x": 83,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_NE.webp",
+					"width": 123
+				},
+				"NW": {
+					"foot_x": 56,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_NW.webp",
+					"width": 109
+				},
+				"S": {
+					"foot_x": 44,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_S.webp",
+					"width": 105
+				},
+				"SE": {
+					"foot_x": 47,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_SE.webp",
+					"width": 106
+				},
+				"SW": {
+					"foot_x": 44,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_SW.webp",
+					"width": 117
+				},
+				"W": {
+					"foot_x": 42,
+					"foot_y": 221,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_W.webp",
+					"width": 112
+				}
+			},
+			"known_art_notes": "8-dir idle sheet verified consistent left-waist sword placement across all 8 directions; runtime strictly forbids flip_h mirroring.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk_cardinals(S/N/W/E)",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"N",
+				"W",
+				"E"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [
+				"SW",
+				"SE",
+				"NW",
+				"NE"
+			],
+			"rejected_source_frames": [
+				"lin_qingyun_walk_four_directions:r3c4 (wrong NE facing inside NW row)",
+				"lin_qingyun_walk_four_directions:r4c1 (inconsistent back-sword cross & pose)",
+				"lin_qingyun_walk_four_directions:r2c4 (near-duplicate passing pose of r2c2)"
+			],
+			"walk": {
+				"NE": [
+					{
+						"foot_x": 80,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_0.webp",
+						"source_cell": "r4c2",
+						"width": 130
+					},
+					{
+						"foot_x": 82,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_1.webp",
+						"source_cell": "r4c3",
+						"width": 133
+					},
+					{
+						"foot_x": 81,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_2.webp",
+						"source_cell": "r4c4",
+						"width": 129
+					}
+				],
+				"NW": [
+					{
+						"foot_x": 61,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NW_0.webp",
+						"source_cell": "r3c1",
+						"width": 112
+					},
+					{
+						"foot_x": 67,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NW_1.webp",
+						"source_cell": "r3c2",
+						"width": 113
+					},
+					{
+						"foot_x": 64,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NW_2.webp",
+						"source_cell": "r3c3",
+						"width": 115
+					}
+				],
+				"SE": [
+					{
+						"foot_x": 57,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SE_0.webp",
+						"source_cell": "r2c1",
+						"width": 111
+					},
+					{
+						"foot_x": 48,
+						"foot_y": 220,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SE_1.webp",
+						"source_cell": "r2c2",
+						"width": 110
+					},
+					{
+						"foot_x": 53,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SE_2.webp",
+						"source_cell": "r2c3",
+						"width": 112
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 46,
+						"foot_y": 220,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_0.webp",
+						"source_cell": "r1c1",
+						"width": 127
+					},
+					{
+						"foot_x": 41,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_1.webp",
+						"source_cell": "r1c2",
+						"width": 118
+					},
+					{
+						"foot_x": 48,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_2.webp",
+						"source_cell": "r1c3",
+						"width": 132
+					},
+					{
+						"foot_x": 40,
+						"foot_y": 219,
+						"height": 224,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_3.webp",
+						"source_cell": "r1c4",
+						"width": 118
+					}
+				]
+			}
+		},
+		"xu_chu": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 61,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_E.webp",
+					"width": 98
+				},
+				"N": {
+					"foot_x": 61,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_N.webp",
+					"width": 139
+				},
+				"NE": {
+					"foot_x": 88,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_NE.webp",
+					"width": 144
+				},
+				"NW": {
+					"foot_x": 52,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_NW.webp",
+					"width": 137
+				},
+				"S": {
+					"foot_x": 70,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_S.webp",
+					"width": 150
+				},
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_SE.webp",
+					"width": 143
+				},
+				"SW": {
+					"foot_x": 63,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_SW.webp",
+					"width": 144
+				},
+				"W": {
+					"foot_x": 37,
+					"foot_y": 244,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/xu_chu/idle_W.webp",
+					"width": 93
+				}
+			},
+			"known_art_notes": "8-dir idle candidate integrated per producer D4; source sheet switches hammer shoulder between S/SW/NE (left shoulder) and N/NW/SE (right shoulder). Runtime strictly forbids flip_h mirroring; pending unified single-shoulder walk/combat replacement.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk(all_8_dirs)",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		}
+	},
+	"generated_at": "2026-12-27T00:50:45",
+	"projection": "2:1 isometric oblique (SE/SW facing buildings, diagonal/8-dir characters)",
+	"style": "@han_25d_town"
+}

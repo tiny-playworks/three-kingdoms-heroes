@@ -1,0 +1,269 @@
+class_name DirectionalSprite2D
+extends Node2D
+
+# Generic pure-2D 8-direction character sprite controller.
+# Supports N, NE, E, SE, S, SW, W, NW and idle/walk/attack/skill/hit states.
+# Strictly NEVER mirrors sprites horizontally (flip_h stays false for real art),
+# preventing weapon handedness (sword/warhammer) swaps.
+
+const DIRS_8 := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
+const MANIFEST_PATH := "res://assets/art_han25d/manifest.json"
+
+static var _manifest_cache: Dictionary = {}
+
+var character_id: String = ""
+var asset_tier: String = "placeholder_svg" # "real_han25d" | "placeholder_svg"
+var logical_dir: String = "SE"
+var rendered_dir: String = "SE"
+var anim_state: String = "idle"
+var sprite_scale: float = 0.50
+
+var _last_horiz: String = "E"
+var _last_vert: String = "S"
+var _anim_timer: float = 0.0
+var _frame_idx: int = 0
+
+var _sprite: Sprite2D
+var _shadow: Node2D
+var _idle_frames: Dictionary = {}     # dir -> {tex, foot_x, foot_y}
+var _walk_frames: Dictionary = {}     # dir -> Array[{tex, foot_x, foot_y}]
+var _combat_frames: Dictionary = {}   # state -> {dir -> Array}
+var _missing_dirs: Array = []
+var _missing_states: Array = []
+var _known_art_notes: String = ""
+var _placeholder_tex: Texture2D
+
+static func clear_manifest_cache() -> void:
+	_manifest_cache.clear()
+
+static func load_manifest() -> Dictionary:
+	if _manifest_cache.is_empty() and FileAccess.file_exists(MANIFEST_PATH):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+		if typeof(parsed) == TYPE_DICTIONARY:
+			_manifest_cache = parsed
+	return _manifest_cache
+
+func _ready() -> void:
+	_shadow = _ContactShadow.new()
+	_shadow.z_index = -1
+	add_child(_shadow)
+
+	_sprite = Sprite2D.new()
+	_sprite.centered = false
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(_sprite)
+
+func setup_character(char_id: String, fallback_svg_path: String = "", scale_val: float = 0.50) -> void:
+	character_id = char_id
+	sprite_scale = scale_val
+	_idle_frames.clear()
+	_walk_frames.clear()
+	_combat_frames.clear()
+	_missing_dirs.clear()
+	_missing_states.clear()
+
+	var manifest := load_manifest()
+	var chars: Dictionary = manifest.get("characters", {})
+	if chars.has(char_id):
+		var meta: Dictionary = chars[char_id]
+		asset_tier = String(meta.get("asset_tier", "real_han25d"))
+		_missing_dirs = Array(meta.get("missing_idle_directions", meta.get("missing_directions", []))).duplicate()
+		_missing_states = Array(meta.get("missing_states", [])).duplicate()
+		_known_art_notes = String(meta.get("known_art_notes", ""))
+		var idle_dict: Dictionary = meta.get("idle", {})
+		for d in idle_dict.keys():
+			var f: Dictionary = idle_dict[d]
+			var p := String(f.get("path", ""))
+			if ResourceLoader.exists(p):
+				_idle_frames[String(d)] = {
+					"tex": load(p),
+					"foot_x": float(f.get("foot_x", 64)),
+					"foot_y": float(f.get("foot_y", 200))
+				}
+		var walk_dict: Dictionary = meta.get("walk", {})
+		for d in walk_dict.keys():
+			var arr: Array = []
+			for f in walk_dict[d]:
+				var p := String(f.get("path", ""))
+				if ResourceLoader.exists(p):
+					arr.append({
+						"tex": load(p),
+						"foot_x": float(f.get("foot_x", 64)),
+						"foot_y": float(f.get("foot_y", 200))
+					})
+			if not arr.is_empty():
+				# Build smooth 4-beat ping-pong stride when 3 unique frames exist (avoids abrupt snap)
+				if arr.size() == 3:
+					arr.append(arr[1])
+				_walk_frames[String(d)] = arr
+		if _shadow is _ContactShadow:
+			_shadow.radius_x = 24.0 if char_id == "xu_chu" else 19.0
+			_shadow.radius_y = 9.0 if char_id == "xu_chu" else 7.5
+			_shadow.queue_redraw()
+	else:
+		asset_tier = "placeholder_svg"
+		_missing_dirs = DIRS_8.duplicate()
+		_missing_states = ["idle", "walk", "attack", "skill", "hit"]
+		if fallback_svg_path != "" and ResourceLoader.exists(fallback_svg_path):
+			_placeholder_tex = load(fallback_svg_path)
+		if _shadow is _ContactShadow:
+			_shadow.radius_x = 18.0
+			_shadow.radius_y = 7.0
+			_shadow.queue_redraw()
+
+	_apply_current_frame()
+
+static func vector_to_dir8(vec: Vector2) -> String:
+	if vec.length_squared() < 0.001:
+		return "SE"
+	var angle := rad_to_deg(vec.angle()) # 0=E, 90=S, -90=N, 180=W
+	if angle < 0.0:
+		angle += 360.0
+	var idx := int(round(angle / 45.0)) % 8
+	return DIRS_8[idx]
+
+func set_facing_vector(vec: Vector2) -> void:
+	if vec.length_squared() < 0.001:
+		return
+	if vec.x > 0.15:
+		_last_horiz = "E"
+	elif vec.x < -0.15:
+		_last_horiz = "W"
+	if vec.y > 0.15:
+		_last_vert = "S"
+	elif vec.y < -0.15:
+		_last_vert = "N"
+	set_direction(vector_to_dir8(vec))
+
+func set_direction(dir8: String) -> void:
+	if not DIRS_8.has(dir8):
+		return
+	if dir8.contains("E"): _last_horiz = "E"
+	elif dir8.contains("W"): _last_horiz = "W"
+	if dir8.contains("S"): _last_vert = "S"
+	elif dir8.contains("N"): _last_vert = "N"
+	if logical_dir != dir8:
+		logical_dir = dir8
+		_apply_current_frame()
+
+func set_anim_state(state: String) -> void:
+	if anim_state != state:
+		anim_state = state
+		_frame_idx = 0
+		_anim_timer = 0.0
+		_apply_current_frame()
+
+func resolve_available_direction(requested: String, available_dict: Dictionary) -> String:
+	if available_dict.has(requested):
+		return requested
+	# Deterministic nearest-real-direction mapping WITHOUT mirroring:
+	match requested:
+		"S":
+			var pref := "S" + _last_horiz
+			if available_dict.has(pref): return pref
+			if available_dict.has("SE"): return "SE"
+			if available_dict.has("SW"): return "SW"
+		"N":
+			var pref := "N" + _last_horiz
+			if available_dict.has(pref): return pref
+			if available_dict.has("NE"): return "NE"
+			if available_dict.has("NW"): return "NW"
+		"E":
+			var pref := _last_vert + "E"
+			if available_dict.has(pref): return pref
+			if available_dict.has("SE"): return "SE"
+			if available_dict.has("NE"): return "NE"
+		"W":
+			var pref := _last_vert + "W"
+			if available_dict.has(pref): return pref
+			if available_dict.has("SW"): return "SW"
+			if available_dict.has("NW"): return "NW"
+		"SE":
+			if available_dict.has("SW"): return "SW"
+		"SW":
+			if available_dict.has("SE"): return "SE"
+		"NE":
+			if available_dict.has("NW"): return "NW"
+		"NW":
+			if available_dict.has("NE"): return "NE"
+	var keys := available_dict.keys()
+	return String(keys[0]) if not keys.is_empty() else requested
+
+func get_direction_audit() -> Dictionary:
+	return {
+		"character_id": character_id,
+		"asset_tier": asset_tier,
+		"anim_state": anim_state,
+		"logical_dir": logical_dir,
+		"rendered_dir": rendered_dir,
+		"is_fallback_direction": logical_dir != rendered_dir,
+		"native_idle_count": _idle_frames.size(),
+		"uses_walk_frames": anim_state == "walk" and _walk_frames.has(rendered_dir),
+		"has_any_walk_frames": not _walk_frames.is_empty(),
+		"flip_h": _sprite.flip_h if _sprite != null else false,
+		"missing_directions": _missing_dirs,
+		"missing_states": _missing_states,
+		"known_art_notes": _known_art_notes
+	}
+
+func _process(delta: float) -> void:
+	if _sprite == null:
+		return
+	if asset_tier == "real_han25d":
+		_sprite.flip_h = false # Strictly forbid mirroring on real art!
+		if anim_state == "walk":
+			var d_walk := resolve_available_direction(logical_dir, _walk_frames) if not _walk_frames.is_empty() else ""
+			if d_walk != "" and _walk_frames.has(d_walk):
+				_anim_timer += delta
+				if _anim_timer >= 0.14:
+					_anim_timer -= 0.14
+					_frame_idx = (_frame_idx + 1) % _walk_frames[d_walk].size()
+					_apply_current_frame()
+				_sprite.position.y = 0.0
+			else:
+				# Real walk frames pending (e.g. Xu Chu): keep true directional idle with gentle grounded bob
+				_anim_timer += delta * 8.5
+				_sprite.position.y = -absf(sin(_anim_timer)) * 3.0
+		else:
+			_anim_timer += delta * 2.2
+			_sprite.position.y = -absf(sin(_anim_timer)) * 0.8
+	else:
+		# Placeholder SVG breathing/step motion (explicitly marked as placeholder_svg)
+		_anim_timer += delta * (8.5 if anim_state == "walk" else 2.4)
+		_sprite.position.y = -absf(sin(_anim_timer)) * (3.2 if anim_state == "walk" else 1.0)
+
+func _apply_current_frame() -> void:
+	if _sprite == null:
+		return
+	if asset_tier == "real_han25d" and not _idle_frames.is_empty():
+		_sprite.flip_h = false
+		_sprite.scale = Vector2(sprite_scale, sprite_scale)
+		var frame_data: Dictionary = {}
+		if anim_state == "walk" and not _walk_frames.is_empty():
+			rendered_dir = resolve_available_direction(logical_dir, _walk_frames)
+			var arr: Array = _walk_frames[rendered_dir]
+			frame_data = arr[_frame_idx % arr.size()]
+		else:
+			rendered_dir = resolve_available_direction(logical_dir, _idle_frames)
+			frame_data = _idle_frames[rendered_dir]
+		_sprite.texture = frame_data["tex"]
+		_sprite.offset = Vector2(-float(frame_data["foot_x"]), -float(frame_data["foot_y"]))
+	elif _placeholder_tex != null:
+		rendered_dir = logical_dir
+		_sprite.texture = _placeholder_tex
+		_sprite.scale = Vector2(sprite_scale * 0.96, sprite_scale * 0.96)
+		_sprite.offset = Vector2(-80.0, -182.0)
+		# Placeholders keep neutral orientation (do not mirror real art; placeholder is static/4-dir stub)
+		_sprite.flip_h = false
+
+
+class _ContactShadow extends Node2D:
+	var radius_x: float = 19.0
+	var radius_y: float = 7.5
+
+	func _draw() -> void:
+		var pts := PackedVector2Array()
+		for i in range(24):
+			var a := (float(i) / 24.0) * TAU
+			pts.append(Vector2(cos(a) * radius_x, sin(a) * radius_y))
+		draw_colored_polygon(pts, Color(0.14, 0.11, 0.08, 0.36))

@@ -1,6 +1,7 @@
 class_name DialogueBox
 extends CanvasLayer
 
+signal dialogue_opened
 signal dialogue_finished
 signal choice_selected(choice_id: String)
 
@@ -35,8 +36,8 @@ func _ready() -> void:
 
 	# Bottom classical scroll dialogue frame
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(76, 426)
-	_panel.size = Vector2(1128, 214)
+	_panel.position = Vector2(76, 466)
+	_panel.size = Vector2(1128, 224)
 	_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.96, 0.91, 0.80, 0.98), Color(0.42, 0.25, 0.12), 4, 8))
 	_root.add_child(_panel)
 
@@ -116,6 +117,7 @@ func start_dialogue(lines: Array) -> void:
 	_active = true
 	_waiting_choice = false
 	_root.visible = true
+	dialogue_opened.emit()
 	_show_current()
 
 func _show_current() -> void:
@@ -125,9 +127,9 @@ func _show_current() -> void:
 	_waiting_choice = false
 
 	var entry: Dictionary = _lines[_index]
-	_name_label.text = String(entry.get("speaker", "旁白"))
-	_title_label.text = String(entry.get("title", ""))
-	_text_label.text = String(entry.get("text", ""))
+	_name_label.text = GameState.format_text(String(entry.get("speaker", "旁白")))
+	_title_label.text = GameState.format_text(String(entry.get("title", "")))
+	_text_label.text = GameState.format_text(String(entry.get("text", "")))
 	var port_path := String(entry.get("portrait", ""))
 	if port_path != "" and ResourceLoader.exists(port_path):
 		_portrait.texture = load(port_path)
@@ -143,7 +145,7 @@ func _show_current() -> void:
 		for ch in choices:
 			var btn := Button.new()
 			btn.custom_minimum_size = Vector2(0, 48)
-			btn.text = String(ch.get("label", "选择"))
+			btn.text = GameState.format_text(String(ch.get("label", "选择")))
 			btn.add_theme_font_size_override("font_size", 19)
 			var style_tag := String(ch.get("style", ""))
 			if style_tag == "crimson":

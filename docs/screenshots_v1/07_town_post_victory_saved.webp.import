@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfdw3bwysv8c4"
-path="res://.godot/imported/07_town_post_victory_saved.webp-6a9036f866778968d192533e8e86a049.ctex"
+path="res://.godot/imported/07_town_post_victory_saved.webp-fdb1ab91fef292b65e25097dda100756.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/screenshots/07_town_post_victory_saved.webp"
-dest_files=["res://.godot/imported/07_town_post_victory_saved.webp-6a9036f866778968d192533e8e86a049.ctex"]
+source_file="res://docs/screenshots_v1/07_town_post_victory_saved.webp"
+dest_files=["res://.godot/imported/07_town_post_victory_saved.webp-fdb1ab91fef292b65e25097dda100756.ctex"]
 
 [params]
 

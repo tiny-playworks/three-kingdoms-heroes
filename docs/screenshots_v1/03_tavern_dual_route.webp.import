@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dduaxlhw0vfs1"
-path="res://.godot/imported/03_tavern_dual_route.webp-654c071025a696375dcd633111d2615e.ctex"
+path="res://.godot/imported/03_tavern_dual_route.webp-e656791161b50ec270acbdc5384f108e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/screenshots/03_tavern_dual_route.webp"
-dest_files=["res://.godot/imported/03_tavern_dual_route.webp-654c071025a696375dcd633111d2615e.ctex"]
+source_file="res://docs/screenshots_v1/03_tavern_dual_route.webp"
+dest_files=["res://.godot/imported/03_tavern_dual_route.webp-e656791161b50ec270acbdc5384f108e.ctex"]
 
 [params]
 

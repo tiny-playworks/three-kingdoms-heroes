@@ -11,27 +11,26 @@ func _build_scene() -> void:
 	hud.set_scene_title("醉月酒肆 · 室内")
 
 	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/art/scenes/tavern_interior_bg.svg")
+	bg.texture = load("res://assets/art_han25d/scenes/tavern_interior_han25d.webp")
 	bg.centered = false
 	ground_layer.add_child(bg)
 
-	# Clear calligraphic exit threshold label
-	add_plaque_label("▼ 离开酒肆 · 回槐荫镇", Vector2(640, 636), 19, Color(0.98, 0.89, 0.62), ground_layer)
+	add_plaque_label("▼ 离开酒肆 · 回槐荫镇", Vector2(640, 628), 18, Color(0.98, 0.90, 0.64), ground_layer)
 
-	# Y-Sorted Interior Furniture
-	add_prop("res://assets/art/props/tavern_table.svg", Vector2(360, 440), 54, 1.0, ysort_world, Rect2(290, 405, 140, 50))
-	add_prop("res://assets/art/props/tavern_table.svg", Vector2(640, 415), 54, 1.0, ysort_world, Rect2(570, 380, 140, 50))
-	add_prop("res://assets/art/props/wine_jars.svg", Vector2(215, 360), 48, 1.0, ysort_world, Rect2(175, 330, 80, 45))
-	add_prop("res://assets/art/props/wine_jars.svg", Vector2(1070, 480), 48, 1.0, ysort_world, Rect2(1030, 450, 80, 45))
-	# Counter collision
-	walkable_obstacles.append(Rect2(842, 265, 275, 115))
+	# Y-Sorted Interior Furniture (placeholder SVG furniture tinted to match warm Han timber)
+	for tp in [Vector2(360, 445), Vector2(650, 425)]:
+		var tbl := add_prop("res://assets/art/props/tavern_table.svg", tp, 54, 0.94, ysort_world, Rect2(tp.x - 68, tp.y - 34, 136, 48))
+		tbl.modulate = Color(0.88, 0.84, 0.78)
+	for jp in [Vector2(215, 365), Vector2(1065, 480)]:
+		var jar := add_prop("res://assets/art/props/wine_jars.svg", jp, 48, 0.92, ysort_world, Rect2(jp.x - 38, jp.y - 28, 76, 42))
+		jar.modulate = Color(0.88, 0.84, 0.78)
 
-	# NPCs
-	_npc_liu = add_npc("liu_erniang", "掌柜柳二娘", "res://assets/art/chars/liu_erniang.svg", Vector2(960, 405))
-	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art/chars/xu_chu.svg", Vector2(435, 385))
+	# NPCs: Liu Erniang (placeholder SVG) + REAL @han_25d_town Xu Chu!
+	_npc_liu = add_npc("liu_erniang", "掌柜柳二娘", "res://assets/art/chars/liu_erniang.svg", Vector2(945, 395), "", "SW", 0.46)
+	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art/chars/xu_chu.svg", Vector2(450, 390), "", "SE", 0.50)
 
 	# Exit Portal at bottom threshold
-	add_portal("exit_to_town", Rect2(546, 608, 188, 44), "槐荫镇")
+	add_portal("exit_to_town", Rect2(540, 608, 200, 44), "槐荫镇")
 
 	_refresh_tavern_visuals()
 
@@ -50,7 +49,7 @@ func _refresh_tavern_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_town":
 		AudioManager.play_sfx("click")
-		SceneRouter.go_to("huaiyin_town", Vector2(810, 490))
+		SceneRouter.go_to("huaiyin_town", Vector2(905, 575))
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
@@ -88,8 +87,8 @@ func _talk_liu() -> void:
 		}])
 
 func _talk_xuchu() -> void:
-	var p_xu := "res://assets/art/portraits/xu_chu.svg"
-	var p_lin := "res://assets/art/portraits/lin_qingyun.svg"
+	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if GameState.quest_stage == 0:
 		GameState.quest_stage = 1
 
@@ -99,8 +98,8 @@ func _talk_xuchu() -> void:
 	dialogue.start_dialogue([
 		{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
 		 "text": "嗯？这位小兄弟步履轻稳，眼神清亮，不像寻常过客。我乃谯郡许褚，为护乡亲粮车遭黑风寨暗算，如今粮与人都押在南郊古渡枯林。"},
-		{"speaker": "林青云", "title": "浑仪游侠", "portrait": p_lin,
-		 "text": "久仰仲康兄义勇！周伯已托我前来相助。眼下贼众凭渡口林木设伏，依兄之见，该如何破局？"},
+		{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
+		 "text": "久仰仲康兄义勇！在下{player_name}，周伯已托我前来相助。眼下贼众凭渡口林木设伏，依兄之见，该如何破局？"},
 		{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
 		 "text": "我这双熟铜锤砸开寨门不在话下，唯恐强攻乱箭伤了被缚乡亲。小兄弟若愿同行，你我商定一条万全方略——你是主张先设智辩诱敌，还是与我一鼓作气正面破阵？",
 		 "choices": [
@@ -111,7 +110,7 @@ func _talk_xuchu() -> void:
 	])
 
 func _on_dialogue_choice(choice_id: String) -> void:
-	var p_xu := "res://assets/art/portraits/xu_chu.svg"
+	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
 	match choice_id:
 		"take_herbal_wine":
 			GameState.collected_spots["liu_herbal_wine"] = true
@@ -127,9 +126,9 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			_refresh_tavern_visuals()
 			dialogue.start_dialogue([
 				{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-				 "text": "好计策！既顾全乡亲安危，又能不战先折贼势——林兄弟这份智仁兼修的气量，我许褚服了！今日起我便随你同行！"},
+				 "text": "好计策！既顾全乡亲安危，又能不战先折贼势——{player_name}兄弟这份智仁兼修的气量，我许褚服了！今日起我便随你同行！"},
 				{"speaker": "旁白", "title": "名将入队指引", "portrait": p_xu,
-				 "text": "【许褚】已正式加入队伍！携招牌技「虎痴裂地」（重击并大幅推后敌人时序）与被动「裸衣奋威」。\n你现在可以点击右下角「队伍·技能」学习并调整两人的技能装备格，随后出酒肆往镇南前往「古渡枯林」迎战！"}
+				 "text": "【许褚】已正式加入队伍！携招牌技「虎痴裂地」（重击并大幅推后敌人时序）与被动「裸衣奋威」。\n你现在可以点击右下角「队伍·技能」学习并调整两人的技能装备格，随后出酒肆沿东南石道前往「古渡枯林」迎战！"}
 			])
 		"route_assault":
 			GameState.route_choice = "assault"
@@ -140,7 +139,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			_refresh_tavern_visuals()
 			dialogue.start_dialogue([
 				{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-				 "text": "哈哈哈！痛快！大丈夫行事就该堂堂正正，岂容毛贼嚣张！我许褚在前面开路护住乡亲，林兄弟侧翼策应，咱们直捣古渡枯林！"},
+				 "text": "哈哈哈！痛快！大丈夫行事就该堂堂正正，岂容毛贼嚣张！我许褚在前面开路护住乡亲，{player_name}兄弟侧翼策应，咱们直捣古渡枯林！"},
 				{"speaker": "旁白", "title": "名将入队指引", "portrait": p_xu,
-				 "text": "【许褚】已正式加入队伍！携招牌技「虎痴裂地」（重击并大幅推后敌人时序）与被动「裸衣奋威」。\n你现在可以点击右下角「队伍·技能」学习并调整两人的技能装备格，随后出酒肆往镇南前往「古渡枯林」迎战！"}
+				 "text": "【许褚】已正式加入队伍！携招牌技「虎痴裂地」（重击并大幅推后敌人时序）与被动「裸衣奋威」。\n你现在可以点击右下角「队伍·技能」学习并调整两人的技能装备格，随后出酒肆沿东南石道前往「古渡枯林」迎战！"}
 			])

@@ -4,6 +4,7 @@ extends CanvasLayer
 signal modal_state_changed(is_open: bool)
 
 var _root: Control
+var _toolbar: PanelContainer
 var _scene_title_lbl: Label
 var _virtues_lbl: Label
 var _gold_lbl: Label
@@ -45,53 +46,53 @@ func is_modal_open() -> bool:
 
 func _build_top_bar() -> void:
 	var top_panel := PanelContainer.new()
-	top_panel.position = Vector2(18, 14)
-	top_panel.size = Vector2(740, 86)
-	top_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.13, 0.08, 0.92), Color(0.84, 0.67, 0.35), 2, 6))
+	top_panel.position = Vector2(16, 12)
+	top_panel.size = Vector2(692, 72)
+	top_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.14, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
 	_root.add_child(top_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 2)
 	top_panel.add_child(vbox)
 
 	var row1 := HBoxContainer.new()
-	row1.add_theme_constant_override("separation", 18)
+	row1.add_theme_constant_override("separation", 14)
 	vbox.add_child(row1)
 
 	_scene_title_lbl = Label.new()
 	_scene_title_lbl.text = "汝南 · 槐荫镇"
 	_scene_title_lbl.add_theme_font_override("font", UITheme.get_title_font())
-	_scene_title_lbl.add_theme_font_size_override("font_size", 22)
-	_scene_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.87, 0.56))
+	_scene_title_lbl.add_theme_font_size_override("font_size", 20)
+	_scene_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.58))
 	row1.add_child(_scene_title_lbl)
 
 	_virtues_lbl = Label.new()
-	_virtues_lbl.add_theme_font_size_override("font_size", 17)
+	_virtues_lbl.add_theme_font_size_override("font_size", 15)
 	_virtues_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78))
 	row1.add_child(_virtues_lbl)
 
 	_gold_lbl = Label.new()
-	_gold_lbl.add_theme_font_size_override("font_size", 17)
+	_gold_lbl.add_theme_font_size_override("font_size", 15)
 	_gold_lbl.add_theme_color_override("font_color", Color(0.98, 0.82, 0.42))
 	row1.add_child(_gold_lbl)
 
 	_objective_lbl = Label.new()
-	_objective_lbl.add_theme_font_size_override("font_size", 15)
-	_objective_lbl.add_theme_color_override("font_color", Color(0.89, 0.84, 0.70))
-	_objective_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_lbl.add_theme_font_size_override("font_size", 13)
+	_objective_lbl.add_theme_color_override("font_color", Color(0.89, 0.84, 0.72))
+	_objective_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vbox.add_child(_objective_lbl)
 
 func _build_bottom_toolbar() -> void:
-	var bar := PanelContainer.new()
-	bar.position = Vector2(736, 650)
-	bar.size = Vector2(526, 56)
-	bar.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.13, 0.08, 0.92), Color(0.84, 0.67, 0.35), 2, 6))
-	_root.add_child(bar)
+	_toolbar = PanelContainer.new()
+	_toolbar.position = Vector2(746, 652)
+	_toolbar.size = Vector2(516, 54)
+	_toolbar.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.14, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
+	_root.add_child(_toolbar)
 
 	var hbox := HBoxContainer.new()
 	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	hbox.add_theme_constant_override("separation", 8)
-	bar.add_child(hbox)
+	_toolbar.add_child(hbox)
 
 	var btn_party := Button.new()
 	btn_party.text = "队伍·技能"
@@ -130,11 +131,15 @@ func _build_bottom_toolbar() -> void:
 	)
 	hbox.add_child(btn_menu)
 
+func set_toolbar_visible(v: bool) -> void:
+	if _toolbar:
+		_toolbar.visible = v
+
 func _build_toast() -> void:
 	_toast_panel = PanelContainer.new()
-	_toast_panel.position = Vector2(360, 108)
-	_toast_panel.size = Vector2(560, 44)
-	_toast_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.56, 0.19, 0.13, 0.95), Color(0.95, 0.80, 0.45), 2, 6))
+	_toast_panel.position = Vector2(730, 14)
+	_toast_panel.size = Vector2(534, 42)
+	_toast_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.54, 0.19, 0.13, 0.94), Color(0.95, 0.80, 0.45), 2, 6))
 	_toast_panel.visible = false
 	_root.add_child(_toast_panel)
 

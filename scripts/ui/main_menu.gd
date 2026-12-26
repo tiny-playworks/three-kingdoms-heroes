@@ -1,5 +1,9 @@
 extends Control
 
+var _naming_modal: PanelContainer
+var _name_input: LineEdit
+var _name_err_lbl: Label
+
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = UITheme.get_game_theme()
@@ -8,22 +12,22 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.texture = load("res://assets/art/scenes/title_bg.svg")
+	bg.texture = load("res://assets/art_han25d/scenes/title_bg_han25d.webp")
 	add_child(bg)
 
-	# Hero trio preview silhouette/portraits on right-bottom
+	# Real @han_25d_town 8-direction idle sprites (SW)
 	var lin_sp := TextureRect.new()
-	lin_sp.texture = load("res://assets/art/chars/lin_qingyun.svg")
-	lin_sp.position = Vector2(760, 320)
-	lin_sp.size = Vector2(210, 260)
+	lin_sp.texture = load("res://assets/art_han25d/chars/lin_qingyun/idle_SW.webp")
+	lin_sp.position = Vector2(735, 318)
+	lin_sp.size = Vector2(225, 275)
 	lin_sp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	lin_sp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(lin_sp)
 
 	var xu_sp := TextureRect.new()
-	xu_sp.texture = load("res://assets/art/chars/xu_chu.svg")
-	xu_sp.position = Vector2(930, 300)
-	xu_sp.size = Vector2(230, 285)
+	xu_sp.texture = load("res://assets/art_han25d/chars/xu_chu/idle_SW.webp")
+	xu_sp.position = Vector2(930, 290)
+	xu_sp.size = Vector2(265, 305)
 	xu_sp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	xu_sp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(xu_sp)
@@ -47,14 +51,14 @@ func _ready() -> void:
 	pv.add_child(main_title)
 
 	var sub_title := Label.new()
-	sub_title.text = "乱纪寻英  ·  首轮纵切片《槐荫古渡护粮记》"
+	sub_title.text = "乱纪寻英  ·  自由探索 2.5D 时序战棋 RPG"
 	sub_title.add_theme_font_override("font", UITheme.get_title_font())
 	sub_title.add_theme_font_size_override("font_size", 24)
 	sub_title.add_theme_color_override("font_color", Color(0.32, 0.21, 0.11))
 	pv.add_child(sub_title)
 
 	var desc := Label.new()
-	desc.text = "致敬 2002《三国群侠传》之自由探索、智仁勇抉择、名将结缘、技能装配格与透明时序战棋。全部剧情、美术与音律均为原创重制。"
+	desc.text = "致敬 2002《三国群侠传》之自由漫游、智仁勇抉择、名将结缘、技能装配格与透明时序战棋。全部剧情、美术与音律均为原创重制。"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 16)
 	desc.add_theme_color_override("font_color", Color(0.28, 0.20, 0.13))
@@ -74,8 +78,7 @@ func _ready() -> void:
 	UITheme.style_crimson_button(btn_new)
 	btn_new.pressed.connect(func():
 		AudioManager.play_sfx("click")
-		GameState.reset_new_game()
-		SceneRouter.go_to("huaiyin_town", Vector2(780, 650))
+		open_naming_modal()
 	)
 	btn_box.add_child(btn_new)
 
@@ -107,4 +110,95 @@ func _ready() -> void:
 	footer.add_theme_constant_override("outline_size", 3)
 	add_child(footer)
 
+	_build_naming_modal()
 	AudioManager.play_bgm("town_bgm")
+
+func _build_naming_modal() -> void:
+	_naming_modal = PanelContainer.new()
+	_naming_modal.position = Vector2(350, 175)
+	_naming_modal.size = Vector2(580, 340)
+	_naming_modal.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.96, 0.91, 0.80, 0.98), Color(0.45, 0.24, 0.12), 4, 10))
+	_naming_modal.visible = false
+	add_child(_naming_modal)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	_naming_modal.add_child(vb)
+
+	var title := Label.new()
+	title.text = "名帖登籍 · 请为主角赐名"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", UITheme.get_title_font())
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", Color(0.50, 0.15, 0.10))
+	vb.add_child(title)
+
+	var hint := Label.new()
+	hint.text = "请输入你在汉末游历时使用的侠名（支持中文输入，1–8 字；「林青云」仅为默认建议名，可随时自定）："
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 16)
+	vb.add_child(hint)
+
+	_name_input = LineEdit.new()
+	_name_input.text = GameState.DEFAULT_PLAYER_NAME
+	_name_input.placeholder_text = "请输入 1–8 字中文或自定义姓名……"
+	_name_input.max_length = 12
+	_name_input.custom_minimum_size = Vector2(0, 48)
+	_name_input.add_theme_font_override("font", UITheme.get_body_font())
+	_name_input.add_theme_font_size_override("font_size", 22)
+	_name_input.add_theme_color_override("font_color", Color(0.18, 0.11, 0.06))
+	_name_input.add_theme_stylebox_override("normal", UITheme.make_scroll_panel(Color(0.99, 0.97, 0.91), Color(0.55, 0.36, 0.18), 2, 5))
+	_name_input.text_changed.connect(func(_t): _name_err_lbl.text = "")
+	_name_input.text_submitted.connect(func(_t): confirm_start_new_game())
+	vb.add_child(_name_input)
+
+	_name_err_lbl = Label.new()
+	_name_err_lbl.text = ""
+	_name_err_lbl.add_theme_font_size_override("font_size", 15)
+	_name_err_lbl.add_theme_color_override("font_color", Color(0.76, 0.15, 0.12))
+	vb.add_child(_name_err_lbl)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	vb.add_child(row)
+
+	var btn_def := Button.new()
+	btn_def.text = "默认名「林青云」"
+	btn_def.pressed.connect(func():
+		AudioManager.play_sfx("click")
+		_name_input.text = GameState.DEFAULT_PLAYER_NAME
+		_name_err_lbl.text = ""
+	)
+	row.add_child(btn_def)
+
+	var btn_ok := Button.new()
+	btn_ok.text = "确认入世"
+	btn_ok.custom_minimum_size = Vector2(150, 46)
+	UITheme.style_crimson_button(btn_ok)
+	btn_ok.pressed.connect(func(): confirm_start_new_game())
+	row.add_child(btn_ok)
+
+	var btn_cancel := Button.new()
+	btn_cancel.text = "返回"
+	btn_cancel.pressed.connect(func():
+		AudioManager.play_sfx("click")
+		_naming_modal.visible = false
+	)
+	row.add_child(btn_cancel)
+
+func open_naming_modal() -> void:
+	_name_err_lbl.text = ""
+	_naming_modal.visible = true
+	_name_input.grab_focus()
+	_name_input.caret_column = _name_input.text.length()
+
+func confirm_start_new_game() -> bool:
+	var res := GameState.validate_player_name(_name_input.text)
+	if not bool(res["ok"]):
+		_name_err_lbl.text = String(res["error"])
+		return false
+	AudioManager.play_sfx("click")
+	GameState.reset_new_game(String(res["name"]))
+	SceneRouter.go_to("huaiyin_town", Vector2(930, 650))
+	return true

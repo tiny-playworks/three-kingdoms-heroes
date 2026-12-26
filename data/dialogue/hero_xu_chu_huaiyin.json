@@ -1,0 +1,120 @@
+{
+  "pack_id": "hero_xu_chu_huaiyin",
+  "category": "hero_and_city_huaiyin",
+  "location": "huaiyin_town",
+  "hero_id": "xu_chu",
+  "historical_anchor": "东汉末年谯郡许褚聚宗族数千家坚壁御贼、后归曹操为虎卫猛将；原创错位设定为因旱荒护粮受困汝南槐荫镇，由此与{player_name}结缘。",
+  "events": {
+    "zhou_quest_start": {
+      "event_id": "zhou_quest_start",
+      "conditions": { "quest_stage": 0 },
+      "lines": [
+        {
+          "speaker": "镇长周伯",
+          "title": "槐荫里正",
+          "portrait": "res://assets/art/portraits/elder_zhou.svg",
+          "text": "这位少侠请留步！老朽见你虽是一身风尘，眉宇间却透着清正书卷气，不知尊姓大名？槐荫镇今日遭逢横祸，实在走投无路了！"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "浑仪游侠",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "老丈莫急，在下{player_name}，方才路过此地。见街口米袋散落、人心惶惶，可是出了什么大事？"
+        },
+        {
+          "speaker": "镇长周伯",
+          "title": "槐荫里正",
+          "portrait": "res://assets/art/portraits/elder_zhou.svg",
+          "text": "唉！邻乡凑来救荒的几车陈粮，行至镇南『古渡枯林』被黑风寨匪首『铁爪熊』截了去，还扣下五六个押粮后生！好在昨夜有位背熟铜锤的壮士只身杀出重围、背回三名老弱，眼下正在十字街口的『醉月酒肆』筹思对策。"
+        },
+        {
+          "speaker": "镇长周伯",
+          "title": "槐荫里正",
+          "portrait": "res://assets/art/portraits/elder_zhou.svg",
+          "text": "{player_name}少侠若肯去酒肆与那位壮士商议，无论设法智取还是联手破阵，只要能护回乡亲与救命粮，全镇乡亲倾囊相谢！",
+          "choices": [
+            {
+              "id": "zhou_accept_benevolent",
+              "label": "【仁义】救民如救火，在下即刻入醉月酒肆拜会那位壮士！",
+              "style": "jade",
+              "virtue_delta": { "wisdom": 2, "benevolence": 6, "courage": 0 }
+            },
+            {
+              "id": "zhou_accept_courage",
+              "label": "【侠勇】荒年劫粮天理难容！我去邀那位壮士一并踏平黑风寨！",
+              "style": "crimson",
+              "virtue_delta": { "wisdom": 0, "benevolence": 2, "courage": 6 }
+            }
+          ]
+        }
+      ]
+    },
+    "xuchu_tavern_dual_route": {
+      "event_id": "xuchu_tavern_dual_route",
+      "conditions": { "missing_hero": "xu_chu" },
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "嗯？小兄弟步履虽不算沉稳，眼神却不躲不闪，倒不像寻常看热闹的书生。我乃谯郡许褚，字仲康。前日护乡亲运粮遇伏，如今粮与人都扣在古渡枯林。"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "浑仪游侠",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "久仰许仲康大名！在下{player_name}，受里正周伯所托前来相助。以仲康兄之神勇，为何尚按兵不动？"
+        },
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "嘿，若只讲砸烂那群毛贼的木栅，我这柄熟铜锤半柱香便够了！可那铁爪熊狡猾得很，拿五个乡亲挡在弓手箭道前头——我许褚不怕挨刀，却不能拿乡亲性命赌痛快。{player_name}兄弟，你脑袋灵光，你说咱们该怎么破这死局？",
+          "choices": [
+            {
+              "id": "route_diplomacy",
+              "label": "【智计诱敌 · 谈判破局】先赴古渡亮出盐铁密账/药酒瓦解外围弓手，护人再战",
+              "style": "jade",
+              "virtue_delta": { "wisdom": 12, "benevolence": 8, "courage": 0 }
+            },
+            {
+              "id": "route_assault",
+              "label": "【侠勇突阵 · 正面强攻】绝不向匪寇低头，我吸引侧翼箭矢、兄正面砸开阵脚！（重奖虎贲铁腕）",
+              "style": "crimson",
+              "virtue_delta": { "wisdom": 0, "benevolence": 4, "courage": 14 }
+            },
+            {
+              "id": "route_wait",
+              "label": "容我先去药铺与掌柜处再打探些黑风寨虚实"
+            }
+          ]
+        }
+      ]
+    },
+    "xuchu_post_victory_banter": {
+      "event_id": "xuchu_post_victory_banter",
+      "title": "凯旋叙义 · 同行远游",
+      "conditions": { "quest_stage": 3, "has_hero": "xu_chu" },
+      "reward_once_id": "zhou_victory_reward",
+      "lines": [
+        {
+          "speaker": "镇长周伯",
+          "title": "槐荫里正",
+          "portrait": "res://assets/art/portraits/elder_zhou.svg",
+          "text": "{player_name}少侠、许壮士，你们平安归来了！看那停在十字石街上的救荒粮车，五个后生一个不少全回了家！"
+        },
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "哈哈，老丈别折煞老许了！经这一仗我算想明白了——单守谯郡一隅，挡不住天下乱兵。{player_name}兄弟，虽说我迟早要去许昌看看曹公是否真如传闻那般能定中原，但在那之前，你这双熟铜锤兄弟先替你扛着，咱们去闯闯这乱世！"
+        }
+      ]
+    },
+    "xuchu_teammate_interactions_preview": {
+      "event_id": "xuchu_teammate_interactions_preview",
+      "title": "后续跨城队友交互预埋（许昌/陈留）",
+      "notes": "阶段二开放许昌与陈留时启用：携带许褚拜访荀彧可免军吏盘查；携带许褚救典韦可触发『双虎合壁』特殊协同台词与免暴击加成。"
+    }
+  }
+}

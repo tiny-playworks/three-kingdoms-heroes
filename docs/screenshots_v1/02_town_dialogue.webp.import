@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cs7xhwjeyyhol"
-path="res://.godot/imported/02_town_dialogue.webp-74955fa4d407d924445a888f447fa8f2.ctex"
+path="res://.godot/imported/02_town_dialogue.webp-c1e6f9f5f3a3e377c222913366566c7d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/screenshots/02_town_dialogue.webp"
-dest_files=["res://.godot/imported/02_town_dialogue.webp-74955fa4d407d924445a888f447fa8f2.ctex"]
+source_file="res://docs/screenshots_v1/02_town_dialogue.webp"
+dest_files=["res://.godot/imported/02_town_dialogue.webp-c1e6f9f5f3a3e377c222913366566c7d.ctex"]
 
 [params]
 

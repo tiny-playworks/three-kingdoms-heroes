@@ -15,7 +15,7 @@
     },
     "rest_wait": {
       "id": "rest_wait",
-      "name": "调息待机",
+      "name": "待机",
       "kind": "wait",
       "mp_cost": 0,
       "delay": 58,
@@ -23,9 +23,23 @@
       "aoe_radius": 0,
       "power_mult": 0.0,
       "target_type": "self",
-      "effect": "recover_mp",
-      "effect_value": 10,
-      "description": "原地凝神调息，恢复 10 点内力，仅消耗 58 时序，便于调整出手顺位。"
+      "effect": "none",
+      "effect_value": 0,
+      "description": "立刻结束本回合行动，仅消耗 58 时序，利于抢占下次出手顺位。"
+    },
+    "combat_rest": {
+      "id": "combat_rest",
+      "name": "休息",
+      "kind": "rest",
+      "mp_cost": 0,
+      "delay": 118,
+      "range": 0,
+      "aoe_radius": 0,
+      "power_mult": 0.0,
+      "target_type": "self",
+      "effect": "rest_recover",
+      "effect_value": 18,
+      "description": "原地深息调养，恢复 12% 气血与 18 点内力，但需承担 118 较重时序代价。"
     },
     "chuanyun_sword": {
       "id": "chuanyun_sword",

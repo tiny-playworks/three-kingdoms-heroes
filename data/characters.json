@@ -5,8 +5,9 @@
       "name": "林青云",
       "title": "浑仪游侠",
       "faction": "游侠",
-      "portrait": "res://assets/art/portraits/lin_qingyun.svg",
-      "sprite": "res://assets/art/chars/lin_qingyun.svg",
+      "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+      "sprite": "res://assets/art_han25d/chars/lin_qingyun/idle_SE.webp",
+      "asset_tier": "real_han25d",
       "level": 1,
       "exp": 0,
       "base_stats": {
@@ -30,8 +31,9 @@
       "name": "许褚",
       "title": "谯郡虎痴",
       "faction": "曹魏名将",
-      "portrait": "res://assets/art/portraits/xu_chu.svg",
-      "sprite": "res://assets/art/chars/xu_chu.svg",
+      "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+      "sprite": "res://assets/art_han25d/chars/xu_chu/idle_SE.webp",
+      "asset_tier": "real_han25d",
       "level": 2,
       "exp": 0,
       "base_stats": {

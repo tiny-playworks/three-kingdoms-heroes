@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = "f:/CodeWork/three-kingdoms-heroes/assets/art";
+const root = fileURLToPath(new URL("../assets/art", import.meta.url));
 for (const sub of ["", "chars", "portraits", "scenes", "props"]) {
   fs.mkdirSync(path.join(root, sub), { recursive: true });
 }

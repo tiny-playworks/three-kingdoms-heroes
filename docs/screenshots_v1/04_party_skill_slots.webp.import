@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cykoldt3ladga"
-path="res://.godot/imported/04_party_skill_slots.webp-b2ff3a522b2564f4693aa378424a3905.ctex"
+path="res://.godot/imported/04_party_skill_slots.webp-1594407e4f77177844fb1e88ce47939e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/screenshots/04_party_skill_slots.webp"
-dest_files=["res://.godot/imported/04_party_skill_slots.webp-b2ff3a522b2564f4693aa378424a3905.ctex"]
+source_file="res://docs/screenshots_v1/04_party_skill_slots.webp"
+dest_files=["res://.godot/imported/04_party_skill_slots.webp-1594407e4f77177844fb1e88ce47939e.ctex"]
 
 [params]
 

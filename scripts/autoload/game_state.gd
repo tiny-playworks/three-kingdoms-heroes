@@ -5,10 +5,15 @@ signal toast_requested(message: String)
 
 const SAVE_PATH := "user://save_slot_1.json"
 const MAX_ACTIVE_SKILL_SLOTS := 3
+const PROTAGONIST_ID := "lin_qingyun"
+const DEFAULT_PLAYER_NAME := "林青云"
 
-var schema_version: int = 1
+var active_save_path: String = SAVE_PATH
+var schema_version: int = 2
+var player_name: String = DEFAULT_PLAYER_NAME
 var current_scene: String = "huaiyin_town"
-var player_pos: Vector2 = Vector2(780, 620)
+var player_pos: Vector2 = Vector2(930, 650)
+var player_dir: String = "SE"
 
 # 三维人格：智 / 仁 / 勇
 var wisdom: int = 10
@@ -30,9 +35,36 @@ var world_flags: Dictionary = {}     # flag_id -> variant
 func _ready() -> void:
 	reset_new_game()
 
-func reset_new_game() -> void:
+static func validate_player_name(raw: String) -> Dictionary:
+	var trimmed := raw.strip_edges()
+	if trimmed.is_empty():
+		return {"ok": false, "error": "侠名不可为空，请输入 1 至 8 个字符。", "name": ""}
+	if trimmed.length() > 8:
+		return {"ok": false, "error": "侠名请控制在 8 字以内。", "name": trimmed}
+	return {"ok": true, "error": "", "name": trimmed}
+
+func set_player_name(raw_name: String) -> Dictionary:
+	var res := validate_player_name(raw_name)
+	if not bool(res["ok"]):
+		return res
+	player_name = String(res["name"])
+	if party.has(PROTAGONIST_ID):
+		party[PROTAGONIST_ID]["name"] = player_name
+	state_changed.emit()
+	return res
+
+func get_protagonist_name() -> String:
+	return player_name if not player_name.is_empty() else DEFAULT_PLAYER_NAME
+
+func format_text(raw: String) -> String:
+	return raw.replace("{player_name}", get_protagonist_name())
+
+func reset_new_game(custom_name: String = DEFAULT_PLAYER_NAME) -> void:
+	var v := validate_player_name(custom_name)
+	player_name = String(v["name"]) if bool(v["ok"]) else DEFAULT_PLAYER_NAME
 	current_scene = "huaiyin_town"
-	player_pos = Vector2(780, 650)
+	player_pos = Vector2(930, 650)
+	player_dir = "SE"
 	wisdom = 10
 	benevolence = 10
 	courage = 10
@@ -47,7 +79,9 @@ func reset_new_game() -> void:
 	claimed_rewards.clear()
 	collected_spots.clear()
 	world_flags.clear()
-	_add_party_member_from_template("lin_qingyun")
+	_add_party_member_from_template(PROTAGONIST_ID)
+	if party.has(PROTAGONIST_ID):
+		party[PROTAGONIST_ID]["name"] = player_name
 	state_changed.emit()
 
 func _add_party_member_from_template(char_id: String) -> Dictionary:
@@ -271,8 +305,10 @@ func to_save_dict() -> Dictionary:
 	return {
 		"schema_version": schema_version,
 		"saved_at": Time.get_datetime_string_from_system(),
+		"player_name": player_name,
 		"current_scene": current_scene,
 		"player_pos": [player_pos.x, player_pos.y],
+		"player_dir": player_dir,
 		"wisdom": wisdom,
 		"benevolence": benevolence,
 		"courage": courage,
@@ -292,9 +328,10 @@ func from_save_dict(d: Dictionary) -> bool:
 		return false
 	schema_version = int(d.get("schema_version", 1))
 	current_scene = String(d.get("current_scene", "huaiyin_town"))
-	var p = d.get("player_pos", [780, 650])
+	var p = d.get("player_pos", [930, 650])
 	if typeof(p) == TYPE_ARRAY and p.size() >= 2:
 		player_pos = Vector2(float(p[0]), float(p[1]))
+	player_dir = String(d.get("player_dir", "SE"))
 	wisdom = int(d.get("wisdom", 10))
 	benevolence = int(d.get("benevolence", 10))
 	courage = int(d.get("courage", 10))
@@ -302,6 +339,14 @@ func from_save_dict(d: Dictionary) -> bool:
 	quest_stage = int(d.get("quest_stage", 0))
 	route_choice = String(d.get("route_choice", ""))
 	party = Dictionary(d.get("party", {})).duplicate(true)
+	# Legacy save compatibility: default player_name from top-level field or protagonist party entry
+	var loaded_name := String(d.get("player_name", ""))
+	if loaded_name.strip_edges().is_empty() and party.has(PROTAGONIST_ID):
+		loaded_name = String(party[PROTAGONIST_ID].get("name", DEFAULT_PLAYER_NAME))
+	var v := validate_player_name(loaded_name)
+	player_name = String(v["name"]) if bool(v["ok"]) else DEFAULT_PLAYER_NAME
+	if party.has(PROTAGONIST_ID):
+		party[PROTAGONIST_ID]["name"] = player_name
 	party_order.clear()
 	for cid in d.get("party_order", []):
 		party_order.append(String(cid))
@@ -312,24 +357,27 @@ func from_save_dict(d: Dictionary) -> bool:
 	state_changed.emit()
 	return true
 
-func save_game(path: String = SAVE_PATH) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+func save_game(path: String = "") -> bool:
+	var target := path if path != "" else active_save_path
+	var f := FileAccess.open(target, FileAccess.WRITE)
 	if f == null:
-		push_error("Failed to open save file: " + path)
+		push_error("Failed to open save file: " + target)
 		return false
 	f.store_string(JSON.stringify(to_save_dict(), "\t"))
 	f.close()
 	toast_requested.emit("已存盘至行囊纪要。")
 	return true
 
-func load_game(path: String = SAVE_PATH) -> bool:
-	if not FileAccess.file_exists(path):
+func load_game(path: String = "") -> bool:
+	var target := path if path != "" else active_save_path
+	if not FileAccess.file_exists(target):
 		return false
-	var text := FileAccess.get_file_as_string(path)
+	var text := FileAccess.get_file_as_string(target)
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return false
 	return from_save_dict(parsed)
 
-func has_save_file(path: String = SAVE_PATH) -> bool:
-	return FileAccess.file_exists(path)
+func has_save_file(path: String = "") -> bool:
+	var target := path if path != "" else active_save_path
+	return FileAccess.file_exists(target)

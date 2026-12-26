@@ -1,17 +1,16 @@
 extends Node
 
-# Runs a full playable vertical-slice E2E walkthrough inside a real rendered window
-# and captures WebP screenshots at every milestone into docs/screenshots/.
+# Diplomacy-route real-window E2E walkthrough + WebP capture.
+# Uses an ISOLATED save file (user://test_e2e_diplomacy.json) so player saves are NEVER touched!
 
-const SHOT_DIR := "f:/CodeWork/three-kingdoms-heroes/docs/screenshots"
+const SHOT_DIR := "res://docs/screenshots"
+const TEST_SAVE := "user://test_e2e_diplomacy.json"
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(SHOT_DIR)
-	# Reparent to root so SceneRouter.go_to() scene swaps don't free this test driver!
 	call_deferred("_detach_and_run")
 
 func _detach_and_run() -> void:
-	# Detach from current_scene slot so SceneRouter.go_to() won't free this persistent runner!
 	if get_tree().current_scene == self:
 		get_tree().current_scene = null
 	_run_e2e()
@@ -30,27 +29,43 @@ func _wait_frames(n: int = 8) -> void:
 		await get_tree().process_frame
 
 func _run_e2e() -> void:
-	# 1. Title Screen
+	GameState.active_save_path = TEST_SAVE
 	GameState.reset_new_game()
-	SceneRouter.go_to("main_menu")
-	await _wait_frames(15)
-	await _snap("01_title.webp")
 
-	# 2. Huaiyin Town Exploration + Elder Zhou Dialogue
-	SceneRouter.go_to("huaiyin_town", Vector2(465, 555))
-	await _wait_frames(15)
-	var town := get_tree().current_scene
-	# Inspect hidden shrine scroll first!
-	town._trigger_interact("shrine_scroll")
+	# 1. Title Screen + New Game Custom Chinese Naming Flow
+	SceneRouter.go_to("main_menu")
+	await _wait_frames(14)
+	await _snap("01_title.webp")
+	var menu := get_tree().current_scene
+	menu.open_naming_modal()
+	# Verify empty name validation blocks start
+	menu._name_input.text = "   "
+	assert(not menu.confirm_start_new_game(), "Empty name should be rejected!")
+	# Enter custom Chinese name "沈清河" & capture Naming Screen WebP!
+	menu._name_input.text = "沈清河"
 	await _wait_frames(8)
-	town.dialogue.advance()
+	await _snap("01b_new_game_naming.webp")
+	assert(menu.confirm_start_new_game(), "Custom Chinese name should succeed!")
+	await _wait_frames(16)
+
+	# 2. Isometric Huaiyin Town Exploration (showing custom name "沈清河" + 8-dir S/SW/E idle!)
+	var town := get_tree().current_scene
+	town.player.position = Vector2(935, 625)
+	town.player.set_facing_dir("S")
+	await _wait_frames(8)
+	await _snap("02a_town_isometric_overview.webp")
+
+	# Inspect hidden shrine scroll + Elder Zhou dialogue
+	town._trigger_interact("shrine_scroll")
 	await _wait_frames(6)
-	# Talk to Elder Zhou to trigger quest & capture town + dialogue!
-	town.player.position = Vector2(420, 525)
+	town.dialogue.advance()
+	await _wait_frames(4)
+	town.player.position = Vector2(615, 725)
+	town.player.set_facing_dir("NW")
 	town._trigger_interact("elder_zhou")
-	await _wait_frames(10)
+	await _wait_frames(12)
 	await _snap("02_town_dialogue.webp")
-	# Advance to choice and accept benevolent route
+
 	town.dialogue.advance()
 	await _wait_frames(4)
 	town.dialogue.advance()
@@ -59,15 +74,17 @@ func _run_e2e() -> void:
 	await _wait_frames(4)
 	town._on_dialogue_choice("zhou_accept_benevolent")
 	town.dialogue._close()
-	# Also get intel from Merchant Chen
+	town.hud.set_toolbar_visible(true)
 	town._on_dialogue_choice("chen_ask_intel")
 	town.dialogue._close()
+	town.hud.set_toolbar_visible(true)
 	await _wait_frames(6)
 
-	# 3. Enter Zuiyue Tavern Interior + Talk to Liu Erniang + Xu Chu Dual-Route Choice
-	SceneRouter.go_to("zuiyue_tavern", Vector2(540, 445))
-	await _wait_frames(15)
+	# 3. Enter Zuiyue Tavern Interior + Dual-Route Choice with Real @han_25d_town Xu Chu
+	SceneRouter.go_to("zuiyue_tavern", Vector2(545, 455))
+	await _wait_frames(14)
 	var tavern := get_tree().current_scene
+	tavern.player.set_facing_dir("NW")
 	tavern._on_dialogue_choice("take_herbal_wine")
 	tavern._trigger_interact("xu_chu")
 	await _wait_frames(6)
@@ -77,48 +94,48 @@ func _run_e2e() -> void:
 	await _wait_frames(10)
 	await _snap("03_tavern_dual_route.webp")
 
-	# Pick Diplomacy Route -> Xu Chu joins party!
+	# Choose Diplomacy Route -> Xu Chu joins party!
 	tavern._on_dialogue_choice("route_diplomacy")
 	await _wait_frames(6)
 	tavern.dialogue._close()
-	# Open Party / Skill Equip Slots Modal, equip new learned skills on Lin & inspect Xu Chu!
+	tavern.hud.set_toolbar_visible(true)
 	GameState.toggle_equip_skill("lin_qingyun", "jifeng_combo")
 	GameState.toggle_equip_skill("lin_qingyun", "passive_jifeng")
 	tavern.hud._selected_char_id = "xu_chu"
 	tavern.hud.toggle_party_modal()
-	await _wait_frames(12)
+	await _wait_frames(10)
 	await _snap("04_party_skill_slots.webp")
 	tavern.hud.close_modals()
 
-	# 4. Enter Gudu Battlefield (Oblique Tactical Grid + Timeline Preview!)
+	# 4. Enter Gudu Battlefield (In-Scene Vertical Command Menu + Skill Submenu + Top Timeline Preview!)
 	SceneRouter.go_to("gudu_battle")
 	await _wait_frames(15)
 	var battle := get_tree().current_scene
-	# Advance diplomacy pre-battle dialogue
 	while battle._dialogue.is_open():
 		battle._dialogue.advance()
 		await _wait_frames(4)
 	await _wait_frames(12)
-	# Move Lin Qingyun forward 3 tiles and hover/select skill to display live Timeline Preview!
-	battle.hovered_cell = Vector2i(4, 2)
-	battle._update_timeline_ui(3, 124, true, "疾风连刺")
+	# Verify story battle disables Retreat button
+	assert(battle._cmd_buttons.size() == 6 and battle._cmd_buttons[5].disabled, "Story battle Retreat must be disabled!")
+	# Open Skill Submenu beside Vertical Main Menu & preview timeline!
+	battle._open_skill_submenu()
+	battle._update_timeline_ui(0, 124, true, "疾风连刺")
 	battle._redraw_grid()
 	await _wait_frames(10)
 	await _snap("05_battle_timeline_preview.webp")
+	battle._open_main_menu()
 
-	# Play out the full tactical battle to genuine victory (real moves, Xu Chu Huchi Smash, enemy AI turns!)
+	# Play out full battle to genuine Victory
 	var safety := 0
 	var captured_mid := false
 	while battle.battle_phase != "victory" and battle.battle_phase != "defeat" and safety < 240:
 		safety += 1
 		if battle.battle_phase == "player_input":
 			var cu: Dictionary = battle.current_unit
-			# Use healing balm if low HP
 			if int(cu["hp"]) < int(cu["max_hp"]) * 0.45 and GameState.get_item_count("jinchuang_balm") > 0:
 				await battle._use_balm_on_self()
 				await _wait_frames(6)
 				continue
-			# Find nearest alive enemy
 			var target_e: Dictionary = {}
 			var best_d := 999
 			for u in battle.units:
@@ -156,30 +173,30 @@ func _run_e2e() -> void:
 				await battle._execute_player_action(chosen_sid, target_e["cell"])
 		await _wait_frames(8)
 
-	print("[E2E] Battle ended with phase=", battle.battle_phase, " in loops=", safety)
+	var battle_won: bool = (String(battle.battle_phase) == "victory")
+	print("[E2E DIPLOMACY] Battle ended with phase=", battle.battle_phase, " in loops=", safety)
 	await _wait_frames(12)
 	await _snap("06b_battle_victory.webp")
 
-	# 5. Return to Huaiyin Town -> Post-Victory Grain Cart + Elder Zhou Reward + Save to Disk!
-	SceneRouter.go_to("huaiyin_town", Vector2(560, 620))
+	# 5. Return to Huaiyin Town -> Post-Victory Grain Cart + Elder Zhou Reward + Isolated Save!
+	SceneRouter.go_to("huaiyin_town", Vector2(885, 660))
 	await _wait_frames(15)
 	var town2 := get_tree().current_scene
 	town2._trigger_interact("elder_zhou")
-	await _wait_frames(10)
-	# Close dialogue so we see both Grain Cart & updated town + save toast
+	await _wait_frames(6)
 	town2.dialogue.advance()
 	await _wait_frames(4)
 	town2.dialogue.advance()
 	await _wait_frames(4)
 	town2.dialogue.advance()
 	await _wait_frames(6)
-	# Equip the earned Qingyu Pendant on Lin Qingyun & Save Game!
 	GameState.equip_accessory("lin_qingyun", "qingyu_pendant")
-	GameState.player_pos = Vector2(585, 625)
+	GameState.player_pos = Vector2(870, 670)
 	town2.player.position = GameState.player_pos
+	town2.player.set_facing_dir("SE")
 	var saved_ok := GameState.save_game()
-	print("[E2E] Saved game ok=", saved_ok, " stage=", GameState.quest_stage, " gold=", GameState.gold, " virtues=", [GameState.wisdom, GameState.benevolence, GameState.courage])
-	await _wait_frames(12)
+	print("[E2E DIPLOMACY] Saved isolated ok=", saved_ok, " stage=", GameState.quest_stage, " gold=", GameState.gold, " virtues=", [GameState.wisdom, GameState.benevolence, GameState.courage])
+	await _wait_frames(14)
 	await _snap("07_town_post_victory_saved.webp")
 
-	get_tree().quit(0)
+	get_tree().quit(0 if battle_won and saved_ok else 1)
