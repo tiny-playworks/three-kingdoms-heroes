@@ -1,0 +1,33 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+
+config_version=5
+
+[application]
+
+config/name="三国群侠录：乱纪寻英"
+config/description="2002《三国群侠传》精神现代化纯2D重制首轮纵切片"
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://assets/art/icon.svg"
+
+[autoload]
+
+DataRegistry="*res://scripts/autoload/data_registry.gd"
+GameState="*res://scripts/autoload/game_state.gd"
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+SceneRouter="*res://scripts/autoload/scene_router.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=1
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.11, 0.09, 0.07, 1)

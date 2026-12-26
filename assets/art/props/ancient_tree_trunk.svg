@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260">
+
+
+  <ellipse cx="130" cy="238" rx="84" ry="18" fill="#2a1f14" opacity="0.28"/>
+  <path d="M96 238 Q106 184 102 126 L154 126 Q150 184 166 238 Q132 246 96 238 Z" fill="#775336" stroke="#2b1d14" stroke-width="3.5"/>
+  <path d="M108 232 Q118 190 116 144" fill="none" stroke="#533722" stroke-width="4" stroke-linecap="round"/>
+  <path d="M144 232 Q136 188 138 148" fill="none" stroke="#533722" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Red Prayer Ribbons tied to ancient tree -->
+  <path d="M102 176 Q130 184 156 176" fill="none" stroke="#c83c2b" stroke-width="6"/>
+  <path d="M148 178 L156 208" stroke="#c83c2b" stroke-width="5" stroke-linecap="round"/>
+
+</svg>

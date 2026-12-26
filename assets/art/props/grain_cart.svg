@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="150" viewBox="0 0 220 150">
+
+
+  <ellipse cx="110" cy="136" rx="92" ry="13" fill="#2a1f14" opacity="0.28"/>
+  <!-- Grain Sacks -->
+  <ellipse cx="78" cy="76" rx="30" ry="20" fill="#dfc48e" stroke="#2b1d14" stroke-width="2.8"/>
+  <ellipse cx="122" cy="74" rx="32" ry="22" fill="#e8cf9c" stroke="#2b1d14" stroke-width="2.8"/>
+  <ellipse cx="102" cy="58" rx="28" ry="18" fill="#edd6a6" stroke="#2b1d14" stroke-width="2.8"/>
+  <!-- Wooden Cart Bed -->
+  <rect x="34" y="82" width="134" height="32" rx="4" fill="#8b5932" stroke="#2b1d14" stroke-width="3"/>
+  <line x1="168" y1="98" x2="210" y2="108" stroke="#754724" stroke-width="7" stroke-linecap="round"/>
+  <!-- Wheels -->
+  <circle cx="64" cy="118" r="22" fill="#6f4424" stroke="#2b1d14" stroke-width="3.2"/>
+  <circle cx="64" cy="118" r="13" fill="#d3b98c" stroke="#2b1d14" stroke-width="2.5"/>
+  <circle cx="138" cy="118" r="22" fill="#6f4424" stroke="#2b1d14" stroke-width="3.2"/>
+  <circle cx="138" cy="118" r="13" fill="#d3b98c" stroke="#2b1d14" stroke-width="2.5"/>
+  <!-- Red celebration ribbon -->
+  <path d="M54 44 L148 44" stroke="#c93e2b" stroke-width="5"/>
+  <circle cx="102" cy="44" r="7" fill="#e24a33" stroke="#2b1d14" stroke-width="2"/>
+
+</svg>

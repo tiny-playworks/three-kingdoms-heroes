@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+  <linearGradient id="titleSky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#f2dfb8"/>
+    <stop offset="55%" stop-color="#e3caa0"/>
+    <stop offset="100%" stop-color="#b49c7c"/>
+  </linearGradient>
+</defs>
+
+  <rect width="1280" height="720" fill="url(#titleSky)"/>
+  <!-- Golden Sun & Bronze Armillary Sphere Motif -->
+  <circle cx="920" cy="240" r="140" fill="#f7d688" opacity="0.32"/>
+  <circle cx="920" cy="240" r="118" fill="none" stroke="#c89b49" stroke-width="3.5" opacity="0.65"/>
+  <ellipse cx="920" cy="240" rx="136" ry="48" fill="none" stroke="#c89b49" stroke-width="3" opacity="0.6" transform="rotate(-24 920 240)"/>
+  <ellipse cx="920" cy="240" rx="136" ry="48" fill="none" stroke="#c89b49" stroke-width="3" opacity="0.6" transform="rotate(24 920 240)"/>
+  <circle cx="920" cy="240" r="16" fill="#d9a64c" opacity="0.75"/>
+  <!-- Layered Ink Mountains -->
+  <path d="M0 440 Q180 280 390 360 Q620 220 880 350 Q1080 260 1280 340 L1280 720 L0 720 Z" fill="#6f847c" opacity="0.65"/>
+  <path d="M0 520 Q240 370 490 450 Q760 320 1040 440 Q1180 390 1280 430 L1280 720 L0 720 Z" fill="#4c615b" opacity="0.78"/>
+  <path d="M0 610 Q320 510 680 570 Q980 515 1280 580 L1280 720 L0 720 Z" fill="#323d35"/>
+  <!-- Misty Clouds -->
+  <ellipse cx="320" cy="440" rx="260" ry="38" fill="#f5ead2" opacity="0.38"/>
+  <ellipse cx="980" cy="470" rx="280" ry="42" fill="#f5ead2" opacity="0.32"/>
+  <!-- Riverside Town Roofline Silhouette -->
+  <path d="M840 575 L880 540 L940 540 L975 575 Z" fill="#231c16"/>
+  <path d="M980 580 L1010 555 L1065 555 L1095 580 Z" fill="#231c16"/>
+
+</svg>

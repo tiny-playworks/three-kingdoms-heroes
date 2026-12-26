@@ -1,0 +1,124 @@
+{
+  "party_templates": {
+    "lin_qingyun": {
+      "id": "lin_qingyun",
+      "name": "林青云",
+      "title": "浑仪游侠",
+      "faction": "游侠",
+      "portrait": "res://assets/art/portraits/lin_qingyun.svg",
+      "sprite": "res://assets/art/chars/lin_qingyun.svg",
+      "level": 1,
+      "exp": 0,
+      "base_stats": {
+        "max_hp": 124,
+        "max_mp": 64,
+        "atk": 25,
+        "def": 13,
+        "spd": 116,
+        "move": 4
+      },
+      "learned_skills": ["chuanyun_sword", "qimen_slow", "passive_gangqi"],
+      "learnable_skills": ["huichun_heal", "jifeng_combo", "liejia_strike", "passive_jifeng", "passive_ironwall"],
+      "equipped_active": ["chuanyun_sword", "qimen_slow"],
+      "equipped_passive": "passive_gangqi",
+      "weapon": "qingfeng_blade",
+      "accessory": "",
+      "bio": "怀揣青铜浑仪残盘游历中原的年轻侠客，剑走轻灵，兼通奇门策术。"
+    },
+    "xu_chu": {
+      "id": "xu_chu",
+      "name": "许褚",
+      "title": "谯郡虎痴",
+      "faction": "曹魏名将",
+      "portrait": "res://assets/art/portraits/xu_chu.svg",
+      "sprite": "res://assets/art/chars/xu_chu.svg",
+      "level": 2,
+      "exp": 0,
+      "base_stats": {
+        "max_hp": 176,
+        "max_mp": 52,
+        "atk": 32,
+        "def": 19,
+        "spd": 94,
+        "move": 3
+      },
+      "learned_skills": ["huchi_smash", "zhenshan_roar", "passive_luoyi"],
+      "learnable_skills": ["liejia_strike", "huichun_heal", "passive_ironwall", "passive_jifeng"],
+      "equipped_active": ["huchi_smash", "zhenshan_roar"],
+      "equipped_passive": "passive_luoyi",
+      "weapon": "bronze_hammer",
+      "accessory": "",
+      "bio": "勇力绝伦、性情直爽的汝南壮士。善使熟铜重锤，一击可令强敌时序大乱。"
+    }
+  },
+  "enemies": {
+    "tiezhua_xiong": {
+      "id": "tiezhua_xiong",
+      "name": "铁爪熊",
+      "title": "黑风寨头目",
+      "portrait": "res://assets/art/portraits/bandit_boss.svg",
+      "sprite": "res://assets/art/chars/bandit_boss.svg",
+      "ai_role": "boss",
+      "base_stats": {
+        "max_hp": 148,
+        "max_mp": 40,
+        "atk": 31,
+        "def": 14,
+        "spd": 96,
+        "move": 3
+      },
+      "skills": ["enemy_axe_cleave"]
+    },
+    "shield_bandit": {
+      "id": "shield_bandit",
+      "name": "寨中盾匪",
+      "title": "黑风前锋",
+      "portrait": "res://assets/art/portraits/bandit_shield.svg",
+      "sprite": "res://assets/art/chars/bandit_shield.svg",
+      "ai_role": "melee",
+      "base_stats": {
+        "max_hp": 106,
+        "max_mp": 0,
+        "atk": 23,
+        "def": 17,
+        "spd": 86,
+        "move": 3
+      },
+      "skills": []
+    },
+    "blade_bandit": {
+      "id": "blade_bandit",
+      "name": "游散刀匪",
+      "title": "黑风快刀",
+      "portrait": "res://assets/art/portraits/bandit_blade.svg",
+      "sprite": "res://assets/art/chars/bandit_blade.svg",
+      "ai_role": "melee",
+      "base_stats": {
+        "max_hp": 86,
+        "max_mp": 0,
+        "atk": 24,
+        "def": 10,
+        "spd": 108,
+        "move": 4
+      },
+      "skills": []
+    },
+    "forest_archer": {
+      "id": "forest_archer",
+      "name": "枯林弓手",
+      "title": "黑风伏兵",
+      "portrait": "res://assets/art/portraits/bandit_archer.svg",
+      "sprite": "res://assets/art/chars/bandit_archer.svg",
+      "ai_role": "ranged",
+      "base_stats": {
+        "max_hp": 74,
+        "max_mp": 0,
+        "atk": 23,
+        "def": 9,
+        "spd": 104,
+        "move": 3
+      },
+      "skills": ["enemy_bow_shot"]
+    }
+  }
+}

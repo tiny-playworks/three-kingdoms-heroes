@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960">
+<defs>
+  <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#8eb063"/>
+    <stop offset="50%" stop-color="#9cb96e"/>
+    <stop offset="100%" stop-color="#83a458"/>
+  </linearGradient>
+  <linearGradient id="roadDirt" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#dec395"/>
+    <stop offset="100%" stop-color="#caa773"/>
+  </linearGradient>
+  <linearGradient id="brook" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#589396"/>
+    <stop offset="100%" stop-color="#3c6f75"/>
+  </linearGradient>
+</defs>
+
+  <rect width="1600" height="960" fill="url(#meadow)"/>
+  <!-- Watercolor Lawn Patches -->
+  <ellipse cx="260" cy="220" rx="240" ry="130" fill="#a2be74" opacity="0.45"/>
+  <ellipse cx="1320" cy="240" rx="260" ry="140" fill="#9ab76c" opacity="0.45"/>
+  <ellipse cx="280" cy="780" rx="280" ry="140" fill="#88a95d" opacity="0.4"/>
+  <ellipse cx="1320" cy="760" rx="240" ry="130" fill="#97b468" opacity="0.45"/>
+  <!-- Winding Jade Brook on Left-South -->
+  <path d="M-40 620 Q180 600 320 680 Q440 760 400 980 L230 980 Q270 790 180 730 Q90 690 -40 710 Z" fill="url(#brook)" stroke="#5c7d6e" stroke-width="4"/>
+  <path d="M20 660 Q140 648 250 704" fill="none" stroke="#c8e8e2" stroke-width="4" opacity="0.55" stroke-linecap="round"/>
+  <path d="M280 780 Q320 840 310 920" fill="none" stroke="#c8e8e2" stroke-width="4" opacity="0.55" stroke-linecap="round"/>
+  <!-- Main Sunlit Dirt & Flagstone Crossroads -->
+  <path d="M0 490 Q420 470 800 500 Q1200 530 1600 495 L1600 620 Q1200 650 800 625 Q420 605 0 620 Z" fill="url(#roadDirt)" stroke="#b39365" stroke-width="3"/>
+  <!-- South Road to Gudu Battlefield -->
+  <path d="M720 580 L895 580 L930 960 L685 960 Z" fill="url(#roadDirt)" stroke="#b39365" stroke-width="3"/>
+  <!-- Central Tavern Cobblestone Plaza -->
+  <ellipse cx="810" cy="520" rx="270" ry="125" fill="#d9c69e" stroke="#a9926c" stroke-width="3"/>
+  <ellipse cx="1000" cy="520" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="989" cy="548" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="956" cy="573" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="905" cy="591" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="843" cy="601" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="777" cy="601" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="715" cy="591" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="664" cy="573" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="631" cy="548" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="620" cy="520" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="631" cy="492" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="664" cy="467" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="715" cy="449" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="777" cy="439" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="843" cy="439" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="905" cy="449" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="956" cy="467" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/><ellipse cx="989" cy="492" rx="26" ry="14" fill="#cbb78f" stroke="#9d8864" stroke-width="1.6" opacity="0.7"/>
+  <!-- Wooden Footbridge over Brook -->
+  <g>
+    <rect x="215" y="610" width="142" height="72" rx="6" fill="#9c6a3e" stroke="#2b1d14" stroke-width="3.2" transform="rotate(-14 286 646)"/>
+    <line x1="230" y1="608" x2="246" y2="676" stroke="#2b1d14" stroke-width="2" opacity="0.45"/><line x1="252" y1="608" x2="268" y2="676" stroke="#2b1d14" stroke-width="2" opacity="0.45"/><line x1="274" y1="608" x2="290" y2="676" stroke="#2b1d14" stroke-width="2" opacity="0.45"/><line x1="296" y1="608" x2="312" y2="676" stroke="#2b1d14" stroke-width="2" opacity="0.45"/><line x1="318" y1="608" x2="334" y2="676" stroke="#2b1d14" stroke-width="2" opacity="0.45"/><line x1="340" y1="608" x2="356" y2="676" stroke="#2b1d14" stroke-width="2" opacity="0.45"/>
+  </g>
+  <!-- Scattered Hand-Drawn Grass Tufts & Wildflowers -->
+  
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M140 360 Q134 346 130 342"/>
+      <path d="M140 360 Q141 344 142 338"/>
+      <path d="M140 360 Q148 346 152 344"/>
+      <circle cx="148" cy="342" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M310 410 Q304 396 300 392"/>
+      <path d="M310 410 Q311 394 312 388"/>
+      <path d="M310 410 Q318 396 322 394"/>
+      <circle cx="318" cy="392" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M520 390 Q514 376 510 372"/>
+      <path d="M520 390 Q521 374 522 368"/>
+      <path d="M520 390 Q528 376 532 374"/>
+      <circle cx="528" cy="372" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M1120 380 Q1114 366 1110 362"/>
+      <path d="M1120 380 Q1121 364 1122 358"/>
+      <path d="M1120 380 Q1128 366 1132 364"/>
+      <circle cx="1128" cy="362" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M1410 410 Q1404 396 1400 392"/>
+      <path d="M1410 410 Q1411 394 1412 388"/>
+      <path d="M1410 410 Q1418 396 1422 394"/>
+      <circle cx="1418" cy="392" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M1210 720 Q1204 706 1200 702"/>
+      <path d="M1210 720 Q1211 704 1212 698"/>
+      <path d="M1210 720 Q1218 706 1222 704"/>
+      <circle cx="1218" cy="702" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M520 760 Q514 746 510 742"/>
+      <path d="M520 760 Q521 744 522 738"/>
+      <path d="M520 760 Q528 746 532 744"/>
+      <circle cx="528" cy="742" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M1080 820 Q1074 806 1070 802"/>
+      <path d="M1080 820 Q1081 804 1082 798"/>
+      <path d="M1080 820 Q1088 806 1092 804"/>
+      <circle cx="1088" cy="802" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+    <g stroke="#4f743b" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M1460 690 Q1454 676 1450 672"/>
+      <path d="M1460 690 Q1461 674 1462 668"/>
+      <path d="M1460 690 Q1468 676 1472 674"/>
+      <circle cx="1468" cy="672" r="3" fill="#f0d163" stroke="none"/>
+    </g>
+  <!-- South Exit Stone Pad -->
+  <ellipse cx="808" cy="915" rx="108" ry="26" fill="#b9965f" opacity="0.65"/>
+
+</svg>

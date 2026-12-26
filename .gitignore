@@ -1,0 +1,13 @@
+# Godot 4+ engine cache & imports
+.godot/
+*.translation
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.log
+
+# Local test save files if ever written into workspace
+user_test_*.json

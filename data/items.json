@@ -1,0 +1,67 @@
+{
+  "items": {
+    "qingfeng_blade": {
+      "id": "qingfeng_blade",
+      "name": "青锋游侠剑",
+      "slot": "weapon",
+      "bonuses": { "atk": 5, "spd": 4 },
+      "description": "剑身轻韧，便于游侠抢占先机（攻击+5，速度+4）。"
+    },
+    "bronze_hammer": {
+      "id": "bronze_hammer",
+      "name": "八棱熟铜锤",
+      "slot": "weapon",
+      "bonuses": { "atk": 9, "def": 2 },
+      "description": "许褚随身重兵，势大力沉（攻击+9，防御+2）。"
+    },
+    "qingyu_pendant": {
+      "id": "qingyu_pendant",
+      "name": "青玉佩",
+      "slot": "accessory",
+      "bonuses": { "spd": 12, "max_mp": 10 },
+      "description": "智取古渡所得温润玉佩，提神轻身（速度+12，内力+10）。"
+    },
+    "huben_bracer": {
+      "id": "huben_bracer",
+      "name": "虎贲铁腕",
+      "slot": "accessory",
+      "bonuses": { "atk": 8, "def": 5 },
+      "description": "强攻黑风寨缴获的精铁护腕（攻击+8，防御+5）。"
+    },
+    "qingshen_talisman": {
+      "id": "qingshen_talisman",
+      "name": "轻身竹符",
+      "slot": "accessory",
+      "bonuses": { "spd": 8, "move": 1 },
+      "description": "游商珍藏的奇门符牌，穿行山林步履如风（速度+8，移动+1）。"
+    },
+    "aged_herbal_wine": {
+      "id": "aged_herbal_wine",
+      "name": "陈年药酒",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "醉月酒肆柳二娘所赠老酒，带有一缕醒脾药香，可作智辩破敌之筹码。"
+    },
+    "salt_ledger": {
+      "id": "salt_ledger",
+      "name": "盐铁密账",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "记录黑风寨私贩官盐与冒充差役的账册残页，足以在古渡口瓦解匪众军心。"
+    },
+    "jixing_scroll": {
+      "id": "jixing_scroll",
+      "name": "《疾行步要诀》",
+      "slot": "scroll",
+      "teaches": ["jifeng_combo", "passive_jifeng"],
+      "description": "古槐石龛暗藏的残卷，研读可习得「疾风连刺」与被动「疾风步」。"
+    },
+    "jinchuang_balm": {
+      "id": "jinchuang_balm",
+      "name": "金疮药",
+      "slot": "consumable",
+      "heal_hp": 65,
+      "description": "上好外伤良药，战中或战后恢复 65 点气血。"
+    }
+  }
+}

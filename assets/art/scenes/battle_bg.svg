@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+  <linearGradient id="skyAutumn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#d8c8a4"/>
+    <stop offset="100%" stop-color="#efe3c8"/>
+  </linearGradient>
+  <linearGradient id="riverJade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#5a9091"/>
+    <stop offset="100%" stop-color="#3f6f74"/>
+  </linearGradient>
+  <linearGradient id="clearing" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#c4b383"/>
+    <stop offset="55%" stop-color="#b4a774"/>
+    <stop offset="100%" stop-color="#8ea062"/>
+  </linearGradient>
+</defs>
+
+  <!-- Warm Autumn Sky & Misty Distant Hills -->
+  <rect width="1280" height="220" fill="url(#skyAutumn)"/>
+  <path d="M0 164 Q220 96 460 144 Q720 82 980 138 Q1140 102 1280 140 L1280 210 L0 210 Z" fill="#8fa39b" opacity="0.65"/>
+  <path d="M0 184 Q280 124 560 168 Q840 116 1120 162 L1280 150 L1280 220 L0 220 Z" fill="#6f8778" opacity="0.72"/>
+  <!-- Jade River along North Edge -->
+  <path d="M0 166 Q360 144 680 174 Q980 198 1280 162 L1280 264 Q940 286 640 256 Q320 228 0 256 Z" fill="url(#riverJade)"/>
+  <path d="M120 206 Q260 198 400 212" fill="none" stroke="#d7f0eb" stroke-width="3" opacity="0.5"/>
+  <path d="M740 224 Q900 236 1060 218" fill="none" stroke="#d7f0eb" stroke-width="3" opacity="0.5"/>
+  <!-- Sandy Riverbank & Sunlit Battle Clearing -->
+  <rect x="0" y="238" width="1280" height="482" fill="url(#clearing)"/>
+  <!-- Organic Riverbank Edge -->
+  <path d="M0 248 Q340 222 660 254 Q960 280 1280 244 L1280 278 Q960 314 660 286 Q340 254 0 282 Z" fill="#d3be94"/>
+  <!-- Worn Wooden Pier Posts on Upper Left -->
+  <rect x="120" y="196" width="14" height="54" rx="3" fill="#774e2d" stroke="#2b1d14" stroke-width="2.5"/><rect x="164" y="196" width="14" height="54" rx="3" fill="#774e2d" stroke="#2b1d14" stroke-width="2.5"/><rect x="208" y="196" width="14" height="54" rx="3" fill="#774e2d" stroke="#2b1d14" stroke-width="2.5"/>
+  <rect x="108" y="210" width="124" height="12" rx="3" fill="#9a6b40" stroke="#2b1d14" stroke-width="2.5"/>
+  <!-- Captured Grain Sacks Near Top-Right Bank -->
+  <ellipse cx="1070" cy="242" rx="32" ry="18" fill="#dfc48e" stroke="#2b1d14" stroke-width="2.6"/>
+  <ellipse cx="1124" cy="248" rx="34" ry="18" fill="#e8cf9c" stroke="#2b1d14" stroke-width="2.6"/>
+  <ellipse cx="1096" cy="226" rx="28" ry="16" fill="#edd6a6" stroke="#2b1d14" stroke-width="2.6"/>
+  <!-- Framing Hand-Painted Autumn Trees & Reeds -->
+  <g stroke="#2b1d14" stroke-width="2.8">
+    <!-- Left Autumn Maple Tree -->
+    <path d="M26 425 L34 345 L50 345 L58 425 Z" fill="#6b4428"/>
+    <ellipse cx="22" cy="336" rx="46" ry="34" fill="#a84928"/>
+    <ellipse cx="58" cy="342" rx="44" ry="30" fill="#b95c2e"/>
+    <ellipse cx="40" cy="306" rx="50" ry="34" fill="#d17734"/>
+    <ellipse cx="32" cy="296" rx="28" ry="18" fill="#e59b47" stroke="none" opacity="0.8"/>
+    <!-- Right Golden-Autumn Tree -->
+    <path d="M1226 445 L1234 365 L1250 365 L1258 445 Z" fill="#6b4428"/>
+    <ellipse cx="1216" cy="362" rx="46" ry="32" fill="#9c5b28"/>
+    <ellipse cx="1256" cy="366" rx="48" ry="34" fill="#b4712d"/>
+    <ellipse cx="1238" cy="328" rx="52" ry="34" fill="#cf8f37"/>
+    <ellipse cx="1232" cy="316" rx="28" ry="18" fill="#e8b652" stroke="none" opacity="0.8"/>
+  </g>
+  <!-- Riverbank Reeds & Grass Strokes -->
+  
+    <g stroke="#56733b" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M290 262 Q284 246 280 240"/>
+      <path d="M290 262 Q292 244 294 236"/>
+      <path d="M290 262 Q299 248 304 244"/>
+    </g>
+    <g stroke="#56733b" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M480 256 Q474 240 470 234"/>
+      <path d="M480 256 Q482 238 484 230"/>
+      <path d="M480 256 Q489 242 494 238"/>
+    </g>
+    <g stroke="#56733b" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M720 268 Q714 252 710 246"/>
+      <path d="M720 268 Q722 250 724 242"/>
+      <path d="M720 268 Q729 254 734 250"/>
+    </g>
+    <g stroke="#56733b" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M930 264 Q924 248 920 242"/>
+      <path d="M930 264 Q932 246 934 238"/>
+      <path d="M930 264 Q939 250 944 246"/>
+    </g>
+    <g stroke="#56733b" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M145 512 Q139 496 135 490"/>
+      <path d="M145 512 Q147 494 149 486"/>
+      <path d="M145 512 Q154 498 159 494"/>
+    </g>
+    <g stroke="#56733b" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M1135 518 Q1129 502 1125 496"/>
+      <path d="M1135 518 Q1137 500 1139 492"/>
+      <path d="M1135 518 Q1144 504 1149 500"/>
+    </g>
+
+</svg>
