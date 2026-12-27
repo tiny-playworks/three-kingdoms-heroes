@@ -80,6 +80,144 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"bowang_archer_rider": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 98,
+					"foot_y": 217,
+					"height": 220,
+					"path": "res://assets/art_han25d/chars/bowang_archer_rider/idle_NE.webp",
+					"width": 142
+				},
+				"SW": {
+					"foot_x": 49,
+					"foot_y": 217,
+					"height": 220,
+					"path": "res://assets/art_han25d/chars/bowang_archer_rider/idle_SW.webp",
+					"width": 133
+				}
+			},
+			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"bowang_rider_cap": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 66,
+					"foot_y": 239,
+					"height": 242,
+					"path": "res://assets/art_han25d/chars/bowang_rider_cap/idle_NE.webp",
+					"width": 141
+				},
+				"SW": {
+					"foot_x": 79,
+					"foot_y": 239,
+					"height": 242,
+					"path": "res://assets/art_han25d/chars/bowang_rider_cap/idle_SW.webp",
+					"width": 140
+				}
+			},
+			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"bowang_spear_rider": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 56,
+					"foot_y": 232,
+					"height": 235,
+					"path": "res://assets/art_han25d/chars/bowang_spear_rider/idle_NE.webp",
+					"width": 127
+				},
+				"SW": {
+					"foot_x": 76,
+					"foot_y": 232,
+					"height": 235,
+					"path": "res://assets/art_han25d/chars/bowang_spear_rider/idle_SW.webp",
+					"width": 126
+				}
+			},
+			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"courier_ashun": {
 			"asset_tier": "real_han25d",
 			"idle": {
@@ -1212,6 +1350,144 @@
 			"native_idle_directions": [
 				"SE",
 				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"sandbar_bowman": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 69,
+					"foot_y": 217,
+					"height": 220,
+					"path": "res://assets/art_han25d/chars/sandbar_bowman/idle_NE.webp",
+					"width": 186
+				},
+				"SW": {
+					"foot_x": 134,
+					"foot_y": 217,
+					"height": 220,
+					"path": "res://assets/art_han25d/chars/sandbar_bowman/idle_SW.webp",
+					"width": 187
+				}
+			},
+			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"sandbar_leader": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 66,
+					"foot_y": 235,
+					"height": 238,
+					"path": "res://assets/art_han25d/chars/sandbar_leader/idle_NE.webp",
+					"width": 184
+				},
+				"SW": {
+					"foot_x": 130,
+					"foot_y": 235,
+					"height": 238,
+					"path": "res://assets/art_han25d/chars/sandbar_leader/idle_SW.webp",
+					"width": 184
+				}
+			},
+			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"sandbar_oarsman": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 59,
+					"foot_y": 223,
+					"height": 226,
+					"path": "res://assets/art_han25d/chars/sandbar_oarsman/idle_NE.webp",
+					"width": 134
+				},
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 223,
+					"height": 226,
+					"path": "res://assets/art_han25d/chars/sandbar_oarsman/idle_SW.webp",
+					"width": 132
+				}
+			},
+			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
 			],
 			"native_walk_directions": [],
 			"walk": {}
