@@ -1,5 +1,18 @@
 # 《三国群侠录：乱纪寻英》逐项美术与音视频素材状态表（Asset Tracker）
 
+### R29 区域敌兵独立造型候选（2026-12-27）
+
+Gemini 网页生成的三张 2720×1530、3 列×2 行绿底汉风 2.5D 手绘候选，均为上排 SW 正斜、下排 NE 背斜；共 9 个角色、18 个静态姿势。已检查原图构图，正式切图、锚点、色边、实际渲染与头像尚待验收。
+
+| 原图 | 三个角色（从左至右） | 状态 |
+|---|---|---|
+| `art_reference/r29_xuchang_masked_enemies_candidate.webp` | 官仓蒙面假校尉 / 长戟手 / 连弩手 | 已有参考，未实装 |
+| `art_reference/r29_nanyang_constables_candidate.webp` | 河东追捕校尉 / 长矛步卒 / 斥候 | 已有参考，未实装；原战斗长矛骑卒候选无马，须核对原角色语义，不冒称骑兵 |
+| `art_reference/r29_chaisang_impostors_candidate.webp` | 伪商水贼督战 / 钩镰水手 / 火油掷手 | 已有参考，未实装 |
+
+接入要求：独立透明 WebP 与正面裁切头像，保持前后同身份/武器同侧，禁止镜像凑方向；脚点与现有敌兵尺寸一致，保持战斗数值和剧情不变。此批不包含走路、攻击或受击动画。
+
+
 ### R28 Gemini 静态素材正式接入与视觉验收（2026-12-27）
 
 四张 Gemini 候选原图均已通过 `tools/import_r28_assets.gd` 完成等比压缩 / 洋红深度抠色与去粉边（全部 `pink_px=0`，双底色联系表见 `docs/screenshots/123_r28_cutout_audit.webp`）、锚点与碰撞校准并**全部正式接入实机、逐场景视觉验收通过**（四景前后对比见 `docs/screenshots/130_r28_before_after_compare.webp`）：
