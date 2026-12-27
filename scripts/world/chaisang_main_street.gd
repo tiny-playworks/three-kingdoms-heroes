@@ -20,13 +20,39 @@ func _get_default_spawn() -> Vector2:
 	return Vector2(930, 320)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(140, 210, 1640, 740)
+	map_bounds = Rect2(140, 210, 1640, 725)
+	extra_camera_margin_bottom = 185
 	hud.set_scene_title("扬州 · 柴桑江口集市")
+
+	# Seamless southern Yangtze river water continuation below 1080 so moored boats float cleanly in open water
+	var water_ext := ColorRect.new()
+	water_ext.position = Vector2(0, 1074)
+	water_ext.size = Vector2(1920, 220)
+	water_ext.color = Color(0.232, 0.376, 0.420, 1.0)
+	ground_layer.add_child(water_ext)
 
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/art_han25d/scenes/chaisang_market_ground.webp")
 	bg.centered = false
 	ground_layer.add_child(bg)
+
+	# Soft 48px gradient feather so the river water transitions into water_ext with zero seam
+	var wg := Gradient.new()
+	wg.offsets = PackedFloat32Array([0.0, 1.0])
+	wg.colors = PackedColorArray([Color(0.232, 0.376, 0.420, 0.0), Color(0.232, 0.376, 0.420, 1.0)])
+	var wtex := GradientTexture2D.new()
+	wtex.gradient = wg
+	wtex.width = 4
+	wtex.height = 64
+	wtex.fill = GradientTexture2D.FILL_LINEAR
+	wtex.fill_from = Vector2(0.0, 0.0)
+	wtex.fill_to = Vector2(0.0, 1.0)
+	var wfade := Sprite2D.new()
+	wfade.texture = wtex
+	wfade.centered = false
+	wfade.position = Vector2(0, 1028)
+	wfade.scale = Vector2(1920.0 / 4.0, 52.0 / 64.0)
+	ground_layer.add_child(wfade)
 
 	# Modular @han_25d_town Riverside Market Buildings (transparently tracked in ASSET_TRACKER.md)
 	add_iso_building("chaisang_tea", Vector2(545, 505), 0.76, make_iso_diamond(Vector2(575, 425), 116.0, 136.0), Vector2(0, 14))
@@ -35,15 +61,22 @@ func _build_scene() -> void:
 	add_iso_building("chaisang_residence", Vector2(1295, 445), 0.74, make_iso_diamond(Vector2(1315, 370), 112.0, 132.0), Vector2(0, 14))
 	add_iso_building("chaisang_apothecary", Vector2(465, 755), 0.72, make_iso_diamond(Vector2(475, 682), 110.0, 128.0), Vector2(0, 14))
 
-	# Modular B3/B1 Riverside Props
+	# Modular B3/B1 + R28 Chaisang Grain Trade Props (shed, trade sign & waterfront rice boat!)
 	add_iso_prop("ancient_locust_tree", Vector2(1070, 500), 0.68, make_iso_diamond(Vector2(1070, 480), 38.0, 26.0))
 	add_iso_prop("ancient_locust_tree_upper", Vector2(1070, 500), 0.68, PackedVector2Array(), fg_layer)
-	add_iso_prop("grain_cart", Vector2(790, 735), 0.66, make_iso_diamond(Vector2(790, 718), 64.0, 38.0))
+	# R28 Formal Chaisang Charity Grain Shed (replaces placeholder grain_cart for Lu Su's flat-price grain trade!)
+	add_iso_prop("chaisang_grain_shed", Vector2(785, 865), 0.68, make_iso_diamond(Vector2(785, 808), 86.0, 58.0))
+	add_plaque_label("平粜义仓粮棚", Vector2(785, 622), 14, Color(0.99, 0.92, 0.60))
 	add_iso_prop("stone_lantern", Vector2(855, 330), 0.56, make_iso_diamond(Vector2(855, 322), 22.0, 22.0))
 	add_iso_prop("stone_lantern", Vector2(1015, 330), 0.56, make_iso_diamond(Vector2(1015, 322), 22.0, 22.0))
-	add_iso_prop("courier_signpost", Vector2(1145, 645), 0.72, make_iso_diamond(Vector2(1145, 635), 22.0, 18.0))
-	_harbor_label = add_plaque_label("！水坞宵禁告示", Vector2(1145, 512), 14, Color(1.0, 0.76, 0.44))
-	add_spot_interactable("harbor_notice", Vector2(1145, 645), 88.0)
+	# R28 Formal Chaisang Trade & Harbor Notice Signboard
+	add_iso_prop("chaisang_trade_sign", Vector2(1145, 655), 0.76, make_iso_diamond(Vector2(1145, 642), 36.0, 22.0))
+	_harbor_label = add_plaque_label("！水坞宵禁告示", Vector2(1145, 496), 14, Color(1.0, 0.76, 0.44))
+	add_spot_interactable("harbor_notice", Vector2(1145, 655), 88.0)
+
+	# R28 Formal Black-Awning Rice Boat floating squarely in the southern Yangtze river (moored near shore!)
+	_add_water_mooring_ripples(Vector2(905, 1068), Vector2(168, 42))
+	add_iso_prop("chaisang_rice_boat", Vector2(905, 1065), 0.72, PackedVector2Array())
 
 	# Yangtze Tide & Dipper Star Pillar (Wu Route Star Stone Rubbing #3 Trial!)
 	add_iso_prop("stone_lantern", Vector2(985, 765), 0.62, make_iso_diamond(Vector2(985, 756), 26.0, 26.0))
@@ -56,7 +89,7 @@ func _build_scene() -> void:
 
 	# NPCs (Reused real B1/B2 candidates, transparently listed in ASSET_TRACKER.md!)
 	_npc_lusu = add_npc("lusu_witness", "江东名士·鲁肃", "res://assets/art_han25d/chars/lusu/idle_SE.webp", Vector2(825, 545), "", "SE", 0.48)
-	_npc_boatman = add_npc("dock_boatman", "柴桑老船夫", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(735, 665), "", "SE", 0.47)
+	_npc_boatman = add_npc("dock_boatman", "柴桑老船夫", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(608, 845), "", "SE", 0.47)
 	_npc_clerk = add_npc("dock_clerk", "水寨税吏", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1240, 600), "", "SW", 0.47)
 	_npc_lumeng_study = add_npc("lumeng_study", "勤学少将·吕蒙", "res://assets/art_han25d/chars/lumeng/idle_SE.webp", Vector2(635, 575), "", "SE", 0.48)
 	_npc_jianye_envoy = add_npc("jianye_envoy", "建业水师急使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1010, 560), "", "SW", 0.46)
@@ -66,6 +99,20 @@ func _build_scene() -> void:
 	add_portal("enter_dock_pier", Rect2(1445, 545, 165, 130), "柴桑水坞栈桥")
 
 	_refresh_chaisang_visuals()
+
+func _add_water_mooring_ripples(center: Vector2, radii: Vector2) -> void:
+	var n := Node2D.new()
+	n.position = center
+	n.z_index = 1
+	n.draw.connect(func():
+		# Soft deep-teal hull reflection + gentle concentric waterline ripples
+		n.draw_set_transform(Vector2.ZERO, 0.34, Vector2(1.0, radii.y / maxf(radii.x, 1.0)))
+		n.draw_circle(Vector2(-6, 10), radii.x * 0.88, Color(0.10, 0.20, 0.25, 0.36))
+		n.draw_arc(Vector2(-4, 6), radii.x * 0.96, 0.0, TAU, 40, Color(0.76, 0.89, 0.92, 0.32), 2.0)
+		n.draw_arc(Vector2(-4, 12), radii.x * 1.12, 0.0, TAU, 44, Color(0.72, 0.86, 0.90, 0.18), 1.5)
+	)
+	shadow_layer.add_child(n)
+	n.queue_redraw()
 
 func _refresh_chaisang_visuals() -> void:
 	var resolved := bool(GameState.world_flags.get("chaisang_ganning_resolved", false))

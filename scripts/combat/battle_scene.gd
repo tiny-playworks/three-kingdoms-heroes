@@ -117,6 +117,9 @@ func _setup_background_and_layers() -> void:
 		bg.texture = load("res://assets/art_han25d/scenes/chaisang_sandbar_battle_ground.webp")
 	elif (battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or (battle_mode == "wild" and wild_biome == "yangtze_riverbank")) and ResourceLoader.exists("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp"):
 		bg.texture = load("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp")
+	elif battle_mode == "xuchang_granary" and ResourceLoader.exists("res://assets/art_han25d/scenes/xuchang_granary_battle_ground.webp"):
+		# Formal R28 dusk stone-brick & rammed-earth granary courtyard (1280x720, zero baked grid!)
+		bg.texture = load("res://assets/art_han25d/scenes/xuchang_granary_battle_ground.webp")
 	elif (battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "stele_trial" or (battle_mode == "wild" and wild_biome == "mountain_woodland")) and ResourceLoader.exists("res://assets/art_han25d/scenes/granary_battle_ground.webp"):
 		# Clean un-gridded packed-earth dusk battleground (fixes Round 9 double-grid clash!)
 		bg.texture = load("res://assets/art_han25d/scenes/granary_battle_ground.webp")
@@ -126,7 +129,7 @@ func _setup_background_and_layers() -> void:
 			bg.modulate = Color(1.0, 0.97, 0.90)
 	elif battle_mode == "tutorial" and ResourceLoader.exists("res://assets/art_han25d/scenes/cloud_valley_ground.webp"):
 		bg.texture = load("res://assets/art_han25d/scenes/cloud_valley_ground.webp")
-		bg.position = Vector2(-160, -140)
+		bg.position = Vector2(-160, -90)
 	else:
 		bg.texture = load("res://assets/art_han25d/scenes/gudu_iso_battleground.webp")
 	bg.centered = false

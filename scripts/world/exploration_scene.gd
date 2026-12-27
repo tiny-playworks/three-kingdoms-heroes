@@ -2,6 +2,9 @@ class_name ExplorationScene
 extends Node2D
 
 var map_bounds: Rect2 = Rect2(80, 180, 1760, 940)
+var extra_camera_margin_right: int = 0
+var extra_camera_margin_bottom: int = 0
+var walkable_polygons: Array[PackedVector2Array] = []
 var walkable_obstacles: Array[Rect2] = []
 var obstacle_polygons: Array[PackedVector2Array] = []
 var interactables: Array[Dictionary] = []
@@ -97,8 +100,8 @@ func _spawn_player() -> void:
 	camera.enabled = true
 	camera.limit_left = 0
 	camera.limit_top = 0
-	camera.limit_right = int(map_bounds.position.x + map_bounds.size.x + 80)
-	camera.limit_bottom = int(map_bounds.position.y + map_bounds.size.y + 80)
+	camera.limit_right = int(map_bounds.position.x + map_bounds.size.x + 80 + extra_camera_margin_right)
+	camera.limit_bottom = int(map_bounds.position.y + map_bounds.size.y + 80 + extra_camera_margin_bottom)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
 	player.add_child(camera)
@@ -330,6 +333,14 @@ func _move_player(step: Vector2, forced_dir: String = "") -> void:
 	player.set_moving(moved_dist > 0.25)
 
 func _is_blocked(pt: Vector2) -> bool:
+	if not walkable_polygons.is_empty():
+		var inside_any := false
+		for wpoly in walkable_polygons:
+			if Geometry2D.is_point_in_polygon(pt, wpoly):
+				inside_any = true
+				break
+		if not inside_any:
+			return true
 	for r in walkable_obstacles:
 		if r.has_point(pt):
 			return true

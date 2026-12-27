@@ -592,10 +592,25 @@ func _run_all() -> void:
 	_check(Dictionary(xc24.get("walk", {})).is_empty() and Array(xc24.get("missing_walk_directions", [])).size() == 8, "Xu Chu honestly keeps empty walk dict (no fake or mirrored walk frames)")
 
 	_test_round25()
+	_test_round28()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
 	get_tree().quit(0 if failed == 0 else 1)
+
+func _test_round28() -> void:
+	var m28: Dictionary = DirectionalSprite2D.load_manifest()
+	var props28: Dictionary = m28.get("props", {})
+	var bld28: Dictionary = m28.get("buildings", {})
+	for pid in ["chaisang_rice_boat", "chaisang_grain_shed", "chaisang_trade_sign"]:
+		_check(props28.has(pid) and ResourceLoader.exists(String(props28[pid]["path"])), "R28 manifest registers real prop " + pid)
+	_check(bld28.has("nanyang_west_post_station") and ResourceLoader.exists(String(bld28["nanyang_west_post_station"]["path"])), "R28 manifest registers nanyang_west_post_station building")
+	for sc_path in [
+		"res://assets/art_han25d/scenes/cloud_valley_ground.webp",
+		"res://assets/art_han25d/scenes/xuchang_granary_battle_ground.webp",
+		"res://assets/art_han25d/scenes/xuchang_granary_yard_ground.webp"
+	]:
+		_check(ResourceLoader.exists(sc_path), "R28 formal scene ground exists: " + sc_path.get_file())
 
 func _test_round25() -> void:
 	GameState.reset_new_game()

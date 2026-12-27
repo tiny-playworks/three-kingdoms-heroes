@@ -14,11 +14,10 @@ func _build_scene() -> void:
 	map_bounds = Rect2(310, 310, 980, 480)
 	hud.set_scene_title("许昌 · 城西官仓暗院")
 
-	# Clean un-gridded dusk courtyard earth ground (fixes double-grid clash from Round 9 audit!)
+	# Formal R28 hand-painted dusk stone-brick granary courtyard (1600x900 uniform 16:9, ZERO stretch & ZERO grid!)
 	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/art_han25d/scenes/granary_battle_ground.webp")
+	bg.texture = load("res://assets/art_han25d/scenes/xuchang_granary_yard_ground.webp")
 	bg.centered = false
-	bg.scale = Vector2(1.25, 1.38)
 	ground_layer.add_child(bg)
 
 	# Modular B1/B3 courtyard granary props (hoarded relief grain carts, railings, lanterns, crate table)

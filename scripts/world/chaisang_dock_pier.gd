@@ -23,13 +23,54 @@ func _get_default_spawn() -> Vector2:
 
 func _build_scene() -> void:
 	map_bounds = Rect2(200, 260, 1140, 520)
+	extra_camera_margin_right = 200
+	extra_camera_margin_bottom = 220
 	hud.set_scene_title("柴桑 · 水坞栈桥")
+
+	# Seamless Yangtze river continuation beyond 1561x972 so moored boats float cleanly in open river water
+	var water_bg := ColorRect.new()
+	water_bg.position = Vector2(0, 0)
+	water_bg.size = Vector2(1800, 1180)
+	water_bg.color = Color(0.208, 0.342, 0.398, 1.0)
+	ground_layer.add_child(water_bg)
 
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp")
 	bg.centered = false
 	bg.scale = Vector2(1.22, 1.35)
 	ground_layer.add_child(bg)
+
+	# Soft gradient feathers on bottom & east water edges so texture merges invisibly into water_bg
+	var dwg := Gradient.new()
+	dwg.offsets = PackedFloat32Array([0.0, 1.0])
+	dwg.colors = PackedColorArray([Color(0.208, 0.342, 0.398, 0.0), Color(0.208, 0.342, 0.398, 1.0)])
+	var btex := GradientTexture2D.new()
+	btex.gradient = dwg
+	btex.width = 4
+	btex.height = 64
+	btex.fill = GradientTexture2D.FILL_LINEAR
+	btex.fill_from = Vector2(0.0, 0.0)
+	btex.fill_to = Vector2(0.0, 1.0)
+	var bfade := Sprite2D.new()
+	bfade.texture = btex
+	bfade.centered = false
+	bfade.position = Vector2(0, 918)
+	bfade.scale = Vector2(1568.0 / 4.0, 58.0 / 64.0)
+	ground_layer.add_child(bfade)
+
+	var rtex := GradientTexture2D.new()
+	rtex.gradient = dwg
+	rtex.width = 64
+	rtex.height = 4
+	rtex.fill = GradientTexture2D.FILL_LINEAR
+	rtex.fill_from = Vector2(0.0, 0.0)
+	rtex.fill_to = Vector2(1.0, 0.0)
+	var rfade := Sprite2D.new()
+	rfade.texture = rtex
+	rfade.centered = false
+	rfade.position = Vector2(1508, 0)
+	rfade.scale = Vector2(58.0 / 64.0, 980.0 / 4.0)
+	ground_layer.add_child(rfade)
 
 	# Modular Riverside Dock Props (grain carts, stone railings, lanterns, suspicious oil crates)
 	add_iso_prop("grain_cart", Vector2(540, 445), 0.66, make_iso_diamond(Vector2(540, 428), 64.0, 38.0))
@@ -44,6 +85,10 @@ func _build_scene() -> void:
 	_tide_label = add_plaque_label("✦ 柴桑潮信木桩（勘水志）", Vector2(575, 536), 13, Color(0.68, 0.94, 1.0))
 	add_spot_interactable("tide_marker_spot", Vector2(575, 650), 92.0)
 
+	# R28 Formal Black-Awning Rice Boat floating squarely in the Yangtze river off the southern pier edge
+	_add_water_mooring_ripples(Vector2(1055, 962), Vector2(168, 42))
+	add_iso_prop("chaisang_rice_boat", Vector2(1055, 958), 0.72, PackedVector2Array())
+
 	add_plaque_label("⬅ 离开水坞栈桥 · 返回柴桑江口集市", Vector2(320, 710), 16, Color(1.0, 0.94, 0.70), ground_layer)
 	add_portal("exit_to_chaisang", Rect2(210, 515, 120, 125), "柴桑江口集市")
 
@@ -55,6 +100,19 @@ func _build_scene() -> void:
 
 	_refresh_pier_visuals()
 	call_deferred("_check_post_battle_oath")
+
+func _add_water_mooring_ripples(center: Vector2, radii: Vector2) -> void:
+	var n := Node2D.new()
+	n.position = center
+	n.z_index = 1
+	n.draw.connect(func():
+		n.draw_set_transform(Vector2.ZERO, 0.34, Vector2(1.0, radii.y / maxf(radii.x, 1.0)))
+		n.draw_circle(Vector2(-6, 10), radii.x * 0.88, Color(0.09, 0.18, 0.23, 0.36))
+		n.draw_arc(Vector2(-4, 6), radii.x * 0.96, 0.0, TAU, 40, Color(0.74, 0.88, 0.92, 0.32), 2.0)
+		n.draw_arc(Vector2(-4, 12), radii.x * 1.12, 0.0, TAU, 44, Color(0.70, 0.84, 0.90, 0.18), 1.5)
+	)
+	shadow_layer.add_child(n)
+	n.queue_redraw()
 
 func _check_post_battle_oath() -> void:
 	if bool(GameState.world_flags.get("chaisang_lumeng_battle_won", false)) and not bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)):

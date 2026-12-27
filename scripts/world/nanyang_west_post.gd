@@ -31,14 +31,23 @@ func _build_scene() -> void:
 	bg.scale = Vector2(1.25, 1.38)
 	ground_layer.add_child(bg)
 
-	# Modular B3/B1 Post Station Props (ancient tree, lanterns, railings, scroll desk, cart)
+	# R28 Formal Nanyang West Courier Station (gray-tile post house + attached left thatch hitching shed)
+	add_iso_building(
+		"nanyang_west_post_station",
+		Vector2(1075, 445),
+		0.76,
+		make_iso_diamond(Vector2(1065, 365), 162.0, 122.0)
+	)
+	add_plaque_label("宛西古驿", Vector2(1110, 205), 16, Color(0.99, 0.90, 0.58))
+
+	# Modular B3/B1 Post Station Props (aligned cleanly around the new station & hitching shed)
 	add_iso_prop("ancient_locust_tree", Vector2(465, 455), 0.74, make_iso_diamond(Vector2(465, 435), 42.0, 30.0))
 	add_iso_prop("ancient_locust_tree_upper", Vector2(465, 455), 0.74, PackedVector2Array(), fg_layer)
-	add_iso_prop("stone_lantern", Vector2(675, 405), 0.62, make_iso_diamond(Vector2(675, 396), 26.0, 26.0))
-	add_iso_prop("scroll_table", Vector2(1015, 455), 0.66, make_iso_diamond(Vector2(1015, 440), 54.0, 44.0))
-	add_iso_prop("stone_railing", Vector2(795, 385), 0.62, make_iso_diamond(Vector2(760, 365), 62.0, 24.0))
-	_stele_label = add_plaque_label("✦ 汉代天璇残碑（试锋/通铭）", Vector2(795, 290), 14, Color(1.0, 0.88, 0.44))
-	add_spot_interactable("nanyang_star_stele", Vector2(795, 415), 95.0)
+	add_iso_prop("stone_lantern", Vector2(560, 395), 0.60, make_iso_diamond(Vector2(560, 387), 24.0, 24.0))
+	add_iso_prop("scroll_table", Vector2(1245, 550), 0.64, make_iso_diamond(Vector2(1245, 536), 52.0, 42.0))
+	add_iso_prop("stone_railing", Vector2(675, 385), 0.62, make_iso_diamond(Vector2(640, 365), 62.0, 24.0))
+	_stele_label = add_plaque_label("✦ 汉代天璇残碑（试锋/通铭）", Vector2(675, 290), 14, Color(1.0, 0.88, 0.44))
+	add_spot_interactable("nanyang_star_stele", Vector2(675, 415), 95.0)
 	add_iso_prop("grain_cart", Vector2(495, 665), 0.64, make_iso_diamond(Vector2(495, 646), 62.0, 38.0))
 	# Bowang Slope Road Signpost (Independent Shu #2 Zhao Yun Refuge/Dispatch Dilemma!)
 	add_iso_prop("courier_signpost", Vector2(315, 470), 0.72, make_iso_diamond(Vector2(315, 460), 20.0, 16.0))
@@ -47,10 +56,10 @@ func _build_scene() -> void:
 	add_plaque_label("↘ 离开宛西古驿 · 返回南阳宛城", Vector2(1095, 720), 16, Color(1.0, 0.94, 0.70), ground_layer)
 	add_portal("exit_to_nanyang", Rect2(1005, 645, 175, 95), "南阳宛城")
 
-	# NPCs (Reused real @han_25d_town candidates, explicitly documented in ASSET_TRACKER.md)
+	# NPCs arranged cleanly in front of the new courier station steps, hitching shed & Bowang road
 	_npc_guanyu = add_npc("guanyu", "河东义士·关羽", "res://assets/art_han25d/chars/guanyu/idle_SE.webp", Vector2(615, 535), "", "SE", 0.50)
-	_npc_pursuer = add_npc("hedong_pursuer_cap", "河东追捕校尉", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(820, 485), "", "SW", 0.48)
-	_npc_innkeeper = add_npc("west_post_keeper", "古驿老掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1045, 515), "", "SW", 0.47)
+	_npc_pursuer = add_npc("hedong_pursuer_cap", "河东追捕校尉", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(805, 550), "", "SW", 0.48)
+	_npc_innkeeper = add_npc("west_post_keeper", "古驿老掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1155, 515), "", "SW", 0.47)
 	_npc_zhaoyun = add_npc("zhaoyun", "常山侠士·赵云", "res://assets/art_han25d/chars/zhaoyun/idle_SE.webp", Vector2(375, 555), "", "SE", 0.48)
 	_npc_bowang_refugee = add_npc("bowang_refugee", "博望流民阿嫂", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(305, 615), "", "SE", 0.46)
 

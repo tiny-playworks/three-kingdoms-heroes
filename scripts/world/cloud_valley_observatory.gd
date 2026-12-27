@@ -15,93 +15,96 @@ var _guide_panel: PanelContainer
 var _pending_grant_after_dialogue: bool = false
 
 func _get_default_spawn() -> Vector2:
-	return Vector2(780, 585)
+	return Vector2(760, 610)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(260, 290, 1080, 520)
+	# Formal 1600x900 (uniform 16:9) stone terrace ground; lock camera cleanly inside 1600x900!
+	map_bounds = Rect2(140, 120, 1340, 760)
+	# Walkable inner diamond stone terrace + SE carved stone stairs corridor (prevents walking off cliff edges!)
+	walkable_polygons = [
+		PackedVector2Array([
+			Vector2(795, 155),
+			Vector2(1405, 455),
+			Vector2(1190, 565),
+			Vector2(1045, 640),
+			Vector2(795, 755),
+			Vector2(195, 455),
+			Vector2(395, 355),
+			Vector2(355, 315),
+			Vector2(465, 255),
+			Vector2(585, 245)
+		]),
+		PackedVector2Array([
+			Vector2(1035, 620),
+			Vector2(1195, 540),
+			Vector2(1355, 725),
+			Vector2(1415, 815),
+			Vector2(1210, 865),
+			Vector2(1125, 775)
+		])
+	]
 	hud.set_scene_title("嵩山南 · 云谷观星台")
 	_load_dialogue_pack()
 
-	# 1. Empty walkable 2:1 isometric terrace ground (replaceable candidate until B2/B3 final terrace arrives)
+	# 1. Formal R28 hand-painted empty stone terrace ground (1600x900 uniform 16:9, zero stretch!)
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/art_han25d/scenes/cloud_valley_ground.webp")
 	bg.centered = false
 	ground_layer.add_child(bg)
 
-	# 2. Real B1 Magenta-Keyed Modular Props (Y-Sort + 2:1 Diamond Collisions + Contact Shadows!)
-	# Central shattered bronze armillary sphere (bronze patina preserved!)
+	# 2. Real B1 Magenta-Keyed Modular Props aligned to the circular altar, NW earthen training yard & stone curbs
+	# Central shattered bronze armillary sphere centered directly on the painted circular stone pedestal (800, 452)
 	add_iso_prop(
 		"armillary_sphere",
-		Vector2(800, 498),
-		0.76,
-		make_iso_diamond(Vector2(800, 480), 68.0, 68.0)
+		Vector2(800, 472),
+		0.78,
+		make_iso_diamond(Vector2(800, 454), 76.0, 76.0)
 	)
-	add_spot_interactable("armillary_sphere", Vector2(800, 505), 94.0)
+	add_spot_interactable("armillary_sphere", Vector2(800, 472), 104.0)
 
-	# NW Stone Scroll Table
+	# North Stone Scroll Table (symmetrical behind the circular stone altar)
 	add_iso_prop(
 		"scroll_table",
-		Vector2(605, 412),
+		Vector2(800, 265),
 		0.66,
-		make_iso_diamond(Vector2(605, 396), 54.0, 48.0)
+		make_iso_diamond(Vector2(800, 250), 54.0, 46.0)
 	)
-	add_spot_interactable("scroll_table", Vector2(605, 420), 86.0)
+	add_spot_interactable("scroll_table", Vector2(800, 270), 88.0)
 
-	# West Earthen Training Yard Wooden Dummy (skippable tutorial trigger!)
+	# NW Earthen Training Yard Wooden Dummy (aligned on the painted sandy training patch!)
 	add_iso_prop(
 		"training_dummy",
-		Vector2(455, 570),
+		Vector2(500, 425),
 		0.62,
-		make_iso_diamond(Vector2(455, 558), 38.0, 38.0)
+		make_iso_diamond(Vector2(500, 414), 36.0, 36.0)
 	)
-	add_spot_interactable("training_dummy", Vector2(455, 574), 88.0)
-	_dummy_label = add_plaque_label("⚔ 演武木桩（试招/可跳过）", Vector2(455, 438), 14, Color(0.99, 0.90, 0.56))
+	add_spot_interactable("training_dummy", Vector2(500, 428), 88.0)
+	_dummy_label = add_plaque_label("⚔ 演武木桩（试招/可跳过）", Vector2(500, 292), 14, Color(0.99, 0.90, 0.56))
 
-	# Terrace Stone Lanterns
+	# Terrace Stone Lanterns flanking the upper-east & lower-west walkways
 	add_iso_prop(
 		"stone_lantern",
-		Vector2(1015, 398),
-		0.62,
-		make_iso_diamond(Vector2(1015, 390), 28.0, 28.0)
+		Vector2(1175, 425),
+		0.60,
+		make_iso_diamond(Vector2(1175, 417), 24.0, 24.0)
 	)
 	add_iso_prop(
 		"stone_lantern",
-		Vector2(575, 678),
-		0.62,
-		make_iso_diamond(Vector2(575, 670), 28.0, 28.0)
+		Vector2(525, 585),
+		0.60,
+		make_iso_diamond(Vector2(525, 577), 24.0, 24.0)
 	)
 
-	# Terrace Carved Stone Railings (SW edge & NE edge)
-	add_iso_prop(
-		"stone_railing",
-		Vector2(720, 755),
-		0.64,
-		make_iso_diamond(Vector2(675, 725), 72.0, 28.0)
-	)
-	add_iso_prop(
-		"stone_railing",
-		Vector2(1110, 520),
-		0.64,
-		make_iso_diamond(Vector2(1065, 490), 72.0, 28.0)
-	)
+	# SE Exit plaque aligned cleanly with the painted stone stairs & descending mountain trail
+	add_plaque_label("↘ 下山出谷 · 前往中原大地图", Vector2(1245, 795), 17, Color(1.0, 0.94, 0.68), ground_layer)
 
-	# SE Carved Stone Exit Stairs (walkable in ground_layer, leading out to Local Overworld!)
-	add_iso_prop(
-		"stone_stairs",
-		Vector2(1155, 735),
-		0.84,
-		PackedVector2Array(),
-		ground_layer
-	)
-	add_plaque_label("↘ 下山出谷 · 前往中原大地图", Vector2(1135, 760), 17, Color(1.0, 0.94, 0.68), ground_layer)
+	# 3. Real B1 Keyed Three Hermits arranged naturally around the circular stone pedestal
+	_npc_nanhua = add_npc("nanhua", "南华道长", "res://assets/art_han25d/chars/nanhua/idle_SE.webp", Vector2(635, 470), "", "SE", 0.49)
+	_npc_yuji = add_npc("yuji", "于吉道长", "res://assets/art_han25d/chars/yuji/idle_SE.webp", Vector2(965, 410), "", "SE", 0.49)
+	_npc_zuoci = add_npc("zuoci", "左慈道长", "res://assets/art_han25d/chars/zuoci/idle_SE.webp", Vector2(1010, 570), "", "SE", 0.49)
 
-	# 3. Real B1 Keyed Three Hermits (Green-keyed with Yu Ji sage sleeves intact!)
-	_npc_nanhua = add_npc("nanhua", "南华道长", "res://assets/art_han25d/chars/nanhua/idle_SE.webp", Vector2(675, 490), "", "SE", 0.49)
-	_npc_yuji = add_npc("yuji", "于吉道长", "res://assets/art_han25d/chars/yuji/idle_SE.webp", Vector2(915, 475), "", "SE", 0.49)
-	_npc_zuoci = add_npc("zuoci", "左慈道长", "res://assets/art_han25d/chars/zuoci/idle_SE.webp", Vector2(945, 580), "", "SE", 0.49)
-
-	# 4. SE Exit Portal to Local Overworld Map
-	add_portal("exit_to_overworld", Rect2(1065, 675, 165, 115), "中原大地图")
+	# 4. SE Exit Portal right at the foot of the carved SE stone stairs
+	add_portal("exit_to_overworld", Rect2(1135, 685, 190, 125), "中原大地图")
 
 	_build_first_step_guide()
 	_refresh_valley_visuals()
@@ -310,7 +313,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				"mode": "tutorial",
 				"is_story_battle": false,
 				"return_scene": "cloud_valley_observatory",
-				"return_pos": Vector2(540, 590)
+				"return_pos": Vector2(565, 435)
 			})
 		"cv_skip_tutorial":
 			GameState.tutorial_completed = true
