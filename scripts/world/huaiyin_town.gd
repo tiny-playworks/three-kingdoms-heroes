@@ -125,7 +125,7 @@ func _refresh_world_visuals() -> void:
 		_npc_chen.set_bubble("")
 
 	if not GameState.claimed_rewards.has("comfort_refugee") and not post_victory:
-		_npc_refugee.set_bubble("……")
+		_npc_refugee.set_bubble("？押粮车夫")
 	elif post_victory:
 		_npc_refugee.set_bubble("喜极而泣")
 	else:
@@ -189,7 +189,7 @@ func _inspect_weapon_shop() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	dialogue.start_dialogue([{
 		"speaker": "槐荫铁匠师傅", "title": "槐荫兵器铺", "portrait": p_lin,
-		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！换上称手兵器与护甲后，记得在右下角「队伍·技能」里穿戴，战棋属性立刻生效！（当前银两：%d 两）" % GameState.gold,
+		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！换上称手兵器与护甲后，记得在「技能」里穿戴，战棋属性立刻生效！（当前银两：%d 两）" % GameState.gold,
 		"choices": [
 			{"id": "buy_jinggang_sword", "label": "购「精钢游侠剑」（150两，兵器：攻+9、速+5，主角用）", "style": "crimson"},
 			{"id": "buy_cloth_robe", "label": "购「青布护身侠衣」（80两，护甲：防+5、气血+18，通用）", "style": "jade"},
@@ -200,7 +200,6 @@ func _inspect_weapon_shop() -> void:
 func _talk_elder_zhou() -> void:
 	var p_zhou := "res://assets/art_han25d/portraits/elder_zhou.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
 	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("runan_land_counterfoil") and not bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)):
 		dialogue.start_dialogue([
 			{"speaker": "{player_name}", "title": "跨城核册 · 槐荫镇", "portrait": p_lin,
@@ -213,20 +212,7 @@ func _talk_elder_zhou() -> void:
 		])
 		return
 	if GameState.quest_stage == 0:
-		dialogue.start_dialogue([
-			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "这位少侠请留步！老朽见你气度非凡，佩剑悬仪，可是远道而来的游侠？槐荫镇今日遭逢大难，正愁无人相助啊！"},
-			{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
-			 "text": "老丈莫急，在下{player_name}。不知镇上出了何事？"},
-			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "前日邻乡送来的救荒粮车，行至镇南「古渡枯林」竟被黑风寨匪首「铁爪熊」截了去，还扣押了数名乡亲！"},
-			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "好在昨夜有位姓许的豪壮大汉护送逃散乡民进镇，眼下就在十字街口的「醉月酒肆（茶肆）」独饮筹策。少侠若肯前去与他联手，不论智取还是强攻，只要救回粮车与乡亲，全镇必有厚报！",
-			 "choices": [
-				{"id": "zhou_accept_benevolent", "label": "【仁义】百姓生计为重，在下即刻前去醉月酒肆拜会许壮士！", "style": "jade"},
-				{"id": "zhou_accept_courage", "label": "【侠勇】区区山匪竟敢劫粮？我去邀那位大汉一并踏平黑风寨！", "style": "crimson"}
-			 ]}
-		])
+		dialogue.start_dialogue(DataRegistry.huaiyin_lines("zhou_quest_start"))
 	elif GameState.quest_stage == 1:
 		dialogue.start_dialogue([
 			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
@@ -235,18 +221,15 @@ func _talk_elder_zhou() -> void:
 	elif GameState.quest_stage == 2:
 		dialogue.start_dialogue([
 			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "原来那位壮士正是谯郡闻名的许褚许仲康！出镇前记得先按右下角「队伍·技能」整理好招式装备格，再沿东南石道前往古渡枯林！"}
+			 "text": "原来那位壮士正是谯郡闻名的许褚许仲康！东南石道通古渡。临行记得看看「队伍」，挑好一道出战的人。"}
 		])
 	elif GameState.quest_stage == 3:
-		var route_line := "听说少侠先以密账与药酒巧舌瓦解了敌阵伏兵，少流了许多血，真乃智仁兼备！" if GameState.route_choice == "diplomacy" else "听说少侠与许壮士正面冲阵、力破满编匪巢，豪气干云，令人钦佩！"
-		dialogue.start_dialogue([
-			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "少侠、许壮士，你们平安归来了！看那停在十字广场上的救荒粮车，乡亲们也都毫发无伤地回了家！"},
-			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": route_line + "这是全镇乡亲凑出的谢礼——纹银 220 两与一枚祖传【轻身竹符】，务请收下！"},
-			{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-			 "text": "哈哈，老丈不必多礼！经此一役，我许褚算看清了——乱世之中单凭匹夫之勇护不住天下苍生。{player_name}兄弟，今后你去哪寻访英杰，我许褚陪你闯上一闯！"}
-		])
+		var home := DataRegistry.huaiyin_lines("xuchu_post_victory_banter")
+		if not GameState.has_hero("xu_chu"):
+			home.pop_back()
+			home.append_array(DataRegistry.huaiyin_lines("alone"))
+		home.append_array(DataRegistry.huaiyin_lines("thanks"))
+		dialogue.start_dialogue(home)
 		if GameState.claim_reward_once("zhou_victory_reward", {"gold": 220, "benevolence": 8, "item": "qingshen_talisman"}):
 			AudioManager.play_sfx("fanfare")
 		GameState.quest_stage = 4
@@ -256,7 +239,7 @@ func _talk_elder_zhou() -> void:
 	else:
 		var lines: Array = [{
 			"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			"text": "托少侠与许壮士的福，槐荫镇炊烟再起，粮仓充盈。若今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！（谢礼先前已奉上，乡亲们永铭大恩。）"
+			"text": "这回五个人都坐在桌前，碗里盛的是干饭了。若今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！（谢礼先前已奉上，乡亲们永铭大恩。）"
 		}]
 		if GameState.has_hero("xunyu"):
 			var xr := String(GameState.world_flags.get("xunyu_route", "lawful_audit"))
@@ -282,7 +265,7 @@ func _talk_merchant_chen() -> void:
 	if GameState.quest_stage >= 3:
 		dialogue.start_dialogue([
 			{"speaker": "游商陈货郎", "title": "药铺行商", "portrait": p_chen,
-			 "text": "南郊官道总算重开了！许仲康威名震慑四邻，连过往商队都在传诵少侠的义举。临行前可要备些金疮药防身？",
+			 "text": "南郊官道总算重开了！连过往商队都在传诵少侠的义举。临行前可要备些金疮药防身？",
 			 "choices": [
 				{"id": "chen_buy_balm", "label": "购买「金疮药」（50两，当前银两 %d）" % GameState.gold, "style": "jade"},
 				{"id": "chen_leave", "label": "多谢货郎，我再逛逛"}
@@ -303,26 +286,15 @@ func _talk_merchant_chen() -> void:
 	])
 
 func _talk_refugee() -> void:
-	var p_ref := "res://assets/art_han25d/portraits/refugee_woman.webp"
+	var plan := String(GameState.world_flags.get("huaiyin_cart", ""))
 	if GameState.quest_stage >= 3:
-		dialogue.start_dialogue([
-			{"speaker": "流民阿婆", "title": "获救乡民", "portrait": p_ref,
-			 "text": "恩公！我家娃儿跟着粮车平平安安回来啦！全镇老小都在古槐树下给少侠和许大侠祈福呢！"}
-		])
+		dialogue.start_dialogue(DataRegistry.huaiyin_lines(plan + "_home" if plan in ["pot", "knock"] else "home"))
+	elif plan in ["pot", "knock"]:
+		dialogue.start_dialogue(DataRegistry.huaiyin_lines(plan))
 	elif GameState.claimed_rewards.has("comfort_refugee"):
-		dialogue.start_dialogue([
-			{"speaker": "流民阿婆", "title": "受困乡民", "portrait": p_ref,
-			 "text": "多亏少侠赠的干粮银钱，老婆子心里踏实多了。听说那位许壮士就在醉月酒肆里，求少侠帮帮我们吧……"}
-		])
+		dialogue.start_dialogue([{"speaker": "流民阿婆", "text": "前些日子承你照应。我儿禾儿还在古渡，劳你替我带他回家。"}])
 	else:
-		dialogue.start_dialogue([
-			{"speaker": "流民阿婆", "title": "受困乡民", "portrait": p_ref,
-			 "text": "呜呜……我家独子押运粮车被黑风寨扣在古渡口了，老婆子身无分文，真不知如何是好……",
-			 "choices": [
-				{"id": "refugee_give_silver", "label": "【仁义】赠予 30 两银钱宽慰阿婆，许诺必救回其子", "style": "jade"},
-				{"id": "refugee_encourage", "label": "温言安抚几句，转身先查探贼情"}
-			 ]}
-		])
+		dialogue.start_dialogue(DataRegistry.huaiyin_lines("cart_mother"))
 
 func _talk_courier() -> void:
 	var p_cur := "res://assets/art_han25d/portraits/courier_ashun.webp"
@@ -371,13 +343,12 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				AudioManager.play_sfx("fanfare")
 				_refresh_world_visuals()
 				hud.show_toast("自周伯处取得【汝南垦荒鱼鳞簿】（仁 +3）！速返许昌助荀彧对勘！")
-		"zhou_accept_benevolent":
+		"zhou_accept_benevolent", "zhou_accept_courage":
+			if GameState.quest_stage != 0:
+				return
 			GameState.quest_stage = 1
-			GameState.add_virtues(2, 6, 0)
-			_refresh_world_visuals()
-		"zhou_accept_courage":
-			GameState.quest_stage = 1
-			GameState.add_virtues(0, 2, 6)
+			var delta := DataRegistry.huaiyin_virtues("zhou_quest_start", choice_id)
+			GameState.add_virtues(delta.x, delta.y, delta.z)
 			_refresh_world_visuals()
 		"chen_ask_intel":
 			GameState.collected_spots["chen_salt_ledger"] = true
@@ -395,16 +366,18 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				hud.show_toast("购得「金疮药」×1（银两 -50）")
 			else:
 				hud.show_toast("银两不足（需 50 两）。")
-		"refugee_give_silver":
-			if GameState.gold >= 30:
-				GameState.gold -= 30
-				GameState.claim_reward_once("comfort_refugee", {"benevolence": 6})
-				_refresh_world_visuals()
-			else:
+		"refugee_give_silver", "refugee_encourage":
+			if GameState.quest_stage >= 3 or GameState.claimed_rewards.has("comfort_refugee"):
+				return
+			var pot := choice_id == "refugee_give_silver"
+			if pot and GameState.gold < 30:
 				hud.show_toast("随身银两不足 30 两。")
-		"refugee_encourage":
-			GameState.claim_reward_once("comfort_refugee", {"benevolence": 2})
+				return
+			GameState.world_flags["huaiyin_cart"] = "pot" if pot else "knock"
+			var reward := {"gold": -30, "benevolence": 6, "item": "cloud_valley_herbs", "item_count": 2} if pot else {"benevolence": 2}
+			GameState.claim_reward_once("comfort_refugee", reward)
 			_refresh_world_visuals()
+			_talk_refugee()
 		"buy_jinggang_sword":
 			if GameState.gold >= 150:
 				GameState.gold -= 150

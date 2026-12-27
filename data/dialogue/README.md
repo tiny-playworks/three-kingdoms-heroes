@@ -4,7 +4,17 @@
 
 ## 目录组织规范
 - `data/dialogue/prologue_cloud_valley.json` — **主线·序章篇**：云谷观星台苏醒、三隐士立场交锋、演武坪教学、出谷与首枚星枢复盘。
-- `data/dialogue/hero_xu_chu_huaiyin.json` — **人物与城市示范篇**：槐荫镇众生相 + 许褚完整双路线事件、战前/战后世界变化与入队后队友闲谈。
+- `data/dialogue/hero_xu_chu_huaiyin.json` — **R26 槐荫护粮记**。DataRegistry 加载周伯委托、阿婆调查、许褚双路线、凯旋复命与战后补邀。场景负责条件和结算，`huaiyin_lines` 返回副本并按 `cart_replies` 替换对白，`huaiyin_virtues` 读取委托和招募的德行变化。末尾 `xuchu_teammate_interactions_preview` 仅为提案。
+
+### 护粮调查与旧档
+
+| 阿婆处的决定 | 保存到 world_flags.huaiyin_cart | 后续 |
+|---|---|---|
+| 出 30 两开灶 | pot | 得云谷草药散两包，古渡捎话，回镇听阿婆和二娘说起粥锅 |
+| 打听车队暗号 | knock | 两短一长令古渡盾匪惊疑，速度降低 18%，回访听禾儿叩门 |
+| 暂不调查 | 无 | 可继续问话或直接出战 |
+
+两种调查共用原有 `comfort_refugee` 一次性标记，独立于智取或强攻。旧档有标记却无调查值时不猜测选择，保留原结算，回访使用通用对白。独自取胜后可在酒肆补邀许褚，保留任务阶段与战利品。回谷仍沿用 `cv_debrief_1_done`。
 - 后续扩展命名规范：
   - 人物篇：`hero_<char_id>.json`（含初遇困境、双解法、归位对话、正式入队、队伍联动彩蛋、闲谈）
   - 城市篇：`city_<city_id>.json`（含本地商铺、民生支线、传闻更新、隐藏调查点）

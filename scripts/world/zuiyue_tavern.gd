@@ -54,7 +54,8 @@ func _is_blocked(pt: Vector2) -> bool:
 func _refresh_tavern_visuals() -> void:
 	if GameState.quest_stage >= 3:
 		_npc_liu.set_bubble("免费歇息")
-		_npc_xuchu.visible = false
+		_npc_xuchu.visible = not GameState.has_hero("xu_chu")
+		_npc_xuchu.set_bubble("！候你多时")
 	elif GameState.has_hero("xu_chu"):
 		_npc_liu.set_bubble("")
 		_npc_xuchu.visible = false
@@ -80,9 +81,12 @@ func _talk_liu() -> void:
 	var p_liu := "res://assets/art_han25d/portraits/liu_erniang.webp"
 	if GameState.quest_stage >= 3:
 		GameState.heal_party_full()
+		if GameState.world_flags.get("huaiyin_cart") == "pot":
+			dialogue.start_dialogue(DataRegistry.huaiyin_lines("pot_liu"))
+			return
 		dialogue.start_dialogue([{
 			"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
-			"text": "少侠与许壮士大破黑风寨，今日小店酒茶一律免单！已替诸位备好热茶汤药，气血与内力全都补满啦！"
+			"text": "古渡粮车平安回镇，今日小店酒茶一律免单！已替诸位备好热茶汤药，气血与内力全都补满啦！"
 		}])
 		return
 
@@ -104,59 +108,38 @@ func _talk_liu() -> void:
 		}])
 
 func _talk_xuchu() -> void:
-	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
-	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	if GameState.quest_stage == 0:
-		GameState.quest_stage = 1
-
-	var has_intel := GameState.has_item("aged_herbal_wine") or GameState.has_item("salt_ledger")
-	var diplo_hint := "（已握有谈判筹码，可大挫贼锋！）" if has_intel else "（凭辩才智计诱敌，也可先向柳二娘或陈货郎备筹码）"
-
-	dialogue.start_dialogue([
-		{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-		 "text": "嗯？这位小兄弟步履轻稳，眼神清亮，不像寻常过客。我乃谯郡许褚，为护乡亲粮车遭黑风寨暗算，如今粮与人都押在南郊古渡枯林。"},
-		{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
-		 "text": "久仰仲康兄义勇！在下{player_name}，周伯已托我前来相助。眼下贼众凭渡口林木设伏，依兄之见，该如何破局？"},
-		{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-		 "text": "我这双熟铜锤砸开寨门不在话下，唯恐强攻乱箭伤了被缚乡亲。小兄弟若愿同行，你我商定一条万全方略——你是主张先设智辩诱敌，还是与我一鼓作气正面破阵？",
-		 "choices": [
-			{"id": "route_diplomacy", "label": "【智计诱敌 · 谈判破局】先赴古渡智辩动摇匪军、削弱伏兵再战 " + diplo_hint, "style": "jade"},
-			{"id": "route_assault", "label": "【侠勇突阵 · 正面强攻】绝不向匪寇低头，与许褚正面杀破满编敌阵！（重奖虎贲铁腕）", "style": "crimson"},
-			{"id": "route_wait", "label": "稍待片刻，我先在镇中再探听些消息"}
-		 ]}
-	])
+	if GameState.has_hero("xu_chu"):
+		return
+	if GameState.quest_stage >= 3:
+		dialogue.start_dialogue(DataRegistry.huaiyin_lines("late_invite"))
+		return
+	GameState.quest_stage = maxi(GameState.quest_stage, 1)
+	dialogue.start_dialogue(DataRegistry.huaiyin_lines("xuchu_tavern_dual_route"))
 
 func _on_dialogue_choice(choice_id: String) -> void:
-	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
 	match choice_id:
 		"take_herbal_wine":
+			if GameState.collected_spots.has("liu_herbal_wine"):
+				return
 			GameState.collected_spots["liu_herbal_wine"] = true
 			GameState.add_item("aged_herbal_wine", 1)
 			GameState.add_virtues(4, 0, 0)
 			_refresh_tavern_visuals()
-		"route_diplomacy":
-			GameState.route_choice = "diplomacy"
-			GameState.quest_stage = 2
-			GameState.add_virtues(12, 8, 0)
-			GameState.recruit_hero("xu_chu")
+		"route_diplomacy", "route_assault", "invite_after_gudu":
+			var late := GameState.quest_stage >= 3
+			if late != (choice_id == "invite_after_gudu") or GameState.has_hero("xu_chu"):
+				return
+			if not GameState.recruit_hero("xu_chu"):
+				return
 			AudioManager.play_sfx("fanfare")
 			_refresh_tavern_visuals()
-			dialogue.start_dialogue([
-				{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-				 "text": "好计策！既顾全乡亲安危，又能不战先折贼势——{player_name}兄弟这份智仁兼修的气量，我许褚服了！今日起我便随你同行！"},
-				{"speaker": "旁白", "title": "名将入队指引", "portrait": p_xu,
-				 "text": "【许褚】已正式加入队伍！携招牌技「虎痴裂地」（重击并大幅推后敌人时序）与被动「裸衣奋威」。\n你现在可以点击右下角「队伍·技能」学习并调整两人的技能装备格，随后出酒肆沿东南石道前往「古渡枯林」迎战！"}
-			])
-		"route_assault":
-			GameState.route_choice = "assault"
+			if late:
+				dialogue.start_dialogue(DataRegistry.huaiyin_lines("late_join"))
+				return
+			GameState.route_choice = choice_id.trim_prefix("route_")
 			GameState.quest_stage = 2
-			GameState.add_virtues(0, 4, 14)
-			GameState.recruit_hero("xu_chu")
-			AudioManager.play_sfx("fanfare")
-			_refresh_tavern_visuals()
-			dialogue.start_dialogue([
-				{"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-				 "text": "哈哈哈！痛快！大丈夫行事就该堂堂正正，岂容毛贼嚣张！我许褚在前面开路护住乡亲，{player_name}兄弟侧翼策应，咱们直捣古渡枯林！"},
-				{"speaker": "旁白", "title": "名将入队指引", "portrait": p_xu,
-				 "text": "【许褚】已正式加入队伍！携招牌技「虎痴裂地」（重击并大幅推后敌人时序）与被动「裸衣奋威」。\n你现在可以点击右下角「队伍·技能」学习并调整两人的技能装备格，随后出酒肆沿东南石道前往「古渡枯林」迎战！"}
-			])
+			var delta := DataRegistry.huaiyin_virtues("xuchu_tavern_dual_route", choice_id)
+			GameState.add_virtues(delta.x, delta.y, delta.z)
+			var reply := DataRegistry.huaiyin_lines("join_" + GameState.route_choice)
+			reply.append_array(DataRegistry.huaiyin_lines("join_hint"))
+			dialogue.start_dialogue(reply)

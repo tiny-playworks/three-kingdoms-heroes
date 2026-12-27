@@ -12,26 +12,26 @@
         {
           "speaker": "镇长周伯",
           "title": "槐荫里正",
-          "portrait": "res://assets/art/portraits/elder_zhou.svg",
-          "text": "这位少侠请留步！老朽见你虽是一身风尘，眉宇间却透着清正书卷气，不知尊姓大名？槐荫镇今日遭逢横祸，实在走投无路了！"
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "借过，别踩着这排碗。今早只够熬半锅，先给孩子盛。空着的这五只，谁也别收。"
         },
         {
           "speaker": "{player_name}",
           "title": "浑仪游侠",
           "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "老丈莫急，在下{player_name}，方才路过此地。见街口米袋散落、人心惶惶，可是出了什么大事？"
+          "text": "五只……是去古渡的车夫？老丈，我叫{player_name}，来帮忙的。您把他们的名字告诉我。"
         },
         {
           "speaker": "镇长周伯",
           "title": "槐荫里正",
-          "portrait": "res://assets/art/portraits/elder_zhou.svg",
-          "text": "唉！邻乡凑来救荒的几车陈粮，行至镇南『古渡枯林』被黑风寨匪首『铁爪熊』截了去，还扣下五六个押粮后生！好在昨夜有位背熟铜锤的壮士只身杀出重围、背回三名老弱，眼下正在十字街口的『醉月酒肆』筹思对策。"
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "石生、满仓、田七、阿禄、禾儿。前日替大伙运粮，在镇南古渡枯林叫黑风寨的铁爪熊扣下了。昨夜许壮士背了三个老弱回来，天亮还在数这几只碗。"
         },
         {
           "speaker": "镇长周伯",
           "title": "槐荫里正",
-          "portrait": "res://assets/art/portraits/elder_zhou.svg",
-          "text": "{player_name}少侠若肯去酒肆与那位壮士商议，无论设法智取还是联手破阵，只要能护回乡亲与救命粮，全镇乡亲倾囊相谢！",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "他在街口醉月酒肆。槐树边那位阿婆是禾儿的娘，母子俩赶了半辈子车。出发前听听她的话，兴许用得上。",
           "choices": [
             {
               "id": "zhou_accept_benevolent",
@@ -57,29 +57,33 @@
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "嗯？小兄弟步履虽不算沉稳，眼神却不躲不闪，倒不像寻常看热闹的书生。我乃谯郡许褚，字仲康。前日护乡亲运粮遇伏，如今粮与人都扣在古渡枯林。"
+          "text": "你也来问古渡的事？拿只碗，倒扣在这儿。对，就当它是车。五个人捆着手，蹲在车辕旁，林子里一张弓。换你，先砸哪儿？"
         },
         {
           "speaker": "{player_name}",
           "title": "浑仪游侠",
           "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "久仰许仲康大名！在下{player_name}，受里正周伯所托前来相助。以仲康兄之神勇，为何尚按兵不动？"
+          "cart_replies": {
+            "knock": "我叫{player_name}。我敲两短一长，叫他们往车底滚。你能横过车来，用底板挡箭吗？",
+            "pot": "我叫{player_name}。禾儿娘已经把粥熬上了。得叫五个人都赶上这顿饭。若把车横过来，用底板替他们挡箭呢？"
+          },
+          "text": "我叫{player_name}。先别砸。你拿筷子当箭，我把碗挪半寸……车横过来，底板正好替人挡箭。能推得动吗？"
         },
         {
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "嘿，若只讲砸烂那群毛贼的木栅，我这柄熟铜锤半柱香便够了！可那铁爪熊狡猾得很，拿五个乡亲挡在弓手箭道前头——我许褚不怕挨刀，却不能拿乡亲性命赌痛快。{player_name}兄弟，你脑袋灵光，你说咱们该怎么破这死局？",
+          "text": "我许褚，字仲康。当年在谯县守坞，拿牛换粮，牛挣脱绳子往回跑，我拽着尾巴倒拖百步。推车算什么？难在车一横，我两手都占着，谁替我守住背后？",
           "choices": [
             {
               "id": "route_diplomacy",
-              "label": "【智计诱敌 · 谈判破局】先赴古渡亮出盐铁密账/药酒瓦解外围弓手，护人再战",
+              "label": "【智计】我去喊话，先把林里的弓手吓走。你趁机横车。",
               "style": "jade",
               "virtue_delta": { "wisdom": 12, "benevolence": 8, "courage": 0 }
             },
             {
               "id": "route_assault",
-              "label": "【侠勇突阵 · 正面强攻】绝不向匪寇低头，我吸引侧翼箭矢、兄正面砸开阵脚！（重奖虎贲铁腕）",
+              "label": "【侠勇】你推车，我护背。让他们四个一起上！",
               "style": "crimson",
               "virtue_delta": { "wisdom": 0, "benevolence": 4, "courage": 14 }
             },
@@ -100,14 +104,216 @@
         {
           "speaker": "镇长周伯",
           "title": "槐荫里正",
-          "portrait": "res://assets/art/portraits/elder_zhou.svg",
-          "text": "{player_name}少侠、许壮士，你们平安归来了！看那停在十字石街上的救荒粮车，五个后生一个不少全回了家！"
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "石生！满仓！田七！阿禄！禾儿！……都应了。把那五只碗翻过来吧。{player_name}，你看，你腰间那块铜盘怎么亮了？"
         },
         {
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "哈哈，老丈别折煞老许了！经这一仗我算想明白了——单守谯郡一隅，挡不住天下乱兵。{player_name}兄弟，虽说我迟早要去许昌看看曹公是否真如传闻那般能定中原，但在那之前，你这双熟铜锤兄弟先替你扛着，咱们去闯闯这乱世！"
+          "text": "车一横，我看不见身后。听见你的脚步一直没退，我就知道这五个人能活。我也想问你一句。你走这么远找回家的路，背后可有人守？往后算我一个。"
+        }
+      ]
+    },
+    "cart_mother": {
+      "event_id": "cart_mother",
+      "lines": [
+        {
+          "speaker": "流民阿婆",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "我儿禾儿，头趟赶车时还够不着辕。雾里走散了，只消敲几下木头，他就知道该怎么办。唉，这会儿连灶都凉了，回来吃什么？",
+          "choices": [
+            {
+              "id": "refugee_give_silver",
+              "label": "【开灶】出三十两，托二娘替五人备粥，带药出门。",
+              "style": "jade"
+            },
+            {
+              "id": "refugee_encourage",
+              "label": "【问路】若到了渡口起雾，我该怎么给禾儿递信？"
+            },
+            {
+              "id": "refugee_leave",
+              "label": "我先去看看粮车走的那条路。"
+            }
+          ]
+        }
+      ]
+    },
+    "pot": {
+      "event_id": "pot",
+      "lines": [
+        {
+          "speaker": "流民阿婆",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "二娘把锅架上了，替我买了一斗粟。她说你们要去渡口，叫我把这两包云谷草药散塞给你。粥我看着，趁热回来。"
+        }
+      ]
+    },
+    "knock": {
+      "event_id": "knock",
+      "lines": [
+        {
+          "speaker": "流民阿婆",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "两短一长，拿刀背敲车帮。听见这声，几个孩子都会往车底滚。守车的得弯腰找人，顾不上举盾。你可记牢了。"
+        }
+      ]
+    },
+    "pot_home": {
+      "event_id": "pot_home",
+      "lines": [
+        {
+          "speaker": "流民阿婆",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "禾儿连喝三碗，第四碗端给守灶的二娘了。你那三十两，买了满街的粥香。"
+        }
+      ]
+    },
+    "knock_home": {
+      "event_id": "knock_home",
+      "lines": [
+        {
+          "speaker": "流民阿婆",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "刚才门上响了两短一长。我还没开门就骂，臭小子，回自家还打什么暗号。骂到一半，门闩怎么也拔不开了。"
+        }
+      ]
+    },
+    "home": {
+      "event_id": "home",
+      "lines": [
+        {
+          "speaker": "流民阿婆",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "禾儿回来了！他爹留下那条旧车绳，我原想剪了做鞋底。他不肯，说来年还得走这条道。"
+        }
+      ]
+    },
+    "knock_battle": {
+      "event_id": "knock_battle",
+      "lines": [
+        {
+          "speaker": "寨中盾匪",
+          "title": "古渡 · 两短一长",
+          "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+          "text": "笃、笃——咚。谁在敲车帮？哎，人呢？五个全滚车底下去了！替我接着盾，快！"
+        }
+      ]
+    },
+    "pot_battle": {
+      "event_id": "pot_battle",
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "禾儿！你娘托我捎句话。粥在锅里，别叫她等凉了！"
+        }
+      ]
+    },
+    "join_diplomacy": {
+      "event_id": "join_diplomacy",
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "成。你一开口，我就推车。守坞时我最怕有人没等号令先冲出去。肯等我腾出手的，才敢跟他并肩走。"
+        }
+      ]
+    },
+    "join_assault": {
+      "event_id": "join_assault",
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "好！我扛车，你守我背后。等人钻出来，咱俩再回头收拾这四个。记住，别追，车旁见！"
+        }
+      ]
+    },
+    "join_hint": {
+      "event_id": "join_hint",
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "{player_name}，这一路我跟你走。出酒肆往东南，便是古渡枯林。行前看看「队伍」，别把老许落在后头。"
+        }
+      ]
+    },
+    "late_invite": {
+      "event_id": "late_invite",
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "你就是把五个人带回来的{player_name}？我在渡口外守了一夜，只顾盯着那张弓。倒是你，替我把人带回来了。往后走夜路，可缺个守背的？",
+          "choices": [
+            {
+              "id": "invite_after_gudu",
+              "label": "缺。仲康，往后咱们一道走。",
+              "style": "jade"
+            },
+            {
+              "id": "route_wait",
+              "label": "容我先回镇上看看。"
+            }
+          ]
+        }
+      ]
+    },
+    "late_join": {
+      "event_id": "late_join",
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "我这就去跟二娘结账。这回换我走前头，你歇歇脚。"
+        }
+      ]
+    },
+    "alone": {
+      "event_id": "alone",
+      "lines": [
+        {
+          "speaker": "镇长周伯",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "醉月酒肆那位许壮士还在等你。他说有句话，非得当面问。"
+        }
+      ]
+    },
+    "thanks": {
+      "event_id": "thanks",
+      "lines": [
+        {
+          "speaker": "镇长周伯",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "这枚轻身竹符是车把式们常带的。连同大伙凑的二百二十两，一道收下。你也得有盘缠回家呀。"
+        }
+      ]
+    },
+    "pot_liu": {
+      "event_id": "pot_liu",
+      "lines": [
+        {
+          "speaker": "柳二娘",
+          "title": "槐荫护粮记",
+          "portrait": "res://assets/art_han25d/portraits/liu_erniang.webp",
+          "text": "锅底这层焦的，禾儿从小爱吃。今后再过槐荫，哪怕打烊了也只管敲门。坐下歇歇，茶汤管够。"
         }
       ]
     },

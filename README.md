@@ -4,7 +4,7 @@
 
 ---
 
-## 一、当前已可玩范围（截至第二十五轮）
+## 一、当前已可玩范围（截至第二十六轮）
 
 - **真冷启动与全正式插画开场闭环**：
   - 主界面自主中文命名（1–8 字校验，稳定内部 ID 与存档名分离）→ **5 幕全正式手绘静帧开场（S01–S05 均已实装正式插画**，S02/S04 预留 `.ogv` 可选短片槽）→ **嵩山南 · 云谷观星台**醒来、三隐士初择、一次性授剑衣药、可跳过演武木桩战棋教学与首段操作指引 → 沿东南石阶步行出谷。
@@ -21,6 +21,12 @@
   - 独立 EXP/JP 成长、前置链与升阶自动替换、吕蒙「刮目相看」学技永久成长被动、三碑收集秘技 **「九曜星落斩」**、8 位名将师承传技、固定梯度野外暗雷（含 6 种独立地域敌兵造型）与四城防套利跨城商贸循环。
 - **多档位存读档与同伴闲谈**：
   - 独立自动档（关键节点隔离）+ 3 个手动档位，战斗中禁手动存盘，主界面智能「继续游历」与完整冷重启恢复；随队伍组成与历史解法动态变化的跨阵营「同行闲谈」。
+
+### R26 槐荫护粮记
+
+在云谷醒来后，可沿东南石阶下山去槐荫。问周伯那五只碗留给谁，再问街口阿婆怎样接应押车人。开灶能备药，学暗号能扰乱守卫。到醉月酒肆与许褚商量如何横车救人，智取和强攻都可选。凯旋后回镇复命、再访阿婆，或回云谷问问残盘为何发亮。
+
+这些调查都可跳过。直接打赢古渡的玩家也能回酒肆邀请许褚。旧档无需重开。
 
 ### R25 游玩与存档说明
 
@@ -50,7 +56,7 @@
 - **可复用动作与脚点验收台**：直接运行 `res://scenes/dev_anim_audit.tscn`，支持切换全部角色、8 向环视图、连续播放 / 单帧步进、脚点十字与垂线校验及缺口诚实标注。
 - **自动化验证**（默认隔离存档目录，不覆盖玩家存档；可加 `--audio-driver Dummy` 静音执行）：
   - 单元测试：`Godot_v4.8-stable_win64_console.exe --headless --audio-driver Dummy -s res://tests/run_unit_tests.gd`（当前 **207 PASSED, 0 FAILED**）
-  - R25 专项运行 `Godot_v4.8-stable_win64_console.exe --audio-driver Dummy --fixed-fps 60 res://tests/e2e_round25.tscn`。验收条件和截图路径见 [测试策略](docs/TEST_STRATEGY.md)。
+  - R26 专项场景为 `res://tests/e2e_round26.tscn`。R25 专项运行 `Godot_v4.8-stable_win64_console.exe --audio-driver Dummy --fixed-fps 60 res://tests/e2e_round25.tscn`。验收条件和截图路径见 [测试策略](docs/TEST_STRATEGY.md)。
 - **核心设计文档**：[GDD.md](GDD.md)、[docs/STAGE_DELIVERY_SUMMARY.md](docs/STAGE_DELIVERY_SUMMARY.md)、[docs/PRODUCER_BRIEF.md](docs/PRODUCER_BRIEF.md)、[docs/ASSET_TRACKER.md](docs/ASSET_TRACKER.md)、[docs/XUCHU_SW_WALK_SPEC.md](docs/XUCHU_SW_WALK_SPEC.md)、[docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md)。
 
 ---

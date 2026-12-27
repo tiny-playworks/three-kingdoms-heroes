@@ -375,7 +375,7 @@ func _spawn_units() -> void:
 		var is_diplomacy := GameState.route_choice == "diplomacy"
 		enemy_defs = [
 			{"eid": "tiezhua_xiong", "uid": "enemy_boss", "cell": Vector2i(6, 2), "shaken": is_diplomacy},
-			{"eid": "shield_bandit", "uid": "enemy_shield", "cell": Vector2i(5, 2), "shaken": false},
+			{"eid": "shield_bandit", "uid": "enemy_shield", "cell": Vector2i(5, 2), "shaken": GameState.world_flags.get("huaiyin_cart") == "knock"},
 			{"eid": "blade_bandit", "uid": "enemy_blade", "cell": Vector2i(5, 4), "shaken": false}
 		]
 		if not is_diplomacy:
@@ -942,32 +942,31 @@ func _play_route_intro() -> void:
 		])
 		_add_log("【云谷演武】击破演武木桩或随时点击「撤退」均可结束试招返回观星台。")
 		return
+	var lines: Array = []
 	if GameState.route_choice == "diplomacy":
-		var prop_text := "盐铁密账与陈年药酒" if (GameState.has_item("salt_ledger") and GameState.has_item("aged_herbal_wine")) else ("盐铁密账" if GameState.has_item("salt_ledger") else ("陈年药酒" if GameState.has_item("aged_herbal_wine") else "黑风寨私贩官盐的底细"))
-		var lines: Array = [
-			{"speaker": "{player_name}", "title": "古渡智辩", "portrait": p_lin,
-			 "text": "铁爪熊！你冒充官兵截留救荒粮车，却不知你私通劣吏的" + prop_text + "早已落入我手！识相的立刻放了乡亲！"},
-			{"speaker": "铁爪熊", "title": "黑风寨头目", "portrait": p_boss,
-			 "text": "什……什么？！外头放哨的弓手怎么先溜了？！哼，少拿假账唬我，抄家伙上，别让这小子走脱！"}
-		]
-		if GameState.has_hero("xu_chu"):
-			lines.append({"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-			 "text": "哈哈，{player_name}兄弟这番攻心计真灵！贼众少了埋伏弓手，连那匪首也慌了神（速度下降）！快抢先手拿下他们！"})
-		_dialogue.start_dialogue(lines)
-		_add_log("【智计诱敌生效】枯林弓手临阵溃逃，铁爪熊陷入「惊疑」（速度 -18%）。")
+		var callout := "树上那位，官兵来拿私盐贩子。铁爪熊说，盐是你卖的！还替他卖命？"
+		if GameState.has_item("salt_ledger"):
+			callout = "树上那位，盐铁密账在我手里。铁爪熊领了三份钱，怎么签的全是你的名？"
+		elif GameState.has_item("aged_herbal_wine"):
+			callout = "树上那位，认得二娘的酒坛吗？昨夜你们寨主喝多了，把私盐的罪全推给了你！"
+		lines.append({"speaker": "{player_name}", "title": "古渡智辩", "portrait": p_lin, "text": callout})
+		lines.append({"speaker": "铁爪熊", "portrait": p_boss, "text": "胡扯！……人呢？谁叫你下树的！给我回来！"})
+		_add_log("【智计诱敌】弓手逃走，铁爪熊惊疑，速度降低 18%。")
 	else:
-		var lines_a: Array = [
-			{"speaker": "铁爪熊", "title": "黑风寨头目", "portrait": p_boss,
-			 "text": "好大的狗胆！竟敢闯进黑风寨把守的古渡口？弓手、盾匪全员列阵，把他们剁成肉泥！"}
-		]
-		if GameState.has_hero("xu_chu"):
-			lines_a.append({"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
-			 "text": "乡亲们退后！{player_name}兄弟，这帮满编贼寇正好拿来试锤，看我一招「虎痴裂地」打乱那匪首的阵脚！"})
-		else:
-			lines_a.append({"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
-			 "text": "孤身闯阵虽险，且先试探敌势——若力有未逮，亦可相机撤退回镇再觅帮手！"})
-		_dialogue.start_dialogue(lines_a)
-		_add_log("【侠勇突阵】黑风寨全员 4 名匪寇列阵迎战，胜后可缴获【虎贲铁腕】！")
+		lines.append({"speaker": "铁爪熊", "portrait": p_boss, "text": "再近一步，我就放箭。盾手，看好了车辕边那五个！"})
+		_add_log("【侠勇突阵】黑风寨四人列阵，胜后可缴获【虎贲铁腕】！")
+	match GameState.world_flags.get("huaiyin_cart", ""):
+		"knock":
+			lines.append_array(DataRegistry.huaiyin_lines("knock_battle"))
+			_add_log("【车队暗号】盾匪惊疑，速度降低 18%。")
+		"pot":
+			lines.append_array(DataRegistry.huaiyin_lines("pot_battle"))
+	if GameState.has_hero("xu_chu"):
+		lines.append({"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
+			"text": "起！……车横稳了！{player_name}，背后交给你。禾儿，数清了人再往岸边撤！"})
+	else:
+		lines.append({"speaker": "{player_name}", "portrait": p_lin, "text": "都伏低！我把人引开，你们绕到车后去！"})
+	_dialogue.start_dialogue(lines)
 
 func _on_intro_finished() -> void:
 	_advance_to_next_turn()

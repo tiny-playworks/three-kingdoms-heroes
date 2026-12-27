@@ -5,6 +5,7 @@ var items: Dictionary = {}
 var party_templates: Dictionary = {}
 var enemies: Dictionary = {}
 var quests: Dictionary = {}
+var huaiyin_events: Dictionary = {}
 
 func _ready() -> void:
 	load_all()
@@ -16,6 +17,23 @@ func load_all() -> void:
 	party_templates = ch.get("party_templates", {})
 	enemies = ch.get("enemies", {})
 	quests = _read_json("res://data/quests.json")
+	huaiyin_events = _read_json("res://data/dialogue/hero_xu_chu_huaiyin.json").get("events", {})
+
+func huaiyin_lines(event_id: String) -> Array:
+	var lines: Array = huaiyin_events[event_id]["lines"].duplicate(true)
+	for line in lines:
+		if line.has("cart_replies"):
+			line.text = line.cart_replies.get(GameState.world_flags.get("huaiyin_cart", ""), line.text)
+	return lines
+
+func huaiyin_virtues(event_id: String, choice_id: String) -> Vector3i:
+	for line in huaiyin_events[event_id]["lines"]:
+		for choice in line.get("choices", []):
+			if choice.id == choice_id:
+				var d: Dictionary = choice.virtue_delta
+				return Vector3i(int(d.wisdom), int(d.benevolence), int(d.courage))
+	push_error("Unknown Huaiyin choice " + choice_id)
+	return Vector3i.ZERO
 
 func _read_json(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
