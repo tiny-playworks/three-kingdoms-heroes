@@ -28,12 +28,12 @@ func _build_scene() -> void:
 	ground_layer.add_child(bg)
 
 	# --- 4 Real @han_25d_town Modular Buildings in Nanyang Market Layout ---
-	add_iso_building("tea_tavern", Vector2(565, 485), 0.78, make_iso_diamond(Vector2(595, 405), 118.0, 140.0), Vector2(0, 16))
+	add_iso_building("nanyang_tea", Vector2(565, 485), 0.78, make_iso_diamond(Vector2(595, 405), 118.0, 140.0), Vector2(0, 16))
 	add_plaque_label("宛城南街茶肆", Vector2(580, 322), 15, Color(0.99, 0.90, 0.58))
 
-	add_iso_building("residence", Vector2(1245, 435), 0.76, make_iso_diamond(Vector2(1265, 360), 115.0, 136.0), Vector2(0, 14))
-	add_iso_building("apothecary", Vector2(465, 735), 0.74, make_iso_diamond(Vector2(475, 662), 112.0, 132.0), Vector2(0, 14))
-	add_iso_building("weapon_shop", Vector2(1375, 730), 0.75, make_iso_diamond(Vector2(1392, 650), 120.0, 118.0), Vector2(0, 14))
+	add_iso_building("nanyang_residence", Vector2(1245, 435), 0.76, make_iso_diamond(Vector2(1265, 360), 115.0, 136.0), Vector2(0, 14))
+	add_iso_building("nanyang_apothecary", Vector2(465, 735), 0.74, make_iso_diamond(Vector2(475, 662), 112.0, 132.0), Vector2(0, 14))
+	add_iso_building("nanyang_weapons", Vector2(1375, 730), 0.75, make_iso_diamond(Vector2(1392, 650), 120.0, 118.0), Vector2(0, 14))
 
 	# --- Real B3/B1 Modular Props ---
 	add_iso_prop("ancient_locust_tree", Vector2(1065, 505), 0.70, make_iso_diamond(Vector2(1065, 486), 38.0, 28.0))

@@ -8,6 +8,38 @@
 			"path": "res://assets/art_han25d/buildings/apothecary.webp",
 			"width": 560
 		},
+		"nanyang_apothecary": {
+			"anchor_x": 185,
+			"anchor_y": 505,
+			"facing": "SE",
+			"height": 516,
+			"path": "res://assets/art_han25d/buildings/nanyang_apothecary.webp",
+			"width": 560
+		},
+		"nanyang_residence": {
+			"anchor_x": 287,
+			"anchor_y": 437,
+			"facing": "SE",
+			"height": 442,
+			"path": "res://assets/art_han25d/buildings/nanyang_residence.webp",
+			"width": 560
+		},
+		"nanyang_tea": {
+			"anchor_x": 168,
+			"anchor_y": 462,
+			"facing": "SE",
+			"height": 467,
+			"path": "res://assets/art_han25d/buildings/nanyang_tea.webp",
+			"width": 560
+		},
+		"nanyang_weapons": {
+			"anchor_x": 308,
+			"anchor_y": 428,
+			"facing": "SW",
+			"height": 437,
+			"path": "res://assets/art_han25d/buildings/nanyang_weapons.webp",
+			"width": 560
+		},
 		"residence": {
 			"anchor_x": 202,
 			"anchor_y": 526,
