@@ -34,6 +34,7 @@ var _char_page: int = 0
 
 var _skill_mode: String = "equip" # "equip" | "learn"
 var _skill_cat: String = "all"
+const SKILLS_PER_PAGE := 6
 var _skill_page: int = 0
 var _selected_skill_id: String = ""
 
@@ -691,6 +692,13 @@ func _get_filtered_skill_ids(m: Dictionary) -> Array[String]:
 				out.append(sid)
 	return out
 
+func _show_skill_slot(m: Dictionary, sid: String) -> void:
+	_skill_mode = "equip"
+	_skill_cat = "all"
+	_selected_skill_id = sid
+	_skill_page = maxi(0, _get_filtered_skill_ids(m).find(sid)) / SKILLS_PER_PAGE
+	rebuild()
+
 func _build_skills_page() -> void:
 	_add_character_strip()
 	var m: Dictionary = GameState.party[selected_char_id]
@@ -808,8 +816,7 @@ func _build_skills_page() -> void:
 				UITheme.style_jade_button(rb)
 				rb.pressed.connect(func():
 					AudioManager.play_sfx("click")
-					_selected_skill_id = rsid
-					rebuild()
+					_show_skill_slot(m, rsid)
 				)
 			else:
 				rb.text = "%s·空" % String(rd["label"])
@@ -817,12 +824,13 @@ func _build_skills_page() -> void:
 			rail_hb.add_child(rb)
 
 	var ids := _get_filtered_skill_ids(m)
-	if (_selected_skill_id == "" or not ids.has(_selected_skill_id)) and not ids.is_empty():
-		_selected_skill_id = ids[0]
-
-	var per_page := 6
+	var per_page := SKILLS_PER_PAGE
 	var total_pages := maxi(1, int(ceil(float(ids.size()) / float(per_page))))
 	_skill_page = clampi(_skill_page, 0, total_pages - 1)
+	var first := _skill_page * per_page
+	var selected := ids.find(_selected_skill_id)
+	if selected < first or selected >= first + per_page:
+		_selected_skill_id = "" if ids.is_empty() else ids[first]
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -958,7 +966,7 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 	hvb.add_child(t_lbl)
 
 	var k := String(sk.get("kind", "active"))
-	var k_cn := "主动招式" if k == "active" else ("被动心法（常驻生效）" if k == "passive" else "身法步技（移动槽）")
+	var k_cn := "主动招式" if k == "active" else ("被动心法（装配生效）" if k == "passive" else "身法步技（移动槽）")
 	var k_lbl := Label.new()
 	k_lbl.text = "%s  ｜  品阶 %d" % [k_cn, int(sk.get("rank", 1))]
 	k_lbl.add_theme_font_size_override("font_size", 13)
@@ -978,7 +986,7 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 		var ptxt := "威力 %.0f%%" % (pmult * 100.0) if pmult > 0.0 else "辅助/策术"
 		num_lbl.text = "内力消耗：%d   ｜   时序耗时：%d\n作用范围：%s   ｜   %s" % [int(sk.get("mp_cost", 0)), int(sk.get("delay", 95)), rtxt, ptxt]
 	else:
-		num_lbl.text = "常驻属性加成：%s" % _format_item_bonuses_short(sk)
+		num_lbl.text = "装配加成：%s" % _format_item_bonuses_short(sk)
 	num_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	num_lbl.add_theme_font_size_override("font_size", 14)
 	num_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76))
@@ -992,8 +1000,21 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 	desc.add_theme_color_override("font_color", Color(0.93, 0.88, 0.76))
 	vb.add_child(desc)
 
-	# Learn Mode: Explicit Prerequisites & Qualification Checklist
-	if _skill_mode == "learn":
+	if m.get("learned_skills", []).has("guamu_xiangkan"):
+		var growth := Label.new()
+		var layers := GameState.guamu_stacks(m)
+		growth.text = "刮目相看 · %d/6 层" % layers
+		if m.get("equipped_passive") != "guamu_xiangkan":
+			growth.text += "　未装配，层数保留"
+		else:
+			var stats := GameState.stats_for_member(m)
+			var base := GameState.stats_for_member(m, false)
+			growth.text += "　攻+%d 防+%d 速+%d 气血上限+%d" % [stats.atk - base.atk, stats.def - base.def, stats.spd - base.spd, stats.max_hp - base.max_hp]
+		growth.add_theme_font_size_override("font_size", 14)
+		growth.add_theme_color_override("font_color", Color(0.67, 0.91, 0.71))
+		vb.add_child(growth)
+
+	if _skill_mode == "learn" and not m.get("learned_skills", []).has(sid):
 		var ev := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
 		var req_box := PanelContainer.new()
 		req_box.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.15, 0.10, 0.07, 0.92), Color(0.62, 0.46, 0.26), 1, 6))
@@ -1012,7 +1033,7 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 			rlines.append("%s 前置技能：%s" % ["✓" if has_pr else "○", pname])
 		var qid := String(sk.get("requires_qualification", ""))
 		if qid != "":
-			var qok := bool(GameState.world_flags.get("qual_" + qid, false))
+			var qok := String(ev.get("missing_qualification", "")) == ""
 			rlines.append("%s 参悟资格：%s" % ["✓" if qok else "○", String(sk.get("qualification_hint", qid))])
 		var rl := Label.new()
 		rl.text = "\n".join(rlines)
@@ -1050,8 +1071,12 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 		var ev2 := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
 		var st2 := String(ev2.get("status", "locked"))
 		if st2 == "learned":
-			act.text = "✓ 已习得（可切至「技能装配」配置）"
-			act.disabled = true
+			act.text = "已装配 · 查看技能槽" if _is_skill_equipped(m, sid) else "已习得 · 前往装配"
+			UITheme.style_jade_button(act)
+			act.pressed.connect(func():
+				AudioManager.play_sfx("click")
+				_show_skill_slot(m, sid)
+			)
 		elif st2 == "learnable":
 			act.text = "消耗 %d JP 习得此技" % int(ev2.get("jp_cost", 0))
 			UITheme.style_crimson_button(act)
@@ -1084,15 +1109,10 @@ func _get_compatible_bag_items(char_id: String, slot_key: String) -> Array[Strin
 	return out
 
 func _preview_stats_with_item(char_id: String, slot_key: String, candidate_item_id: String) -> Dictionary:
-	var m: Dictionary = GameState.party[char_id]
-	var cur_eff := GameState.get_effective_stats(char_id)
-	var old_iid := String(m.get(slot_key, ""))
-	var old_b: Dictionary = DataRegistry.get_item(old_iid).get("bonuses", {}) if old_iid != "" else {}
-	var new_b: Dictionary = DataRegistry.get_item(candidate_item_id).get("bonuses", {}) if candidate_item_id != "" else {}
-	var out := cur_eff.duplicate(true)
-	for k in ["max_hp", "max_mp", "atk", "def", "spd", "move"]:
-		out[k] = int(out[k]) - int(old_b.get(k, 0)) + int(new_b.get(k, 0))
-	out["spd"] = clampi(int(out["spd"]), 50, 165)
+	var preview: Dictionary = GameState.party[char_id].duplicate()
+	preview[slot_key] = candidate_item_id
+	var out := GameState.stats_for_member(preview)
+	out["jp_bonus_pct"] = SkillTree.get_jp_bonus_pct(preview)
 	return out
 
 func _build_equip_page() -> void:
@@ -1356,6 +1376,12 @@ func _build_equip_page() -> void:
 				sl.text = "%s：%d" % [String(st_def["n"]), v0]
 				sl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.68))
 			cmp_g.add_child(sl)
+
+		var jp_line := Label.new()
+		jp_line.text = "JP 获取加成  +%d%% → +%d%%（上限 %d%%）" % [SkillTree.get_jp_bonus_pct(m), new_eff.jp_bonus_pct, SkillTree.MAX_JP_BONUS_PCT]
+		jp_line.add_theme_font_size_override("font_size", 14)
+		jp_line.add_theme_color_override("font_color", Color(0.96, 0.85, 0.62))
+		c3v.add_child(jp_line)
 
 		var d_lbl := Label.new()
 		d_lbl.text = String(cand.get("description", ""))
@@ -2010,13 +2036,11 @@ func _build_journal_page() -> void:
 		var xc_clues := (1 if GameState.has_item("xuchang_clue_seal") else 0) + (1 if GameState.has_item("xuchang_clue_ledger") else 0) + (1 if GameState.has_item("xuchang_clue_luheng_letter") else 0)
 		var xy_clue := "已平定" if bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)) else ("鱼鳞簿%s · 勘伪笺%s" % ["✓" if GameState.has_item("runan_land_counterfoil") else "○", "✓" if GameState.has_item("cui_forged_deed_note") else "○"])
 		var sima_clue := "已持【河内司马氏封缄密札】（静候北道邺城/洛阳废墟）" if bool(GameState.world_flags.get("sima_yi_note_received", false)) else ("已触发！请赴许昌驿亭查收河内密札" if GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD else "未开启（需曹魏归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wei"))
-		var ny_clue := "已持【解良苦主冤状】" if GameState.has_item("xieliang_petition") else ("已阅海捕文书" if bool(GameState.world_flags.get("nanyang_saw_bounty", false)) else "未查探")
+		var ny_clue := "已平定（关羽归位）" if GameState.has_hero("guanyu") else "已持【解良苦主冤状】" if GameState.has_item("xieliang_petition") else ("已阅海捕文书" if bool(GameState.world_flags.get("nanyang_saw_bounty", false)) else "未查探")
 		var zy_clue := "已平定（赵云归位 · 已获【博望急报密函】）" if bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)) else ("已持【干艾烟束】（可往博望坡声东击西）" if GameState.has_item("bowang_smoke_bundle") else ("进行中（宛西博望坡口）" if bool(GameState.world_flags.get("nanyang_zhaoyun_started", false)) else "未查探（宛西古驿西北博望坡口）"))
-		var cs_docs := (1 if GameState.has_item("lusu_cargo_manifest") else 0) + (1 if GameState.has_item("fake_oil_seal") else 0)
-		var cs_clue := "已平定" if bool(GameState.world_flags.get("chaisang_ganning_resolved", false)) else ("%d/2 商船赃证（米船货单/火油货票）" % cs_docs)
+		var cs_clue := GameState.ganning_clue()
 		var ls_clue := "已化解（鲁肃归心 · 战后银两+25% / 行商单价+4两）" if bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】" if GameState.has_item("chaisang_freight_pact") else ("进行中" if bool(GameState.world_flags.get("chaisang_lusu_started", false)) else "未查探"))
-		var lm_books_d: Array = Array(GameState.world_flags.get("lumeng_delivered_books", [])) if typeof(GameState.world_flags.get("lumeng_delivered_books", [])) == TYPE_ARRAY else []
-		var lm_clue := "已圆满（吕蒙刮目相看归位 · 习技成长被动生效）" if bool(GameState.world_flags.get("chaisang_lumeng_resolved", false)) else ("已脱险苦读 %d/3 卷（许昌孙子/柴桑潮志/南阳六韬）" % lm_books_d.size() if bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)) else "未查探（柴桑水坞栈桥东侧沙洲）")
+		var lm_clue := GameState.lumeng_clue()
 		var zhouyu_clue := "已持【建业焦尾琴笺】（静候东进建业水师大营）" if bool(GameState.world_flags.get("zhou_yu_letter_received", false)) else ("已触发！请赴柴桑江口向「建业水师急使」查收琴笺" if GameState.get_faction_hero_count("wu") >= GameState.STRATEGIST_THRESHOLD else "未开启（需东吴归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wu"))
 
 		var ccard := PanelContainer.new()
@@ -2264,7 +2288,7 @@ func _step_page(delta: int) -> void:
 	match active_tab:
 		"skills":
 			var m: Dictionary = GameState.party.get(selected_char_id, {})
-			var tot := maxi(1, int(ceil(float(_get_filtered_skill_ids(m).size()) / 6.0)))
+			var tot := maxi(1, int(ceil(float(_get_filtered_skill_ids(m).size()) / SKILLS_PER_PAGE)))
 			var nxt := clampi(_skill_page + delta, 0, tot - 1)
 			if nxt != _skill_page:
 				_skill_page = nxt

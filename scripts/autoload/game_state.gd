@@ -239,7 +239,12 @@ func get_party_silver_bonus_pct() -> int:
 	return pct
 
 func get_effective_stats(char_id: String) -> Dictionary:
-	var m: Dictionary = party.get(char_id, {})
+	return stats_for_member(party.get(char_id, {}))
+
+func guamu_stacks(m: Dictionary) -> int:
+	return clampi(Array(m.get("learned_skills", [])).size() - 3, 0, 6)
+
+func stats_for_member(m: Dictionary, include_growth := true) -> Dictionary:
 	if m.is_empty():
 		return {"max_hp": 100, "max_mp": 50, "atk": 20, "def": 10, "spd": 100, "move": 3}
 	var base: Dictionary = m.get("base_stats", {})
@@ -262,8 +267,8 @@ func get_effective_stats(char_id: String) -> Dictionary:
 				if b.has(k):
 					out[k] += int(b[k])
 	# Lu Meng signature growth passive 「刮目相看」: every extra learned skill beyond initial 3 permanently grows all stats (cap 6 stacks)!
-	if String(m.get("equipped_passive", "")) == "guamu_xiangkan":
-		var extra_skills := clampi(Array(m.get("learned_skills", [])).size() - 3, 0, 6)
+	if include_growth and String(m.get("equipped_passive", "")) == "guamu_xiangkan":
+		var extra_skills := guamu_stacks(m)
 		if extra_skills > 0:
 			out["atk"] += extra_skills * 2
 			out["def"] += extra_skills * 2
@@ -623,11 +628,92 @@ func use_consumable_on_hero(char_id: String, item_id: String) -> Dictionary:
 	state_changed.emit()
 	return {"ok": true, "gained_hp": gained_hp, "gained_mp": gained_mp, "message": ok_msg}
 
+# One record per book for the market dialogue, journal and local guidance.
+const LUMENG_BOOKS := {
+	"book_sunzi_scroll": {"where": "许昌文渊书肆找周文答题或购卷", "scenes": ["xuchang_main_street", "xuchang_bookshop_interior"]},
+	"book_river_tides": {"where": "柴桑水坞查潮信木桩", "scenes": ["chaisang_main_street", "chaisang_dock_pier"]},
+	"book_liutao_notes": {"where": "南阳宛城向茶肆阿娘打听遗书", "scenes": ["nanyang_main_street"]}
+}
+
+func lumeng_delivered_books() -> Array[String]:
+	var raw = world_flags.get("lumeng_delivered_books", [])
+	var done: Array[String] = []
+	for id in LUMENG_BOOKS:
+		if (raw is Array and raw.has(id)) or claimed_rewards.has("lumeng_book_study_" + id):
+			done.append(id)
+	return done
+
+func lumeng_clue() -> String:
+	if has_hero("lumeng"):
+		return "三卷读毕，吕蒙已入队。可在技能研习中查看「刮目相看」成长。"
+	if not world_flags.get("chaisang_lumeng_rescued", false):
+		return "柴桑水坞东侧沙洲可助吕蒙破围。智达18、熟悉水路的同伴或信物均可助他脱险。"
+	var done := lumeng_delivered_books()
+	var lines: Array[String] = ["已读 %d/3 卷，回柴桑江口集市赠书给吕蒙。" % done.size()]
+	for id in LUMENG_BOOKS:
+		var status := "已读" if done.has(id) else ("在行囊" if has_item(id) else "待寻 · " + String(LUMENG_BOOKS[id].where))
+		lines.append("　《%s》%s" % [DataRegistry.get_item(id).name, status])
+	return "\n".join(lines)
+
+func ganning_clue() -> String:
+	if world_flags.get("chaisang_ganning_resolved", false):
+		return "已平定 · " + ("商契保释" if world_flags.get("chaisang_ganning_method") == "bail" else "水坞夜袭")
+	if not has_item("lusu_cargo_manifest"):
+		return "往柴桑江口找鲁肃取米船货单，或至水坞与甘宁突袭伪商。"
+	if not has_item("fake_oil_seal"):
+		return "已得米船货单，往东面水坞查可疑火油货箱。"
+	return "两证齐备，往水坞找甘宁保释（智或仁达12），也可突袭。"
+
+func _local_lead() -> String:
+	var market := current_scene == "chaisang_main_street"
+	var pier := current_scene == "chaisang_dock_pier"
+	if current_scene == "xuchang_main_street" and get_faction_hero_count("wei") >= STRATEGIST_THRESHOLD and not world_flags.get("sima_yi_note_received", false):
+		return "曹魏三英归位，向朱雀大街的许昌驿使查收河内密札。"
+	if market and get_faction_hero_count("wu") >= STRATEGIST_THRESHOLD and not world_flags.get("zhou_yu_letter_received", false):
+		return "东吴三英归位，向建业水师急使查收周瑜琴笺。"
+	if world_flags.get("chaisang_lumeng_rescued", false) and not has_hero("lumeng"):
+		var done := lumeng_delivered_books()
+		var carried := 0
+		var local := ""
+		for id in LUMENG_BOOKS:
+			if done.has(id):
+				continue
+			if has_item(id):
+				carried += 1
+			elif current_scene in LUMENG_BOOKS[id].scenes:
+				local = LUMENG_BOOKS[id].where
+		if market and (carried > 0 or done.size() == 3):
+			return "吕蒙已读 %d/3 卷，去集市西侧找他%s。" % [done.size(), "赠书" if carried else "会合"]
+		if local != "":
+			return "吕蒙求书 · %s。按 J 查三卷下落。" % local
+		if current_scene in ["overworld_map", "xuchang_main_street", "xuchang_bookshop_interior", "nanyang_main_street"] and carried + done.size() == 3:
+			return "三卷已齐，回柴桑江口集市找吕蒙。"
+		if market or pier or current_scene in ["xuchang_main_street", "xuchang_bookshop_interior", "nanyang_main_street"]:
+			return "吕蒙已读 %d/3 卷，行囊另有 %d 卷。按 J 查各卷下落。" % [done.size(), carried]
+	if market or pier:
+		if market and world_flags.get("chaisang_lusu_started", false) and not has_hero("lusu"):
+			if has_item("chaisang_freight_pact"):
+				return "鲁肃平粜 · 已签水运义约，向鲁肃复命。"
+			if world_flags.get("chaisang_boatman_pledged", false):
+				return "鲁肃平粜 · 赴水坞找船行掌柜签水运义约。"
+			return "鲁肃平粜 · 可找老船夫商议水运，或向鲁肃交北货、出资160两。"
+		if not world_flags.get("chaisang_ganning_resolved", false):
+			return ganning_clue()
+		if not has_hero("lumeng"):
+			return "水坞东侧沙洲有人被围，去寻吕蒙。"
+		if not has_hero("lusu"):
+			return "回江口集市找鲁肃，打听义仓平粜之困。"
+		return "柴桑商航已通，可在集市交易或出北门游历。"
+	return ""
+
 func get_quest_objective() -> String:
 	if not prologue_completed:
 		if not claimed_rewards.has("cv_starter_kit"):
 			return "云谷初醒：与南华、于吉、左慈道长叙话并领受随身剑囊。"
 		return "云谷观星台：可向西侧演武木桩试招（可跳过），或沿东南石阶出谷入中原大地图。"
+	var local := _local_lead()
+	if local != "":
+		return local
 	if quest_stage == 0 and current_scene == "overworld_map":
 		return "初入中原大地图：自由探索四方（按 M 观九州总图），东南近邻「槐荫镇」正传出粮车风波。"
 	if quest_stage >= 4:
@@ -701,20 +787,10 @@ func get_faction_progress() -> Dictionary:
 		else:
 			zhouyu_label = "周瑜【线索已开启】→ 三英归位！可赴柴桑江口查收建业焦尾琴笺"
 
-	var lm_books_raw = world_flags.get("lumeng_delivered_books", [])
-	var lm_book_cnt := Array(lm_books_raw).size() if typeof(lm_books_raw) == TYPE_ARRAY else 0
-	var lm_ev := "柴桑·沙洲脱险与三卷兵书（吕蒙）："
-	if bool(world_flags.get("chaisang_lumeng_resolved", false)):
-		lm_ev += "已圆满（读毕三卷兵书刮目相看 · 吕蒙归心同行）"
-	elif bool(world_flags.get("chaisang_lumeng_rescued", false)):
-		lm_ev += "已脱险苦读中（已研读 %d/3 卷：许昌孙子/柴桑潮志/南阳六韬）" % lm_book_cnt
-	else:
-		lm_ev += "可前往柴桑水坞栈桥东侧沙洲救援孤军受困的少将吕蒙"
-
 	var wu_events: Array[String] = [
-		"柴桑·锦帆失米冤狱案（甘宁）：" + ("已平定（%s解法 · 柴桑与水坞常开）" % ("商契保释" if String(world_flags.get("chaisang_ganning_method", "")) == "bail" else "水坞夜袭") if bool(world_flags.get("chaisang_ganning_resolved", false)) else ("已持船货凭证，往水坞栈桥助甘宁平反" if (has_item("lusu_cargo_manifest") or has_item("fake_oil_seal")) else "可自由前往柴桑江口拜会鲁肃、查探甘宁案")),
+		"柴桑·锦帆失米冤狱案（甘宁）：" + ganning_clue(),
 		"柴桑·指囷平粜商路困局（鲁肃）：" + ("已化解（%s解法 · 鲁肃归心同行）" % ("北药通商破垄断" if String(world_flags.get("chaisang_lusu_method", "")) == "trade" else ("水运平粜义约" if String(world_flags.get("chaisang_lusu_method", "")) == "pact" else "指囷解囊稳市")) if bool(world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】，速回集市向鲁肃复命" if has_item("chaisang_freight_pact") else ("已接鲁肃商路之托（可北药通商 / 结水运义约 / 慷慨解囊）" if bool(world_flags.get("chaisang_lusu_started", false)) else "可于柴桑江口集市问起鲁肃筹粮近况"))),
-		lm_ev
+		"柴桑·沙洲脱险与三卷兵书（吕蒙）：" + lumeng_clue()
 	]
 	if wu_unlocked:
 		wu_events.append("【吴线高阶线索】建业周瑜焦尾琴笺：" + ("已查收【建业焦尾琴笺】，周公瑾静候建业水师大营相见" if bool(world_flags.get("zhou_yu_letter_received", false)) else "已自然触发！请赴柴桑江口集市向「建业水师急使」查收琴笺"))
@@ -734,7 +810,7 @@ func get_faction_progress() -> Dictionary:
 			"heroes": shu_heroes,
 			"count": shu_heroes.size(),
 			"strategist_target": STRATEGIST_THRESHOLD,
-			"strategist_name": "诸葛亮（需 %d 名蜀汉英杰归位触发）" % STRATEGIST_THRESHOLD,
+			"strategist_name": "诸葛亮（现可结交关羽、赵云，后续线索尚未开放）",
 			"strategist_unlocked": shu_heroes.size() >= STRATEGIST_THRESHOLD,
 			"events": [
 				"南阳·解良亡命义护案（关羽）：" + ("已平定（%s解法 · 宛城与古驿常开）" % ("冤状昭雪" if String(world_flags.get("nanyang_guanyu_method", "")) == "petition" else "义护破围") if bool(world_flags.get("nanyang_guanyu_resolved", false)) else ("已持【解良苦主冤状】，往宛西古驿会关羽" if has_item("xieliang_petition") else "可自由前往南阳宛城打听解良海捕风声")),

@@ -286,6 +286,7 @@ func _talk_courier() -> void:
 		GameState.world_flags["sima_yi_note_received"] = true
 		if GameState.claim_reward_once("sima_yi_lead_note_grant", {"item": "sima_yi_sealed_note", "wisdom": 4}):
 			AudioManager.play_sfx("fanfare")
+		GameState.save_story_checkpoint()
 		_refresh_xuchang_visuals()
 		var s_lines: Array = [
 			{"speaker": "许昌驿使", "title": "河内急件 · 司马氏密札", "portrait": p_cur,

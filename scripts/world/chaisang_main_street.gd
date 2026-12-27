@@ -150,7 +150,7 @@ func _refresh_chaisang_visuals() -> void:
 		var lm_recruited := GameState.has_hero("lumeng")
 		_npc_lumeng_study.visible = lm_rescued and not lm_recruited
 		if _npc_lumeng_study.visible:
-			var dc := _get_lumeng_delivered_books().size()
+			var dc := GameState.lumeng_delivered_books().size()
 			var has_new := _has_undelivered_book_in_bag()
 			_npc_lumeng_study.set_bubble("！呈递兵书(%d/3)" % dc if has_new else "苦读兵书(%d/3)" % dc)
 	if _npc_jianye_envoy:
@@ -160,13 +160,9 @@ func _refresh_chaisang_visuals() -> void:
 			var got_letter := bool(GameState.world_flags.get("zhou_yu_letter_received", false))
 			_npc_jianye_envoy.set_bubble("周公瑾静候" if got_letter else "！周瑜焦尾琴笺")
 
-func _get_lumeng_delivered_books() -> Array:
-	var raw = GameState.world_flags.get("lumeng_delivered_books", [])
-	return Array(raw).duplicate() if typeof(raw) == TYPE_ARRAY else []
-
 func _has_undelivered_book_in_bag() -> bool:
-	var done := _get_lumeng_delivered_books()
-	for bid in ["book_sunzi_scroll", "book_river_tides", "book_liutao_notes"]:
+	var done := GameState.lumeng_delivered_books()
+	for bid in GameState.LUMENG_BOOKS:
 		if not done.has(bid) and GameState.has_item(bid):
 			return true
 	return false
@@ -216,7 +212,7 @@ func _inspect_harbor_notice() -> void:
 		"text": "告示称：昨夜柴桑水坞丢失两船官米，税吏已将『锦帆游侠』甘宁与三名船夫暂扣东栈桥水寨候审。一旁身着儒袍的鲁肃先生正拿着舱单眉头紧锁。"
 	}])
 
-func _talk_lusu() -> void:
+func _talk_lusu(ask_crisis := false) -> void:
 	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var gn_resolved := bool(GameState.world_flags.get("chaisang_ganning_resolved", false))
@@ -228,7 +224,8 @@ func _talk_lusu() -> void:
 		return
 
 	# Preserve Gan Ning's original witness quest 100% intact when not yet given manifest!
-	if not gn_resolved and not GameState.has_item("lusu_cargo_manifest"):
+	var needs_manifest := not gn_resolved and not GameState.has_item("lusu_cargo_manifest")
+	if needs_manifest and not ls_started and not ask_crisis:
 		dialogue.start_dialogue([
 			{"speaker": "鲁肃", "title": "江东名士", "portrait": p_ls,
 			 "text": "这位游侠请了，在下临淮鲁肃字子敬。我在柴桑筹措的救荒米船昨夜失窃，水寨税吏竟不分青红皂白扣下了素来仗义护船的甘宁壮士与几名穷苦船夫。"},
@@ -236,7 +233,7 @@ func _talk_lusu() -> void:
 			 "text": "我核对过自家【鲁肃米船货单】，真正偷梁换柱运走官米、反在东栈桥卸下大批黑桶火油的，分明是一伙伪装商旅的暗脉水贼！少侠若愿东入栈桥相助，请收下这份货单作证！（此外，我自身筹粮平粜亦遭囤商挤兑，少侠稍后也可过问。）",
 			 "choices": [
 				{"id": "take_lusu_manifest", "label": "【甘宁案·商路查证】接下「鲁肃米船货单」，往东栈桥查验货箱！", "style": "jade"},
-				{"id": "ls_start_crisis", "label": "【独立支线·鲁肃之困】见先生眉头紧锁，莫非柴桑平粜粮仓另有难处？", "style": "crimson"},
+				{"id": "ls_ask_crisis", "label": "【独立支线·鲁肃之困】见先生眉头紧锁，莫非柴桑平粜粮仓另有难处？", "style": "crimson"},
 				{"id": "leave", "label": "我先再向船夫打听两句"}
 			 ]}
 		])
@@ -248,6 +245,8 @@ func _talk_lusu() -> void:
 		if gn_resolved:
 			var m_txt := "以商契保释和平洗清甘兴霸与船夫冤屈" if String(GameState.world_flags.get("chaisang_ganning_method", "")) == "bail" else "在栈桥痛击伪商水贼夺回救荒米船"
 			gn_note = "多亏{player_name}少侠当日%s，甘兴霸既已随行，水坞航道也算重开。" % m_txt
+		elif needs_manifest:
+			gn_note = "甘壮士的案子可稍后再议。眼前还有一桩难处。"
 		else:
 			gn_note = "东面水坞甘宁壮士的货单已托付少侠，此外另有一桩关乎柴桑百姓生计的急难，不知少侠可愿一听？"
 		dialogue.start_dialogue([
@@ -286,6 +285,8 @@ func _talk_lusu() -> void:
 		"label": "【指囷解囊·共稳米市】出资 160 两买断囤商期粮契约（当前银两 %d 两）" % GameState.gold,
 		"style": "crimson"
 	})
+	if needs_manifest:
+		choices.append({"id": "take_lusu_manifest", "label": "另问甘宁一案，取米船货单前去查证"})
 	choices.append({"id": "ls_ask_hint", "label": "请教子敬先生：三条破局门路眼下何处最便？"})
 	choices.append({"id": "leave", "label": "我再去集市与水坞筹划一番"})
 
@@ -329,6 +330,10 @@ func _recruit_lusu_sequence() -> void:
 	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
 	var p_gn := "res://assets/art_han25d/portraits/ganning.webp"
 	var method := String(GameState.world_flags.get("chaisang_lusu_method", "trade"))
+	# Once recruited the witness leaves the market. Preserve the noncombat route.
+	var handed_manifest := false
+	if not GameState.world_flags.get("chaisang_ganning_resolved", false) and not GameState.has_item("lusu_cargo_manifest"):
+		handed_manifest = GameState.claim_reward_once("collect_lusu_manifest", {"item": "lusu_cargo_manifest", "wisdom": 3})
 	GameState.recruit_hero("lusu")
 	GameState.save_autosave()
 	_refresh_chaisang_visuals()
@@ -338,6 +343,9 @@ func _recruit_lusu_sequence() -> void:
 		{"speaker": "鲁肃", "title": "东吴名士 · 江东长者", "portrait": p_ls,
 		 "text": "%s {player_name}兄，柴桑义仓既已安稳运转，鲁肃愿携青竹筹简随君同行！临阵之际我虽非冲锋猛将，却能以「指囷济军」为周身三格同袍源源补足气血内力，以「和衷调停」折挫敌锋，更有「敦厚长者」助全队战后与行商皆添丰利！" % praise}
 	]
+	if handed_manifest:
+		lines.append({"speaker": "鲁肃", "title": "米船失货", "portrait": p_ls,
+			"text": "还有一件事。甘兴霸替我护船，反被诬作米贼。这份米船货单你先收好（智 +3），咱们去东栈桥查查那几只火油箱。"})
 	if GameState.has_hero("ganning"):
 		lines.append({
 			"speaker": "甘宁", "title": "东吴名将", "portrait": p_gn,
@@ -416,31 +424,26 @@ func _inspect_star_pillar() -> void:
 
 func _talk_lumeng_study() -> void:
 	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
-	var done := _get_lumeng_delivered_books()
+	var done := GameState.lumeng_delivered_books()
 	var cnt := done.size()
 	if cnt >= 3 and not GameState.has_hero("lumeng"):
 		_complete_lumeng_recruitment()
 		return
 
-	var book_meta := [
-		{"id": "book_sunzi_scroll", "name": "孙子十三篇残卷", "where": "许昌 · 文渊书肆（向掌柜周文考证或购取）"},
-		{"id": "book_river_tides", "name": "江防潮信图志", "where": "柴桑 · 水坞栈桥（勘查江边潮信木桩）"},
-		{"id": "book_liutao_notes", "name": "六韬奇正抄本", "where": "南阳 · 宛城街市（向茶肆阿娘打听老卒遗书）"}
-	]
 	var choices: Array = []
 	var missing_hints: Array[String] = []
-	for bm in book_meta:
-		var bid := String(bm["id"])
+	for bid in GameState.LUMENG_BOOKS:
+		var book_name := String(DataRegistry.get_item(bid).name)
 		if done.has(bid):
 			continue
 		if GameState.has_item(bid):
 			choices.append({
 				"id": "lm_deliver__" + bid,
-				"label": "【赠阅兵书】将【%s】交给吕蒙研读（当前进度 %d/3 → %d/3）" % [String(bm["name"]), cnt, cnt + 1],
+				"label": "【赠阅兵书】将【%s】交给吕蒙研读（当前进度 %d/3 → %d/3）" % [book_name, cnt, cnt + 1],
 				"style": "jade"
 			})
 		else:
-			missing_hints.append("・【%s】：%s" % [String(bm["name"]), String(bm["where"])])
+			missing_hints.append("・【%s】：%s" % [book_name, GameState.LUMENG_BOOKS[bid].where])
 	choices.append({"id": "leave", "label": "子明兄安心苦读，我再去九州寻访余卷"})
 
 	var stage_line := ""
@@ -451,7 +454,7 @@ func _talk_lumeng_study() -> void:
 	else:
 		stage_line = "（吕蒙执笔圈点地图，眉宇间已有大将沉着气象）{player_name}兄！两卷兵书互相印证，我已隐约悟出『白衣渡江』奇正破甲之理！只要再集齐最后一卷兵书，吕蒙定以脱胎换骨之姿随兄台出征！"
 
-	var hint_tail := ("\n\n尚缺兵书线索：\n" + "\n".join(missing_hints)) if not missing_hints.is_empty() else "\n\n三卷兵书俱在兄台囊中，请即刻赠阅！"
+	var hint_tail := ("\n\n尚缺兵书线索：\n" + "\n".join(missing_hints)) if not missing_hints.is_empty() else "\n\n余下兵书都带来了，愿借我一读吗？"
 	dialogue.start_dialogue([{
 		"speaker": "吕蒙", "title": "柴桑苦读（兵书 %d/3）" % cnt, "portrait": p_lm,
 		"text": stage_line + hint_tail,
@@ -460,8 +463,8 @@ func _talk_lumeng_study() -> void:
 
 func _deliver_lumeng_book(book_id: String) -> void:
 	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
-	var done := _get_lumeng_delivered_books()
-	if done.has(book_id) or not GameState.has_item(book_id):
+	var done := GameState.lumeng_delivered_books()
+	if GameState.has_hero("lumeng") or not GameState.LUMENG_BOOKS.has(book_id) or done.has(book_id) or not GameState.has_item(book_id):
 		return
 	GameState.remove_item(book_id, 1)
 	done.append(book_id)
@@ -533,6 +536,7 @@ func _talk_jianye_envoy() -> void:
 	if GameState.claim_reward_once("wu_zhou_yu_lead_letter", {"item": "zhou_yu_qin_letter", "wisdom": 4, "jp": 40}):
 		AudioManager.play_sfx("fanfare")
 		hud.show_toast("【东吴高阶线索】获【建业焦尾琴笺】（智+4 · 40 JP），周瑜静候建业水师大营！")
+	GameState.save_story_checkpoint()
 	_refresh_chaisang_visuals()
 	dialogue.start_dialogue([
 		{"speaker": "建业水师急使", "title": "东吴周都督信使", "portrait": p_ev,
@@ -550,8 +554,11 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			AudioManager.play_sfx("fanfare")
 			_refresh_chaisang_visuals()
 			hud.show_toast("获得【鲁肃米船货单】（智 +3），可向东前往「柴桑水坞栈桥」查验货箱！")
+	elif choice_id == "ls_ask_crisis":
+		_talk_lusu(true)
 	elif choice_id == "ls_start_crisis":
 		GameState.world_flags["chaisang_lusu_started"] = true
+		hud.refresh()
 		_refresh_chaisang_visuals()
 		hud.show_toast("已接鲁肃商路之托：可运北货抵港、联结老船夫与船行签义约，或出资共稳米市！")
 	elif choice_id == "boatman_pledge_pact":
