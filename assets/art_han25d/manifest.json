@@ -963,6 +963,167 @@
 		},
 		"lin_qingyun": {
 			"asset_tier": "real_han25d",
+			"attack": {
+				"NE": [
+					{
+						"foot_x": 90,
+						"foot_y": 215,
+						"height": 220,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_NE_0.webp",
+						"source_cell": "r30_lin_ne_combat_candidate.webp:r1_c1",
+						"width": 161
+					},
+					{
+						"foot_x": 82,
+						"foot_y": 214,
+						"height": 218,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_NE_1.webp",
+						"source_cell": "r30_lin_ne_combat_candidate.webp:r1_c2",
+						"width": 280
+					},
+					{
+						"foot_x": 85,
+						"foot_y": 221,
+						"height": 226,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_NE_2.webp",
+						"source_cell": "r30_lin_ne_combat_candidate.webp:r1_c3",
+						"width": 207
+					}
+				],
+				"SE": [
+					{
+						"foot_x": 71,
+						"foot_y": 213,
+						"height": 217,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_SE_0.webp",
+						"source_cell": "r30_lin_se_combat_candidate.webp:r1_c1",
+						"width": 162
+					},
+					{
+						"foot_x": 79,
+						"foot_y": 211,
+						"height": 216,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_SE_1.webp",
+						"source_cell": "r30_lin_se_combat_candidate.webp:r1_c2",
+						"width": 272
+					},
+					{
+						"foot_x": 61,
+						"foot_y": 220,
+						"height": 225,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_SE_2.webp",
+						"source_cell": "r30_lin_se_combat_candidate.webp:r1_c3",
+						"width": 134
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 62,
+						"foot_y": 217,
+						"height": 221,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_SW_0.webp",
+						"source_cell": "r30_lin_sw_combat_candidate.webp:r1_c1",
+						"width": 148
+					},
+					{
+						"foot_x": 182,
+						"foot_y": 211,
+						"height": 216,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_SW_1.webp",
+						"source_cell": "r30_lin_sw_combat_candidate.webp:r1_c2",
+						"width": 262
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 222,
+						"height": 227,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_SW_2.webp",
+						"source_cell": "r30_lin_sw_combat_candidate.webp:r1_c3",
+						"width": 187
+					}
+				]
+			},
+			"combat_resource_status": "R30 source frames cut and keyed; pending runtime timing, exact-direction/fallback and visual playtest. Missing states remain until verified.",
+			"hit": {
+				"NE": [
+					{
+						"foot_x": 79,
+						"foot_y": 221,
+						"height": 226,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NE_0.webp",
+						"source_cell": "r30_lin_ne_combat_candidate.webp:r2_c1",
+						"width": 186
+					},
+					{
+						"foot_x": 82,
+						"foot_y": 206,
+						"height": 211,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NE_1.webp",
+						"source_cell": "r30_lin_ne_combat_candidate.webp:r2_c2",
+						"width": 184
+					},
+					{
+						"foot_x": 85,
+						"foot_y": 222,
+						"height": 226,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NE_2.webp",
+						"source_cell": "r30_lin_ne_combat_candidate.webp:r2_c3",
+						"width": 207
+					}
+				],
+				"SE": [
+					{
+						"foot_x": 69,
+						"foot_y": 224,
+						"height": 228,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SE_0.webp",
+						"source_cell": "r30_lin_se_combat_candidate.webp:r2_c1",
+						"width": 143
+					},
+					{
+						"foot_x": 76,
+						"foot_y": 208,
+						"height": 213,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SE_1.webp",
+						"source_cell": "r30_lin_se_combat_candidate.webp:r2_c2",
+						"width": 154
+					},
+					{
+						"foot_x": 61,
+						"foot_y": 221,
+						"height": 226,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SE_2.webp",
+						"source_cell": "r30_lin_se_combat_candidate.webp:r2_c3",
+						"width": 138
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 112,
+						"foot_y": 224,
+						"height": 229,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SW_0.webp",
+						"source_cell": "r30_lin_sw_combat_candidate.webp:r2_c1",
+						"width": 183
+					},
+					{
+						"foot_x": 91,
+						"foot_y": 212,
+						"height": 217,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SW_1.webp",
+						"source_cell": "r30_lin_sw_combat_candidate.webp:r2_c2",
+						"width": 174
+					},
+					{
+						"foot_x": 111,
+						"foot_y": 222,
+						"height": 227,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SW_2.webp",
+						"source_cell": "r30_lin_sw_combat_candidate.webp:r2_c3",
+						"width": 185
+					}
+				]
+			},
 			"idle": {
 				"E": {
 					"foot_x": 65,
@@ -2096,6 +2257,193 @@
 		},
 		"xu_chu": {
 			"asset_tier": "real_han25d",
+			"attack": {
+				"NE": [
+					{
+						"foot_x": 125,
+						"foot_y": 282,
+						"height": 287,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_NE_0.webp",
+						"source_cell": "r30_xuchu_ne_combat_candidate.webp:r1_c1",
+						"width": 212
+					},
+					{
+						"foot_x": 84,
+						"foot_y": 240,
+						"height": 245,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_NE_1.webp",
+						"source_cell": "r30_xuchu_ne_combat_candidate.webp:r1_c2",
+						"width": 289
+					},
+					{
+						"foot_x": 94,
+						"foot_y": 258,
+						"height": 263,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_NE_2.webp",
+						"source_cell": "r30_xuchu_ne_combat_candidate.webp:r1_c3",
+						"width": 205
+					}
+				],
+				"NW": [
+					{
+						"foot_x": 79,
+						"foot_y": 268,
+						"height": 273,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_NW_0.webp",
+						"source_cell": "r30_xuchu_nw_combat_candidate.webp:r1_c1",
+						"width": 209
+					},
+					{
+						"foot_x": 204,
+						"foot_y": 238,
+						"height": 243,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_NW_1.webp",
+						"source_cell": "r30_xuchu_nw_combat_candidate.webp:r1_c2",
+						"width": 287
+					},
+					{
+						"foot_x": 79,
+						"foot_y": 257,
+						"height": 262,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_NW_2.webp",
+						"source_cell": "r30_xuchu_nw_combat_candidate.webp:r1_c3",
+						"width": 199
+					}
+				],
+				"SE": [
+					{
+						"foot_x": 124,
+						"foot_y": 257,
+						"height": 262,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_SE_0.webp",
+						"source_cell": "r30_xuchu_se_combat_candidate.webp:r1_c1",
+						"width": 206
+					},
+					{
+						"foot_x": 109,
+						"foot_y": 234,
+						"height": 239,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_SE_1.webp",
+						"source_cell": "r30_xuchu_se_combat_candidate.webp:r1_c2",
+						"width": 267
+					},
+					{
+						"foot_x": 115,
+						"foot_y": 251,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_SE_2.webp",
+						"source_cell": "r30_xuchu_se_combat_candidate.webp:r1_c3",
+						"width": 191
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 103,
+						"foot_y": 274,
+						"height": 279,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_SW_0.webp",
+						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r1_c1",
+						"width": 188
+					},
+					{
+						"foot_x": 154,
+						"foot_y": 232,
+						"height": 237,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_SW_1.webp",
+						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r1_c2",
+						"width": 254
+					},
+					{
+						"foot_x": 85,
+						"foot_y": 254,
+						"height": 259,
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_SW_2.webp",
+						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r1_c3",
+						"width": 191
+					}
+				]
+			},
+			"combat_resource_status": "R30 source frames cut and keyed; pending runtime timing, exact-direction/fallback and visual playtest. Missing states remain until verified.",
+			"hit": {
+				"NE": [
+					{
+						"foot_x": 133,
+						"foot_y": 268,
+						"height": 273,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_NE_0.webp",
+						"source_cell": "r30_xuchu_ne_combat_candidate.webp:r2_c1",
+						"width": 235
+					},
+					{
+						"foot_x": 144,
+						"foot_y": 244,
+						"height": 249,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_NE_1.webp",
+						"source_cell": "r30_xuchu_ne_combat_candidate.webp:r2_c2",
+						"width": 237
+					},
+					{
+						"foot_x": 95,
+						"foot_y": 261,
+						"height": 266,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_NE_2.webp",
+						"source_cell": "r30_xuchu_ne_combat_candidate.webp:r2_c3",
+						"width": 209
+					}
+				],
+				"SE": [
+					{
+						"foot_x": 138,
+						"foot_y": 256,
+						"height": 261,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_SE_0.webp",
+						"source_cell": "r30_xuchu_se_combat_candidate.webp:r2_c1",
+						"width": 229
+					},
+					{
+						"foot_x": 153,
+						"foot_y": 236,
+						"height": 241,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_SE_1.webp",
+						"source_cell": "r30_xuchu_se_combat_candidate.webp:r2_c2",
+						"width": 245
+					},
+					{
+						"foot_x": 114,
+						"foot_y": 255,
+						"height": 260,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_SE_2.webp",
+						"source_cell": "r30_xuchu_se_combat_candidate.webp:r2_c3",
+						"width": 200
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 83,
+						"foot_y": 255,
+						"height": 260,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_SW_0.webp",
+						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r2_c1",
+						"width": 210
+					},
+					{
+						"foot_x": 82,
+						"foot_y": 237,
+						"height": 243,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_SW_1.webp",
+						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r2_c2",
+						"width": 226
+					},
+					{
+						"foot_x": 85,
+						"foot_y": 254,
+						"height": 259,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_SW_2.webp",
+						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r2_c3",
+						"width": 190
+					}
+				]
+			},
 			"idle": {
 				"E": {
 					"foot_x": 61,
