@@ -121,7 +121,7 @@ func _ready() -> void:
 	btn_box.add_child(btn_quit)
 
 	var footer := Label.new()
-	footer.text = "操作提示：左键/WASD 移动 · E 交互 · T 同行闲谈 · Tab 队伍技能 · J 见闻志 · M 九州总图"
+	footer.text = "操作提示：左键/WASD 移动 · E 交互 · 右键/Tab/Esc 群侠菜单 · T 同行闲谈 · J 纪事 · M 九州总图"
 	footer.position = Vector2(88, 672)
 	footer.add_theme_font_size_override("font_size", 15)
 	footer.add_theme_color_override("font_color", Color(0.97, 0.91, 0.78))

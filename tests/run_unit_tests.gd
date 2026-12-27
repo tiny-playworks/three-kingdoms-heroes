@@ -527,6 +527,17 @@ func _run_all() -> void:
 	var wu_shu_banter: Dictionary = PartyBanter.pick_next_banter(gs, "chaisang_main_street")
 	_check(String(wu_shu_banter.get("id", "")) == "trio_lusu_mediates_shu_wu", "Lu Su + Gan Ning + Guan Yu triggers Shu-Wu mediator banter in Chaisang")
 
+	# 19. Round 20: Out-of-Battle Consumable Use & Unified 7-Tab Menu Compatibility
+	gs.party["lin_qingyun"]["hp"] = 50
+	gs.add_item("jinchuang_balm", 2)
+	var pre_balm: int = gs.get_item_count("jinchuang_balm")
+	var use_ok: Dictionary = gs.use_consumable_on_hero("lin_qingyun", "jinchuang_balm")
+	_check(bool(use_ok["ok"]) and int(gs.party["lin_qingyun"]["hp"]) == 115 and gs.get_item_count("jinchuang_balm") == pre_balm - 1, "Out-of-battle consumable heals wounded hero & decrements stock")
+	gs.heal_party_full()
+	var use_full: Dictionary = gs.use_consumable_on_hero("lin_qingyun", "jinchuang_balm")
+	_check(not bool(use_full["ok"]) and gs.get_item_count("jinchuang_balm") == pre_balm - 1, "Consumable at full HP/MP rejected without wasting item")
+	_check(GameMenuModal.TABS.size() == 7, "Unified GameMenuModal defines all 7 dedicated tabs (状态/技能/装备/物品/队伍/纪事/系统)")
+
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")

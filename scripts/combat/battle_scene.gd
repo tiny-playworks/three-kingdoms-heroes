@@ -5,9 +5,10 @@ extends Node2D
 
 const GRID_W: int = 8
 const GRID_H: int = 6
-const ISO_ORIGIN := Vector2(616, 276)
-const STEP_X := Vector2(48, 22)
-const STEP_Y := Vector2(-48, 22)
+# Round 21 Expanded 2:1 Isometric Arena (+111% board area: 896x420 inside slim 68px top / 74px bottom HUD!)
+const ISO_ORIGIN := Vector2(576, 192)
+const STEP_X := Vector2(64, 30)
+const STEP_Y := Vector2(-64, 30)
 
 @export var is_story_battle: bool = true
 
@@ -39,11 +40,17 @@ var _ui_layer: CanvasLayer
 var _timeline_row: HBoxContainer
 var _preview_lbl: Label
 var _actor_portrait: TextureRect
+var _actor_name_lbl: Label
+var _actor_hp_bar: ProgressBar
+var _actor_hp_lbl: Label
+var _actor_mp_bar: ProgressBar
+var _actor_mp_lbl: Label
 var _actor_stats_lbl: Label
+var _mode_badge_lbl: Label
 var _mode_hint_lbl: Label
 var _log_box: RichTextLabel
 
-# Classic In-Scene Vertical Command Menu + Secondary Submenu
+# Classic In-Scene Vertical Command Menu + In-Place Secondary Submenu (Zero Card Stacking!)
 var _cmd_menu_panel: PanelContainer
 var _cmd_menu_vbox: VBoxContainer
 var _cmd_buttons: Array[Button] = []
@@ -52,8 +59,10 @@ var _cmd_focus_idx: int = 0
 var _submenu_panel: PanelContainer
 var _submenu_title: Label
 var _submenu_vbox: VBoxContainer
+var _submenu_desc_lbl: Label
 var _submenu_buttons: Array[Button] = []
 var _submenu_focus_idx: int = 0
+var _hover_path_cells: Array[Vector2i] = []
 
 var _result_modal: PanelContainer
 var _result_lbl: RichTextLabel
@@ -206,13 +215,13 @@ func _setup_grid() -> void:
 			var bsp := Sprite2D.new()
 			if ResourceLoader.exists("res://assets/art_han25d/props/village_well.webp"):
 				bsp.texture = load("res://assets/art_han25d/props/village_well.webp")
-				bsp.scale = Vector2(0.32, 0.34)
+				bsp.scale = Vector2(0.36, 0.38)
 				bsp.offset = Vector2(0, -86)
 				bsp.modulate = Color(1.0, 0.62, 0.34)
 			bh.add_child(bsp)
 			var blbl := Label.new()
 			blbl.text = "火油桶"
-			blbl.position = Vector2(-36, -66)
+			blbl.position = Vector2(-36, -74)
 			blbl.size = Vector2(72, 20)
 			blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			blbl.add_theme_font_size_override("font_size", 12)
@@ -226,15 +235,15 @@ func _setup_grid() -> void:
 		var sp := Sprite2D.new()
 		if kind == "grain_cart" and ResourceLoader.exists("res://assets/art_han25d/props/grain_cart.webp"):
 			sp.texture = load("res://assets/art_han25d/props/grain_cart.webp")
-			sp.scale = Vector2(0.36, 0.36)
+			sp.scale = Vector2(0.40, 0.40)
 			sp.offset = Vector2(0, -82)
 		elif kind == "dummy" and ResourceLoader.exists("res://assets/art_han25d/props/training_dummy.webp"):
 			sp.texture = load("res://assets/art_han25d/props/training_dummy.webp")
-			sp.scale = Vector2(0.32, 0.32)
+			sp.scale = Vector2(0.36, 0.36)
 			sp.offset = Vector2(0, -102)
 		elif ResourceLoader.exists("res://assets/art_han25d/props/stone_railing.webp"):
 			sp.texture = load("res://assets/art_han25d/props/stone_railing.webp")
-			sp.scale = Vector2(0.28, 0.28)
+			sp.scale = Vector2(0.32, 0.32)
 			sp.offset = Vector2(0, -110)
 		else:
 			sp.texture = load("res://assets/art/props/boulder_tile.svg")
@@ -246,8 +255,8 @@ func _setup_grid() -> void:
 
 func _spawn_units() -> void:
 	units.clear()
-	# Staggered 4-hero crescent formation with distinct isometric screen-X columns (zero sprite/nameplate overlap!)
-	var ally_spawns := [Vector2i(1, 1), Vector2i(2, 3), Vector2i(1, 3), Vector2i(0, 3), Vector2i(0, 5)]
+	# Spacious staggered 4-hero formation (obstacle-free across ALL maps & >=384px X clear of left menu!)
+	var ally_spawns := [Vector2i(1, 1), Vector2i(2, 3), Vector2i(1, 3), Vector2i(2, 1), Vector2i(0, 3)]
 	var spawned_ally_ids: Dictionary = {}
 	var squad: Array[String] = GameState.get_battle_squad()
 	for i in range(squad.size()):
@@ -404,37 +413,70 @@ func _create_unit_visual(u: Dictionary) -> void:
 	var dsprite := DirectionalSprite2D.new()
 	dsprite.name = "DirSprite"
 	holder.add_child(dsprite)
-	dsprite.setup_character(String(u.get("char_id", "")), String(u["sprite"]), 0.45)
+	dsprite.setup_character(String(u.get("char_id", "")), String(u["sprite"]), 0.42)
 	dsprite.set_direction("SE" if String(u["team"]) == "ally" else "SW")
+
+	var is_ally := String(u["team"]) == "ally"
+	var bar_border := ColorRect.new()
+	bar_border.name = "HpBorder"
+	bar_border.position = Vector2(-30, 6)
+	bar_border.size = Vector2(60, 9)
+	bar_border.color = Color(0.95, 0.90, 0.72, 0.85) if is_ally else Color(0.98, 0.72, 0.62, 0.85)
+	holder.add_child(bar_border)
 
 	var bar_bg := ColorRect.new()
 	bar_bg.name = "HpBg"
-	bar_bg.position = Vector2(-26, 6)
-	bar_bg.size = Vector2(52, 6)
-	bar_bg.color = Color(0.14, 0.09, 0.06, 0.90)
+	bar_bg.position = Vector2(-29, 7)
+	bar_bg.size = Vector2(58, 7)
+	bar_bg.color = Color(0.11, 0.08, 0.05, 0.94)
 	holder.add_child(bar_bg)
 
 	var bar_fg := ColorRect.new()
 	bar_fg.name = "HpFg"
-	bar_fg.position = Vector2(-25, 7)
-	bar_fg.size = Vector2(50, 4)
-	bar_fg.color = Color(0.28, 0.78, 0.42) if String(u["team"]) == "ally" else Color(0.86, 0.28, 0.22)
+	bar_fg.position = Vector2(-28, 8)
+	bar_fg.size = Vector2(56, 5)
+	bar_fg.color = Color(0.24, 0.84, 0.48) if is_ally else Color(0.92, 0.28, 0.22)
 	holder.add_child(bar_fg)
+
+	var npill := PanelContainer.new()
+	npill.name = "NamePill"
+	npill.position = Vector2(-34, -104 if dsprite.asset_tier == "real_han25d" else -92)
+	npill.custom_minimum_size = Vector2(56, 19)
+	npill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p_border := Color(0.34, 0.84, 0.62, 0.90) if is_ally else Color(0.94, 0.36, 0.28, 0.92)
+	var p_sb := StyleBoxFlat.new()
+	p_sb.bg_color = Color(0.10, 0.07, 0.04, 0.84)
+	p_sb.border_color = p_border
+	p_sb.set_border_width_all(1)
+	p_sb.set_corner_radius_all(4)
+	p_sb.content_margin_left = 6
+	p_sb.content_margin_right = 6
+	p_sb.content_margin_top = 1
+	p_sb.content_margin_bottom = 1
+	npill.add_theme_stylebox_override("panel", p_sb)
+	holder.add_child(npill)
 
 	var nl := Label.new()
 	nl.name = "NameLbl"
 	nl.text = String(u["name"]) + (" [惊]" if bool(u.get("shaken", false)) else "")
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.position = Vector2(-58, -116 if dsprite.asset_tier == "real_han25d" else -102)
-	nl.size = Vector2(116, 20)
+	nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nl.add_theme_font_override("font", UITheme.get_body_font())
-	nl.add_theme_font_size_override("font_size", 13)
-	nl.add_theme_color_override("font_color", Color(0.96, 0.98, 0.86) if String(u["team"]) == "ally" else Color(1.0, 0.82, 0.74))
-	nl.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.04, 0.95))
-	nl.add_theme_constant_override("outline_size", 3)
-	holder.add_child(nl)
+	nl.add_theme_font_size_override("font_size", 12)
+	nl.add_theme_color_override("font_color", Color(0.96, 0.99, 0.88) if is_ally else Color(1.0, 0.88, 0.80))
+	npill.add_child(nl)
+	_center_unit_namepill(holder)
 
 	unit_nodes[String(u["uid"])] = holder
+
+func _center_unit_namepill(holder: Node2D) -> void:
+	if not holder.has_node("NamePill"):
+		return
+	var npill: PanelContainer = holder.get_node("NamePill")
+	var min_w := maxf(52.0, npill.get_combined_minimum_size().x)
+	npill.size = Vector2(min_w, 19.0)
+	npill.position.x = -min_w * 0.5
 
 func _face_unit_toward(u: Dictionary, target_pos: Vector2) -> void:
 	var uid := String(u["uid"])
@@ -457,13 +499,16 @@ func _refresh_unit_visual(u: Dictionary) -> void:
 	holder.visible = true
 	var bar_fg: ColorRect = holder.get_node("HpFg")
 	var ratio := clampf(float(u["hp"]) / maxf(1.0, float(u["max_hp"])), 0.0, 1.0)
-	bar_fg.size.x = 50.0 * ratio
-	var nl: Label = holder.get_node("NameLbl")
+	bar_fg.size.x = 56.0 * ratio
+	var nl: Label = holder.get_node("NamePill/NameLbl")
 	var tags := ""
 	if bool(u.get("shaken", false)): tags += "[惊]"
 	if int(u.get("slow_turns", 0)) > 0: tags += "[缓]"
 	if int(u.get("atk_debuff", 0)) > 0: tags += "[弱]"
+	if int(u.get("atk_buff_turns", 0)) > 0 and int(u.get("atk_buff", 0)) > 0: tags += "[鼓]"
+	if int(u.get("def_buff_turns", 0)) > 0 and int(u.get("def_buff", 0)) > 0: tags += "[护]"
 	nl.text = String(u["name"]) + (" " + tags if tags != "" else "")
+	_center_unit_namepill(holder)
 
 func _build_ui() -> void:
 	_ui_layer = CanvasLayer.new()
@@ -476,148 +521,229 @@ func _build_ui() -> void:
 	root.theme = UITheme.get_game_theme()
 	_ui_layer.add_child(root)
 
-	# TOP-LEFT SLIM BATTLE BANNER
+	# TOP-LEFT COMPACT BATTLE PLAQUE (Slim 48px!)
 	var banner := PanelContainer.new()
-	banner.position = Vector2(16, 10)
-	banner.size = Vector2(396, 62)
-	banner.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.14, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
+	banner.position = Vector2(12, 8)
+	banner.size = Vector2(296, 48)
+	banner.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
 	root.add_child(banner)
 	var bv := VBoxContainer.new()
-	bv.add_theme_constant_override("separation", 2)
+	bv.add_theme_constant_override("separation", 1)
 	banner.add_child(bv)
 	var bt := Label.new()
 	if battle_mode == "tutorial":
-		bt.text = "云谷演武坪 · 时序战棋试招"
+		bt.text = "云谷演武坪 · 时序试招"
 	elif battle_mode == "xuchang_tuntian":
-		bt.text = String(SceneRouter.battle_config.get("title", "许昌城郊屯田 · 驱逐崔氏豪奴战"))
+		bt.text = String(SceneRouter.battle_config.get("title", "许昌城郊屯田战"))
 	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "chaisang_dock" or battle_mode == "stele_trial":
-		bt.text = String(SceneRouter.battle_config.get("title", "汝南荒林 · 野外暗雷遭遇战"))
+		bt.text = String(SceneRouter.battle_config.get("title", "汝南荒林 · 野外遭遇"))
 	else:
 		bt.text = "古渡枯林 · 斜视时序战棋"
+	bt.clip_text = true
+	bt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	bt.add_theme_font_override("font", UITheme.get_title_font())
-	bt.add_theme_font_size_override("font_size", 19)
+	bt.add_theme_font_size_override("font_size", 16)
 	bt.add_theme_color_override("font_color", Color(0.98, 0.88, 0.58))
 	bv.add_child(bt)
 	var bs := Label.new()
 	if battle_mode == "tutorial":
-		bs.text = "演武教学：熟悉竖向指令、时序预览与自由撤退（可随时撤退跳过）"
+		bs.text = "演武试招 · 可随时撤退"
 	elif battle_mode == "xuchang_tuntian":
-		bs.text = String(SceneRouter.battle_config.get("subtitle", "荀彧王佐助阵：清议明辨光环护全队，清议明心与王佐策算破敌（允许撤退）"))
+		bs.text = "荀彧助阵 · 护阵净除异常"
 	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "chaisang_dock" or battle_mode == "stele_trial":
-		bs.text = String(SceneRouter.battle_config.get("subtitle", "可重复野外遭遇（胜后结算 EXP/JP，可撤退回大地图原位）"))
+		bs.text = String(SceneRouter.battle_config.get("subtitle", "胜后结算 EXP/JP · 允许撤退"))
 	else:
-		bs.text = "路线：%s" % ("智计诱敌（弓手已溃 · 匪首惊疑减速）" if GameState.route_choice == "diplomacy" else "侠勇突阵（满编4敌强攻 · 夺虎贲铁腕）")
-	bs.custom_minimum_size = Vector2(368, 0)
-	bs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bs.text = "智计诱敌（敌首惊疑）" if GameState.route_choice == "diplomacy" else "侠勇突阵（满编4敌强攻）"
+	bs.clip_text = true
+	bs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	bs.add_theme_font_size_override("font_size", 12)
-	bs.add_theme_color_override("font_color", Color(0.92, 0.86, 0.72))
+	bs.add_theme_color_override("font_color", Color(0.90, 0.84, 0.70))
 	bv.add_child(bs)
 
-	# TOP-RIGHT 8-SLOT TIMELINE QUEUE
+	# TOP-RIGHT SLIM 8-SLOT TIMELINE RIBBON (68px tall — 38% thinner than R19!)
 	var tl_panel := PanelContainer.new()
-	tl_panel.position = Vector2(436, 10)
-	tl_panel.size = Vector2(828, 108)
-	tl_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08, 0.92), Color(0.88, 0.70, 0.38), 2, 6))
+	tl_panel.position = Vector2(320, 8)
+	tl_panel.size = Vector2(948, 68)
+	tl_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.16, 0.11, 0.07, 0.92), Color(0.88, 0.70, 0.38), 2, 6))
 	root.add_child(tl_panel)
 
 	var tl_v := VBoxContainer.new()
-	tl_v.add_theme_constant_override("separation", 4)
+	tl_v.add_theme_constant_override("separation", 3)
 	tl_panel.add_child(tl_v)
 
 	var tl_head := HBoxContainer.new()
+	tl_head.add_theme_constant_override("separation", 8)
 	tl_v.add_child(tl_head)
 	var tl_title := Label.new()
-	tl_title.text = "行动时序（速快频高 · 耗时推后）"
-	tl_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl_title.text = "行动时序"
+	tl_title.add_theme_font_override("font", UITheme.get_title_font())
 	tl_title.add_theme_font_size_override("font_size", 13)
-	tl_title.add_theme_color_override("font_color", Color(0.97, 0.86, 0.56))
+	tl_title.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56))
 	tl_head.add_child(tl_title)
 
 	_preview_lbl = Label.new()
-	_preview_lbl.text = "当前：准备开战"
+	_preview_lbl.text = "准备开战"
+	_preview_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_preview_lbl.clip_text = true
+	_preview_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_preview_lbl.add_theme_font_size_override("font_size", 13)
-	_preview_lbl.add_theme_color_override("font_color", Color(0.68, 0.96, 0.78))
+	_preview_lbl.add_theme_color_override("font_color", Color(0.68, 0.98, 0.80))
 	tl_head.add_child(_preview_lbl)
 
 	_timeline_row = HBoxContainer.new()
-	_timeline_row.add_theme_constant_override("separation", 6)
+	_timeline_row.add_theme_constant_override("separation", 5)
 	tl_v.add_child(_timeline_row)
 
-	# IN-SCENE FLOATING VERTICAL MAIN COMMAND MENU (Classic Tactical RPG, zero battlefield occlusion!)
+	# IN-SCENE FLOATING VERTICAL MAIN COMMAND MENU (Tight auto-height, zero bottom void!)
 	_cmd_menu_panel = PanelContainer.new()
-	_cmd_menu_panel.size = Vector2(204, 262)
-	_cmd_menu_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.19, 0.13, 0.08, 0.95), Color(0.90, 0.73, 0.40), 2, 7))
+	_cmd_menu_panel.custom_minimum_size = Vector2(184, 0)
+	_cmd_menu_panel.size = Vector2(184, 242)
+	_cmd_menu_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08, 0.94), Color(0.90, 0.73, 0.40), 2, 7))
 	_cmd_menu_panel.visible = false
 	root.add_child(_cmd_menu_panel)
 
 	_cmd_menu_vbox = VBoxContainer.new()
-	_cmd_menu_vbox.add_theme_constant_override("separation", 5)
+	_cmd_menu_vbox.add_theme_constant_override("separation", 4)
 	_cmd_menu_panel.add_child(_cmd_menu_vbox)
 
-	# IN-SCENE SECONDARY VERTICAL SUBMENU (Skills or Items)
+	# IN-PLACE SECONDARY VERTICAL SUBMENU (Steps into same side rail — zero card stacking!)
 	_submenu_panel = PanelContainer.new()
-	_submenu_panel.size = Vector2(262, 232)
+	_submenu_panel.custom_minimum_size = Vector2(276, 0)
+	_submenu_panel.size = Vector2(276, 260)
 	_submenu_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.97), Color(0.45, 0.25, 0.12), 3, 7))
 	_submenu_panel.visible = false
 	root.add_child(_submenu_panel)
 
 	var sub_outer := VBoxContainer.new()
-	sub_outer.add_theme_constant_override("separation", 6)
+	sub_outer.add_theme_constant_override("separation", 5)
 	_submenu_panel.add_child(sub_outer)
 
+	var sub_hdr := HBoxContainer.new()
+	sub_hdr.add_theme_constant_override("separation", 6)
+	sub_outer.add_child(sub_hdr)
+
 	_submenu_title = Label.new()
+	_submenu_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_submenu_title.add_theme_font_override("font", UITheme.get_title_font())
-	_submenu_title.add_theme_font_size_override("font_size", 17)
+	_submenu_title.add_theme_font_size_override("font_size", 16)
 	_submenu_title.add_theme_color_override("font_color", Color(0.46, 0.16, 0.10))
-	sub_outer.add_child(_submenu_title)
+	sub_hdr.add_child(_submenu_title)
+
+	var sub_back := Button.new()
+	sub_back.text = "◀ 返回"
+	sub_back.custom_minimum_size = Vector2(68, 26)
+	sub_back.add_theme_font_size_override("font_size", 12)
+	sub_back.pressed.connect(func():
+		AudioManager.play_sfx("click")
+		_open_main_menu()
+	)
+	sub_hdr.add_child(sub_back)
 
 	_submenu_vbox = VBoxContainer.new()
-	_submenu_vbox.add_theme_constant_override("separation", 5)
+	_submenu_vbox.add_theme_constant_override("separation", 4)
 	sub_outer.add_child(_submenu_vbox)
 
-	# BOTTOM STATUS-ONLY BAR (NO horizontal Pokemon-style skill bar!)
+	var desc_box := PanelContainer.new()
+	desc_box.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.22, 0.15, 0.10, 0.92), Color(0.76, 0.60, 0.34), 1, 5))
+	sub_outer.add_child(desc_box)
+
+	_submenu_desc_lbl = Label.new()
+	_submenu_desc_lbl.custom_minimum_size = Vector2(246, 36)
+	_submenu_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_submenu_desc_lbl.add_theme_font_size_override("font_size", 12)
+	_submenu_desc_lbl.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
+	desc_box.add_child(_submenu_desc_lbl)
+
+	# SLIM BOTTOM STATUS-ONLY BAR (74px tall — 30% thinner than R19, visual HP/MP bars + dynamic target inspector!)
 	var dock := PanelContainer.new()
-	dock.position = Vector2(18, 602)
-	dock.size = Vector2(1244, 106)
-	dock.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.95), Color(0.42, 0.25, 0.12), 3, 8))
+	dock.position = Vector2(12, 636)
+	dock.size = Vector2(1256, 74)
+	dock.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.96), Color(0.42, 0.25, 0.12), 2, 7))
 	root.add_child(dock)
 
 	var dh := HBoxContainer.new()
-	dh.add_theme_constant_override("separation", 14)
+	dh.add_theme_constant_override("separation", 12)
 	dock.add_child(dh)
 
+	var p_frame := PanelContainer.new()
+	p_frame.custom_minimum_size = Vector2(56, 56)
+	p_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08), Color(0.84, 0.66, 0.36), 2, 4))
+	dh.add_child(p_frame)
+
 	_actor_portrait = TextureRect.new()
-	_actor_portrait.custom_minimum_size = Vector2(82, 82)
+	_actor_portrait.custom_minimum_size = Vector2(50, 50)
 	_actor_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_actor_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	dh.add_child(_actor_portrait)
+	p_frame.add_child(_actor_portrait)
+
+	var stat_vb := VBoxContainer.new()
+	stat_vb.custom_minimum_size = Vector2(360, 0)
+	stat_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	stat_vb.add_theme_constant_override("separation", 3)
+	dh.add_child(stat_vb)
+
+	_actor_name_lbl = Label.new()
+	_actor_name_lbl.clip_text = true
+	_actor_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_actor_name_lbl.add_theme_font_override("font", UITheme.get_title_font())
+	_actor_name_lbl.add_theme_font_size_override("font_size", 15)
+	_actor_name_lbl.add_theme_color_override("font_color", Color(0.28, 0.13, 0.06))
+	stat_vb.add_child(_actor_name_lbl)
+
+	var bars_hb := HBoxContainer.new()
+	bars_hb.add_theme_constant_override("separation", 8)
+	stat_vb.add_child(bars_hb)
+
+	var hp_pair := _make_slim_bar(170, Color(0.20, 0.68, 0.38))
+	_actor_hp_bar = hp_pair["bar"]
+	_actor_hp_lbl = hp_pair["lbl"]
+	bars_hb.add_child(hp_pair["box"])
+
+	var mp_pair := _make_slim_bar(154, Color(0.20, 0.50, 0.82))
+	_actor_mp_bar = mp_pair["bar"]
+	_actor_mp_lbl = mp_pair["lbl"]
+	bars_hb.add_child(mp_pair["box"])
 
 	_actor_stats_lbl = Label.new()
-	_actor_stats_lbl.custom_minimum_size = Vector2(260, 0)
-	_actor_stats_lbl.add_theme_font_size_override("font_size", 14)
-	dh.add_child(_actor_stats_lbl)
+	_actor_stats_lbl.clip_text = true
+	_actor_stats_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_actor_stats_lbl.add_theme_font_size_override("font_size", 12)
+	_actor_stats_lbl.add_theme_color_override("font_color", Color(0.32, 0.20, 0.11))
+	stat_vb.add_child(_actor_stats_lbl)
+
+	var vsep := VSeparator.new()
+	dh.add_child(vsep)
 
 	var mid_hint_box := VBoxContainer.new()
 	mid_hint_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid_hint_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid_hint_box.add_theme_constant_override("separation", 3)
 	dh.add_child(mid_hint_box)
 
+	_mode_badge_lbl = Label.new()
+	_mode_badge_lbl.text = "【主指令】"
+	_mode_badge_lbl.add_theme_font_override("font", UITheme.get_title_font())
+	_mode_badge_lbl.add_theme_font_size_override("font_size", 14)
+	_mode_badge_lbl.add_theme_color_override("font_color", Color(0.56, 0.18, 0.10))
+	mid_hint_box.add_child(_mode_badge_lbl)
+
 	_mode_hint_lbl = Label.new()
-	_mode_hint_lbl.text = "画面内竖向指令菜单：↑↓/鼠标选择 · 回车/左键确认 · Esc/右键返回"
+	_mode_hint_lbl.text = "↑↓/鼠标选指令 · 左键/回车确认 · 右键/Esc返回 · M收放小图"
 	_mode_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mode_hint_lbl.add_theme_font_size_override("font_size", 15)
-	_mode_hint_lbl.add_theme_color_override("font_color", Color(0.38, 0.20, 0.10))
+	_mode_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_mode_hint_lbl.add_theme_color_override("font_color", Color(0.28, 0.16, 0.08))
 	mid_hint_box.add_child(_mode_hint_lbl)
 
 	var log_frame := PanelContainer.new()
-	log_frame.custom_minimum_size = Vector2(430, 0)
-	log_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.21, 0.14, 0.09, 0.92), Color(0.75, 0.58, 0.32), 2, 5))
+	log_frame.custom_minimum_size = Vector2(362, 0)
+	log_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.13, 0.08, 0.92), Color(0.75, 0.58, 0.32), 2, 5))
 	dh.add_child(log_frame)
 
 	_log_box = RichTextLabel.new()
 	_log_box.scroll_following = true
 	_log_box.add_theme_font_override("normal_font", UITheme.get_body_font())
-	_log_box.add_theme_font_size_override("normal_font_size", 13)
+	_log_box.add_theme_font_size_override("normal_font_size", 12)
 	_log_box.add_theme_color_override("default_color", Color(0.95, 0.90, 0.78))
 	log_frame.add_child(_log_box)
 
@@ -648,15 +774,42 @@ func _build_ui() -> void:
 
 	_build_tactical_minimap(root)
 
+func _make_slim_bar(width_px: int, fill_col: Color) -> Dictionary:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(width_px, 16)
+	var bar := ProgressBar.new()
+	bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bar.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.22, 0.16, 0.11, 0.92)
+	bg.set_corner_radius_all(3)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = fill_col
+	fg.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fg)
+	box.add_child(bar)
+
+	var lbl := Label.new()
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92))
+	lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.03, 0.95))
+	lbl.add_theme_constant_override("outline_size", 2)
+	box.add_child(lbl)
+	return {"box": box, "bar": bar, "lbl": lbl}
+
 func _build_tactical_minimap(root: Control) -> void:
 	_minimap_panel = PanelContainer.new()
-	_minimap_panel.position = Vector2(1078, 434)
-	_minimap_panel.size = Vector2(184, 158)
-	_minimap_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.13, 0.09, 0.92), Color(0.86, 0.70, 0.38), 2, 6))
+	_minimap_panel.position = Vector2(1092, 486)
+	_minimap_panel.size = Vector2(176, 140)
+	_minimap_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.17, 0.12, 0.08, 0.92), Color(0.86, 0.70, 0.38), 2, 6))
 	root.add_child(_minimap_panel)
 
 	var mv := VBoxContainer.new()
-	mv.add_theme_constant_override("separation", 4)
+	mv.add_theme_constant_override("separation", 3)
 	_minimap_panel.add_child(mv)
 
 	var mhdr := HBoxContainer.new()
@@ -665,7 +818,7 @@ func _build_tactical_minimap(root: Control) -> void:
 	mtitle.text = "战局小图"
 	mtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mtitle.add_theme_font_override("font", UITheme.get_title_font())
-	mtitle.add_theme_font_size_override("font_size", 14)
+	mtitle.add_theme_font_size_override("font_size", 13)
 	mtitle.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56))
 	mhdr.add_child(mtitle)
 
@@ -680,12 +833,12 @@ func _build_tactical_minimap(root: Control) -> void:
 
 	_minimap_view = _BattleMinimapView.new()
 	_minimap_view.battle_ref = self
-	_minimap_view.custom_minimum_size = Vector2(166, 98)
+	_minimap_view.custom_minimum_size = Vector2(158, 86)
 	_minimap_view.cell_clicked.connect(focus_cell_from_minimap)
 	mv.add_child(_minimap_view)
 
 	_minimap_legend = Label.new()
-	_minimap_legend.text = "●我 ●敌 ○当前 ■障 点格定位"
+	_minimap_legend.text = "●我 ●敌 ○当前 ■障"
 	_minimap_legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_minimap_legend.add_theme_font_size_override("font_size", 10)
 	_minimap_legend.add_theme_color_override("font_color", Color(0.90, 0.86, 0.74))
@@ -701,11 +854,11 @@ func set_minimap_collapsed(collapsed: bool) -> void:
 		_minimap_toggle_btn.text = "展开 [M]" if collapsed else "收起 [M]"
 	if _minimap_panel:
 		if collapsed:
-			_minimap_panel.size = Vector2(154, 38)
-			_minimap_panel.position = Vector2(1108, 554)
+			_minimap_panel.size = Vector2(148, 36)
+			_minimap_panel.position = Vector2(1120, 590)
 		else:
-			_minimap_panel.size = Vector2(184, 158)
-			_minimap_panel.position = Vector2(1078, 434)
+			_minimap_panel.size = Vector2(176, 140)
+			_minimap_panel.position = Vector2(1092, 486)
 
 func focus_cell_from_minimap(c: Vector2i) -> void:
 	if c.x < 0 or c.y < 0 or c.x >= GRID_W or c.y >= GRID_H:
@@ -819,8 +972,9 @@ func _advance_to_next_turn() -> void:
 	else:
 		battle_phase = "enemy_turn"
 		reachable_cells.clear()
+		_hover_path_cells.clear()
 		_refresh_status_strip()
-		_mode_hint_lbl.text = "敌军正在调度阵势……"
+		_set_mode_prompt("【敌军行动】", "%s 正在调度阵势……" % String(current_unit["name"]))
 		_update_timeline_ui(0, 95, false)
 		_redraw_grid()
 		_run_enemy_turn()
@@ -865,18 +1019,124 @@ func _refresh_status_strip() -> void:
 	if int(current_unit.get("atk_debuff", 0)) > 0:
 		tags.append("降攻-%d" % int(current_unit["atk_debuff"]))
 	if int(current_unit.get("atk_buff_turns", 0)) > 0 and int(current_unit.get("atk_buff", 0)) > 0:
-		tags.append("鼓舞+%d攻" % int(current_unit["atk_buff"]))
+		tags.append("鼓舞+%d" % int(current_unit["atk_buff"]))
 	if int(current_unit.get("def_buff_turns", 0)) > 0 and int(current_unit.get("def_buff", 0)) > 0:
-		tags.append("护阵+%d防" % int(current_unit["def_buff"]))
+		tags.append("护阵+%d" % int(current_unit["def_buff"]))
 	var status_str := "·".join(tags) if not tags.is_empty() else "正常"
 	var disp_atk := int(current_unit["atk"]) + int(current_unit.get("atk_buff", 0)) - int(current_unit.get("atk_debuff", 0))
 	var disp_def := int(current_unit["def"]) + int(current_unit.get("def_buff", 0))
-	_actor_stats_lbl.text = "%s   [状态：%s]\n气血 %d/%d   内力 %d/%d\n攻 %d  防 %d  速 %d  移 %d\n被动：%s" % [
-		current_unit["name"], status_str,
-		current_unit["hp"], current_unit["max_hp"],
-		current_unit["mp"], current_unit["max_mp"],
-		disp_atk, disp_def, eff_spd, current_unit["move"], pass_name
-	]
+	if _actor_name_lbl:
+		_actor_name_lbl.text = "%s   [%s]   被动：%s" % [current_unit["name"], status_str, pass_name]
+	if _actor_hp_bar:
+		_actor_hp_bar.max_value = maxf(1.0, float(current_unit["max_hp"]))
+		_actor_hp_bar.value = float(current_unit["hp"])
+		_actor_hp_lbl.text = "气血 %d / %d" % [int(current_unit["hp"]), int(current_unit["max_hp"])]
+	if _actor_mp_bar:
+		_actor_mp_bar.max_value = maxf(1.0, float(current_unit["max_mp"]))
+		_actor_mp_bar.value = float(current_unit["mp"])
+		_actor_mp_lbl.text = "内力 %d / %d" % [int(current_unit["mp"]), int(current_unit["max_mp"])]
+	_actor_stats_lbl.text = "攻 %d  ·  防 %d  ·  速 %d  ·  移 %d 格" % [disp_atk, disp_def, eff_spd, int(current_unit["move"])]
+
+func _set_mode_prompt(badge: String, hint: String) -> void:
+	if _mode_badge_lbl:
+		_mode_badge_lbl.text = badge
+	if _mode_hint_lbl:
+		_mode_hint_lbl.text = hint
+
+func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictionary) -> int:
+	var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
+	if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
+		atk_val *= 1.22
+	var def_val := float(int(target["def"]) + int(target.get("def_buff", 0)))
+	var eff := String(sk.get("effect", "none"))
+	if eff == "armor_pierce":
+		def_val = maxf(0.0, def_val - float(sk.get("effect_value", 6)))
+	elif eff == "star_reversal":
+		def_val = maxf(0.0, def_val - float(sk.get("armor_pierce", 8)))
+	var raw := atk_val * float(sk.get("power_mult", 1.0)) - def_val * 0.45
+	return maxi(10, int(round(raw)))
+
+func _compute_move_path(from_c: Vector2i, to_c: Vector2i) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if from_c == to_c or not reachable_cells.has(to_c):
+		return path
+	var occupied: Dictionary = {}
+	for u in units:
+		if bool(u["alive"]) and u["uid"] != current_unit.get("uid", ""):
+			occupied[Vector2i(u["cell"])] = true
+	var parent: Dictionary = {from_c: from_c}
+	var queue: Array[Vector2i] = [from_c]
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		if cur == to_c:
+			break
+		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nxt: Vector2i = cur + step
+			if parent.has(nxt) or not reachable_cells.has(nxt):
+				continue
+			if occupied.has(nxt):
+				continue
+			parent[nxt] = cur
+			queue.append(nxt)
+	if not parent.has(to_c):
+		return path
+	var p := to_c
+	while p != from_c:
+		path.append(p)
+		p = Vector2i(parent[p])
+	path.append(from_c)
+	path.reverse()
+	return path
+
+func _update_hover_inspector(c: Vector2i) -> void:
+	if battle_phase != "player_input" or current_unit.is_empty():
+		return
+	var u := _get_unit_at_cell(c)
+	if input_mode == "move_select":
+		if reachable_cells.has(c) and c != current_unit["cell"] and u.is_empty():
+			var steps := int(reachable_cells[c])
+			_set_mode_prompt("【移动预览 · %d 格】" % steps, "落位 (%d,%d) 将增加 +%d 时序耗时；左键确认移动，右键/Esc 返回主菜单。" % [c.x, c.y, steps * TimelineEngine.MOVE_STEP_COST])
+			return
+		_set_mode_prompt("【移动选格】", "左键点击青绿可达格移动（每格 +%d 耗时）；右键/Esc 返回主指令。" % TimelineEngine.MOVE_STEP_COST)
+		return
+	if input_mode == "target_select":
+		var sk := DataRegistry.get_skill(selected_skill_id)
+		var sk_name := String(sk.get("name", selected_skill_id))
+		var rng := int(sk.get("range", 1))
+		var ttype := String(sk.get("target_type", "enemy"))
+		var d := BattleAI.manhattan(current_unit["cell"], c)
+		if not u.is_empty():
+			var valid_team := (ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally")
+			if valid_team and d <= rng:
+				if ttype == "enemy":
+					var est := _estimate_skill_damage(current_unit, sk, u)
+					var lethal := " ★可击破！" if est >= int(u["hp"]) else ""
+					_set_mode_prompt("【锁定目标 · %s】" % String(u["name"]), "血 %d/%d · 防 %d · 速 %d  ｜  预计伤害 ≈ %d（%s）%s" % [
+						int(u["hp"]), int(u["max_hp"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), est, sk_name, lethal
+					])
+				else:
+					_set_mode_prompt("【援护目标 · %s】" % String(u["name"]), "血 %d/%d · 蓝 %d/%d  ｜  左键施放【%s】。" % [
+						int(u["hp"]), int(u["max_hp"]), int(u["mp"]), int(u["max_mp"]), sk_name
+					])
+				return
+			else:
+				_set_mode_prompt("【查看目标 · %s】" % String(u["name"]), "血 %d/%d · 攻 %d · 防 %d · 速 %d（当前超出射程 %d 或阵营不符）" % [
+					int(u["hp"]), int(u["max_hp"]), int(u["atk"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), rng
+				])
+				return
+		elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
+			_set_mode_prompt("【战术物件 · 火油桶】", "左键引爆！波及周 1 格全部敌军（灼伤 36 · 时序推后 +38）并打通路径！")
+			return
+		_set_mode_prompt("【选择目标 · %s】" % sk_name, "左键点击高亮标靶格发动；右键/Esc 返回招式单。")
+		return
+	# Default hover unit peek in main_menu / submenus
+	if not u.is_empty():
+		var side := "我方" if String(u["team"]) == "ally" else "敌军"
+		_set_mode_prompt("【%s · %s】" % [side, String(u["name"])], "气血 %d/%d · 攻 %d · 防 %d · 速 %d · 移 %d" % [
+			int(u["hp"]), int(u["max_hp"]), int(u["atk"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), int(u["move"])
+		])
+	elif fire_barrels.has(c):
+		_set_mode_prompt("【战术物件 · 火油桶】", "攻击此格或波及其邻格敌军可引爆：周 1 格敌军受 36 灼伤、推条 +38。")
 
 func _hide_action_menus() -> void:
 	if _cmd_menu_panel:
@@ -891,7 +1151,7 @@ func get_rect_unit_overlap_count(panel_rect: Rect2) -> int:
 			continue
 		var p := cell_to_screen(Vector2i(u["cell"]))
 		# Tight sprite bounding box around character standing on isometric tile
-		var u_rect := Rect2(p.x - 42.0, p.y - 112.0, 84.0, 124.0)
+		var u_rect := Rect2(p.x - 40.0, p.y - 104.0, 80.0, 114.0)
 		if panel_rect.intersects(u_rect):
 			count += 1
 	return count
@@ -899,10 +1159,13 @@ func get_rect_unit_overlap_count(panel_rect: Rect2) -> int:
 func _position_vertical_menu() -> void:
 	if current_unit.is_empty():
 		return
-	var u_pos := cell_to_screen(current_unit["cell"])
-	var my := clampf(u_pos.y - 110.0, 152.0, 310.0)
-	var left_rect := Rect2(Vector2(18.0, my), _cmd_menu_panel.size)
-	var right_rect := Rect2(Vector2(1058.0, my), _cmd_menu_panel.size)
+	# Auto-fit tightly to current children only (zero stale height or empty bottom void!)
+	_cmd_menu_panel.reset_size()
+	var min_sz := _cmd_menu_panel.get_combined_minimum_size()
+	_cmd_menu_panel.size = Vector2(maxf(184.0, min_sz.x), min_sz.y)
+	var my := 136.0
+	var left_rect := Rect2(Vector2(12.0, my), _cmd_menu_panel.size)
+	var right_rect := Rect2(Vector2(1268.0 - _cmd_menu_panel.size.x, my), _cmd_menu_panel.size)
 	if get_rect_unit_overlap_count(left_rect) <= get_rect_unit_overlap_count(right_rect):
 		_cmd_menu_panel.position = left_rect.position
 	else:
@@ -910,23 +1173,27 @@ func _position_vertical_menu() -> void:
 
 func _open_main_menu() -> void:
 	input_mode = "main_menu"
+	_hover_path_cells.clear()
 	_submenu_panel.visible = false
 	for c in _cmd_menu_vbox.get_children():
+		_cmd_menu_vbox.remove_child(c)
 		c.queue_free()
 	_cmd_buttons.clear()
 
 	var hdr := Label.new()
-	hdr.text = "◆ %s 行动" % String(current_unit["name"])
+	hdr.text = "◆ %s" % String(current_unit["name"])
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_font_override("font", UITheme.get_title_font())
-	hdr.add_theme_font_size_override("font_size", 17)
+	hdr.add_theme_font_size_override("font_size", 16)
 	hdr.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56))
 	_cmd_menu_vbox.add_child(hdr)
 
 	# 1. 移动 / 撤回移动
 	var b_move := Button.new()
 	b_move.text = "1. 撤回移动" if moved_steps_this_turn > 0 else "1. 移  动"
+	b_move.custom_minimum_size = Vector2(162, 32)
 	b_move.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_move.add_theme_font_size_override("font_size", 14)
 	b_move.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		if moved_steps_this_turn > 0:
@@ -940,7 +1207,9 @@ func _open_main_menu() -> void:
 	# 2. 攻击 / 技能 ▸
 	var b_atk := Button.new()
 	b_atk.text = "2. 攻击 / 技能 ▸"
+	b_atk.custom_minimum_size = Vector2(162, 32)
 	b_atk.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_atk.add_theme_font_size_override("font_size", 14)
 	UITheme.style_crimson_button(b_atk)
 	b_atk.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 95, true, "攻击/技能"))
 	b_atk.pressed.connect(func():
@@ -954,7 +1223,9 @@ func _open_main_menu() -> void:
 	var b_item := Button.new()
 	var balm_cnt := GameState.get_item_count("jinchuang_balm") + GameState.get_item_count("cloud_valley_herbs") + GameState.get_item_count("huiqi_pill")
 	b_item.text = "3. 道  具 (%d) ▸" % balm_cnt
+	b_item.custom_minimum_size = Vector2(162, 32)
 	b_item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_item.add_theme_font_size_override("font_size", 14)
 	b_item.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 78, true, "道具"))
 	b_item.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -965,8 +1236,10 @@ func _open_main_menu() -> void:
 
 	# 4. 待机 (Delay 58)
 	var b_wait := Button.new()
-	b_wait.text = "4. 待  机（耗58）"
+	b_wait.text = "4. 待  机 · 耗58"
+	b_wait.custom_minimum_size = Vector2(162, 32)
 	b_wait.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_wait.add_theme_font_size_override("font_size", 14)
 	b_wait.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 58, true, "待机"))
 	b_wait.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -977,8 +1250,10 @@ func _open_main_menu() -> void:
 
 	# 5. 休息 (Delay 118, +12% HP & +18 MP — distinct from 待机!)
 	var b_rest := Button.new()
-	b_rest.text = "5. 休  息（回血蓝·耗118）"
+	b_rest.text = "5. 休  息 · 耗118"
+	b_rest.custom_minimum_size = Vector2(162, 32)
 	b_rest.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_rest.add_theme_font_size_override("font_size", 14)
 	UITheme.style_jade_button(b_rest)
 	b_rest.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 118, true, "休息"))
 	b_rest.pressed.connect(func():
@@ -990,13 +1265,15 @@ func _open_main_menu() -> void:
 
 	# 6. 撤退 (Disabled with clear reason in story battles!)
 	var b_retreat := Button.new()
+	b_retreat.custom_minimum_size = Vector2(162, 32)
 	b_retreat.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b_retreat.add_theme_font_size_override("font_size", 14)
 	if is_story_battle:
-		b_retreat.text = "6. 撤退（剧情战禁用）"
+		b_retreat.text = "6. 撤退（禁用）"
 		b_retreat.disabled = true
 		b_retreat.tooltip_text = "乡亲与粮车仍在黑风寨手中，本场剧情战不可撤退。"
 	else:
-		b_retreat.text = "6. 撤  退（脱离战斗）"
+		b_retreat.text = "6. 撤  退"
 		b_retreat.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			_execute_retreat()
@@ -1007,35 +1284,31 @@ func _open_main_menu() -> void:
 	_position_vertical_menu()
 	_cmd_menu_panel.visible = true
 	_cmd_focus_idx = 0
-	_mode_hint_lbl.text = "主指令：↑↓/鼠标选择，回车/左键确认；移动后将自动返回本菜单继续出招。"
+	_set_mode_prompt("【主指令 · %s】" % String(current_unit["name"]), "↑↓/鼠标选指令，左键/回车确认；移动后自动回主菜单继续出招。")
 	_redraw_grid()
 
 func _position_submenu() -> void:
-	# Evaluate clean non-occluding dock positions so secondary submenu NEVER covers chessboard characters
-	# AND stays 100% inside the 1280x720 viewport without right-edge clipping!
-	var main_rect := Rect2(_cmd_menu_panel.position, _cmd_menu_panel.size)
+	# In-place replacement of main vertical command menu (ZERO card stacking, ZERO cross-screen mouse jump!)
+	# Evaluates clean left margin first (matching main menu anchor), or right margin if any unit stands on far left!
+	_submenu_panel.reset_size()
 	var min_sz := _submenu_panel.get_combined_minimum_size()
-	var sub_w := maxf(262.0, min_sz.x)
-	var sub_h := maxf(220.0, min_sz.y)
+	var sub_w := clampf(maxf(276.0, min_sz.x), 276.0, 296.0)
+	var sub_h := clampf(min_sz.y, 168.0, 412.0)
 	_submenu_panel.size = Vector2(sub_w, sub_h)
 	var sub_sz := _submenu_panel.size
-	var right_x := clampf(1264.0 - sub_sz.x, 956.0, 1002.0)
-	var sy := clampf(_cmd_menu_panel.position.y, 132.0, 342.0)
+	var right_x := 1268.0 - sub_sz.x
 	var candidates: Array[Vector2] = [
-		Vector2(right_x, 146.0),                                # Clear far-right margin, guaranteed inside 1280px
-		Vector2(right_x, 336.0),                                # Clear lower-right margin
-		Vector2(18.0, 146.0),                                   # Clear far-left margin (if main menu on right)
-		Vector2(main_rect.position.x + main_rect.size.x + 10.0, sy),
-		Vector2(main_rect.position.x - sub_sz.x - 10.0, sy)
+		Vector2(12.0, 124.0),       # Exact same left rail as main menu — zero mouse jump!
+		Vector2(right_x, 86.0),     # Clear upper-right margin above minimap
+		Vector2(12.0, 86.0),        # Slightly higher left rail
+		Vector2(right_x, 146.0)     # Mid-right fallback
 	]
 	var best_pos := candidates[0]
 	var best_score := 9999
 	for pos in candidates:
-		if pos.x < 10.0 or pos.x + sub_sz.x > 1270.0 or pos.y < 124.0 or pos.y + sub_sz.y > 594.0:
+		if pos.x < 8.0 or pos.x + sub_sz.x > 1272.0 or pos.y < 80.0 or pos.y + sub_sz.y > 628.0:
 			continue
 		var cand_rect := Rect2(pos, sub_sz)
-		if cand_rect.intersects(main_rect):
-			continue
 		var overlaps := get_rect_unit_overlap_count(cand_rect)
 		if overlaps < best_score:
 			best_score = overlaps
@@ -1044,10 +1317,71 @@ func _position_submenu() -> void:
 				break
 	_submenu_panel.position = best_pos
 
+func _make_submenu_entry_button(ic: HanIconBadge, title_txt: String, badge_txt: String, sub_txt: String, is_disabled: bool, accent: String = "") -> Button:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(248, 46)
+	btn.disabled = is_disabled
+	if accent == "crimson":
+		UITheme.style_crimson_button(btn)
+	elif accent == "jade":
+		UITheme.style_jade_button(btn)
+
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 7
+	hb.offset_right = -7
+	hb.offset_top = 4
+	hb.offset_bottom = -4
+	hb.add_theme_constant_override("separation", 8)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(hb)
+
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(ic)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 1)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+
+	var top_r := HBoxContainer.new()
+	top_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(top_r)
+
+	var t_lbl := Label.new()
+	t_lbl.text = title_txt
+	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t_lbl.clip_text = true
+	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t_lbl.add_theme_font_size_override("font_size", 14)
+	t_lbl.add_theme_color_override("font_color", Color(0.75, 0.72, 0.66) if is_disabled else Color(1.0, 0.96, 0.86))
+	top_r.add_child(t_lbl)
+
+	var b_lbl := Label.new()
+	b_lbl.text = badge_txt
+	b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_lbl.add_theme_font_size_override("font_size", 12)
+	b_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50) if not is_disabled else Color(0.78, 0.44, 0.38))
+	top_r.add_child(b_lbl)
+
+	var s_lbl := Label.new()
+	s_lbl.text = sub_txt
+	s_lbl.clip_text = true
+	s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s_lbl.add_theme_font_size_override("font_size", 11)
+	s_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.74))
+	vb.add_child(s_lbl)
+	return btn
+
 func _open_skill_submenu() -> void:
 	input_mode = "submenu_skill"
-	_submenu_title.text = "攻击 / 技能（Esc返回）"
+	_cmd_menu_panel.visible = false
+	_submenu_title.text = "攻击 / 技能"
 	for c in _submenu_vbox.get_children():
+		_submenu_vbox.remove_child(c)
 		c.queue_free()
 	_submenu_buttons.clear()
 
@@ -1055,6 +1389,7 @@ func _open_skill_submenu() -> void:
 	for sid in current_unit.get("equipped_active", []):
 		skill_list.append(String(sid))
 
+	var first_desc := ""
 	for sid in skill_list:
 		var sk := DataRegistry.get_skill(sid)
 		if sk.is_empty():
@@ -1063,15 +1398,26 @@ func _open_skill_submenu() -> void:
 		var delay_v := int(sk.get("delay", 95))
 		var rng := int(sk.get("range", 1))
 		var aoe := int(sk.get("aoe_radius", 0))
-		var rng_str := "周%d格" % aoe if aoe > 0 else "射程%d" % rng
-		var btn := Button.new()
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "%s  ｜ 蓝%d · 耗%d · %s" % [sk.get("name", sid), mp_cost, delay_v, rng_str]
-		btn.tooltip_text = String(sk.get("description", ""))
-		btn.disabled = int(current_unit["mp"]) < mp_cost
-		btn.add_theme_font_size_override("font_size", 14)
+		var ttype := String(sk.get("target_type", "enemy"))
+		var rng_str := ("周 %d 格群体" % aoe) if aoe > 0 else ("射程 %d 格" % rng)
+		var badge := "蓝 %d" % mp_cost if mp_cost > 0 else "无耗"
+		var icon_badge := HanIconBadge.for_skill(sk, 28.0)
+		var desc_s := String(sk.get("description", "常规兵器出招。"))
+		if first_desc == "":
+			first_desc = desc_s
+		var accent := "jade" if (ttype == "ally" or ttype == "ally_aoe") else ("crimson" if sid != "basic_attack" else "")
+		var btn := _make_submenu_entry_button(icon_badge, String(sk.get("name", sid)), badge, "耗时 %d  ·  %s" % [delay_v, rng_str], int(current_unit["mp"]) < mp_cost, accent)
 		btn.mouse_entered.connect(func():
 			selected_skill_id = sid
+			if _submenu_desc_lbl:
+				_submenu_desc_lbl.text = desc_s
+			_update_timeline_ui(moved_steps_this_turn, delay_v, true, String(sk.get("name", sid)))
+			_redraw_grid()
+		)
+		btn.focus_entered.connect(func():
+			selected_skill_id = sid
+			if _submenu_desc_lbl:
+				_submenu_desc_lbl.text = desc_s
 			_update_timeline_ui(moved_steps_this_turn, delay_v, true, String(sk.get("name", sid)))
 			_redraw_grid()
 		)
@@ -1087,74 +1433,73 @@ func _open_skill_submenu() -> void:
 		_submenu_vbox.add_child(btn)
 		_submenu_buttons.append(btn)
 
+	if _submenu_desc_lbl:
+		_submenu_desc_lbl.text = first_desc
 	_position_submenu()
 	_submenu_panel.visible = true
 	_submenu_focus_idx = 0
-	_mode_hint_lbl.text = "二级招式单：仅列普攻与已装配技能，悬停即时预览顶部时序排位，Esc/右键返回。"
+	_set_mode_prompt("【选择招式 · 仅列已装配】", "悬停实时预览范围与顶部顺位；左键选定目标，Esc/右键返回主菜单。")
+	_redraw_grid()
 
 func _open_item_submenu() -> void:
 	input_mode = "submenu_item"
-	_submenu_title.text = "可用道具（Esc返回）"
+	_cmd_menu_panel.visible = false
+	_submenu_title.text = "战中道具"
 	for c in _submenu_vbox.get_children():
+		_submenu_vbox.remove_child(c)
 		c.queue_free()
 	_submenu_buttons.clear()
 
-	var balm_cnt := GameState.get_item_count("jinchuang_balm")
-	var herb_cnt := GameState.get_item_count("cloud_valley_herbs")
-	var huiqi_cnt := GameState.get_item_count("huiqi_pill")
-	if balm_cnt > 0:
-		var btn := Button.new()
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "金疮药 ×%d  ｜ 恢复65气血 · 耗78" % balm_cnt
-		btn.add_theme_font_size_override("font_size", 14)
-		UITheme.style_jade_button(btn)
-		btn.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 78, true, "金疮药"))
+	var items_cfg := [
+		{"id": "jinchuang_balm", "name": "金疮药", "sub": "恢复 65 气血  ·  耗 78", "desc": "上好外伤良药，立回 65 点气血（消耗 78 时序）。", "delay": 78, "accent": "jade", "kind": "hp", "val": 65},
+		{"id": "cloud_valley_herbs", "name": "云谷草药散", "sub": "恢复 45 气血  ·  耗 72", "desc": "云谷灵草所制轻散，立回 45 点气血（轻量耗时 72）。", "delay": 72, "accent": "jade", "kind": "hp", "val": 45},
+		{"id": "huiqi_pill", "name": "回气丸", "sub": "恢复 35 内力  ·  耗 70", "desc": "凝神益气丹药，立回 35 点内力以续发绝技（耗时 70）。", "delay": 70, "accent": "crimson", "kind": "mp", "val": 35}
+	]
+	var first_desc := "行囊中暂无战中可用道具。"
+	for cfg in items_cfg:
+		var iid := String(cfg["id"])
+		var cnt := GameState.get_item_count(iid)
+		if cnt <= 0:
+			continue
+		var desc_s := String(cfg["desc"])
+		if first_desc == "行囊中暂无战中可用道具。":
+			first_desc = desc_s
+		var item_badge := HanIconBadge.for_item(DataRegistry.get_item(iid), 28.0)
+		var btn := _make_submenu_entry_button(item_badge, String(cfg["name"]), "×%d" % cnt, String(cfg["sub"]), false, String(cfg["accent"]))
+		btn.mouse_entered.connect(func():
+			if _submenu_desc_lbl:
+				_submenu_desc_lbl.text = desc_s
+			_update_timeline_ui(moved_steps_this_turn, int(cfg["delay"]), true, String(cfg["name"]))
+		)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
-			_use_healing_item("jinchuang_balm", "金疮药", 65)
+			if String(cfg["kind"]) == "hp":
+				_use_healing_item(iid, String(cfg["name"]), int(cfg["val"]))
+			else:
+				_use_mp_item(iid, String(cfg["name"]), int(cfg["val"]))
 		)
 		_submenu_vbox.add_child(btn)
 		_submenu_buttons.append(btn)
-	if herb_cnt > 0:
-		var btn_h := Button.new()
-		btn_h.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn_h.text = "云谷草药散 ×%d ｜ 恢复45气血 · 耗72" % herb_cnt
-		btn_h.add_theme_font_size_override("font_size", 14)
-		UITheme.style_jade_button(btn_h)
-		btn_h.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 72, true, "草药散"))
-		btn_h.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			_use_healing_item("cloud_valley_herbs", "云谷草药散", 45)
-		)
-		_submenu_vbox.add_child(btn_h)
-		_submenu_buttons.append(btn_h)
-	if huiqi_cnt > 0:
-		var btn_m := Button.new()
-		btn_m.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn_m.text = "回气丸 ×%d  ｜ 恢复35内力 · 耗70" % huiqi_cnt
-		btn_m.add_theme_font_size_override("font_size", 14)
-		UITheme.style_crimson_button(btn_m)
-		btn_m.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 70, true, "回气丸"))
-		btn_m.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			_use_mp_item("huiqi_pill", "回气丸", 35)
-		)
-		_submenu_vbox.add_child(btn_m)
-		_submenu_buttons.append(btn_m)
-	if balm_cnt <= 0 and herb_cnt <= 0 and huiqi_cnt <= 0:
+
+	if _submenu_buttons.is_empty():
 		var empty_l := Label.new()
 		empty_l.text = "行囊中暂无战中可用道具。"
+		empty_l.add_theme_font_size_override("font_size", 13)
 		_submenu_vbox.add_child(empty_l)
 
+	if _submenu_desc_lbl:
+		_submenu_desc_lbl.text = first_desc
 	_position_submenu()
 	_submenu_panel.visible = true
 	_submenu_focus_idx = 0
-	_mode_hint_lbl.text = "二级道具单：使用后消耗对应时序，Esc/右键返回主菜单。"
+	_set_mode_prompt("【战中道具】", "点击直接对当前行动角色服用；Esc/右键返回主指令。")
+	_redraw_grid()
 
 func _enter_move_select() -> void:
 	input_mode = "move_select"
+	_hover_path_cells.clear()
 	_hide_action_menus()
-	_mode_hint_lbl.text = "移动选格：左键点击蓝绿可达格移动（每格 +12 耗时）；右键或 Esc 返回主指令菜单。"
+	_set_mode_prompt("【移动选格】", "左键点击青绿可达格移动（每格 +%d 耗时）；悬停显示路径与顺位预告，右键/Esc 返回。" % TimelineEngine.MOVE_STEP_COST)
 	_redraw_grid()
 
 func _enter_target_select(skill_id: String) -> void:
@@ -1163,7 +1508,7 @@ func _enter_target_select(skill_id: String) -> void:
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
 	_update_timeline_ui(moved_steps_this_turn, int(sk.get("delay", 95)), true, String(sk.get("name", skill_id)))
-	_mode_hint_lbl.text = "施放【%s】：左键点击红格内目标发动；右键或 Esc 返回招式列表。" % String(sk.get("name", skill_id))
+	_set_mode_prompt("【选择目标 · %s】" % String(sk.get("name", skill_id)), "左键点击标靶格发动（悬停查看预计伤害）；右键/Esc 返回招式单。")
 	_redraw_grid()
 
 func _undo_move() -> void:
@@ -1213,40 +1558,53 @@ func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: b
 	for idx in range(queue.size()):
 		var item := queue[idx]
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(92, 68)
+		card.custom_minimum_size = Vector2(110, 38)
 		var is_ally := String(item["team"]) == "ally"
 		var is_predicted := (idx + 1 == highlight_rank and String(item["uid"]) == String(current_unit.get("uid", "")))
-		var border_col := Color(1.0, 0.88, 0.30) if is_predicted else (Color(0.32, 0.78, 0.62) if is_ally else Color(0.86, 0.34, 0.28))
-		var bg_col := Color(0.36, 0.28, 0.12) if is_predicted else Color(0.24, 0.17, 0.12)
-		card.add_theme_stylebox_override("panel", UITheme.make_wood_panel(bg_col, border_col, 3 if is_predicted else 2, 5))
+		var border_col := Color(1.0, 0.88, 0.30) if is_predicted else (Color(0.32, 0.82, 0.64) if is_ally else Color(0.88, 0.34, 0.28))
+		var bg_col := Color(0.38, 0.29, 0.11) if is_predicted else Color(0.22, 0.16, 0.11)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg_col
+		sb.border_color = border_col
+		sb.set_border_width_all(2 if is_predicted else 1)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 4
+		sb.content_margin_right = 4
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		card.add_theme_stylebox_override("panel", sb)
 		_timeline_row.add_child(card)
 
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 2)
-		card.add_child(vb)
+		var row_h := HBoxContainer.new()
+		row_h.add_theme_constant_override("separation", 5)
+		card.add_child(row_h)
 
-		var top_h := HBoxContainer.new()
-		vb.add_child(top_h)
 		var pic := TextureRect.new()
-		pic.custom_minimum_size = Vector2(34, 34)
+		pic.custom_minimum_size = Vector2(30, 30)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if ResourceLoader.exists(String(item["portrait"])):
 			pic.texture = load(String(item["portrait"]))
-		top_h.add_child(pic)
+		row_h.add_child(pic)
 
-		var r_lbl := Label.new()
-		r_lbl.text = "#%d\n速%d" % [idx + 1, int(item["eff_spd"])]
-		r_lbl.add_theme_font_size_override("font_size", 11)
-		r_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.66) if is_predicted else Color(0.92, 0.88, 0.78))
-		top_h.add_child(r_lbl)
+		var info_v := VBoxContainer.new()
+		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_v.alignment = BoxContainer.ALIGNMENT_CENTER
+		info_v.add_theme_constant_override("separation", 0)
+		row_h.add_child(info_v)
 
 		var n_lbl := Label.new()
-		n_lbl.text = ("★" if is_predicted else "") + String(item["name"]).left(4)
-		n_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n_lbl.add_theme_font_size_override("font_size", 11)
-		n_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
-		vb.add_child(n_lbl)
+		n_lbl.text = ("%s%s" % ["★" if is_predicted else "", String(item["name"]).left(4)])
+		n_lbl.clip_text = true
+		n_lbl.add_theme_font_size_override("font_size", 12)
+		n_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56) if is_predicted else Color(1.0, 0.96, 0.86))
+		info_v.add_child(n_lbl)
+
+		var r_lbl := Label.new()
+		r_lbl.text = "#%d · 速%d" % [idx + 1, int(item["eff_spd"])]
+		r_lbl.add_theme_font_size_override("font_size", 10)
+		r_lbl.add_theme_color_override("font_color", Color(0.96, 0.86, 0.54) if is_predicted else Color(0.84, 0.80, 0.70))
+		info_v.add_child(r_lbl)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
@@ -1306,8 +1664,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var c := screen_to_cell(get_global_mouse_position())
 		if c != hovered_cell:
 			hovered_cell = c
-			if input_mode == "move_select" and reachable_cells.has(c):
+			if input_mode == "move_select" and reachable_cells.has(c) and c != current_unit["cell"]:
+				_hover_path_cells = _compute_move_path(Vector2i(current_unit["cell"]), c)
 				_update_timeline_ui(int(reachable_cells[c]), 95, true, "移动后出招")
+			else:
+				_hover_path_cells.clear()
+			_update_hover_inspector(c)
 			_redraw_grid()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var c := screen_to_cell(get_global_mouse_position())
@@ -1762,7 +2124,7 @@ func _spawn_floating_text(pos: Vector2, txt: String, col: Color) -> void:
 	pill.custom_minimum_size = Vector2(est_w, est_h)
 	pill.size = Vector2(est_w, est_h)
 
-	var place := Vector2(clampf(pos.x - est_w * 0.5, 304.0, 990.0 - est_w), clampf(pos.y - 16.0, 128.0, 540.0))
+	var place := Vector2(clampf(pos.x - est_w * 0.5, 220.0, 1060.0 - est_w), clampf(pos.y - 16.0, 86.0, 580.0))
 	var cand_rect := Rect2(place, Vector2(est_w + 6.0, est_h + 6.0))
 	for _attempt in range(12):
 		var hit := false
@@ -1772,13 +2134,13 @@ func _spawn_floating_text(pos: Vector2, txt: String, col: Color) -> void:
 				break
 		if not hit:
 			break
-		# Prefer stacking cleanly upward first; if near top timeline bar, fan laterally inside safe arena
-		if place.y - 32.0 >= 126.0:
+		# Prefer stacking cleanly upward first; if near slim 68px top timeline bar, fan laterally inside safe arena
+		if place.y - 32.0 >= 84.0:
 			place.y -= 32.0
 		else:
 			var nudge := est_w + 10.0 if (_attempt % 2 == 0) else -(est_w + 10.0)
-			place.x = clampf(place.x + nudge, 304.0, 990.0 - est_w)
-			place.y = clampf(pos.y - 16.0 - float((_attempt / 2) * 30), 126.0, 540.0)
+			place.x = clampf(place.x + nudge, 220.0, 1060.0 - est_w)
+			place.y = clampf(pos.y - 16.0 - float((_attempt / 2) * 30), 84.0, 580.0)
 		cand_rect = Rect2(place, Vector2(est_w + 6.0, est_h + 6.0))
 
 	pill.position = place
@@ -2079,6 +2441,7 @@ func _draw_tactical_grid() -> void:
 	var ttype := String(sk.get("target_type", "enemy"))
 	var hx := STEP_X * 0.48
 	var hy := STEP_Y * 0.48
+	var is_player_turn := (battle_phase == "player_input" and not current_unit.is_empty())
 
 	for y in range(GRID_H):
 		for x in range(GRID_W):
@@ -2091,39 +2454,97 @@ func _draw_tactical_grid() -> void:
 				ctr - hx + hy
 			])
 
-			var fill_col := Color(0.96, 0.92, 0.78, 0.22)
-			var line_col := Color(0.30, 0.23, 0.15, 0.48)
+			var fill_col := Color(0.96, 0.92, 0.78, 0.13)
+			var line_col := Color(0.28, 0.21, 0.14, 0.36)
+			var line_w := 1.2
+			var is_valid_target_cell := false
 
 			if fire_barrels.has(c):
-				fill_col = Color(0.95, 0.44, 0.14, 0.42)
-				line_col = Color(1.0, 0.80, 0.30, 0.92)
+				fill_col = Color(0.95, 0.44, 0.14, 0.36)
+				line_col = Color(1.0, 0.80, 0.30, 0.90)
+				line_w = 2.0
 			elif obstacles.has(c):
-				fill_col = Color(0.24, 0.19, 0.14, 0.26)
-			elif battle_phase == "player_input" and not current_unit.is_empty():
+				fill_col = Color(0.20, 0.16, 0.12, 0.24)
+			elif is_player_turn:
 				var dist_from_cur := BattleAI.manhattan(current_unit["cell"], c)
 				if input_mode == "move_select" and moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit["cell"]:
-					fill_col = Color(0.18, 0.62, 0.56, 0.38)
-					line_col = Color(0.76, 0.98, 0.90, 0.85)
+					fill_col = Color(0.14, 0.68, 0.58, 0.36)
+					line_col = Color(0.68, 1.0, 0.92, 0.88)
+					line_w = 2.0
 				elif input_mode == "target_select" or input_mode == "submenu_skill":
 					if ttype == "self_aoe" and dist_from_cur <= sk_aoe and dist_from_cur >= 1:
-						fill_col = Color(0.86, 0.28, 0.20, 0.40)
+						fill_col = Color(0.88, 0.26, 0.18, 0.36)
+						line_col = Color(1.0, 0.68, 0.42, 0.90)
+						line_w = 2.0
 					elif ttype == "ally_aoe" and dist_from_cur <= sk_aoe:
-						fill_col = Color(0.24, 0.78, 0.56, 0.42)
-						line_col = Color(0.76, 0.98, 0.86, 0.92)
+						fill_col = Color(0.18, 0.76, 0.54, 0.36)
+						line_col = Color(0.72, 1.0, 0.86, 0.92)
+						line_w = 2.0
 					elif (ttype == "enemy" or ttype == "ally") and dist_from_cur <= sk_range and dist_from_cur >= 1:
-						fill_col = Color(0.86, 0.26, 0.18, 0.40) if ttype == "enemy" else Color(0.30, 0.78, 0.42, 0.40)
-						line_col = Color(1.0, 0.84, 0.45, 0.92)
+						fill_col = Color(0.88, 0.24, 0.18, 0.32) if ttype == "enemy" else Color(0.24, 0.78, 0.48, 0.34)
+						line_col = Color(1.0, 0.78, 0.42, 0.90) if ttype == "enemy" else Color(0.72, 1.0, 0.82, 0.92)
+						line_w = 2.0
+						var tu := _get_unit_at_cell(c)
+						if not tu.is_empty():
+							if (ttype == "enemy" and String(tu["team"]) == "enemy") or (ttype == "ally" and String(tu["team"]) == "ally"):
+								is_valid_target_cell = true
+						elif ttype == "enemy" and fire_barrels.has(c):
+							is_valid_target_cell = true
+
 				if c == current_unit["cell"]:
-					fill_col = Color(0.98, 0.84, 0.34, 0.44)
-					line_col = Color(1.0, 0.96, 0.60, 1.0)
+					fill_col = Color(0.98, 0.84, 0.30, 0.42)
+					line_col = Color(1.0, 0.97, 0.64, 1.0)
+					line_w = 2.6
 				if c == hovered_cell:
-					line_col = Color(1.0, 0.98, 0.80, 1.0)
-				if c == minimap_focus_cell:
-					_grid_overlay.draw_arc(ctr, 24.0, 0.0, TAU, 24, Color(1.0, 0.92, 0.34, 0.92), 2.8)
+					line_col = Color(1.0, 0.99, 0.84, 1.0)
+					line_w = 2.8
 
 			_grid_overlay.draw_colored_polygon(poly, fill_col)
-			poly.append(poly[0])
-			_grid_overlay.draw_polyline(poly, line_col, 2.4 if c == hovered_cell else 1.4)
+			var closed := poly.duplicate()
+			closed.append(poly[0])
+			_grid_overlay.draw_polyline(closed, line_col, line_w)
+
+			# Crisp inner target reticle for clickable in-range enemies/allies/barrels!
+			if is_valid_target_cell:
+				var ihx := STEP_X * 0.36
+				var ihy := STEP_Y * 0.36
+				var inner := PackedVector2Array([
+					ctr - ihx - ihy, ctr + ihx - ihy, ctr + ihx + ihy, ctr - ihx + ihy, ctr - ihx - ihy
+				])
+				var rcol := Color(1.0, 0.92, 0.34, 0.96) if ttype == "enemy" else Color(0.74, 1.0, 0.84, 0.96)
+				_grid_overlay.draw_polyline(inner, rcol, 2.4)
+				_grid_overlay.draw_arc(ctr, 18.0, 0.0, TAU, 24, rcol, 2.2)
+
+			if c == minimap_focus_cell:
+				_grid_overlay.draw_arc(ctr, 28.0, 0.0, TAU, 24, Color(1.0, 0.92, 0.34, 0.92), 2.8)
+
+	# Subtle team ground rings beneath every living unit (+ double golden halo for active hero!)
+	for u in units:
+		if not bool(u.get("alive", false)):
+			continue
+		var uctr := cell_to_screen(Vector2i(u["cell"]))
+		var is_cur: bool = (not current_unit.is_empty() and String(u["uid"]) == String(current_unit.get("uid", "")))
+		var ring_col := Color(0.28, 0.86, 0.58, 0.65) if String(u["team"]) == "ally" else Color(0.92, 0.30, 0.24, 0.65)
+		_draw_iso_ellipse(_grid_overlay, uctr, 26.0, 12.0, ring_col, 2.0)
+		if is_cur:
+			_draw_iso_ellipse(_grid_overlay, uctr, 34.0, 16.0, Color(1.0, 0.92, 0.36, 0.95), 2.8)
+
+	# Glowing step-by-step A* path preview during move_select!
+	if is_player_turn and input_mode == "move_select" and _hover_path_cells.size() >= 2:
+		var pts := PackedVector2Array()
+		for pc in _hover_path_cells:
+			pts.append(cell_to_screen(pc))
+		_grid_overlay.draw_polyline(pts, Color(1.0, 0.94, 0.44, 0.95), 3.4)
+		for i in range(1, pts.size()):
+			_grid_overlay.draw_circle(pts[i], 5.5 if i == pts.size() - 1 else 3.5, Color(1.0, 0.96, 0.62, 0.98))
+
+func _draw_iso_ellipse(canvas: CanvasItem, center: Vector2, rx: float, ry: float, col: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	var segs := 24
+	for i in range(segs + 1):
+		var ang := TAU * float(i) / float(segs)
+		pts.append(center + Vector2(cos(ang) * rx, sin(ang) * ry))
+	canvas.draw_polyline(pts, col, width)
 
 
 class _BattleMinimapView extends Control:
@@ -2133,9 +2554,9 @@ class _BattleMinimapView extends Control:
 
 	func _cell_pt(c: Vector2i) -> Vector2:
 		var ox := size.x * 0.52
-		var oy := 16.0
-		var sx := Vector2(9.2, 4.4)
-		var sy := Vector2(-9.2, 4.4)
+		var oy := 14.0
+		var sx := Vector2(8.6, 4.0)
+		var sy := Vector2(-8.6, 4.0)
 		return Vector2(ox, oy) + sx * float(c.x) + sy * float(c.y)
 
 	func _gui_input(event: InputEvent) -> void:

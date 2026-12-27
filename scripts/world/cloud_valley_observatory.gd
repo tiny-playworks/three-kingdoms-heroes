@@ -116,7 +116,7 @@ func _build_first_step_guide() -> void:
 	_guide_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.13, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
 	hud._root.add_child(_guide_panel)
 	var gl := Label.new()
-	gl.text = "操作指引：左键/WASD 行走 · 靠近按 E/左键交互 · 东南石阶出谷 · [Tab]队伍 [J]见闻志"
+	gl.text = "操作指引：左键/WASD 行走 · 靠近按 E 交互 · 右键/Tab 开群侠菜单 · 东南石阶出谷"
 	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	gl.add_theme_font_size_override("font_size", 12)

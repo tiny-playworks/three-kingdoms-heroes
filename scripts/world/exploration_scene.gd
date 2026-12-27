@@ -297,6 +297,11 @@ func _is_blocked(pt: Vector2) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		AudioManager.play_sfx("click")
+		hud.toggle_menu()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var world_pt := get_global_mouse_position()
 		_click_ring_pos = world_pt

@@ -542,6 +542,43 @@ func heal_party_full() -> void:
 		party[cid]["mp"] = eff["max_mp"]
 	state_changed.emit()
 
+func use_consumable_on_hero(char_id: String, item_id: String) -> Dictionary:
+	if not party.has(char_id):
+		return {"ok": false, "reason": "角色不在队中"}
+	if get_item_count(item_id) <= 0:
+		return {"ok": false, "reason": "行囊中暂无此物品"}
+	var item := DataRegistry.get_item(item_id)
+	if String(item.get("slot", "")) != "consumable":
+		return {"ok": false, "reason": "该物品不可直接服用"}
+	var heal_hp := int(item.get("heal_hp", 0))
+	var heal_mp := int(item.get("heal_mp", 0))
+	if heal_hp <= 0 and heal_mp <= 0:
+		return {"ok": false, "reason": "该道具仅限大地图或特定场合使用"}
+	var m: Dictionary = party[char_id]
+	var eff := get_effective_stats(char_id)
+	var cur_hp := int(m["hp"])
+	var cur_mp := int(m["mp"])
+	var need_hp := heal_hp > 0 and cur_hp < int(eff["max_hp"])
+	var need_mp := heal_mp > 0 and cur_mp < int(eff["max_mp"])
+	if not need_hp and not need_mp:
+		var msg := "%s 气血与内力已满，无需服用【%s】。" % [String(m["name"]), String(item.get("name", item_id))]
+		toast_requested.emit(msg)
+		return {"ok": false, "reason": msg}
+	remove_item(item_id, 1)
+	if heal_hp > 0:
+		m["hp"] = mini(int(eff["max_hp"]), cur_hp + heal_hp)
+	if heal_mp > 0:
+		m["mp"] = mini(int(eff["max_mp"]), cur_mp + heal_mp)
+	var gained_hp := int(m["hp"]) - cur_hp
+	var gained_mp := int(m["mp"]) - cur_mp
+	var parts: Array[String] = []
+	if gained_hp > 0: parts.append("气血 +%d" % gained_hp)
+	if gained_mp > 0: parts.append("内力 +%d" % gained_mp)
+	var ok_msg := "%s 服用【%s】（%s）" % [String(m["name"]), String(item.get("name", item_id)), " · ".join(parts)]
+	toast_requested.emit(ok_msg)
+	state_changed.emit()
+	return {"ok": true, "gained_hp": gained_hp, "gained_mp": gained_mp, "message": ok_msg}
+
 func get_quest_objective() -> String:
 	if not prologue_completed:
 		if not claimed_rewards.has("cv_starter_kit"):
