@@ -20,6 +20,12 @@ func _build_scene() -> void:
 	bg.texture = load("res://assets/art_han25d/scenes/tavern_interior_han25d.webp")
 	bg.centered = false
 	ground_layer.add_child(bg)
+	# Cover the painted rice bowl on the upper table and follow its long edge.
+	var bowl := add_prop("res://assets/art_han25d/props/xuchu_bowl.webp", Vector2(614, 391), 30, 0.19, ground_layer)
+	var sticks := add_prop("res://assets/art_han25d/props/xuchu_sticks.webp", Vector2(625, 397), 31, 0.2, ground_layer)
+	bowl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sticks.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sticks.modulate = Color(0.72, 0.67, 0.62)
 
 	add_plaque_label("↙ 离开酒肆 · 回槐荫镇", Vector2(476, 586), 16, Color(0.98, 0.90, 0.64), ground_layer)
 

@@ -6,6 +6,7 @@ var _npc_refugee: CharacterActor
 var _npc_courier: CharacterActor
 var _shrine_sparkle: Label
 var _grain_cart_prop: Sprite2D
+var _cart_bowls: Array[Sprite2D] = []
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(930, 650)
@@ -84,6 +85,13 @@ func _build_scene() -> void:
 
 	# Post-Victory Grain Cart (real B3 prop, appears in central stone plaza after winning battle!)
 	_grain_cart_prop = add_iso_prop("grain_cart", Vector2(920, 642), 0.68)
+	# Five reserved portions along the stone seam. Both rows share the same feet.
+	for i in 5:
+		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", Vector2(544, 782) + Vector2(22, -11) * i, 34, 0.246)
+		bowl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bowl.region_enabled = true
+		bowl.region_rect = Rect2(96 * i, 0, 96, 80)
+		_cart_bowls.append(bowl)
 
 	# --- REAL B2 @han_25d_town Town Residents (keyed from huaiyin_town_npc_sheet.webp; ashun fixed to SE top row!) ---
 	_npc_zhou = add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(585, 725), "", "SE", 0.47)
@@ -105,6 +113,12 @@ func _build_scene() -> void:
 
 func _refresh_world_visuals() -> void:
 	var post_victory := GameState.quest_stage >= 3
+	var filled: bool = post_victory or GameState.world_flags.get("huaiyin_cart") == "pot"
+	var bowls := preload("res://assets/art_han25d/props/zhou_empty.webp")
+	if filled:
+		bowls = preload("res://assets/art_han25d/props/zhou_millet.webp")
+	for bowl in _cart_bowls:
+		bowl.texture = bowls
 	if _grain_cart_prop:
 		_grain_cart_prop.visible = post_victory
 	if _shrine_sparkle:
