@@ -63,7 +63,7 @@ func _check_post_battle_oath() -> void:
 		_complete_zhaoyun_oath(intent)
 	elif bool(GameState.world_flags.get("nanyang_pursuit_cleared", false)) and not bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
 		_complete_guanyu_oath("fight")
-	elif bool(GameState.world_flags.get("nanyang_stele_trial_won", false)) and not GameState.claimed_rewards.has("collect_star_rubbing_2"):
+	elif bool(GameState.world_flags.get("nanyang_stele_trial_won", false)) and not GameState.has_star_trial(2):
 		_grant_tianxuan_stele_reward("combat")
 
 func _refresh_post_visuals() -> void:
@@ -72,7 +72,7 @@ func _refresh_post_visuals() -> void:
 	var zy_resolved := bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false))
 	var zy_recruited := GameState.has_hero("zhaoyun")
 	if _stele_label:
-		_stele_label.text = "✓ 天璇残碑（已获拓片）" if GameState.claimed_rewards.has("collect_star_rubbing_2") else "✦ 汉代天璇残碑（试锋/通铭）"
+		_stele_label.text = "✓ 天璇残碑（已获拓片）" if GameState.has_star_trial(2) else "✦ 汉代天璇残碑（试锋/通铭）"
 	if _bowang_sign_lbl:
 		_bowang_sign_lbl.text = "✓ 博望坡道安稳（难民密使俱全）" if zy_resolved else "↖ 博望坡道 · 难民与密函之危"
 	if _npc_guanyu:
@@ -361,14 +361,14 @@ func _complete_guanyu_oath(method: String) -> void:
 
 func _inspect_nanyang_stele() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	if GameState.claimed_rewards.has("collect_star_rubbing_2"):
+	if GameState.has_star_trial(2):
 		dialogue.start_dialogue([{
 			"speaker": "{player_name}", "title": "汉代天璇残碑", "portrait": p_lin,
 			"text": "古驿石栏旁的汉代残碑铭文已被拓印清晰，【星碑拓片·天璇】与【青霜星纹剑】皆已妥善收妥。"
 		}])
 		return
 	var choices: Array = [
-		{"id": "ny_stele_combat", "label": "【以武拭碑】应古驿守碑武人之约切磋过招，赢取天璇拓片与星纹古剑！（可选战棋）", "style": "crimson"}
+		{"id": "ny_stele_combat", "label": "【以武拭碑】应古驿守碑武人之约切磋过招，赢取星纹古剑！（可选战棋）", "style": "crimson"}
 	]
 	if GameState.benevolence >= 14 or GameState.has_hero("guanyu"):
 		choices.append({"id": "ny_stele_virtue", "label": "【以义通铭】答出北斗承枢启机之「天璇」星铭，以仁义心境不战启碑！", "style": "jade"})
@@ -383,23 +383,26 @@ func _inspect_nanyang_stele() -> void:
 
 func _grant_tianxuan_stele_reward(mode_tag: String) -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	var rw := {"items": {"star_rubbing_2": 1, "qingshuang_sword": 1}, "jp": 30}
+	var rw := {}
 	if mode_tag == "combat":
 		rw["courage"] = 3
 	else:
 		rw["benevolence"] = 3
-	if GameState.claim_reward_once("collect_star_rubbing_2", rw):
+	var rubbing := "" if GameState.has_item("star_rubbing_2") else "【星碑拓片·天璇】、"
+	if GameState.complete_star_trial(2, rw):
 		AudioManager.play_sfx("fanfare")
 		_refresh_post_visuals()
 		var desc := "碑前试锋大胜！守碑老卒慨然赠出" if mode_tag == "combat" else "以「天璇」义铭叩动碑槽，暗匣应声而开！取出"
 		dialogue.start_dialogue([{
-			"speaker": "{player_name}", "title": "天璇星碑与青霜古剑入手", "portrait": p_lin,
-			"text": desc + "【星碑拓片·天璇】、【青霜星纹剑】（攻+12、速+8、蓝+10，可在「队伍·技能」立即换装！）与 30 JP！"
+			"speaker": "{player_name}", "title": "天璇义碑 · 试炼完成", "portrait": p_lin,
+			"text": desc + rubbing + "【青霜星纹剑】（攻+12、速+8、蓝+10，可在「装备」中换装！）与 30 JP！"
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
 		"ny_stele_combat":
+			if GameState.has_star_trial(2):
+				return
 			EncounterSystem.snapshot_return_point("nanyang_west_post", Vector2(780, 480), "N")
 			SceneRouter.start_battle({
 				"mode": "stele_trial",
@@ -408,7 +411,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				"return_scene": "nanyang_west_post",
 				"return_pos": Vector2(780, 480),
 				"title": "宛西残碑 · 天璇试锋切磋",
-				"subtitle": "胜后获【星碑拓片·天璇】与【青霜星纹剑】（允许撤退）"
+				"subtitle": "胜后获【青霜星纹剑】（允许撤退）"
 			})
 		"ny_stele_virtue":
 			_grant_tianxuan_stele_reward("virtue")

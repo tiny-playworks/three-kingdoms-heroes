@@ -15,9 +15,12 @@ const WEI_HERO_IDS := ["xu_chu", "guojia", "xunyu"]
 const SHU_HERO_IDS := ["guanyu", "zhaoyun"]
 const WU_HERO_IDS := ["ganning", "lusu", "lumeng"]
 
+const SAVE_SCHEMA := 5
+const STAR_TRIAL_GEAR := {1: "xuantie_chainmail", 2: "qingshuang_sword", 3: "jiangdong_scale_armor"}
+
 var active_save_path: String = SAVE_PATH
 var save_dir_override: String = ""
-var schema_version: int = 4
+var schema_version: int = SAVE_SCHEMA
 var player_name: String = DEFAULT_PLAYER_NAME
 var current_scene: String = "huaiyin_town"
 var player_pos: Vector2 = Vector2(930, 650)
@@ -331,6 +334,38 @@ func unlock_qualification(qual_id: String, label: String = "") -> bool:
 		toast_requested.emit("【秘技参悟】解锁「%s」学习资格！" % label)
 	state_changed.emit()
 	return true
+
+func has_star_trial(index: int) -> bool:
+	return claimed_rewards.has("star_trial_%d" % index)
+
+func complete_star_trial(index: int, bonuses: Dictionary) -> bool:
+	if not STAR_TRIAL_GEAR.has(index) or has_star_trial(index):
+		return false
+	var reward := bonuses.duplicate(true)
+	var gear: String = STAR_TRIAL_GEAR[index]
+	var rubbing := "star_rubbing_%d" % index
+	var items := {gear: 1}
+	if not has_item(rubbing):
+		items[rubbing] = 1
+	# Preserve the old collection key for alternate sources and their revisit text.
+	claimed_rewards["collect_" + rubbing] = true
+	reward["items"] = items
+	reward["jp"] = 30
+	return claim_reward_once("star_trial_%d" % index, reward)
+
+func _migrate_star_trials() -> void:
+	# Through v4 a rubbing alone could come from either source. Only the
+	# city awarded the matching gear, which might already be on a reserve hero.
+	for index in STAR_TRIAL_GEAR:
+		var gear: String = STAR_TRIAL_GEAR[index]
+		var owned := has_item(gear)
+		for member in party.values():
+			if member.get("weapon") == gear or member.get("armor") == gear:
+				owned = true
+		if has_item("star_rubbing_%d" % index):
+			claimed_rewards["collect_star_rubbing_%d" % index] = true
+		if owned and claimed_rewards.has("collect_star_rubbing_%d" % index):
+			claimed_rewards["star_trial_%d" % index] = true
 
 func check_secret_art_unlocks() -> bool:
 	if has_item("star_rubbing_1") and has_item("star_rubbing_2") and has_item("star_rubbing_3"):
@@ -747,7 +782,8 @@ func to_save_dict() -> Dictionary:
 func from_save_dict(d: Dictionary) -> bool:
 	if d.is_empty() or not d.has("party"):
 		return false
-	schema_version = int(d.get("schema_version", 1))
+	var source_version := int(d.get("schema_version", 1))
+	schema_version = maxi(SAVE_SCHEMA, source_version)
 	current_scene = String(d.get("current_scene", "huaiyin_town"))
 	var p = d.get("player_pos", [930, 650])
 	if typeof(p) == TYPE_ARRAY and p.size() >= 2:
@@ -818,6 +854,10 @@ func from_save_dict(d: Dictionary) -> bool:
 	claimed_rewards = Dictionary(d.get("claimed_rewards", {})).duplicate(true)
 	collected_spots = Dictionary(d.get("collected_spots", {})).duplicate(true)
 	world_flags = Dictionary(d.get("world_flags", {})).duplicate(true)
+	if source_version < 5:
+		_migrate_star_trials()
+		if has_item("star_rubbing_1") and has_item("star_rubbing_2") and has_item("star_rubbing_3"):
+			world_flags["qual_tri_star_rubbings"] = true
 	state_changed.emit()
 	return true
 

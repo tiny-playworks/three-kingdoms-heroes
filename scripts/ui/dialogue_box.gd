@@ -11,7 +11,15 @@ var _portrait: TextureRect
 var _name_label: Label
 var _title_label: Label
 var _text_label: RichTextLabel
+const PAGE_SIZE := 5
 var _choices_box: VBoxContainer
+var _choices_scroll: ScrollContainer
+var _pager: HBoxContainer
+var _prev: Button
+var _next: Button
+var _page_label: Label
+var _page := 0
+var _cancel_id := ""
 var _continue_hint: Label
 
 var _lines: Array = []
@@ -97,14 +105,45 @@ func _ready() -> void:
 	_continue_hint.add_theme_color_override("font_color", Color(0.55, 0.32, 0.16))
 	vbox.add_child(_continue_hint)
 
-	# Choices container floating nicely above the dialogue box
+	# Leave the speaker, body and prompt unobscured at the 1280×720 design size.
+	_choices_scroll = ScrollContainer.new()
+	_choices_scroll.position = Vector2(150, 94)
+	_choices_scroll.size = Vector2(980, 300)
+	_choices_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_choices_scroll.follow_focus = true
+	_choices_scroll.visible = false
+	_root.add_child(_choices_scroll)
 	_choices_box = VBoxContainer.new()
-	_choices_box.position = Vector2(260, 210)
-	_choices_box.size = Vector2(760, 230)
+	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_choices_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_choices_box.alignment = BoxContainer.ALIGNMENT_END
-	_choices_box.add_theme_constant_override("separation", 10)
-	_choices_box.visible = false
-	_root.add_child(_choices_box)
+	_choices_box.add_theme_constant_override("separation", 8)
+	_choices_scroll.add_child(_choices_box)
+
+	_pager = HBoxContainer.new()
+	_pager.position = Vector2(150, 402)
+	_pager.size = Vector2(980, 40)
+	_pager.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pager.visible = false
+	_root.add_child(_pager)
+	_prev = _page_button("◀ 上一页", -1)
+	_page_label = Label.new()
+	_page_label.custom_minimum_size.x = 116
+	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page_label.add_theme_color_override("font_color", Color(1, 0.93, 0.74))
+	_page_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_page_label.add_theme_constant_override("outline_size", 5)
+	_pager.add_child(_page_label)
+	_next = _page_button("下一页 ▶", 1)
+
+func _page_button(caption: String, delta: int) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size.x = 132
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func(): _show_page(_page + delta))
+	_pager.add_child(button)
+	return button
 
 func is_open() -> bool:
 	return _active
@@ -122,8 +161,11 @@ func start_dialogue(lines: Array) -> void:
 
 func _show_current() -> void:
 	for c in _choices_box.get_children():
+		_choices_box.remove_child(c)
 		c.queue_free()
-	_choices_box.visible = false
+	_choices_scroll.visible = false
+	_pager.visible = false
+	_cancel_id = ""
 	_waiting_choice = false
 
 	var entry: Dictionary = _lines[_index]
@@ -140,11 +182,17 @@ func _show_current() -> void:
 	var choices: Array = entry.get("choices", [])
 	if not choices.is_empty():
 		_waiting_choice = true
-		_continue_hint.text = "请择一而行"
-		_choices_box.visible = true
+		_choices_scroll.visible = true
 		for ch in choices:
 			var btn := Button.new()
 			btn.custom_minimum_size = Vector2(0, 48)
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var focus_style := StyleBoxFlat.new()
+			focus_style.draw_center = false
+			focus_style.border_color = Color(1, 0.88, 0.48)
+			focus_style.set_border_width_all(3)
+			focus_style.set_corner_radius_all(5)
+			btn.add_theme_stylebox_override("focus", focus_style)
 			btn.text = GameState.format_text(String(ch.get("label", "选择")))
 			btn.add_theme_font_size_override("font_size", 19)
 			var style_tag := String(ch.get("style", ""))
@@ -153,14 +201,77 @@ func _show_current() -> void:
 			elif style_tag == "jade":
 				UITheme.style_jade_button(btn)
 			var cid := String(ch.get("id", ""))
-			btn.pressed.connect(func():
-				AudioManager.play_sfx("click")
-				_close()
-				choice_selected.emit(cid)
-			)
+			# Only explicit leave actions can be cancelled. Never bypass a forced choice.
+			if cid.ends_with("_leave") or cid.ends_with("_cancel") or cid in ["leave", "cv_close", "trade_close", "route_wait", "town_gudu_back"]:
+				_cancel_id = cid
+			btn.pressed.connect(_choose.bind(cid))
 			_choices_box.add_child(btn)
+		_continue_hint.text = "↑↓ 选择　回车确认"
+		if choices.size() > PAGE_SIZE:
+			_continue_hint.text += "　←→ / 滚轮翻页"
+		if _cancel_id != "":
+			_continue_hint.text += "　右键 / Esc 返回"
+		_show_page(0)
 	else:
 		_continue_hint.text = "点击或按【空格/回车】继续 ▸"
+
+func _choose(cid: String) -> void:
+	if not _waiting_choice:
+		return
+	AudioManager.play_sfx("click")
+	_close()
+	choice_selected.emit(cid)
+
+func _show_page(page: int, focus_last := false) -> void:
+	var count := _choices_box.get_child_count()
+	var pages := ceili(float(count) / PAGE_SIZE)
+	_page = clampi(page, 0, pages - 1)
+	var first := _page * PAGE_SIZE
+	var last := mini(first + PAGE_SIZE, count) - 1
+	for i in count:
+		_choices_box.get_child(i).visible = i >= first and i <= last
+	_pager.visible = pages > 1
+	_prev.disabled = _page == 0
+	_next.disabled = _page == pages - 1
+	_page_label.text = "第 %d / %d 页" % [_page + 1, pages]
+	_choices_scroll.scroll_vertical = 0
+	_choices_box.get_child(last if focus_last else first).grab_focus()
+
+func _input(event: InputEvent) -> void:
+	if not _waiting_choice or not event.is_pressed():
+		return
+	var key := KEY_NONE
+	if event is InputEventKey:
+		key = event.keycode
+		if event.echo and key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_RIGHT: key = KEY_ESCAPE
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if _choices_scroll.get_v_scroll_bar().visible:
+					return
+				key = KEY_LEFT if event.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_RIGHT
+	var focus := get_viewport().gui_get_focus_owner()
+	var index := focus.get_index() if focus != null and focus.get_parent() == _choices_box else _page * PAGE_SIZE
+	match key:
+		KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END:
+			var count := _choices_box.get_child_count()
+			index = posmod(index + (-1 if key in [KEY_UP, KEY_W] else 1), count)
+			if key == KEY_HOME: index = 0
+			if key == KEY_END: index = count - 1
+			if index / PAGE_SIZE != _page:
+				_show_page(index / PAGE_SIZE, index % PAGE_SIZE != 0)
+			_choices_box.get_child(index).grab_focus()
+		KEY_LEFT, KEY_PAGEUP: _show_page(_page - 1)
+		KEY_RIGHT, KEY_PAGEDOWN: _show_page(_page + 1)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: _choices_box.get_child(index).pressed.emit()
+		KEY_ESCAPE:
+			if _cancel_id != "":
+				_choose(_cancel_id)
+		_: return
+	get_viewport().set_input_as_handled()
 
 func advance() -> void:
 	if not _active or _waiting_choice:

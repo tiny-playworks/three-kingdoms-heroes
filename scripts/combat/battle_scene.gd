@@ -10,6 +10,12 @@ const ISO_ORIGIN := Vector2(576, 192)
 const STEP_X := Vector2(64, 30)
 const STEP_Y := Vector2(-64, 30)
 
+const BATTLE_ITEMS := [
+	{"id": "jinchuang_balm", "name": "金疮药", "sub": "恢复 65 气血  ·  耗 78", "desc": "上好外伤良药，立回 65 点气血（消耗 78 时序）。", "delay": 78, "accent": "jade", "kind": "hp", "val": 65},
+	{"id": "cloud_valley_herbs", "name": "云谷草药散", "sub": "恢复 45 气血  ·  耗 72", "desc": "云谷灵草所制轻散，立回 45 点气血（轻量耗时 72）。", "delay": 72, "accent": "jade", "kind": "hp", "val": 45},
+	{"id": "huiqi_pill", "name": "回气丸", "sub": "恢复 35 内力  ·  耗 70", "desc": "凝神益气丹药，立回 35 点内力以续发绝技（耗时 70）。", "delay": 70, "accent": "crimson", "kind": "mp", "val": 35}
+]
+
 @export var is_story_battle: bool = true
 
 var battle_mode: String = "story" # "story" | "tutorial" | "skirmish"
@@ -871,6 +877,8 @@ func focus_cell_from_minimap(c: Vector2i) -> void:
 		return
 	minimap_focus_cell = c
 	hovered_cell = c
+	if input_mode == "target_select" and battle_phase == "player_input":
+		_preview_skill(DataRegistry.get_skill(selected_skill_id), c)
 	AudioManager.play_sfx("click")
 	var u := _get_unit_at_cell(c)
 	if not u.is_empty():
@@ -906,7 +914,7 @@ func _play_route_intro() -> void:
 		_advance_to_next_turn()
 		return
 	if battle_mode == "stele_trial":
-		_add_log("【宛西天璇试锋】击败守碑武人即可赢得【星碑拓片·天璇】与【青霜星纹剑】（允许撤退）。")
+		_add_log("【宛西天璇试锋】击败守碑武人即可赢得【青霜星纹剑】（允许撤退）。")
 		_advance_to_next_turn()
 		return
 	if battle_mode == "chaisang_dock":
@@ -980,7 +988,6 @@ func _advance_to_next_turn() -> void:
 		_compute_reachable_cells(current_unit)
 		_refresh_status_strip()
 		_open_main_menu()
-		_update_timeline_ui(0, 95, true, "普通攻击")
 		_add_log("轮到【%s】行动（速 %d）。" % [current_unit["name"], int(round(TimelineEngine.get_effective_speed(current_unit)))])
 		_redraw_grid()
 	else:
@@ -1057,26 +1064,26 @@ func _set_mode_prompt(badge: String, hint: String) -> void:
 	if _mode_hint_lbl:
 		_mode_hint_lbl.text = hint
 
-func _is_shidan_active(u: Dictionary) -> bool:
+func _is_shidan_active(u: Dictionary, board: Array) -> bool:
 	if String(u.get("equipped_passive", "")) != "yishen_shidan":
 		return false
 	if float(u.get("hp", 1)) / maxf(1.0, float(u.get("max_hp", 1))) < 0.65:
 		return true
 	var nearby_foes := 0
-	for other in units:
+	for other in board:
 		if bool(other.get("alive", false)) and String(other.get("team", "")) != String(u.get("team", "")):
 			if BattleAI.manhattan(Vector2i(u["cell"]), Vector2i(other["cell"])) <= 2:
 				nearby_foes += 1
 	return nearby_foes >= 2
 
-func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictionary) -> int:
+func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictionary, board: Array) -> int:
 	var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
 	if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
 		atk_val *= 1.22
-	if _is_shidan_active(attacker):
+	if _is_shidan_active(attacker, board):
 		atk_val *= 1.18
 	var def_val := float(int(target["def"]) + int(target.get("def_buff", 0)))
-	if _is_shidan_active(target):
+	if _is_shidan_active(target, board):
 		def_val += 6.0
 	var eff := String(sk.get("effect", "none"))
 	if eff == "armor_pierce" or eff == "armor_break_and_ward":
@@ -1127,12 +1134,15 @@ func _update_hover_inspector(c: Vector2i) -> void:
 	if input_mode == "move_select":
 		if reachable_cells.has(c) and c != current_unit["cell"] and u.is_empty():
 			var steps := int(reachable_cells[c])
+			_preview_basic_attack(steps)
 			_set_mode_prompt("【移动预览 · %d 格】" % steps, "落位 (%d,%d) 将增加 +%d 时序耗时；左键确认移动，右键/Esc 返回主菜单。" % [c.x, c.y, steps * TimelineEngine.MOVE_STEP_COST])
 			return
+		_preview_basic_attack(0)
 		_set_mode_prompt("【移动选格】", "左键点击青绿可达格移动（每格 +%d 耗时）；右键/Esc 返回主指令。" % TimelineEngine.MOVE_STEP_COST)
 		return
 	if input_mode == "target_select":
 		var sk := DataRegistry.get_skill(selected_skill_id)
+		_preview_skill(sk, c)
 		var sk_name := String(sk.get("name", selected_skill_id))
 		var rng := int(sk.get("range", 1))
 		var ttype := String(sk.get("target_type", "enemy"))
@@ -1141,7 +1151,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 			var valid_team := (ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally")
 			if valid_team and d <= rng:
 				if ttype == "enemy":
-					var est := _estimate_skill_damage(current_unit, sk, u)
+					var est := _estimate_skill_damage(current_unit, sk, u, units)
 					var lethal := " ★可击破！" if est >= int(u["hp"]) else ""
 					_set_mode_prompt("【锁定目标 · %s】" % String(u["name"]), "血 %d/%d · 防 %d · 速 %d  ｜  预计伤害 ≈ %d（%s）%s" % [
 						int(u["hp"]), int(u["max_hp"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), est, sk_name, lethal
@@ -1203,6 +1213,25 @@ func _position_vertical_menu() -> void:
 	else:
 		_cmd_menu_panel.position = right_rect.position
 
+func _preview_basic_attack(steps: int) -> void:
+	var delay := TimelineEngine.skill_delay(DataRegistry.get_skill("basic_attack"))
+	_update_timeline_ui(steps, delay, true, "移动后普攻" if steps > 0 else "普通攻击")
+
+func _preview_first_item() -> void:
+	for item in BATTLE_ITEMS:
+		if GameState.has_item(item["id"]):
+			_update_timeline_ui(moved_steps_this_turn, item["delay"], true, item["name"])
+			return
+	_update_timeline_ui(0, 0, false)
+	_preview_lbl.text = "行囊中暂无战中可用道具"
+
+func _item_delay(item_id: String) -> int:
+	for item in BATTLE_ITEMS:
+		if item["id"] == item_id:
+			return item["delay"]
+	push_error("Missing battle item delay: " + item_id)
+	return TimelineEngine.BASE_SIM_DELAY
+
 func _open_main_menu() -> void:
 	input_mode = "main_menu"
 	_hover_path_cells.clear()
@@ -1226,6 +1255,8 @@ func _open_main_menu() -> void:
 	b_move.custom_minimum_size = Vector2(162, 32)
 	b_move.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_move.add_theme_font_size_override("font_size", 14)
+	b_move.mouse_entered.connect(func(): _preview_basic_attack(0))
+	b_move.focus_entered.connect(func(): _preview_basic_attack(0))
 	b_move.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		if moved_steps_this_turn > 0:
@@ -1243,7 +1274,8 @@ func _open_main_menu() -> void:
 	b_atk.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_atk.add_theme_font_size_override("font_size", 14)
 	UITheme.style_crimson_button(b_atk)
-	b_atk.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 95, true, "攻击/技能"))
+	b_atk.mouse_entered.connect(func(): _preview_basic_attack(moved_steps_this_turn))
+	b_atk.focus_entered.connect(func(): _preview_basic_attack(moved_steps_this_turn))
 	b_atk.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		_open_skill_submenu()
@@ -1258,7 +1290,8 @@ func _open_main_menu() -> void:
 	b_item.custom_minimum_size = Vector2(162, 32)
 	b_item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_item.add_theme_font_size_override("font_size", 14)
-	b_item.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 78, true, "道具"))
+	b_item.mouse_entered.connect(_preview_first_item)
+	b_item.focus_entered.connect(_preview_first_item)
 	b_item.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		_open_item_submenu()
@@ -1272,7 +1305,8 @@ func _open_main_menu() -> void:
 	b_wait.custom_minimum_size = Vector2(162, 32)
 	b_wait.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_wait.add_theme_font_size_override("font_size", 14)
-	b_wait.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 58, true, "待机"))
+	b_wait.mouse_entered.connect(func(): _preview_skill(DataRegistry.get_skill("rest_wait")))
+	b_wait.focus_entered.connect(func(): _preview_skill(DataRegistry.get_skill("rest_wait")))
 	b_wait.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		_execute_player_action("rest_wait", current_unit["cell"])
@@ -1287,7 +1321,8 @@ func _open_main_menu() -> void:
 	b_rest.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_rest.add_theme_font_size_override("font_size", 14)
 	UITheme.style_jade_button(b_rest)
-	b_rest.mouse_entered.connect(func(): _update_timeline_ui(moved_steps_this_turn, 118, true, "休息"))
+	b_rest.mouse_entered.connect(func(): _preview_skill(DataRegistry.get_skill("combat_rest")))
+	b_rest.focus_entered.connect(func(): _preview_skill(DataRegistry.get_skill("combat_rest")))
 	b_rest.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		_execute_player_action("combat_rest", current_unit["cell"])
@@ -1316,6 +1351,7 @@ func _open_main_menu() -> void:
 	_position_vertical_menu()
 	_cmd_menu_panel.visible = true
 	_cmd_focus_idx = 0
+	_preview_basic_attack(moved_steps_this_turn)
 	_set_mode_prompt("【主指令 · %s】" % String(current_unit["name"]), "↑↓/鼠标选指令，左键/回车确认；移动后自动回主菜单继续出招。")
 	_redraw_grid()
 
@@ -1427,7 +1463,7 @@ func _open_skill_submenu() -> void:
 		if sk.is_empty():
 			continue
 		var mp_cost := int(sk.get("mp_cost", 0))
-		var delay_v := int(sk.get("delay", 95))
+		var delay_v := TimelineEngine.skill_delay(sk)
 		var rng := int(sk.get("range", 1))
 		var aoe := int(sk.get("aoe_radius", 0))
 		var ttype := String(sk.get("target_type", "enemy"))
@@ -1443,14 +1479,14 @@ func _open_skill_submenu() -> void:
 			selected_skill_id = sid
 			if _submenu_desc_lbl:
 				_submenu_desc_lbl.text = desc_s
-			_update_timeline_ui(moved_steps_this_turn, delay_v, true, String(sk.get("name", sid)))
+			_preview_skill(sk)
 			_redraw_grid()
 		)
 		btn.focus_entered.connect(func():
 			selected_skill_id = sid
 			if _submenu_desc_lbl:
 				_submenu_desc_lbl.text = desc_s
-			_update_timeline_ui(moved_steps_this_turn, delay_v, true, String(sk.get("name", sid)))
+			_preview_skill(sk)
 			_redraw_grid()
 		)
 		btn.pressed.connect(func():
@@ -1470,6 +1506,8 @@ func _open_skill_submenu() -> void:
 	_position_submenu()
 	_submenu_panel.visible = true
 	_submenu_focus_idx = 0
+	if not _submenu_buttons.is_empty():
+		_submenu_buttons[0].grab_focus()
 	_set_mode_prompt("【选择招式 · 仅列已装配】", "悬停实时预览范围与顶部顺位；左键选定目标，Esc/右键返回主菜单。")
 	_redraw_grid()
 
@@ -1482,13 +1520,8 @@ func _open_item_submenu() -> void:
 		c.queue_free()
 	_submenu_buttons.clear()
 
-	var items_cfg := [
-		{"id": "jinchuang_balm", "name": "金疮药", "sub": "恢复 65 气血  ·  耗 78", "desc": "上好外伤良药，立回 65 点气血（消耗 78 时序）。", "delay": 78, "accent": "jade", "kind": "hp", "val": 65},
-		{"id": "cloud_valley_herbs", "name": "云谷草药散", "sub": "恢复 45 气血  ·  耗 72", "desc": "云谷灵草所制轻散，立回 45 点气血（轻量耗时 72）。", "delay": 72, "accent": "jade", "kind": "hp", "val": 45},
-		{"id": "huiqi_pill", "name": "回气丸", "sub": "恢复 35 内力  ·  耗 70", "desc": "凝神益气丹药，立回 35 点内力以续发绝技（耗时 70）。", "delay": 70, "accent": "crimson", "kind": "mp", "val": 35}
-	]
 	var first_desc := "行囊中暂无战中可用道具。"
-	for cfg in items_cfg:
+	for cfg in BATTLE_ITEMS:
 		var iid := String(cfg["id"])
 		var cnt := GameState.get_item_count(iid)
 		if cnt <= 0:
@@ -1498,11 +1531,12 @@ func _open_item_submenu() -> void:
 			first_desc = desc_s
 		var item_badge := HanIconBadge.for_item(DataRegistry.get_item(iid), 28.0)
 		var btn := _make_submenu_entry_button(item_badge, String(cfg["name"]), "×%d" % cnt, String(cfg["sub"]), false, String(cfg["accent"]))
-		btn.mouse_entered.connect(func():
+		var preview_item := func():
 			if _submenu_desc_lbl:
 				_submenu_desc_lbl.text = desc_s
 			_update_timeline_ui(moved_steps_this_turn, int(cfg["delay"]), true, String(cfg["name"]))
-		)
+		btn.mouse_entered.connect(preview_item)
+		btn.focus_entered.connect(preview_item)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			if String(cfg["kind"]) == "hp":
@@ -1524,11 +1558,15 @@ func _open_item_submenu() -> void:
 	_position_submenu()
 	_submenu_panel.visible = true
 	_submenu_focus_idx = 0
+	if not _submenu_buttons.is_empty():
+		_submenu_buttons[0].grab_focus()
 	_set_mode_prompt("【战中道具】", "点击直接对当前行动角色服用；Esc/右键返回主指令。")
 	_redraw_grid()
 
 func _enter_move_select() -> void:
 	input_mode = "move_select"
+	hovered_cell = Vector2i(-1, -1)
+	_preview_basic_attack(0)
 	_hover_path_cells.clear()
 	_hide_action_menus()
 	_set_mode_prompt("【移动选格】", "左键点击青绿可达格移动（每格 +%d 耗时）；悬停显示路径与顺位预告，右键/Esc 返回。" % TimelineEngine.MOVE_STEP_COST)
@@ -1539,7 +1577,8 @@ func _enter_target_select(skill_id: String) -> void:
 	selected_skill_id = skill_id
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
-	_update_timeline_ui(moved_steps_this_turn, int(sk.get("delay", 95)), true, String(sk.get("name", skill_id)))
+	hovered_cell = Vector2i(-1, -1)
+	_preview_skill(sk)
 	_set_mode_prompt("【选择目标 · %s】" % String(sk.get("name", skill_id)), "左键点击标靶格发动（悬停查看预计伤害）；右键/Esc 返回招式单。")
 	_redraw_grid()
 
@@ -1548,7 +1587,6 @@ func _undo_move() -> void:
 	unit_nodes[current_unit["uid"]].position = cell_to_screen(turn_start_cell)
 	moved_steps_this_turn = 0
 	_open_main_menu()
-	_update_timeline_ui(0, 95, true, "普通攻击")
 
 func _execute_retreat() -> void:
 	if is_story_battle:
@@ -1568,19 +1606,73 @@ func _execute_retreat() -> void:
 	GameState.heal_party_full()
 	SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
 
-func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: bool = true, action_name: String = "") -> void:
+# The forecast runs on copied combatants. No MP, inventory, nodes or barrel
+# state may change while moving the pointer over a potential target.
+func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
+	var board := units.duplicate(true)
+	var actor: Dictionary = board[units.find(current_unit)]
+	var kind := String(sk.get("target_type", "enemy"))
+	var needs_target := kind in ["enemy", "ally"]
+	var in_range := BattleAI.manhattan(actor["cell"], cell) <= int(sk.get("range", 1))
+	var targets := _skill_targets(board, actor, sk, cell if in_range else Vector2i(-1, -1))
+	var barrels: Array[Vector2i] = []
+	if kind == "enemy" and fire_barrels.has(cell) and in_range:
+		barrels.append(cell)
+	for target in targets:
+		if kind in ["ally", "ally_aoe"]:
+			TimelineEngine.support_clock(target, sk)
+		else:
+			var dmg := _estimate_skill_damage(actor, sk, target, board)
+			var immune := _team_has_passive(target["team"], "qingyi_mingbian", board)
+			TimelineEngine.apply_hit(actor, target, sk, dmg, immune)
+			_collect_barrels(target["cell"], barrels)
+	for barrel in barrels:
+		for u in board:
+			if _in_blast(u, barrel):
+				TimelineEngine.apply_barrel_hit(u)
+	var label := String(sk.get("name", "招式"))
+	if needs_target and targets.is_empty() and barrels.is_empty():
+		label += "·待选目标"
+	var delay := TimelineEngine.skill_delay(sk)
+	var prev := TimelineEngine.preview_after_action(board, actor["uid"], moved_steps_this_turn, delay)
+	_update_timeline_ui(moved_steps_this_turn, delay, true, label, prev)
+	return prev
+
+func _skill_targets(board: Array, actor: Dictionary, sk: Dictionary, cell: Vector2i) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	var kind := String(sk.get("target_type", "enemy"))
+	var area := kind in ["self_aoe", "ally_aoe"]
+	var friendly := kind in ["ally", "ally_aoe"]
+	var radius := int(sk.get("aoe_radius", 2)) if area else int(sk.get("range", 1))
+	for u in board:
+		if not u["alive"] or (u["team"] == actor["team"]) != friendly:
+			continue
+		if (area and BattleAI.manhattan(actor["cell"], u["cell"]) <= radius) or (not area and cell == u["cell"]):
+			targets.append(u)
+	return targets
+
+func _collect_barrels(cell: Vector2i, barrels: Array[Vector2i]) -> void:
+	for bcell in fire_barrels:
+		if BattleAI.manhattan(cell, bcell) <= 1 and not barrels.has(bcell):
+			barrels.append(bcell)
+
+func _in_blast(u: Dictionary, cell: Vector2i) -> bool:
+	return u["alive"] and u["team"] == "enemy" and BattleAI.manhattan(u["cell"], cell) <= 1
+
+func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: bool = true, action_name: String = "", forecast: Dictionary = {}) -> void:
 	for c in _timeline_row.get_children():
+		_timeline_row.remove_child(c)
 		c.queue_free()
 
 	var queue: Array[Dictionary]
 	var highlight_rank := -1
 	if show_preview and not current_unit.is_empty() and battle_phase == "player_input":
-		var prev := TimelineEngine.preview_after_action(units, String(current_unit["uid"]), preview_steps, preview_delay, {}, 8)
+		var prev := forecast if not forecast.is_empty() else TimelineEngine.preview_after_action(units, String(current_unit["uid"]), preview_steps, preview_delay)
 		queue = prev["queue"]
 		highlight_rank = int(prev["next_rank"])
 		var an := action_name if action_name != "" else String(DataRegistry.get_skill(selected_skill_id).get("name", "普攻"))
 		var rank_str := "第 %d 位" % highlight_rank if highlight_rank <= 8 else "8 位之后"
-		_preview_lbl.text = "预告【%s】：移%d格(+%d) + 招式%d = 耗时%d → 下次排 %s" % [
+		_preview_lbl.text = "预估【%s】：移%d格(+%d) + 行动%d = 耗时%d → 下次排 %s" % [
 			an, preview_steps, preview_steps * TimelineEngine.MOVE_STEP_COST, preview_delay, int(prev["total_cost"]), rank_str
 		]
 	else:
@@ -1698,7 +1790,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			hovered_cell = c
 			if input_mode == "move_select" and reachable_cells.has(c) and c != current_unit["cell"]:
 				_hover_path_cells = _compute_move_path(Vector2i(current_unit["cell"]), c)
-				_update_timeline_ui(int(reachable_cells[c]), 95, true, "移动后出招")
 			else:
 				_hover_path_cells.clear()
 			_update_hover_inspector(c)
@@ -1747,7 +1838,6 @@ func _move_unit_visual(u: Dictionary, dest: Vector2i, steps: int) -> void:
 	if String(u["team"]) == "ally":
 		battle_phase = "player_input"
 		_open_main_menu()
-		_update_timeline_ui(moved_steps_this_turn, 95, true, "移动后出招")
 
 func _use_balm_on_self() -> void:
 	await _use_healing_item("jinchuang_balm", "金疮药", 65)
@@ -1761,8 +1851,7 @@ func _use_healing_item(item_id: String, item_name: String, heal: int) -> void:
 	_refresh_unit_visual(current_unit)
 	_spawn_floating_text(cell_to_screen(current_unit["cell"]) - Vector2(0, 80), "+%d 气血" % heal, Color(0.45, 0.98, 0.56))
 	_add_log("%s 使用%s恢复 %d 点气血。" % [current_unit["name"], item_name, heal])
-	var cost_v := 72 if item_id == "cloud_valley_herbs" else 78
-	current_unit["next_time"] += TimelineEngine.compute_time_delta(current_unit, moved_steps_this_turn, cost_v)
+	TimelineEngine.advance_clock(current_unit, moved_steps_this_turn, _item_delay(item_id))
 	await get_tree().create_timer(0.30).timeout
 	_advance_to_next_turn()
 
@@ -1775,7 +1864,7 @@ func _use_mp_item(item_id: String, item_name: String, mp_gain: int) -> void:
 	_refresh_unit_visual(current_unit)
 	_spawn_floating_text(cell_to_screen(current_unit["cell"]) - Vector2(0, 80), "+%d 内力" % mp_gain, Color(0.48, 0.82, 1.0))
 	_add_log("%s 服用%s恢复 %d 点内力。" % [current_unit["name"], item_name, mp_gain])
-	current_unit["next_time"] += TimelineEngine.compute_time_delta(current_unit, moved_steps_this_turn, 70)
+	TimelineEngine.advance_clock(current_unit, moved_steps_this_turn, _item_delay(item_id))
 	await get_tree().create_timer(0.30).timeout
 	_advance_to_next_turn()
 
@@ -1784,18 +1873,11 @@ func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
 	var mp_cost := int(sk.get("mp_cost", 0))
-	var delay_v := int(sk.get("delay", 95))
 	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
 
-	var eff_delay := delay_v
-	var eff_name := String(sk.get("effect", ""))
-	if eff_name == "timeline_steal" or eff_name == "star_reversal":
-		eff_delay = maxi(42, delay_v - int(sk.get("steal_pull", 20)))
-	current_unit["next_time"] += TimelineEngine.compute_time_delta(current_unit, moved_steps_this_turn, eff_delay)
-	if int(current_unit.get("slow_turns", 0)) > 0:
-		current_unit["slow_turns"] -= 1
+	TimelineEngine.advance_clock(current_unit, moved_steps_this_turn, TimelineEngine.skill_delay(sk))
 	_tick_unit_buffs(current_unit)
 	_refresh_unit_visual(current_unit)
 	await get_tree().create_timer(0.28).timeout
@@ -1829,17 +1911,14 @@ func _run_enemy_turn() -> void:
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
 
-	var delay_v := int(sk.get("delay", 95))
-	current_unit["next_time"] += TimelineEngine.compute_time_delta(current_unit, steps, delay_v)
-	if int(current_unit.get("slow_turns", 0)) > 0:
-		current_unit["slow_turns"] -= 1
+	TimelineEngine.advance_clock(current_unit, steps, TimelineEngine.skill_delay(sk))
 	_tick_unit_buffs(current_unit)
 	_refresh_unit_visual(current_unit)
 	await get_tree().create_timer(0.28).timeout
 	_advance_to_next_turn()
 
-func _team_has_passive(team_name: String, passive_id: String) -> bool:
-	for u in units:
+func _team_has_passive(team_name: String, passive_id: String, board: Array = units) -> bool:
+	for u in board:
 		if bool(u.get("alive", false)) and String(u.get("team", "")) == team_name and String(u.get("equipped_passive", "")) == passive_id:
 			return true
 	return false
@@ -1857,10 +1936,9 @@ func _tick_unit_buffs(u: Dictionary) -> void:
 func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dictionary) -> void:
 	var sk_name := String(sk.get("name", "策术"))
 	var eff := String(sk.get("effect", "heal"))
+	TimelineEngine.support_clock(ally, sk)
 	if eff == "haste_pull":
 		var pull_val := int(sk.get("effect_value", 45))
-		var pull_delta := TimelineEngine.compute_push_delta(ally, pull_val)
-		ally["next_time"] = maxf(0.0, float(ally["next_time"]) - pull_delta)
 		var heal_v := int(sk.get("heal_value", 24 if String(sk.get("id", "")) == "binggui_shensu" else 0))
 		if heal_v > 0:
 			ally["hp"] = mini(int(ally["max_hp"]), int(ally["hp"]) + heal_v)
@@ -1871,9 +1949,6 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		_add_log("%s 施展「%s」使 %s 行动顺位大幅提前（-%d 时序）%s！" % [attacker["name"], sk_name, ally["name"], pull_val, heal_msg])
 	elif eff == "wangzuo_tactic":
 		var pull_val := int(sk.get("effect_value", 32))
-		var pull_delta := TimelineEngine.compute_push_delta(ally, pull_val)
-		ally["next_time"] = maxf(0.0, float(ally["next_time"]) - pull_delta)
-		ally["slow_turns"] = 0
 		ally["atk_debuff"] = 0
 		var ab := int(sk.get("atk_bonus", 7))
 		var db := int(sk.get("def_bonus", 0))
@@ -1888,7 +1963,6 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		_spawn_floating_text(cell_to_screen(ally["cell"]) - Vector2(0, 84), ftag, Color(0.56, 0.96, 0.84))
 		_add_log("%s 施展「%s」净除 %s 异常、提前顺位 -%d 并赋予攻+%d%s！" % [attacker["name"], sk_name, ally["name"], pull_val, ab, (" 防+%d" % db) if db > 0 else ""])
 	elif eff == "cleanse_ward":
-		ally["slow_turns"] = 0
 		ally["atk_debuff"] = 0
 		var hv := int(sk.get("effect_value", 34))
 		var mv := int(sk.get("mp_restore", 12))
@@ -1902,11 +1976,8 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		_spawn_floating_text(cell_to_screen(ally["cell"]) - Vector2(0, 84), "清议 +%d血 +%d蓝" % [hv, mv], Color(0.46, 0.98, 0.78))
 		_add_log("%s 施展「%s」净除 %s 异常，回复 %d 气血 / %d 内力并赋予护阵防+%d！" % [attacker["name"], sk_name, ally["name"], hv, mv, db])
 	elif eff == "team_order":
-		ally["slow_turns"] = 0
 		ally["atk_debuff"] = 0
 		var pull_val := int(sk.get("effect_value", 26))
-		var pull_delta := TimelineEngine.compute_push_delta(ally, pull_val)
-		ally["next_time"] = maxf(0.0, float(ally["next_time"]) - pull_delta)
 		var db := int(sk.get("def_bonus", 6))
 		if db > 0:
 			ally["def_buff"] = maxi(int(ally.get("def_buff", 0)), db)
@@ -1920,8 +1991,6 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		var pv := int(sk.get("pull_value", 0))
 		ally["hp"] = mini(int(ally["max_hp"]), int(ally["hp"]) + hv)
 		ally["mp"] = mini(int(ally["max_mp"]), int(ally["mp"]) + mv)
-		if pv > 0:
-			ally["next_time"] = maxf(0.0, float(ally["next_time"]) - TimelineEngine.compute_push_delta(ally, pv))
 		_refresh_unit_visual(ally)
 		var tag := "指囷 +%d血 +%d蓝" % [hv, mv]
 		if pv > 0:
@@ -1937,7 +2006,6 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		var db := int(sk.get("def_bonus", 6))
 		ally["hp"] = mini(int(ally["max_hp"]), int(ally["hp"]) + hv)
 		ally["mp"] = mini(int(ally["max_mp"]), int(ally["mp"]) + mv)
-		ally["next_time"] = maxf(0.0, float(ally["next_time"]) - TimelineEngine.compute_push_delta(ally, pv))
 		ally["atk_buff"] = maxi(int(ally.get("atk_buff", 0)), ab)
 		ally["atk_buff_turns"] = 2
 		ally["def_buff"] = maxi(int(ally.get("def_buff", 0)), db)
@@ -1971,35 +2039,13 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 			_add_log("%s 选择待机，轻耗时（58）抢占下次顺位。" % attacker["name"])
 		return
 
-	if ttype == "ally":
-		var ally := _get_unit_at_cell(target_cell)
-		if not ally.is_empty():
+	var targets := _skill_targets(units, attacker, sk, target_cell)
+	if ttype in ["ally", "ally_aoe"]:
+		if ttype == "ally_aoe":
+			AudioManager.play_sfx("click")
+		for ally in targets:
 			_apply_ally_support_effect(attacker, sk, ally)
 		return
-
-	if ttype == "ally_aoe":
-		var rad := int(sk.get("aoe_radius", 2))
-		AudioManager.play_sfx("click")
-		var ally_targets: Array[Dictionary] = []
-		for u in units:
-			if bool(u["alive"]) and String(u["team"]) == String(attacker["team"]):
-				if BattleAI.manhattan(attacker["cell"], u["cell"]) <= rad:
-					ally_targets.append(u)
-		for u in ally_targets:
-			_apply_ally_support_effect(attacker, sk, u)
-		return
-
-	var targets: Array[Dictionary] = []
-	if ttype == "self_aoe":
-		var rad := int(sk.get("aoe_radius", 2))
-		for u in units:
-			if bool(u["alive"]) and String(u["team"]) != String(attacker["team"]):
-				if BattleAI.manhattan(attacker["cell"], u["cell"]) <= rad:
-					targets.append(u)
-	else:
-		var single := _get_unit_at_cell(target_cell)
-		if not single.is_empty():
-			targets.append(single)
 
 	var a_node: Node2D = unit_nodes[String(attacker["uid"])]
 	var orig_pos: Vector2 = a_node.position
@@ -2023,46 +2069,22 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 
 	var barrels_to_pop: Array[Vector2i] = []
 	for t in targets:
-		var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
-		if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
-			atk_val *= 1.22
-		if _is_shidan_active(attacker):
-			atk_val *= 1.18
-		var def_val := float(int(t["def"]) + int(t.get("def_buff", 0)))
-		if _is_shidan_active(t):
-			def_val += 6.0
-		if eff == "armor_pierce" or eff == "armor_break_and_ward":
-			def_val = maxf(0.0, def_val - float(sk.get("effect_value", 6)))
-		elif eff == "true_armor_ignore" or eff == "shibie_burst":
-			def_val = 0.0
-		elif eff == "star_reversal":
-			def_val = maxf(0.0, def_val - float(sk.get("armor_pierce", 8)))
-		var raw := atk_val * float(sk.get("power_mult", 1.0)) - def_val * 0.45
-		var dmg := maxi(10, int(round(raw)))
-		t["hp"] = maxi(0, int(t["hp"]) - dmg)
+		var dmg := _estimate_skill_damage(attacker, sk, t, units)
 		var extra_msg := ""
-		var target_has_mingbian := _team_has_passive(String(t.get("team", "")), "qingyi_mingbian")
+		var target_has_mingbian := _team_has_passive(String(t["team"]), "qingyi_mingbian", units)
+		var push := TimelineEngine.apply_hit(attacker, t, sk, dmg, target_has_mingbian)
 		if eff == "stagger_push":
-			var push := int(sk.get("effect_value", 60))
-			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
 			extra_msg = "，震击推条 +%d！" % push
 		elif eff == "star_reversal":
-			var push := int(sk.get("effect_value", 54))
 			var pull := int(sk.get("steal_pull", 18))
-			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
 			extra_msg = "，九曜破防并逆转时序（敌+%d / 己-%d）！" % [push, pull]
 		elif eff == "timeline_steal":
-			var push := int(sk.get("effect_value", 44))
 			var pull := int(sk.get("steal_pull", 26))
-			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
 			extra_msg = "，窃取时序（敌+%d / 己-%d）！" % [push, pull]
 		elif eff == "slow_and_push":
-			var push := int(sk.get("effect_value", 38))
-			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
 			if target_has_mingbian:
 				extra_msg = "，推条 +%d（缓行被荀彧「清议明辨」化解）！" % push
 			else:
-				t["slow_turns"] = 2
 				extra_msg = "，减速并推条 +%d！" % push
 		elif eff == "weaken_atk":
 			if target_has_mingbian:
@@ -2071,10 +2093,8 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 				t["atk_debuff"] = int(sk.get("effect_value", 6))
 				extra_msg = "，威慑降攻！"
 		elif eff == "diplomatic_pacify":
-			var push := int(sk.get("effect_value", 40))
 			var drop := int(sk.get("atk_drop", 8))
 			var mp_back := int(sk.get("self_mp_gain", 10))
-			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
 			if not target_has_mingbian:
 				t["atk_debuff"] = maxi(int(t.get("atk_debuff", 0)), drop)
 			if mp_back > 0:
@@ -2095,10 +2115,6 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 			_refresh_unit_visual(attacker)
 			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % db
 		elif eff == "shibie_burst":
-			var push := int(sk.get("effect_value", 42))
-			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
-			attacker["slow_turns"] = 0
-			attacker["atk_debuff"] = 0
 			_refresh_unit_visual(attacker)
 			extra_msg = "，士别三日全额破甲、推条+%d且净除自身异常！" % push
 
@@ -2109,14 +2125,11 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		_add_log("%s 施展「%s」命中 %s 造成 %d 伤害%s" % [attacker["name"], sk_name, t["name"], dmg, extra_msg])
 
 		if int(t["hp"]) <= 0:
-			t["alive"] = false
 			_add_log("【击破】%s 倒下！" % t["name"])
 		_refresh_unit_visual(t)
 
 		# Pure tactical rule: striking an enemy adjacent to a live Fire-Oil Barrel ignites it!
-		for bcell in fire_barrels.keys():
-			if BattleAI.manhattan(Vector2i(t["cell"]), Vector2i(bcell)) <= 1 and not barrels_to_pop.has(bcell):
-				barrels_to_pop.append(bcell)
+		_collect_barrels(t["cell"], barrels_to_pop)
 
 	for bcell in barrels_to_pop:
 		detonate_fire_barrel(bcell, String(attacker["name"]))
@@ -2134,16 +2147,13 @@ func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String) -> int:
 	_spawn_floating_text(cell_to_screen(barrel_cell) - Vector2(0, 56), "火油引爆! +38推条", Color(1.0, 0.48, 0.16))
 	var hit_cnt := 0
 	for u in units:
-		if bool(u["alive"]) and String(u["team"]) == "enemy":
-			if BattleAI.manhattan(Vector2i(u["cell"]), barrel_cell) <= 1:
-				hit_cnt += 1
-				u["hp"] = maxi(0, int(u["hp"]) - 36)
-				u["next_time"] += TimelineEngine.compute_push_delta(u, 38)
-				_spawn_floating_text(cell_to_screen(u["cell"]) - Vector2(0, 102), "灼伤 -36", Color(1.0, 0.42, 0.16))
-				if int(u["hp"]) <= 0:
-					u["alive"] = false
-					_add_log("【火油焚破】%s 在爆炸中溃倒！" % u["name"])
-				_refresh_unit_visual(u)
+		if _in_blast(u, barrel_cell):
+			hit_cnt += 1
+			TimelineEngine.apply_barrel_hit(u)
+			_spawn_floating_text(cell_to_screen(u["cell"]) - Vector2(0, 102), "灼伤 -36", Color(1.0, 0.42, 0.16))
+			if int(u["hp"]) <= 0:
+				_add_log("【火油焚破】%s 在爆炸中溃倒！" % u["name"])
+			_refresh_unit_visual(u)
 	_add_log("【火油引爆】%s 触发柴桑水坞火油桶！波及 %d 名敌军（各受 36 灼伤、时序推后 +38）且打通该格路径！" % [trigger_name, hit_cnt])
 	_redraw_grid()
 	return hit_cnt
@@ -2210,6 +2220,8 @@ func _spawn_floating_text(pos: Vector2, txt: String, col: Color) -> void:
 	tw.tween_callback(pill.queue_free)
 
 func _check_battle_end() -> bool:
+	if battle_phase in ["victory", "defeat", "recovering", "retreated"]:
+		return true
 	var ally_alive := 0
 	var enemy_alive := 0
 	for u in units:
@@ -2363,7 +2375,7 @@ func _show_victory() -> void:
 		_result_lbl.text = GameState.format_text("[center][b]宛西天璇试锋胜出！[/b][/center]\n\n" + \
 			"守碑武人拱手赞叹你的剑意，已开启古碑暗匣！\n\n" + \
 			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_s, int(jp_map_s.get(GameState.PROTAGONIST_ID, jp_s))] + \
-			"返回宛西古驿领取【星碑拓片·天璇】与【青霜星纹剑】！")
+			"返回宛西古驿领取【青霜星纹剑】！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_st := Button.new()
 		back_st.text = "返回宛西古驿领奖"
@@ -2525,22 +2537,26 @@ func _show_victory() -> void:
 func _show_defeat() -> void:
 	battle_phase = "defeat"
 	_hide_action_menus()
-	_result_lbl.text = "[center][b]暂避锋芒 · 撤回重整[/b][/center]\n\n黑风寨势众，先退回整备调整技能装备格或备些金疮药后再战不迟！"
+	var origin := SceneRouter.battle_origin_name()
+	_result_lbl.text = "[center][b]暂避锋芒 · 撤回重整[/b][/center]\n\n本战失利。可原阵再战，或返回【%s】重新整备。两者都会恢复战前状态与本战消耗的物品。" % origin
 	for c in _result_btn_box.get_children(): c.queue_free()
 	var retry_btn := Button.new()
 	retry_btn.text = "重整旗鼓（再战）"
 	UITheme.style_crimson_button(retry_btn)
-	retry_btn.pressed.connect(func(): SceneRouter.go_to("gudu_battle"))
+	retry_btn.pressed.connect(_recover_defeat.bind(true))
 	_result_btn_box.add_child(retry_btn)
 
 	var town_btn := Button.new()
-	town_btn.text = "退回槐荫镇整备"
-	town_btn.pressed.connect(func():
-		GameState.heal_party_full()
-		SceneRouter.go_to("huaiyin_town", Vector2(1180, 770))
-	)
+	town_btn.text = "返回%s" % origin
+	town_btn.pressed.connect(_recover_defeat.bind(false))
 	_result_btn_box.add_child(town_btn)
 	_result_modal.visible = true
+
+func _recover_defeat(retry: bool) -> void:
+	if battle_phase != "defeat":
+		return
+	battle_phase = "recovering"
+	SceneRouter.recover_defeat(retry)
 
 func _redraw_grid() -> void:
 	if _grid_overlay:

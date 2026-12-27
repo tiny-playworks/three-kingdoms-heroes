@@ -226,5 +226,10 @@ func _run_e2e() -> void:
 			await _wait_frames(4)
 
 	assert(b.battle_phase == "victory" and b._result_modal.visible, "Real 4-hero Chaisang battle played cleanly to victory (turns=%d, enemy_acted=%s)" % [turns_played, str(enemy_acted)])
+	# Victory starts a fanfare in the same frame. Let the audio server release
+	# the playback before quitting, including with the silent Dummy driver.
+	if AudioManager._sfx_player.playing:
+		await AudioManager._sfx_player.finished
+	await _wait_frames(3)
 	print("[E2E ROUND 21 BATTLE UI] ALL STATES, 3 RESOLUTIONS & REAL BATTLE VICTORY PASSED! (turns=%d, enemy_acted=%s)" % [turns_played, str(enemy_acted)])
 	get_tree().quit(0)

@@ -75,7 +75,7 @@ func _refresh_chaisang_visuals() -> void:
 	if _harbor_label:
 		_harbor_label.text = "✓ 水坞商航重开" if resolved else "！水坞宵禁告示"
 	if _pillar_label:
-		_pillar_label.text = "✓ 观潮星柱（已获天玑）" if GameState.claimed_rewards.has("collect_star_rubbing_3") else "✦ 江口观潮星柱（观星）"
+		_pillar_label.text = "✓ 观潮星柱（已获天玑）" if GameState.has_star_trial(3) else "✦ 江口观潮星柱（观星）"
 	if _npc_lusu:
 		_npc_lusu.visible = not ls_recruited
 		if _npc_lusu.visible:
@@ -348,7 +348,7 @@ func _talk_clerk() -> void:
 
 func _inspect_star_pillar() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	if GameState.claimed_rewards.has("collect_star_rubbing_3"):
+	if GameState.has_star_trial(3):
 		dialogue.start_dialogue([{
 			"speaker": "{player_name}", "title": "柴桑观潮星柱", "portrait": p_lin,
 			"text": "石柱底座的水师星匣已开启，【星碑拓片·天玑】与【江东轻鳞甲】均已妥善收妥。"
@@ -543,13 +543,14 @@ func _on_dialogue_choice(choice_id: String) -> void:
 	elif choice_id == "ls_ask_hint":
 		hud.show_toast("破局三途：①带1份北地商货（如槐荫茯苓药材）交鲁肃；②先找老船夫再去东栈桥找船行掌柜签义约；③出资160两并答长策之问。")
 	elif choice_id == "tianji_ans_correct" or choice_id == "tianji_ans_ganning":
-		if GameState.claim_reward_once("collect_star_rubbing_3", {"items": {"star_rubbing_3": 1, "jiangdong_scale_armor": 1}, "wisdom": 2, "courage": 2, "jp": 30}):
+		var rubbing := "" if GameState.has_item("star_rubbing_3") else "【星碑拓片·天玑】、"
+		if GameState.complete_star_trial(3, {"wisdom": 2, "courage": 2}):
 			AudioManager.play_sfx("fanfare")
 			_refresh_chaisang_visuals()
 			var extra_gn := "甘宁笑着一拍石柱：「哈哈，走惯了长江夜船哪能认错夏夜斗柄！」" if choice_id == "tianji_ans_ganning" else "石环咔哒契合，江风拂过星纹！"
 			dialogue.start_dialogue([{
-				"speaker": "{player_name}", "title": "天玑星碑与轻鳞甲入手", "portrait": p_lin,
-				"text": extra_gn + "暗格开启，获得【星碑拓片·天玑】、【江东轻鳞甲】（防+7、血+20、速+8）与 30 JP！"
+				"speaker": "{player_name}", "title": "天玑观潮 · 试炼完成", "portrait": p_lin,
+				"text": extra_gn + "暗格开启，获得" + rubbing + "【江东轻鳞甲】（防+7、血+20、速+8）与 30 JP！"
 			}])
 	elif choice_id.begins_with("lm_deliver__"):
 		var bid := choice_id.substr("lm_deliver__".length())

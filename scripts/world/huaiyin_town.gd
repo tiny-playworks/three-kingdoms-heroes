@@ -167,7 +167,7 @@ func _on_portal_entered(portal_id: String) -> void:
 			}])
 		else:
 			AudioManager.play_sfx("click")
-			SceneRouter.go_to("gudu_battle")
+			SceneRouter.start_battle({"return_scene": "huaiyin_town", "return_pos": Vector2(1260, 815)})
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")

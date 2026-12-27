@@ -2003,9 +2003,9 @@ func _build_journal_page() -> void:
 				el.add_theme_font_size_override("font_size", 13)
 				cv.add_child(el)
 	elif _journal_subtab == "clues":
-		var rub_1 := "✓" if GameState.has_item("star_rubbing_1") else "○"
-		var rub_2 := "✓" if GameState.has_item("star_rubbing_2") else "○"
-		var rub_3 := "✓" if GameState.has_item("star_rubbing_3") else "○"
+		var rub_1 := "✓" if GameState.has_star_trial(1) else "○"
+		var rub_2 := "✓" if GameState.has_star_trial(2) else "○"
+		var rub_3 := "✓" if GameState.has_star_trial(3) else "○"
 		var rub_cnt := (1 if GameState.has_item("star_rubbing_1") else 0) + (1 if GameState.has_item("star_rubbing_2") else 0) + (1 if GameState.has_item("star_rubbing_3") else 0)
 		var xc_clues := (1 if GameState.has_item("xuchang_clue_seal") else 0) + (1 if GameState.has_item("xuchang_clue_ledger") else 0) + (1 if GameState.has_item("xuchang_clue_luheng_letter") else 0)
 		var xy_clue := "已平定" if bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)) else ("鱼鳞簿%s · 勘伪笺%s" % ["✓" if GameState.has_item("runan_land_counterfoil") else "○", "✓" if GameState.has_item("cui_forged_deed_note") else "○"])
@@ -2025,7 +2025,7 @@ func _build_journal_page() -> void:
 		var cl := Label.new()
 		cl.text = "当前线索：%s\n\n" % GameState.get_quest_objective() + \
 			"・主角三维德行：智 %d ｜ 仁 %d ｜ 勇 %d\n" % [GameState.wisdom, GameState.benevolence, GameState.courage] + \
-			"・汉代星碑拓片（秘技「九曜星落斩」）：%d/3 %s（许昌天枢%s · 南阳天璇%s · 柴桑天玑%s）\n" % [rub_cnt, "【已解锁参悟！】" if bool(GameState.world_flags.get("qual_tri_star_rubbings", false)) else "", rub_1, rub_2, rub_3] + \
+			"・九曜星落斩拓片 %d/3 %s　试炼奖励：许昌%s · 南阳%s · 柴桑%s\n" % [rub_cnt, "【已解锁参悟！】" if bool(GameState.world_flags.get("qual_tri_star_rubbings", false)) else "", rub_1, rub_2, rub_3] + \
 			"・许昌假军令案线索：%d/3（伪印朱砂/调粮底簿/暗脉密函）\n" % xc_clues + \
 			"・许昌屯田黄册错籍案（荀彧）：%s\n" % xy_clue + \
 			"・曹魏高阶线索（司马懿）：%s\n" % sima_clue + \

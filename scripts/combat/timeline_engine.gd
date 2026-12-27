@@ -28,6 +28,62 @@ static func compute_push_delta(target_unit: Dictionary, push_delay: int) -> floa
 		return 0.0
 	return float(push_delay) * (100.0 / get_effective_speed(target_unit))
 
+static func skill_delay(skill: Dictionary) -> int:
+	var delay := int(skill.get("delay", 95))
+	if skill.get("effect") in ["timeline_steal", "star_reversal"]:
+		return maxi(42, delay - int(skill.get("steal_pull", 20)))
+	return delay
+
+static func advance_clock(actor: Dictionary, steps: int, delay: int) -> float:
+	var delta := compute_time_delta(actor, steps, delay)
+	actor["next_time"] += delta
+	if int(actor.get("slow_turns", 0)) > 0:
+		actor["slow_turns"] -= 1
+	return delta
+
+# Called both on the preview copies and on real units. Respect the order of
+# cleansing, speed-scaled pulls and damage before the actor pays the action.
+static func support_clock(ally: Dictionary, sk: Dictionary) -> void:
+	var effect := String(sk.get("effect", ""))
+	if effect == "team_order" or effect == "cleanse_ward":
+		ally["slow_turns"] = 0
+	var pull := 0
+	match effect:
+		"haste_pull": pull = int(sk.get("effect_value", 45))
+		"wangzuo_tactic": pull = int(sk.get("effect_value", 32))
+		"team_order": pull = int(sk.get("effect_value", 26))
+		"zhiqun_sustain": pull = int(sk.get("pull_value", 0))
+		"logistics_overdrive": pull = int(sk.get("pull_value", 38))
+	if pull > 0:
+		ally["next_time"] = maxf(0.0, float(ally["next_time"]) - compute_push_delta(ally, pull))
+	if effect == "wangzuo_tactic":
+		ally["slow_turns"] = 0
+
+static func apply_hit(actor: Dictionary, target: Dictionary, sk: Dictionary, damage: int, immune: bool) -> int:
+	var effect := String(sk.get("effect", ""))
+	var push := 0
+	match effect:
+		"stagger_push": push = int(sk.get("effect_value", 60))
+		"star_reversal": push = int(sk.get("effect_value", 54))
+		"timeline_steal": push = int(sk.get("effect_value", 44))
+		"slow_and_push": push = int(sk.get("effect_value", 38))
+		"diplomatic_pacify": push = int(sk.get("effect_value", 40))
+		"shibie_burst": push = int(sk.get("effect_value", 42))
+	target["hp"] = maxi(0, int(target["hp"]) - damage)
+	target["alive"] = target["hp"] > 0
+	target["next_time"] += compute_push_delta(target, push)
+	if effect == "slow_and_push" and not immune:
+		target["slow_turns"] = 2
+	if effect == "shibie_burst":
+		actor["slow_turns"] = 0
+		actor["atk_debuff"] = 0
+	return push
+
+static func apply_barrel_hit(unit: Dictionary) -> void:
+	unit["hp"] = maxi(0, int(unit["hp"]) - 36)
+	unit["alive"] = unit["hp"] > 0
+	unit["next_time"] += compute_push_delta(unit, 38)
+
 static func pick_next_actor(units: Array) -> Dictionary:
 	var best: Dictionary = {}
 	for u in units:
@@ -77,7 +133,7 @@ static func build_upcoming_queue(units: Array, slots: int = 8) -> Array[Dictiona
 			"eff_spd": int(round(get_effective_speed(chosen))),
 			"time": chosen["next_time"]
 		})
-		chosen["next_time"] += float(BASE_SIM_DELAY) * (100.0 / get_effective_speed(chosen))
+		advance_clock(chosen, 0, BASE_SIM_DELAY)
 	return result
 
 static func preview_after_action(
@@ -111,8 +167,7 @@ static func preview_after_action(
 	var total_cost := compute_action_cost(move_steps, action_delay)
 	var delta_t := 0.0
 	if not acting_clone.is_empty():
-		delta_t = compute_time_delta(acting_clone, move_steps, action_delay)
-		acting_clone["next_time"] += delta_t
+		delta_t = advance_clock(acting_clone, move_steps, action_delay)
 
 	for c in cloned:
 		var uid := String(c["uid"])

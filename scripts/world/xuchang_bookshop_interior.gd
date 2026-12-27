@@ -74,7 +74,7 @@ func _talk_keeper() -> void:
 		choices.append({"id": "ask_forged_seal", "label": "【智·查印】请掌柜辨识布告栏《调粮军令》的朱印真伪", "style": "jade"})
 	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("cui_forged_deed_note"):
 		choices.append({"id": "ask_xuxian_history", "label": "【核查县界】打听许县官田界名与十年前旧契沿革", "style": "jade"})
-	if not GameState.claimed_rewards.has("collect_star_rubbing_1"):
+	if not GameState.has_star_trial(1):
 		choices.append({"id": "start_tianshu_trial", "label": "【星碑考证】鉴校洛阳流散的汉代《天枢星历》残碑", "style": "jade"})
 	if not GameState.claimed_rewards.has("collect_book_sunzi"):
 		choices.append({"id": "ask_sunzi_scroll", "label": "【寻访兵书】请教镇店精注《孙子十三篇残卷》（赠予柴桑吕蒙）", "style": "jade"})
@@ -155,16 +155,17 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			t_choices.append({"id": "leave", "label": "容我先再细看碑文"})
 			dialogue.start_dialogue([
 				{"speaker": "书肆掌柜周文", "title": "汉碑星历校勘之试", "portrait": p_k,
-				 "text": "实不相瞒，小店暗匣里收着一块自洛阳太史署流散出来的汉代星碑残拓，可惜历法刻文遭人蓄意涂改！若少侠能校定『北斗何星居首定枢机、汉历置闰当归于何端』，这匣【星碑拓片·天枢】与镇店【玄铁锁链甲】便赠予识货之人！",
+				 "text": "实不相瞒，小店暗匣里收着一块自洛阳太史署流散出来的汉代星碑残拓，可惜历法刻文遭人蓄意涂改！若少侠能校定『北斗何星居首定枢机、汉历置闰当归于何端』，便可补拓天枢，取走镇店【玄铁锁链甲】！",
 				 "choices": t_choices}
 			])
 		"tianshu_ans_correct", "tianshu_ans_guojia":
-			if GameState.claim_reward_once("collect_star_rubbing_1", {"items": {"star_rubbing_1": 1, "xuantie_chainmail": 1}, "wisdom": 3, "jp": 30}):
+			var rubbing := "" if GameState.has_item("star_rubbing_1") else "【星碑拓片·天枢】、"
+			if GameState.complete_star_trial(1, {"wisdom": 3}):
 				AudioManager.play_sfx("fanfare")
 				var extra_gj := "郭嘉轻摇羽扇笑道：「好个天枢定极！暗脉妄图乱改汉历，反倒露了马脚。」" if choice_id == "tianshu_ans_guojia" else "周文抚掌大赞：「少侠星算精湛，一语道破太史真传！」"
 				dialogue.start_dialogue([{
-					"speaker": "书肆掌柜周文", "title": "天枢星碑入手", "portrait": p_k,
-					"text": extra_gj + "请收下【星碑拓片·天枢】、【玄铁锁链甲】（防+10、血+28）与 30 JP！另闻荆北南阳古驿与江东柴桑江口亦藏有其余星碑残刻。"
+					"speaker": "书肆掌柜周文", "title": "天枢校勘 · 试炼完成", "portrait": p_k,
+					"text": extra_gj + "请收下" + rubbing + "【玄铁锁链甲】（防+10、血+28）与 30 JP！另闻荆北南阳古驿与江东柴桑江口亦藏有其余星碑残刻。"
 				}])
 		"tianshu_ans_wrong":
 			hud.show_toast("星匣暗扣未开：汉历以岁终置闰，北斗魁首并非天权，不妨再细思。")

@@ -1,0 +1,627 @@
+extends Node
+
+var passed: int = 0
+var failed: int = 0
+
+func _check(cond: bool, msg: String) -> void:
+	if cond:
+		passed += 1
+		print("[PASS] ", msg)
+	else:
+		failed += 1
+		printerr("[FAIL] ", msg)
+
+func _ready() -> void:
+	call_deferred("_run_all")
+
+func _run_all() -> void:
+	# Wait 1 frame so autoloads initialize
+	await get_tree().process_frame
+	var root := get_tree().root
+
+	var dr = root.get_node("DataRegistry")
+	var gs = root.get_node("GameState")
+
+	# 1. Data Registry
+	_check(dr.skills.size() >= 12, "DataRegistry loaded >= 12 skills (%d)" % dr.skills.size())
+	_check(dr.items.size() >= 8, "DataRegistry loaded >= 8 items (%d)" % dr.items.size())
+	_check(dr.party_templates.has("lin_qingyun") and dr.party_templates.has("xu_chu"), "DataRegistry loaded Lin Qingyun & Xu Chu")
+	_check(dr.enemies.has("tiezhua_xiong") and dr.enemies.has("forest_archer"), "DataRegistry loaded Black Wind enemies")
+
+	# 2. Timeline Engine Tests
+	var fast_u := {"uid": "fast", "name": "Fast", "team": "ally", "portrait": "", "spd": 140, "alive": true, "next_time": 0.0}
+	var slow_u := {"uid": "slow", "name": "Slow", "team": "enemy", "portrait": "", "spd": 80, "alive": true, "next_time": 0.0}
+	fast_u["next_time"] = TimelineEngine.init_unit_clock(fast_u)
+	slow_u["next_time"] = TimelineEngine.init_unit_clock(slow_u)
+	var units := [fast_u, slow_u]
+	var first := TimelineEngine.pick_next_actor(units)
+	_check(first["uid"] == "fast", "Faster unit acts first")
+
+	var q := TimelineEngine.build_upcoming_queue(units, 8)
+	var fast_cnt := 0
+	var slow_cnt := 0
+	for item in q:
+		if item["uid"] == "fast": fast_cnt += 1
+		else: slow_cnt += 1
+	_check(fast_cnt > slow_cnt, "Faster unit gets more timeline slots (%d vs %d)" % [fast_cnt, slow_cnt])
+
+	# Preview delay ordering: rest_wait(58) < chuanyun(74) < huchi_smash(142) + 3 steps
+	var p_wait := TimelineEngine.preview_after_action(units, "fast", 0, 58)
+	var p_heavy := TimelineEngine.preview_after_action(units, "fast", 3, 142)
+	_check(p_wait["total_cost"] < p_heavy["total_cost"], "Move+Heavy skill costs more delay than Rest (%d vs %d)" % [p_heavy["total_cost"], p_wait["total_cost"]])
+	_check(p_wait["delta_time"] > 20.0, "Anti-infinite-turn: Rest at high speed still strictly positive delta (%.2f)" % p_wait["delta_time"])
+
+	# Anti-infinite-turn even at max speed clamp
+	var max_u := {"uid": "max", "spd": 999, "alive": true, "next_time": 0.0}
+	_check(TimelineEngine.get_effective_speed(max_u) <= 170.0, "Speed clamped safely <= 170")
+	_check(TimelineEngine.compute_time_delta(max_u, 0, 0) >= 25.0, "Minimum action cost floor prevents 0-cost loops")
+
+	# Stagger push delays target
+	var p_push := TimelineEngine.preview_after_action(units, "fast", 0, 100, {"slow": 68})
+	var p_nopush := TimelineEngine.preview_after_action(units, "fast", 0, 100, {})
+	_check(p_push["queue"].size() == 8 and p_nopush["queue"].size() == 8, "Timeline preview produces 8 slots")
+
+	# 3. Skill Learning vs Skill Equip Slots & Passive Stat Impact
+	gs.reset_new_game()
+	var base_eff: Dictionary = gs.get_effective_stats("lin_qingyun")
+	_check(gs.learn_skill("lin_qingyun", "jifeng_combo"), "Lin learns jifeng_combo")
+	_check(not gs.party["lin_qingyun"]["equipped_active"].has("jifeng_combo"), "Learning skill does NOT auto-equip it")
+	_check(gs.toggle_equip_skill("lin_qingyun", "jifeng_combo") == "ok", "Equipping 3rd active skill succeeds")
+	_check(gs.party["lin_qingyun"]["equipped_active"].size() == 3, "Equipped active count is now 3")
+	gs.learn_skill("lin_qingyun", "huichun_heal")
+	var over_msg: String = gs.toggle_equip_skill("lin_qingyun", "huichun_heal")
+	_check(over_msg != "ok", "4th active skill rejected by 3-slot cap (%s)" % over_msg)
+	gs.learn_skill("lin_qingyun", "passive_jifeng")
+	gs.toggle_equip_skill("lin_qingyun", "passive_jifeng")
+	var new_eff: Dictionary = gs.get_effective_stats("lin_qingyun")
+	_check(new_eff["move"] == base_eff["move"] + 1 and new_eff["spd"] == base_eff["spd"] + 14, "Passive skill passive_jifeng updates move(+1) & spd(+14)")
+
+	# 4. Recruitment, Dual Route, & Anti-Duplicate Rewards
+	_check(gs.recruit_hero("xu_chu"), "Recruit Xu Chu succeeds")
+	_check(not gs.recruit_hero("xu_chu"), "Duplicate recruit Xu Chu rejected")
+	gs.route_choice = "diplomacy"
+	gs.add_virtues(12, 8, 0)
+	var gold_before: int = gs.gold
+	_check(gs.claim_reward_once("zhou_victory_reward", {"gold": 220, "item": "qingshen_talisman"}), "First victory reward claim succeeds")
+	_check(not gs.claim_reward_once("zhou_victory_reward", {"gold": 220, "item": "qingshen_talisman"}), "Duplicate victory reward strictly blocked")
+	_check(gs.gold == gold_before + 220, "Gold granted exactly once")
+
+	# 5. DirectionalSprite2D 8-Direction Idle & No-Mirror Contract Tests
+	DirectionalSprite2D.clear_manifest_cache()
+	var manifest := DirectionalSprite2D.load_manifest()
+	_check(manifest.get("buildings", {}).size() >= 4, "Manifest loaded >= 4 real @han_25d_town buildings (%d)" % manifest.get("buildings", {}).size())
+	var lin_walk_nw: Array = manifest.get("characters", {}).get("lin_qingyun", {}).get("walk", {}).get("NW", [])
+	var lin_walk_ne: Array = manifest.get("characters", {}).get("lin_qingyun", {}).get("walk", {}).get("NE", [])
+	var has_bad_frame := false
+	for f in lin_walk_nw:
+		if String(f.get("source_cell", "")) == "r3c4": has_bad_frame = true
+	for f in lin_walk_ne:
+		if String(f.get("source_cell", "")) == "r4c1": has_bad_frame = true
+	_check(not has_bad_frame, "Rejected bad orientation frames (r3c4, r4c1) strictly excluded from manifest")
+
+	var ds := DirectionalSprite2D.new()
+	root.add_child(ds)
+	ds.setup_character("lin_qingyun", "", 0.48)
+	var all_8_lin_ok := true
+	for d8 in DirectionalSprite2D.DIRS_8:
+		ds.set_anim_state("idle")
+		ds.set_direction(d8)
+		var aud := ds.get_direction_audit()
+		if aud["rendered_dir"] != d8 or aud["is_fallback_direction"] or aud["flip_h"]:
+			all_8_lin_ok = false
+	_check(all_8_lin_ok and ds.get_direction_audit()["native_idle_count"] == 8, "Lin Qingyun renders all 8 native idle directions without mirroring")
+
+	var all_8_walk_ok := true
+	for d8 in DirectionalSprite2D.DIRS_8:
+		ds.set_anim_state("walk")
+		ds.set_direction(d8)
+		var aud_w := ds.get_direction_audit()
+		if aud_w["rendered_dir"] != d8 or aud_w["is_fallback_direction"] or aud_w["flip_h"] or not aud_w["uses_walk_frames"]:
+			all_8_walk_ok = false
+	_check(all_8_walk_ok, "Lin Qingyun renders all 8 walk directions (4 diagonal + 4 curated cardinal) without mirroring")
+
+	ds.setup_character("xu_chu", "", 0.50)
+	var all_8_xu_ok := true
+	for d8 in DirectionalSprite2D.DIRS_8:
+		ds.set_anim_state("idle")
+		ds.set_direction(d8)
+		var aud := ds.get_direction_audit()
+		if aud["rendered_dir"] != d8 or aud["is_fallback_direction"] or aud["flip_h"]:
+			all_8_xu_ok = false
+	_check(all_8_xu_ok and ds.get_direction_audit()["native_idle_count"] == 8, "Xu Chu renders all 8 native idle directions without mirroring")
+	_check(not ds.get_direction_audit()["has_any_walk_frames"] and String(ds.get_direction_audit()["known_art_notes"]).contains("shoulder"), "Xu Chu explicitly reports missing walk frames & shoulder-switch note")
+	ds.queue_free()
+
+	# 6. Custom Player Naming, {player_name} Replacement, Combat Wait vs Rest, & Legacy Save Compatibility
+	_check(not bool(gs.validate_player_name("   ")["ok"]), "Empty/whitespace player name rejected")
+	_check(not bool(gs.validate_player_name("一二三四五六七八九")["ok"]), "Overlong (>8 chars) player name rejected")
+	var name_res: Dictionary = gs.set_player_name("沈清河")
+	_check(bool(name_res["ok"]) and gs.player_name == "沈清河" and gs.party["lin_qingyun"]["name"] == "沈清河", "Custom Chinese player name applied while preserving stable ID lin_qingyun")
+	_check(gs.format_text("在下{player_name}见过诸位") == "在下沈清河见过诸位", "{player_name} template replacement works")
+	var wait_sk: Dictionary = dr.get_skill("rest_wait")
+	var rest_sk: Dictionary = dr.get_skill("combat_rest")
+	_check(int(wait_sk.get("delay", 0)) < int(rest_sk.get("delay", 0)) and String(rest_sk.get("effect", "")) == "rest_recover", "Wait (58) vs Rest (118 + recover) distinctly separated")
+
+	# Legacy v1 save compatibility (missing player_name & player_dir keys)
+	var legacy_dict: Dictionary = gs.to_save_dict()
+	legacy_dict.erase("player_name")
+	legacy_dict.erase("player_dir")
+	legacy_dict["schema_version"] = 1
+	legacy_dict["party"]["lin_qingyun"]["name"] = "旧档侠客"
+	_check(gs.from_save_dict(legacy_dict) and gs.player_name == "旧档侠客" and gs.player_dir == "SE", "Legacy v1 save loads cleanly and preserves protagonist name")
+
+	# 7. Isolated Save & Load Disk Round-Trip (never touches player user://save_slot_1.json!)
+	var test_save := "user://test_unit_isolated_save.json"
+	gs.active_save_path = test_save
+	gs.set_player_name("沈清河")
+	gs.quest_stage = 4
+	gs.player_pos = Vector2(512, 624)
+	gs.player_dir = "NW"
+	_check(gs.save_game(), "Isolated save game to JSON succeeds")
+	gs.reset_new_game()
+	_check(not gs.has_hero("xu_chu") and gs.quest_stage == 0 and gs.player_name == "林青云", "Reset clears runtime state and restores default dev name")
+	_check(gs.load_game(), "Isolated load game from JSON succeeds")
+	_check(gs.player_name == "沈清河" and gs.party["lin_qingyun"]["name"] == "沈清河" and gs.player_dir == "NW", "Loaded state restored custom Chinese name & facing direction")
+	_check(gs.has_hero("xu_chu"), "Loaded state restored Xu Chu in party")
+	_check(gs.quest_stage == 4 and gs.route_choice == "diplomacy", "Loaded state restored quest_stage=4 & diplomacy route")
+	_check(gs.claimed_rewards.has("zhou_victory_reward"), "Loaded state restored anti-duplicate reward lock")
+	_check(gs.party["lin_qingyun"]["equipped_passive"] == "passive_jifeng", "Loaded state restored equipped passive skill")
+	_check(gs.player_pos.distance_to(Vector2(512, 624)) < 1.0, "Loaded state restored exact player_pos")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save))
+	gs.active_save_path = gs.SAVE_PATH
+
+	# 8. B1 Prologue Assets Manifest, Starter Kit Anti-Dup, EncounterSystem & Multi-Slot/Autosave Isolation
+	var chars_m: Dictionary = manifest.get("characters", {})
+	_check(chars_m.has("nanhua") and chars_m.has("yuji") and chars_m.has("zuoci"), "Manifest includes B1 keyed Three Hermits (nanhua/yuji/zuoci)")
+	var props_m: Dictionary = manifest.get("props", {})
+	_check(props_m.size() >= 6 and props_m.has("armillary_sphere") and props_m.has("stone_stairs"), "Manifest includes all 6 B1 magenta-keyed Cloud Valley props (%d total)" % props_m.size())
+	_check(manifest.get("opening", {}).has("s01_museum_hall"), "Manifest includes B1 real S01 museum opening still")
+
+	# Prologue starter kit anti-duplicate
+	gs.reset_new_game("顾长风", true)
+	_check(gs.gold == 0 and gs.get_item_count("armillary_shard") == 0, "Prologue start begins empty-handed prior to hermit grant")
+	_check(gs.claim_reward_once("cv_starter_kit", {"gold": 180, "items": {"jinchuang_balm": 2, "cloud_valley_herbs": 2, "armillary_shard": 1}}), "First starter kit grant succeeds")
+	_check(not gs.claim_reward_once("cv_starter_kit", {"gold": 180, "items": {"jinchuang_balm": 2, "cloud_valley_herbs": 2, "armillary_shard": 1}}), "Duplicate starter kit strictly blocked")
+	_check(gs.gold == 180 and gs.get_item_count("jinchuang_balm") == 2 and gs.get_item_count("armillary_shard") == 1, "Starter kit totals exact after duplicate attempt")
+
+	# EncounterSystem safe zone, wild trigger, cooldown & return snapshot restore
+	var enc := EncounterSystem.new(42)
+	var safe_res := enc.tick_movement("cloud_valley_road", 400.0)
+	_check(not bool(safe_res["triggered"]) and String(safe_res["reason"]) == "safe_zone", "Safe prologue road never triggers random encounters")
+	gs.encounter_cooldown = 0
+	var wild_triggered := false
+	for _step in range(30):
+		var wr := enc.tick_movement("runan_wilds", 60.0)
+		if bool(wr["triggered"]):
+			wild_triggered = true
+			break
+	_check(wild_triggered and gs.encounter_cooldown > 0, "Wild region triggers hidden encounter and sets positive cooldown (%d)" % gs.encounter_cooldown)
+	EncounterSystem.snapshot_return_point("overworld_map", Vector2(444, 333), "SW")
+	var ret_pt := EncounterSystem.consume_return_point("huaiyin_town", Vector2.ZERO)
+	_check(String(ret_pt["scene"]) == "overworld_map" and Vector2(ret_pt["pos"]).distance_to(Vector2(444, 333)) < 0.5 and String(ret_pt["dir"]) == "SW", "EncounterSystem restores exact pre-battle scene, position & facing")
+
+	# Multi-slot + Autosave isolation (never overwrites manual slot!)
+	var slot_a := "user://test_unit_slot_a.json"
+	var auto_a := "user://test_unit_auto_a.json"
+	gs.set_player_name("手动侠客")
+	gs.overworld_pos = Vector2(310, 260)
+	gs.prologue_completed = true
+	_check(gs.save_to_slot(1, slot_a), "Manual slot save succeeds")
+	gs.set_player_name("自动侠客")
+	gs.overworld_pos = Vector2(620, 410)
+	_check(gs.save_autosave(auto_a), "Autosave writes to separate file")
+	var meta_manual: Dictionary = gs.get_slot_metadata(1, slot_a)
+	var meta_auto: Dictionary = gs.get_slot_metadata(0, auto_a)
+	_check(String(meta_manual.get("player_name", "")) == "手动侠客" and String(meta_auto.get("player_name", "")) == "自动侠客", "Autosave does NOT overwrite manual save slot")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_a))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(auto_a))
+	gs.active_save_path = gs.SAVE_PATH
+
+	# 9. Round 6: B2 NPCs & Enemies Manifest + EXP/JP DAG Skill Tree + Secret Art + Unified World & Return Stack
+	for npc_id in ["elder_zhou", "liu_erniang", "merchant_chen", "refugee_woman", "courier_ashun"]:
+		_check(chars_m.has(npc_id) and String(chars_m[npc_id].get("asset_tier", "")) == "real_han25d", "B2 resident %s registered as real_han25d" % npc_id)
+	var ashun_dirs: Array = Array(chars_m["courier_ashun"].get("native_idle_directions", []))
+	_check(ashun_dirs.size() == 1 and String(ashun_dirs[0]) == "SE", "B2 courier_ashun strictly fixed to top-row SE only")
+	for en_id in ["tiezhua_xiong", "shield_bandit", "blade_bandit", "forest_archer"]:
+		var edirs: Array = Array(chars_m.get(en_id, {}).get("native_idle_directions", []))
+		_check(edirs.has("SW") and edirs.has("NE"), "B2 enemy %s has SW front & NE back oblique frames" % en_id)
+
+	# EXP vs Independent JP + 120 -> 100 -> 20 math + prereq/qualification guards + auto-replace rank
+	gs.reset_new_game("沈清河", false)
+	gs.party["lin_qingyun"]["jp"] = 120
+	var jp_before_bad: int = int(gs.party["lin_qingyun"]["jp"])
+	# Missing prereq (jifeng_combo requires yunbu_step) must fail WITHOUT deducting JP
+	var fail_prereq: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "jifeng_combo")
+	_check(not bool(fail_prereq["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == jp_before_bad, "Missing DAG prereq blocks learning without deducting JP")
+	# Missing secret-art qualification (star_reversal_blade requires tri_star_rubbings) must fail WITHOUT deducting JP
+	var fail_qual: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "star_reversal_blade")
+	_check(not bool(fail_qual["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == jp_before_bad, "Missing secret-art qualification blocks learning without deducting JP")
+	# Valid 100 JP learn (chuanyun_sword_2): 120 - 100 = 20 JP & auto-replaces chuanyun_sword in equipped_active!
+	var ok_up: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "chuanyun_sword_2")
+	_check(bool(ok_up["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == 20 and bool(ok_up["auto_replaced"]), "120 JP - 100 JP = 20 JP & auto-replaces chuanyun_sword I with II")
+	_check(gs.party["lin_qingyun"]["equipped_active"].has("chuanyun_sword_2") and not gs.party["lin_qingyun"]["equipped_active"].has("chuanyun_sword"), "Same skill family cannot double-equip I and II simultaneously")
+	# Insufficient JP (20 < 80) must fail without deducting JP
+	var fail_jp: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "yunbu_step")
+	_check(not bool(fail_jp["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == 20, "Insufficient JP rejected without deducting balance")
+
+	# JP bonus accessory (+25%) & 3-piece Star Stone Rubbing secret art unlock
+	gs.add_item("wuxue_jade_slip", 1)
+	gs.equip_accessory("lin_qingyun", "wuxue_jade_slip")
+	var jp_gain: Dictionary = gs.grant_party_jp(80)
+	_check(int(jp_gain["lin_qingyun"]) == 100 and int(gs.party["lin_qingyun"]["jp"]) == 120, "wuxue_jade_slip +25% JP bonus turns 80 -> 100 JP (balance 120)")
+	gs.add_item("star_rubbing_1", 1)
+	gs.add_item("star_rubbing_2", 1)
+	_check(not bool(gs.world_flags.get("qual_tri_star_rubbings", false)), "2/3 star rubbings does NOT prematurely unlock secret art")
+	gs.add_item("star_rubbing_3", 1)
+	_check(bool(gs.world_flags.get("qual_tri_star_rubbings", false)), "3/3 star rubbings automatically unlocks tri_star_rubbings qualification")
+	var ok_sec: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "star_reversal_blade")
+	_check(bool(ok_sec["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == 0, "Protagonist spends 120 JP to learn secret art star_reversal_blade")
+
+	# Unified 13-Province World Registry geographic relations & 01:52 30-50 logical-step scale
+	_check(WorldRegistry.PROVINCES.size() == 13 and WorldRegistry.PLANNED_CITIES.size() == 15, "WorldRegistry defines all 13 Han provinces & 15 remaining planned + 3 open cities (Xuchang/Nanyang/Chaisang) = 18 cities")
+	var cv_node: Dictionary = WorldRegistry.get_accessible_node("cloud_valley_observatory")
+	var hy_node: Dictionary = WorldRegistry.get_accessible_node("huaiyin_town")
+	var gd_node: Dictionary = WorldRegistry.get_accessible_node("gudu_battle")
+	var xc_node: Dictionary = WorldRegistry.get_accessible_node("xuchang_main_street")
+	var ny_node: Dictionary = WorldRegistry.get_accessible_node("nanyang_main_street")
+	var cs_node: Dictionary = WorldRegistry.get_accessible_node("chaisang_main_street")
+	_check(not hy_node.is_empty() and WorldRegistry.ACTIVE_FRONTIER_RECT.has_point(Vector2(hy_node["gate_pos"])), "Huaiyin Town gate lies inside unified active frontier")
+	_check(not xc_node.is_empty() and WorldRegistry.ACTIVE_FRONTIER_RECT.has_point(Vector2(xc_node["gate_pos"])), "Xuchang South Gate lies inside unified active frontier (no lock)")
+	_check(not ny_node.is_empty() and WorldRegistry.ACTIVE_FRONTIER_RECT.has_point(Vector2(ny_node["gate_pos"])), "Nanyang South Gate lies inside unified active frontier (no lock)")
+	_check(not cs_node.is_empty() and WorldRegistry.ACTIVE_FRONTIER_RECT.has_point(Vector2(cs_node["gate_pos"])), "Chaisang Gate lies inside unified active frontier (no lock)")
+	var steps_cv_hy: float = WorldRegistry.measure_logical_steps(Vector2(cv_node["gate_pos"]), Vector2(hy_node["gate_pos"]))
+	var steps_hy_gd: float = WorldRegistry.measure_logical_steps(Vector2(hy_node["gate_pos"]), Vector2(gd_node["gate_pos"]))
+	var steps_hy_xc: float = WorldRegistry.measure_logical_steps(Vector2(hy_node["gate_pos"]), Vector2(xc_node["gate_pos"]))
+	var steps_hy_ny: float = WorldRegistry.measure_logical_steps(Vector2(hy_node["gate_pos"]), Vector2(ny_node["gate_pos"]))
+	var steps_xc_ny: float = WorldRegistry.measure_logical_steps(Vector2(xc_node["gate_pos"]), Vector2(ny_node["gate_pos"]))
+	var steps_hy_cs: float = WorldRegistry.measure_logical_steps(Vector2(hy_node["gate_pos"]), Vector2(cs_node["gate_pos"]))
+	_check(steps_cv_hy >= 30.0 and steps_cv_hy <= 50.0, "Cloud Valley Gate <-> Huaiyin Gate calibrated to 30-50 logical steps (actual=%.1f)" % steps_cv_hy)
+	_check(steps_hy_xc >= 30.0 and steps_hy_xc <= 50.0, "Huaiyin Gate <-> Xuchang South Gate calibrated to 30-50 logical steps (actual=%.1f)" % steps_hy_xc)
+	_check(steps_hy_ny >= 30.0 and steps_hy_ny <= 50.0, "Huaiyin Gate <-> Nanyang South Gate calibrated to 30-50 logical steps (actual=%.1f)" % steps_hy_ny)
+	_check(steps_xc_ny >= 30.0 and steps_xc_ny <= 50.0, "Xuchang South Gate <-> Nanyang South Gate calibrated to 30-50 logical steps (actual=%.1f)" % steps_xc_ny)
+	_check(steps_hy_cs >= 30.0 and steps_hy_cs <= 50.0, "Huaiyin Gate <-> Chaisang Gate calibrated to 30-50 logical steps (actual=%.1f)" % steps_hy_cs)
+	_check(steps_hy_gd >= 18.0 and steps_hy_gd < steps_cv_hy, "Near-outskirts Huaiyin <-> Gudu Ford reasonably shorter (actual=%.1f)" % steps_hy_gd)
+
+	# Round 9: Guo Jia tactical strategist recruitment, independent JP & DAG upgrade (distinct from Xu Chu!)
+	gs.reset_new_game("曹魏客", false)
+	_check(gs.recruit_hero("guojia") and gs.has_hero("guojia"), "Guo Jia recruits cleanly without requiring Xu Chu or senior strategist lock")
+	var gj_eff: Dictionary = gs.get_effective_stats("guojia")
+	_check(int(gj_eff["spd"]) > 130 and int(gj_eff["max_mp"]) > 110, "Guo Jia is a fast high-MP strategist (spd=%d, max_mp=%d)" % [int(gj_eff["spd"]), int(gj_eff["max_mp"])])
+	var gj_up: Dictionary = gs.learn_skill_with_jp("guojia", "yihuo_ce_2")
+	_check(bool(gj_up["ok"]) and int(gs.party["guojia"]["jp"]) == 5 and bool(gj_up["auto_replaced"]), "Guo Jia spends 100/105 JP -> 5 JP to upgrade yihuo_ce I -> II")
+	_check(gs.party["guojia"]["equipped_active"].has("yihuo_ce_2") and not gs.party["guojia"]["equipped_active"].has("yihuo_ce"), "Guo Jia rank II auto-replaces rank I in equipped_active")
+
+	# Round 10: Guan Yu (Shu vanguard) recruitment, independent 110->10 JP upgrade & 3-faction independent tracker!
+	gs.reset_new_game("荆襄客", false)
+	_check(gs.recruit_hero("guanyu") and gs.has_hero("guanyu"), "Guan Yu recruits independently on Shu line without Wei prerequisite")
+	var gy_eff: Dictionary = gs.get_effective_stats("guanyu")
+	_check(int(gy_eff["atk"]) >= 45 and int(gy_eff["max_hp"]) >= 150, "Guan Yu is a high-ATK sweeping vanguard (atk=%d, max_hp=%d)" % [int(gy_eff["atk"]), int(gy_eff["max_hp"])])
+	var gy_up: Dictionary = gs.learn_skill_with_jp("guanyu", "qinglong_sweep_2")
+	_check(bool(gy_up["ok"]) and int(gs.party["guanyu"]["jp"]) == 10 and bool(gy_up["auto_replaced"]), "Guan Yu spends 100/110 JP -> 10 JP to upgrade qinglong_sweep I -> II")
+	_check(gs.party["guanyu"]["equipped_active"].has("qinglong_sweep_2") and not gs.party["guanyu"]["equipped_active"].has("qinglong_sweep"), "Guan Yu rank II auto-replaces rank I in equipped_active")
+	gs.recruit_hero("guojia")
+	var fp: Dictionary = gs.get_faction_progress()
+	_check(int(fp["wei"]["count"]) == 1 and int(fp["shu"]["count"]) == 1 and int(fp["wu"]["count"]) == 0, "Faction progress tracks Wei(1), Shu(1), Wu(0) independently")
+	_check(not bool(fp["wei"]["strategist_unlocked"]) and not bool(fp["shu"]["strategist_unlocked"]), "Neither Sima Yi nor Zhuge Liang senior strategist triggers prematurely (< 3 heroes)")
+
+	# Round 7 B3 exteriors, Huaiyin props & warm MP3 audio registration
+	var exts_m: Dictionary = manifest.get("exteriors", {})
+	_check(exts_m.has("cloud_valley_exterior") and exts_m.has("huaiyin_town_exterior") and exts_m.has("gudu_ford_exterior"), "Manifest includes all 3 B3 world location exteriors")
+	for b3p in ["ancient_locust_tree", "ancient_locust_tree_upper", "shrine_niche", "village_well", "courier_signpost", "grain_cart"]:
+		_check(props_m.has(b3p), "Manifest includes B3 Huaiyin prop %s" % b3p)
+	var am = root.get_node("AudioManager")
+	_check(am._streams.has("click") and not am._streams.has("town_bgm"), "AudioManager keeps SFX active while holding unapproved BGM candidates silent")
+	var terr_m: Dictionary = manifest.get("terrain", {})
+	_check(terr_m.size() == 6 and terr_m.has("grass") and terr_m.has("loess_dirt") and terr_m.has("river_mud"), "Manifest includes all 6 seamless HD world terrain tiles (%d)" % terr_m.size())
+
+	# 11. Round 11: Dynamic Cross-Faction Party Banter & Multi-Slot Save/Autosave Isolation
+	gs.reset_new_game("周子敬", false)
+	_check(PartyBanter.get_available_banters(gs, "xuchang_main_street").is_empty(), "Solo protagonist has no companion banter available")
+	gs.recruit_hero("xu_chu")
+	gs.recruit_hero("guojia")
+	gs.recruit_hero("guanyu")
+	gs.world_flags["nanyang_guanyu_resolved"] = true
+	gs.world_flags["nanyang_guanyu_method"] = "petition"
+	var xc_b: Dictionary = PartyBanter.pick_next_banter(gs, "xuchang_main_street")
+	_check(String(xc_b.get("id", "")) == "trio_xuchang_order_vs_righteousness", "Cross-faction trio in Xuchang picks order-vs-righteousness debate")
+	PartyBanter.mark_banter_seen(gs, String(xc_b["id"]))
+	var xc_b2: Dictionary = PartyBanter.pick_next_banter(gs, "xuchang_main_street")
+	_check(String(xc_b2.get("id", "")) != String(xc_b["id"]), "Marking banter seen advances to next unseen contextual banter")
+	var ny_b: Dictionary = PartyBanter.pick_next_banter(gs, "nanyang_main_street")
+	var ny_lines: Array = PartyBanter.build_banter_lines(gs, ny_b)
+	var ny_joined := ""
+	for l in ny_lines: ny_joined += String(l.get("text", ""))
+	_check(String(ny_b.get("id", "")) == "pair_guojia_guanyu_nanyang" and ny_joined.contains("血书服众退兵"), "Nanyang Guo Jia/Guan Yu banter dynamically reflects petition resolution memory")
+
+	# Multi-slot & Autosave isolation under isolated directory (never touches player saves!)
+	var iso_dir := "user://test_unit_r11_slots/"
+	gs.save_dir_override = iso_dir
+	gs.current_scene = "nanyang_main_street"
+	gs.gold = 333
+	_check(gs.save_autosave(), "Isolated autosave succeeds")
+	_check(not gs.save_to_slot(0), "Manual save_to_slot(0) strictly blocked from overwriting autosave")
+	gs.current_scene = "xuchang_main_street"
+	gs.gold = 555
+	_check(gs.save_to_slot(1), "Manual slot 1 save succeeds")
+	var auto_m: Dictionary = gs.get_slot_metadata(0)
+	var m1: Dictionary = gs.get_slot_metadata(1)
+	var m2: Dictionary = gs.get_slot_metadata(2)
+	_check(bool(auto_m["exists"]) and String(auto_m["scene_title"]).contains("南阳") and int(auto_m["gold"]) == 333, "Autosave slot 0 isolated and untouched by Manual slot 1 write")
+	_check(bool(m1["exists"]) and String(m1["scene_title"]).contains("许昌") and String(m1["faction_summary"]) == "魏 2 · 蜀 1 · 吴 0", "Manual slot 1 metadata includes localized scene title & faction progress")
+	_check(not bool(m2["exists"]), "Unwritten Manual slot 2 cleanly reported as empty")
+	var recent_m: Dictionary = gs.get_most_recent_slot()
+	_check(bool(recent_m.get("exists", false)) and gs.has_any_save(), "get_most_recent_slot locates valid save for Title Continue")
+	for idx in [0, 1, 2, 3]:
+		var p: String = gs.resolve_slot_path(idx)
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(iso_dir))
+	gs.save_dir_override = ""
+
+	# 12. Round 12: Eastern Wu First City (Chaisang) + Gan Ning Independent Recruitment, JP Upgrade & 3-Faction Live Tracking
+	gs.reset_new_game("江东客", false)
+	_check(gs.recruit_hero("ganning") and gs.has_hero("ganning"), "Gan Ning recruits independently on Wu line without Wei/Shu prerequisite")
+	var gn_eff: Dictionary = gs.get_effective_stats("ganning")
+	_check(int(gn_eff["spd"]) >= 150 and int(gn_eff["move"]) >= 5, "Gan Ning is an ultra-fast high-mobility Jiangdong raider (spd=%d, move=%d)" % [int(gn_eff["spd"]), int(gn_eff["move"])])
+	var gn_up: Dictionary = gs.learn_skill_with_jp("ganning", "jinfan_raid_2")
+	_check(bool(gn_up["ok"]) and int(gs.party["ganning"]["jp"]) == 5 and bool(gn_up["auto_replaced"]), "Gan Ning spends 100/105 JP -> 5 JP to upgrade jinfan_raid I -> II")
+	_check(gs.party["ganning"]["equipped_active"].has("jinfan_raid_2") and not gs.party["ganning"]["equipped_active"].has("jinfan_raid"), "Gan Ning rank II auto-replaces rank I in equipped_active")
+	gs.recruit_hero("guojia")
+	gs.recruit_hero("guanyu")
+	var fp3: Dictionary = gs.get_faction_progress()
+	_check(int(fp3["wei"]["count"]) == 1 and int(fp3["shu"]["count"]) == 1 and int(fp3["wu"]["count"]) == 1, "All 3 factions (Wei=1, Shu=1, Wu=1) tracked live independently")
+	_check(not bool(fp3["wei"]["strategist_unlocked"]) and not bool(fp3["shu"]["strategist_unlocked"]) and not bool(fp3["wu"]["strategist_unlocked"]), "None of Sima Yi / Zhuge Liang / Zhou Yu triggers prematurely (< 3 heroes)")
+	var cs_b: Dictionary = PartyBanter.pick_next_banter(gs, "chaisang_main_street")
+	_check(String(cs_b.get("id", "")) == "trio_three_factions_chaisang", "Three-faction Wei+Shu+Wu party triggers Chaisang Yangtze banter")
+
+	# 13. Round 13: Weapon/Armor/Accessory Equip Slots, Owner Guard & Star Reversal Blade Secret Art
+	gs.reset_new_game("星枢客", false)
+	var base_lin: Dictionary = gs.get_effective_stats("lin_qingyun")
+	gs.add_item("qingshuang_sword", 1)
+	gs.add_item("xuantie_chainmail", 1)
+	gs.add_item("bronze_hammer", 1)
+	_check(not gs.equip_weapon("lin_qingyun", "bronze_hammer"), "Protagonist cannot equip Xu Chu's exclusive bronze_hammer")
+	_check(gs.equip_weapon("lin_qingyun", "qingshuang_sword") and gs.has_item("qingfeng_blade"), "Protagonist swaps to qingshuang_sword and old qingfeng_blade returns to inventory")
+	_check(gs.equip_armor("lin_qingyun", "xuantie_chainmail"), "Protagonist equips xuantie_chainmail into real armor slot")
+	var geared_lin: Dictionary = gs.get_effective_stats("lin_qingyun")
+	_check(int(geared_lin["atk"]) == int(base_lin["atk"]) + 7 and int(geared_lin["def"]) == int(base_lin["def"]) + 10 and int(geared_lin["max_hp"]) == int(base_lin["max_hp"]) + 28, "Weapon & Armor bonuses apply cleanly to effective stats (ATK+7, DEF+10, HP+28)")
+	_check(gs.equip_armor("lin_qingyun", "") and gs.has_item("xuantie_chainmail"), "Unequipping armor cleanly returns it to inventory")
+	var sr_sk: Dictionary = dr.get_skill("star_reversal_blade")
+	_check(String(sr_sk.get("effect", "")) == "star_reversal" and int(sr_sk.get("armor_pierce", 0)) == 8, "Secret art star_reversal_blade carries star_reversal pierce+timeline effect")
+
+	# 14. Round 14: Master-Disciple Mentorship Heritage Skills & 4-Hero Squad Rotation (5 Recruited Total)
+	gs.reset_new_game("群英主", false)
+	gs.party["lin_qingyun"]["jp"] = 250
+	# Heritage skill blocked before mentorship inquiry without deducting JP
+	var fail_m: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "mentor_guojia_tempo")
+	_check(not bool(fail_m["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == 250, "Mentorship heritage skill blocked prior to companion inquiry (JP untouched)")
+	# Recruit all 4 famous heroes (5 total in party_order, 4 max in active_squad!)
+	gs.recruit_hero("xu_chu")
+	gs.recruit_hero("guojia")
+	gs.recruit_hero("guanyu")
+	gs.recruit_hero("ganning")
+	_check(gs.party_order.size() == 5 and gs.get_battle_squad().size() == 4, "5 recruited heroes safely cap active battle squad at 4")
+	_check(not gs.is_in_battle_squad("ganning"), "5th recruited hero starts safely on standby bench")
+	_check(not bool(gs.toggle_squad_member("lin_qingyun")["ok"]), "Protagonist cannot be benched from active squad")
+	_check(not bool(gs.toggle_squad_member("ganning")["ok"]), "Cannot add 5th fighter while active squad is full (4/4)")
+	_check(bool(gs.toggle_squad_member("xu_chu")["ok"]) and bool(gs.toggle_squad_member("ganning")["ok"]), "Rotating Xu Chu to bench & Gan Ning to active squad succeeds")
+	var xu_jp_pre: int = int(gs.party["xu_chu"]["jp"])
+	gs.grant_party_jp(60)
+	_check(int(gs.party["xu_chu"]["jp"]) == xu_jp_pre + 60, "Standby bench hero Xu Chu receives full JP without losing progress")
+	# Pass Guo Jia & Gan Ning mentorship events -> learn with independent JP while preserving heroes' exclusives!
+	var mp_gj: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_guojia")
+	var mp_gn: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_ganning")
+	_check(bool(mp_gj["handled"]) and MentorSystem.is_unlocked(gs, "guojia") and MentorSystem.is_unlocked(gs, "ganning"), "Guo Jia & Gan Ning personal mentorship events unlock heritage qualifications")
+	var lr_gj: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "mentor_guojia_tempo")
+	var lr_gn: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "mentor_ganning_raider")
+	_check(bool(lr_gj["ok"]) and bool(lr_gn["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == 120, "Protagonist spends independent JP (250+60-95-95=120) to learn 2 heritage skills")
+	_check(not gs.party["lin_qingyun"]["learnable_skills"].has("binggui_shensu") and not gs.party["lin_qingyun"]["learnable_skills"].has("huchi_smash"), "Famous heroes' exclusive signature skills remain strictly preserved to their owners")
+	var sd14: Dictionary = gs.to_save_dict()
+	gs.reset_new_game()
+	_check(gs.from_save_dict(sd14) and gs.get_battle_squad().has("ganning") and not gs.is_in_battle_squad("xu_chu") and MentorSystem.is_unlocked(gs, "guojia"), "Save/Load preserves 4-hero squad rotation & mentorship qualifications")
+
+	# 15. Round 15: Regional Fixed-Tier Encounters, Strong-Foe Warnings, Qingxin Pendant & Sustainable Rewards
+	gs.reset_new_game("游历客", false)
+	var t_grass := WorldRegistry.get_terrain_at(Vector2(6500, 3300))
+	var t_mtn := WorldRegistry.get_terrain_at(Vector2(6400, 3850))
+	var t_riv := WorldRegistry.get_terrain_at(Vector2(7450, 4150))
+	_check(String(t_grass["encounter_region"]) == "plains_grassland" and int(t_grass["danger_tier"]) == 1, "Central plains classified as Tier 1 plains_grassland")
+	_check(String(t_mtn["encounter_region"]) == "mountain_woodland" and int(t_mtn["danger_tier"]) == 2, "Runan southern woodland classified as Tier 2 mountain_woodland")
+	_check(String(t_riv["encounter_region"]) == "yangtze_riverbank" and int(t_riv["danger_tier"]) == 3, "Yangtze riverbank classified as Tier 3 strong-foe zone")
+	var th_lv1_riv := EncounterSystem.assess_threat(gs, "yangtze_riverbank")
+	_check(bool(th_lv1_riv["is_danger"]) and String(th_lv1_riv["tag"]) == "strong_foe", "Lv.1 solo hero triggers strong-foe warning on Tier 3 riverbank")
+	gs.party["lin_qingyun"]["level"] = 5
+	var th_lv5_grass := EncounterSystem.assess_threat(gs, "plains_grassland")
+	_check(String(th_lv5_grass["tag"]) == "weak_zone" and EncounterSystem.compute_evade_chance(gs, "plains_grassland") == 100, "Lv.5 hero sees weak Tier 1 plains without rubber-band scaling & 100% free evade")
+	var rw_weak := EncounterSystem.compute_wild_rewards(gs, "plains_grassland", ["blade_bandit"], 0.1)
+	var rw_riv := EncounterSystem.compute_wild_rewards(gs, "yangtze_riverbank", ["smuggler_captain", "hook_sailor", "oil_thrower"], 0.1)
+	_check(bool(rw_weak["is_weak_zone"]) and int(rw_riv["silver"]) > int(rw_weak["silver"]) and int(rw_riv["jp"]) > int(rw_weak["jp"]), "Stronger biome yields sustainably higher silver & JP than overleveled weak zone")
+	gs.add_item("qingxin_pendant", 1)
+	gs.equip_accessory("lin_qingyun", "qingxin_pendant")
+	_check(absf(EncounterSystem.get_encounter_rate_multiplier(gs) - 0.50) < 0.01, "qingxin_pendant halves random encounter rate (0.50x)")
+
+	# 16. Round 16: Gentle Encounter Ramp & Cross-City Trade Loop (Strict Anti-Arbitrage, Finite Stock, Restock & Save)
+	gs.reset_new_game("商旅侠", false)
+	gs.gold = 300
+	gs.quest_stage = 4
+	gs.world_flags["xuchang_case_resolved"] = true
+	gs.world_flags["nanyang_guanyu_resolved"] = true
+	gs.world_flags["chaisang_ganning_resolved"] = true
+	# Anti-arbitrage invariant across all 4 cities even when prosperous!
+	var no_local_arb := true
+	for cid in ["huaiyin", "xuchang", "nanyang", "chaisang"]:
+		var gid: String = TradeSystem.get_city_export_id(cid)
+		if TradeSystem.get_sell_price(gs, cid, gid) >= TradeSystem.get_buy_price(cid):
+			no_local_arb = false
+	_check(no_local_arb, "Strict anti-arbitrage: local sell price < buy price across all 4 prosperous cities")
+	# Finite stock depletion + block 4th buy + natural 25-step travel restock
+	_check(bool(TradeSystem.buy_local_good(gs, "huaiyin")["ok"]) and bool(TradeSystem.buy_local_good(gs, "huaiyin")["ok"]) and bool(TradeSystem.buy_local_good(gs, "huaiyin")["ok"]), "Buying 3 crates of Runan herbs depletes Huaiyin initial stock")
+	var gold_empty: int = gs.gold
+	_check(not bool(TradeSystem.buy_local_good(gs, "huaiyin")["ok"]) and gs.gold == gold_empty, "Empty stock blocks 4th buy without deducting silver")
+	_check(TradeSystem.on_world_travel_steps(gs, 25.0) and TradeSystem.get_city_stock(gs, "huaiyin") == 1, "Walking 25 logical steps naturally replenishes city stock (+1)")
+	# Cross-city sell profit (Huaiyin herbs sold in prosperous Chaisang: 42 -> 82 = +40 net!)
+	var sell_res: Dictionary = TradeSystem.sell_good(gs, "chaisang", "trade_runan_herbs")
+	_check(bool(sell_res["ok"]) and int(sell_res["price"]) == 82 and int(sell_res["profit"]) == 40, "Selling Huaiyin herbs in prosperous Chaisang yields 82 silver (+40 net profit)")
+	var sd16: Dictionary = gs.to_save_dict()
+	gs.reset_new_game()
+	_check(gs.from_save_dict(sd16) and TradeSystem.get_city_stock(gs, "huaiyin") == 1 and int(gs.world_flags["trade_state"]["total_profit"]) == 40, "Save/Load preserves exact trade stock & cumulative profit")
+
+	# 17. Round 17: Xun Yu (Wei #3), Independent 3-Faction Thresholds & Natural Sima Yi Lead Trigger
+	gs.reset_new_game("王佐考官", false)
+	gs.recruit_hero("xu_chu")
+	gs.recruit_hero("guojia")
+	gs.recruit_hero("guanyu")
+	gs.recruit_hero("ganning")
+	var fp_before: Dictionary = gs.get_faction_progress()
+	_check(int(fp_before["wei"]["count"]) == 2 and not bool(fp_before["wei"]["strategist_unlocked"]) and not bool(gs.world_flags.get("sima_yi_lead_unlocked", false)), "With 2 Wei + 1 Shu + 1 Wu (4 total companions), Wei is 2/3 and Sima Yi lead stays locked")
+	_check(int(fp_before["shu"]["count"]) == 1 and not bool(fp_before["shu"]["strategist_unlocked"]) and int(fp_before["wu"]["count"]) == 1 and not bool(fp_before["wu"]["strategist_unlocked"]), "Shu (1/3) and Wu (1/3) thresholds stay strictly independent")
+	# Recruiting 3rd genuine Wei hero (Xun Yu) naturally triggers Sima Yi's lead without auto-recruiting Sima Yi!
+	_check(gs.recruit_hero("xunyu"), "Xun Yu recruits cleanly as 3rd Cao Wei hero")
+	var fp_after: Dictionary = gs.get_faction_progress()
+	_check(int(fp_after["wei"]["count"]) == 3 and bool(fp_after["wei"]["strategist_unlocked"]) and bool(gs.world_flags.get("sima_yi_lead_unlocked", false)), "Recruiting 3rd Wei hero naturally unlocks Sima Yi lead (3/3)")
+	_check(not gs.has_hero("simayi") and not gs.has_hero("sima_yi"), "Sima Yi lead never auto-recruits Sima Yi into party")
+	_check(int(fp_after["shu"]["count"]) == 1 and not bool(fp_after["shu"]["strategist_unlocked"]) and int(fp_after["wu"]["count"]) == 1 and not bool(fp_after["wu"]["strategist_unlocked"]), "Unlocking Wei strategist lead does not leak into Shu or Wu counts")
+	# Xun Yu unique support skill tree & JP upgrade + mentorship
+	var xy_eff: Dictionary = gs.get_effective_stats("xunyu")
+	_check(int(xy_eff["max_mp"]) >= 130 and int(xy_eff["def"]) >= 26, "Xun Yu effective stats include Ivory Tablet + Qingyi Mingbian bonuses")
+	var xy_up: Dictionary = gs.learn_skill_with_jp("xunyu", "wangzuo_ce_2")
+	_check(bool(xy_up["ok"]) and bool(xy_up["auto_replaced"]) and gs.party["xunyu"]["equipped_active"].has("wangzuo_ce_2"), "Xun Yu learns Wangzuo Ce II with JP and auto-replaces Rank I")
+	var xy_mentor: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_xunyu")
+	_check(bool(xy_mentor["handled"]) and MentorSystem.is_unlocked(gs, "xunyu"), "Xun Yu mentorship unlocks Wangzuo Qingxin Ce qualification for protagonist")
+	var wei_banter: Dictionary = PartyBanter.pick_next_banter(gs, "xuchang_main_street")
+	_check(String(wei_banter.get("id", "")) == "wei_trio_sima_yi_letter", "Wei trio triggers Sima Yi letter banter in Xuchang")
+
+	# 18. Round 18: Lu Su (Wu #2), Independent 3-Faction Thresholds, Economic Passive & Clear Unit/Total Trade Copy
+	var pre_herbs_price: int = TradeSystem.get_sell_price(gs, "chaisang", "trade_runan_herbs")
+	_check(gs.recruit_hero("lusu"), "Lu Su recruits cleanly as 2nd Wu hero")
+	var fp18: Dictionary = gs.get_faction_progress()
+	_check(int(fp18["wu"]["count"]) == 2 and not bool(fp18["wu"]["strategist_unlocked"]), "Wu reaches 2/3 (Gan Ning + Lu Su) and Zhou Yu stays strictly locked (< 3)")
+	_check(int(fp18["wei"]["count"]) == 3 and int(fp18["shu"]["count"]) == 1, "Recruiting Lu Su preserves independent Wei (3/3) and Shu (1/3) counts")
+	_check(gs.get_party_silver_bonus_pct() == 25, "Lu Su passive Dunhou Zhangzhe grants +25% post-battle silver bonus")
+	var post_herbs_price: int = TradeSystem.get_sell_price(gs, "chaisang", "trade_runan_herbs")
+	_check(post_herbs_price == pre_herbs_price + 4, "Lu Su passive adds +4 silver per imported trade crate (%d -> %d)" % [pre_herbs_price, post_herbs_price])
+	var no_arb_lusu := true
+	for cid18 in ["huaiyin", "xuchang", "nanyang", "chaisang"]:
+		var gid18: String = TradeSystem.get_city_export_id(cid18)
+		if TradeSystem.get_sell_price(gs, cid18, gid18) >= TradeSystem.get_buy_price(cid18):
+			no_arb_lusu = false
+	_check(no_arb_lusu, "Anti-arbitrage still strictly holds across all 4 cities even with Lu Su passive active")
+	# Multi-item trade choice copy clearly shows unit price AND bulk total price
+	gs.add_item("trade_runan_herbs", 2)
+	var tc18: Array = TradeSystem.build_trade_choices(gs, "chaisang")
+	var has_unit_lbl := false
+	var has_total_lbl := false
+	for ch in tc18:
+		var lbl := String(ch.get("label", ""))
+		if lbl.contains("【售1份】") and lbl.contains("单价 %d两" % post_herbs_price):
+			has_unit_lbl = true
+		if lbl.contains("【全售×2】") and lbl.contains("单价 %d两" % post_herbs_price) and lbl.contains("总计 %d两" % (post_herbs_price * 2)):
+			has_total_lbl = true
+	_check(has_unit_lbl and has_total_lbl, "Trade choices clearly display BOTH single unit price and xN total price")
+	var bulk_res: Dictionary = TradeSystem.sell_all_good(gs, "chaisang", "trade_runan_herbs")
+	_check(bool(bulk_res["ok"]) and int(bulk_res["qty"]) == 2 and int(bulk_res["total_price"]) == post_herbs_price * 2 and gs.get_item_count("trade_runan_herbs") == 0, "sell_all_good sells x2 crates at exact unit*2 total price")
+	# Lu Su JP upgrade, mentorship & Shu-Wu mediation banter
+	var ls_up: Dictionary = gs.learn_skill_with_jp("lusu", "zhiqun_supply_2")
+	_check(bool(ls_up["ok"]) and bool(ls_up["auto_replaced"]) and gs.party["lusu"]["equipped_active"].has("zhiqun_supply_2"), "Lu Su upgrades Zhiqun Supply I -> II with JP and auto-replaces slot")
+	var ls_m: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_lusu")
+	_check(bool(ls_m["handled"]) and MentorSystem.is_unlocked(gs, "lusu"), "Lu Su mentorship unlocks Zhiqun Huiqi Ce qualification for protagonist")
+	var wu_shu_banter: Dictionary = PartyBanter.pick_next_banter(gs, "chaisang_main_street")
+	_check(String(wu_shu_banter.get("id", "")) == "trio_lusu_mediates_shu_wu", "Lu Su + Gan Ning + Guan Yu triggers Shu-Wu mediator banter in Chaisang")
+
+	# 19. Round 20: Out-of-Battle Consumable Use & Unified 7-Tab Menu Compatibility
+	gs.party["lin_qingyun"]["hp"] = 50
+	gs.add_item("jinchuang_balm", 2)
+	var pre_balm: int = gs.get_item_count("jinchuang_balm")
+	var use_ok: Dictionary = gs.use_consumable_on_hero("lin_qingyun", "jinchuang_balm")
+	_check(bool(use_ok["ok"]) and int(gs.party["lin_qingyun"]["hp"]) == 115 and gs.get_item_count("jinchuang_balm") == pre_balm - 1, "Out-of-battle consumable heals wounded hero & decrements stock")
+	gs.heal_party_full()
+	var use_full: Dictionary = gs.use_consumable_on_hero("lin_qingyun", "jinchuang_balm")
+	_check(not bool(use_full["ok"]) and gs.get_item_count("jinchuang_balm") == pre_balm - 1, "Consumable at full HP/MP rejected without wasting item")
+	_check(GameMenuModal.TABS.size() == 7, "Unified GameMenuModal defines all 7 dedicated tabs (状态/技能/装备/物品/队伍/纪事/系统)")
+
+	# 20. Round 22: Zhao Yun (Shu #2), High-Mobility Low-Delay Spear Kit, Independent Shu 2/3 & Save/Load
+	_check(gs.recruit_hero("zhaoyun"), "Zhao Yun recruits cleanly as 2nd Shu hero")
+	var fp22: Dictionary = gs.get_faction_progress()
+	_check(int(fp22["shu"]["count"]) == 2 and not bool(fp22["shu"]["strategist_unlocked"]), "Shu reaches 2/3 (Guan Yu + Zhao Yun) and Zhuge Liang stays strictly locked (< 3)")
+	_check(int(fp22["wei"]["count"]) == 3 and int(fp22["wu"]["count"]) == 2 and not bool(fp22["wu"]["strategist_unlocked"]), "Recruiting Zhao Yun preserves independent Wei (3/3) and Wu (2/3) counts")
+	var zy_eff: Dictionary = gs.get_effective_stats("zhaoyun")
+	var gy_eff22: Dictionary = gs.get_effective_stats("guanyu")
+	_check(int(zy_eff["move"]) >= 6 and int(zy_eff["spd"]) > int(gy_eff22["spd"]), "Zhao Yun has distinct high-mobility spear stats (Move %d >= 6, Spd %d > Guan Yu %d)" % [int(zy_eff["move"]), int(zy_eff["spd"]), int(gy_eff22["spd"])])
+	var sk_qitan: Dictionary = dr.get_skill("qitan_spear")
+	var sk_qinglong: Dictionary = dr.get_skill("qinglong_sweep")
+	_check(int(sk_qitan.get("delay", 999)) <= 75 and int(sk_qitan.get("range", 0)) == 2 and int(sk_qitan.get("delay", 999)) < int(sk_qinglong.get("delay", 0)), "Zhao Yun spear skill Qitan I has low delay (72) & 2-tile reach vs Guan Yu heavy cleave (116)")
+	var zy_up: Dictionary = gs.learn_skill_with_jp("zhaoyun", "qitan_spear_2")
+	_check(bool(zy_up["ok"]) and bool(zy_up["auto_replaced"]) and gs.party["zhaoyun"]["equipped_active"].has("qitan_spear_2"), "Zhao Yun upgrades Qitan Spear I -> II (Delay 66) with JP and auto-replaces slot")
+	var zy_m: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_zhaoyun")
+	_check(bool(zy_m["handled"]) and MentorSystem.is_unlocked(gs, "zhaoyun"), "Zhao Yun mentorship unlocks Youlong Dianxing Ci qualification for protagonist")
+	var shu_duo_banter: Dictionary = PartyBanter.pick_next_banter(gs, "nanyang_west_post")
+	_check(String(shu_duo_banter.get("id", "")) == "duo_shu_guanyu_zhaoyun", "Guan Yu + Zhao Yun triggers Shu duo blade-and-spear banter at Nanyang West Post")
+
+	# 21. Round 23: Lu Meng (Wu #3), Guamu Xiangkan Learning-Growth Passive, Natural Wu 3/3 Zhou Yu Lead (NO auto-recruit!)
+	_check(gs.recruit_hero("lumeng"), "Lu Meng recruits cleanly as 3rd Wu hero")
+	var fp23: Dictionary = gs.get_faction_progress()
+	_check(int(fp23["wu"]["count"]) == 3 and bool(fp23["wu"]["strategist_unlocked"]) and bool(gs.world_flags.get("zhou_yu_lead_unlocked", false)), "Wu reaches 3/3 (Gan Ning + Lu Su + Lu Meng) and naturally unlocks Zhou Yu lead")
+	_check(not gs.has_hero("zhouyu"), "Zhou Yu lead strictly NEVER auto-recruits Zhou Yu into party")
+	_check(int(fp23["wei"]["count"]) == 3 and int(fp23["shu"]["count"]) == 2 and not bool(fp23["shu"]["strategist_unlocked"]), "Unlocking Wu 3/3 preserves independent Wei (3/3) and Shu (2/3, Zhuge Liang locked)")
+	var lm_pre: Dictionary = gs.get_effective_stats("lumeng")
+	var lm_up: Dictionary = gs.learn_skill_with_jp("lumeng", "baiyi_dujiang_2")
+	var lm_post: Dictionary = gs.get_effective_stats("lumeng")
+	_check(bool(lm_up["ok"]) and bool(lm_up["auto_replaced"]) and gs.party["lumeng"]["equipped_active"].has("baiyi_dujiang_2"), "Lu Meng upgrades Baiyi Dujiang I -> II with JP and auto-replaces slot")
+	_check(int(lm_post["atk"]) == int(lm_pre["atk"]) + 2 and int(lm_post["def"]) == int(lm_pre["def"]) + 2 and int(lm_post["spd"]) == int(lm_pre["spd"]) + 4 and int(lm_post["max_hp"]) == int(lm_pre["max_hp"]) + 8, "Lu Meng Guamu Xiangkan passive permanently grows ATK+2/DEF+2/SPD+4/HP+8 upon learning a skill")
+	var lm_m: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_lumeng")
+	_check(bool(lm_m["handled"]) and MentorSystem.is_unlocked(gs, "lumeng"), "Lu Meng mentorship unlocks Baiyi Qianfeng qualification for protagonist")
+	var wu_trio_banter: Dictionary = PartyBanter.pick_next_banter(gs, "chaisang_main_street")
+	_check(String(wu_trio_banter.get("id", "")) == "wu_trio_zhou_yu_letter", "Wu trio (Gan Ning + Lu Su + Lu Meng) triggers Zhou Yu qin-letter banter in Chaisang")
+
+	# 22. Round 24: Protagonist 8-Dir Stride Continuity, Body-Centerline Footpoints & Honest Xu Chu Status
+	DirectionalSprite2D.clear_manifest_cache()
+	var m24: Dictionary = DirectionalSprite2D.load_manifest()
+	var lin24: Dictionary = m24["characters"]["lin_qingyun"]
+	_check(String(lin24["walk"]["E"][0]["path"]).contains("walk_E_0") and String(lin24["walk"]["W"][0]["path"]).contains("walk_W_0"), "Protagonist E/W walk starts immediately on stride frame (not idle)")
+	var ds_lin := DirectionalSprite2D.new()
+	ds_lin._ready()
+	ds_lin.setup_character("lin_qingyun", "", 0.48)
+	ds_lin.set_direction("SE")
+	ds_lin.set_anim_state("walk")
+	ds_lin._process(0.13)
+	var pre_turn_idx: int = ds_lin._frame_idx
+	ds_lin.set_direction("E")
+	_check(pre_turn_idx == 1 and ds_lin._frame_idx == 1 and ds_lin.logical_dir == "E", "Mid-walk direction change preserves stride phase continuously without reset")
+	ds_lin.free()
+	var xc24: Dictionary = m24["characters"]["xu_chu"]
+	_check(Dictionary(xc24.get("walk", {})).is_empty() and Array(xc24.get("missing_walk_directions", [])).size() == 8, "Xu Chu honestly keeps empty walk dict (no fake or mirrored walk frames)")
+
+	_test_round25()
+	print("========================================")
+	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
+	print("========================================")
+	get_tree().quit(0 if failed == 0 else 1)
+
+func _test_round25() -> void:
+	GameState.reset_new_game()
+	GameState.recruit_hero("xu_chu")
+	GameState.active_squad.erase("xu_chu")
+	for i in range(1, 4):
+		GameState.claim_reward_once("collect_star_rubbing_%d" % i, {"item": "star_rubbing_%d" % i})
+	GameState.add_item("xuantie_chainmail")
+	GameState.party["xu_chu"]["weapon"] = "qingshuang_sword"
+	var legacy := GameState.to_save_dict()
+	legacy["schema_version"] = 4
+	legacy["world_flags"].erase("qual_tri_star_rubbings")
+	_check(GameState.from_save_dict(JSON.parse_string(JSON.stringify(legacy))) and GameState.schema_version == 5, "Read legacy v4 save as v5")
+	_check(GameState.has_star_trial(1) and GameState.has_star_trial(2) and not GameState.has_star_trial(3), "Legacy gear in bag or on reserve counts, rubbing alone does not")
+	_check(GameState.world_flags.get("qual_tri_star_rubbings", false), "Restore missing legacy secret qualification")
+	var jp := int(GameState.party[GameState.PROTAGONIST_ID]["jp"])
+	_check(not GameState.complete_star_trial(1, {}) and not GameState.complete_star_trial(2, {}), "Migrated gear cannot pay JP twice")
+	_check(GameState.complete_star_trial(3, {}) and GameState.get_item_count("star_rubbing_3") == 1 and GameState.get_item_count("jiangdong_scale_armor") == 1, "Legacy exploration still permits the missing reward")
+	var saved := GameState.to_save_dict()
+	GameState.from_save_dict(JSON.parse_string(JSON.stringify(saved)))
+	_check(not GameState.complete_star_trial(3, {}) and GameState.party[GameState.PROTAGONIST_ID]["jp"] == jp + 30, "Reload v5 without double-paying city JP")
+	GameState.reset_new_game()
+	for i in range(1, 4):
+		var rubbing := "star_rubbing_%d" % i
+		var won := GameState.complete_star_trial(i, {})
+		_check(won and not GameState.claim_reward_once("collect_" + rubbing, {"item": rubbing}) and GameState.get_item_count(rubbing) == 1, "City first blocks duplicate exploration rubbing %d" % i)
+	_check(GameState.world_flags.get("qual_tri_star_rubbings", false), "City-only route also unlocks secret")
+	var queue := TimelineEngine.build_upcoming_queue([{"uid": "a", "spd": 100, "slow_turns": 1}], 3)
+	_check(queue[0].eff_spd == 78 and queue[1].eff_spd == 100 and is_equal_approx(queue[2].time - queue[1].time, 100.0), "Forecast expires slow after its last turn")

@@ -21,16 +21,22 @@ const SCENES := {
 var pending_spawn: Vector2 = Vector2(-1, -1)
 var battle_config: Dictionary = {}
 var is_in_battle: bool = false
+# Kept in memory only. Manual slots and the player autosave never serve as retry buffers.
+var _battle_checkpoint: Dictionary = {}
 
 func go_to(scene_id: String, spawn_pos: Vector2 = Vector2(-1, -1)) -> void:
 	if not SCENES.has(scene_id):
 		push_error("SceneRouter unknown scene: " + scene_id)
 		return
+	if scene_id == "gudu_battle":
+		start_battle({})
+		return
 	pending_spawn = spawn_pos
-	is_in_battle = (scene_id == "gudu_battle")
-	if not is_in_battle:
-		battle_config.clear()
-	if scene_id != "main_menu" and scene_id != "gudu_battle" and scene_id != "opening_sequence":
+	is_in_battle = false
+	battle_config.clear()
+	_battle_checkpoint.clear()
+	GameState.pre_battle_snapshot.clear()
+	if scene_id != "main_menu" and scene_id != "opening_sequence":
 		GameState.current_scene = scene_id
 		if spawn_pos.x >= 0:
 			if scene_id == "overworld_map":
@@ -57,16 +63,44 @@ func leave_subscene(fallback_scene: String, fallback_pos: Vector2, fallback_dir:
 		var p = top.get("pos", [fallback_pos.x, fallback_pos.y])
 		var rpos := Vector2(float(p[0]), float(p[1])) if (typeof(p) == TYPE_ARRAY and p.size() >= 2) else fallback_pos
 		GameState.player_dir = String(top.get("dir", fallback_dir))
-		if SCENES.has(rscene):
+		if rscene == fallback_scene and SCENES.has(rscene):
 			go_to(rscene, rpos)
 			return
+		# Older saves may contain a different city’s return stack after defeat.
+		GameState.scene_return_stack.clear()
 	GameState.player_dir = fallback_dir
 	go_to(fallback_scene, fallback_pos)
 
 func start_battle(config: Dictionary) -> void:
+	if is_in_battle:
+		return
 	battle_config = config.duplicate(true)
+	if GameState.pre_battle_snapshot.is_empty():
+		var origin := String(config.get("return_scene", GameState.current_scene))
+		var pos := GameState.overworld_pos if origin == "overworld_map" else GameState.player_pos
+		EncounterSystem.snapshot_return_point(origin, config.get("return_pos", pos), GameState.player_dir)
+	_battle_checkpoint = GameState.to_save_dict()
 	is_in_battle = true
 	get_tree().change_scene_to_file(SCENES["gudu_battle"])
+
+func battle_origin_name() -> String:
+	return GameState.get_scene_display_name(String(GameState.pre_battle_snapshot.get("scene", GameState.current_scene)))
+
+func recover_defeat(retry: bool) -> void:
+	if not is_in_battle or _battle_checkpoint.is_empty():
+		return
+	if not GameState.from_save_dict(_battle_checkpoint):
+		push_error("Cannot restore battle checkpoint")
+		return
+	if retry:
+		# Rebuild all combatants and props from the original configuration.
+		get_tree().change_scene_to_file(SCENES["gudu_battle"])
+		return
+	var point := EncounterSystem.consume_return_point(GameState.current_scene, GameState.player_pos)
+	GameState.player_dir = point["dir"]
+	if battle_config.get("mode") == "wild":
+		GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 14)
+	go_to(point["scene"], point["pos"])
 
 func load_saved_scene(slot_idx: int = -1) -> bool:
 	var ok := false

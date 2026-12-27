@@ -162,7 +162,7 @@
       "jp_cost": 120,
       "prereqs": ["chuanyun_sword", "qimen_slow"],
       "requires_qualification": "tri_star_rubbings",
-      "qualification_hint": "集齐三枚汉代星碑拓片（许昌天枢 · 南阳天璇 · 柴桑天玑）",
+      "qualification_hint": "集齐天枢、天璇、天玑拓片（探索或城市试炼均可）",
       "min_level": 1,
       "mp_cost": 18,
       "delay": 112,
