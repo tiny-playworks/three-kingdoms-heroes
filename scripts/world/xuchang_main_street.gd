@@ -34,10 +34,10 @@ func _build_scene() -> void:
 	if yamen: yamen.modulate = Color(0.94, 0.91, 0.86)
 	add_plaque_label("许昌司仓官署", Vector2(635, 290), 16, Color(0.99, 0.90, 0.56))
 
-	# 2. NE Wenyuan Bookshop (文渊书肆 -> Enterable Sub-Scene #2!)
+	# 2. NE Wenyuan Bookshop (文渊书肆 -> Enterable Sub-Scene #2! Round 24: portal & plaque aligned directly to front stairs!)
 	var bookshop := add_iso_building("xuchang_bookshop", Vector2(1245, 390), 0.78, make_iso_diamond(Vector2(1245, 315), 118.0, 138.0), Vector2(-115, 14))
 	if bookshop: bookshop.modulate = Color(0.96, 0.94, 0.88)
-	add_plaque_label("▲ 进文渊书肆", Vector2(1188, 438), 16, Color(1.0, 0.92, 0.62), fg_layer)
+	add_plaque_label("▲ 进文渊书肆", Vector2(1265, 442), 16, Color(1.0, 0.92, 0.62), fg_layer)
 
 	# 3. SW Tea & Notice Pavilion (茶亭与布告栏)
 	add_iso_building("xuchang_tea", Vector2(455, 735), 0.74, make_iso_diamond(Vector2(485, 658), 112.0, 134.0), Vector2(0, 16))
@@ -53,7 +53,8 @@ func _build_scene() -> void:
 	add_plaque_label("✦ 官府布告栏（查案）", Vector2(735, 518), 14, Color(1.0, 0.90, 0.48))
 	add_spot_interactable("notice_board", Vector2(735, 650), 86.0)
 
-	add_iso_prop("village_well", Vector2(1095, 765), 0.62, make_iso_diamond(Vector2(1095, 748), 40.0, 30.0))
+	# Round 24: moved village_well clear of xuchang_weapons porch/spear-rack & moved xuchang_courier clear of roof clipping!
+	add_iso_prop("village_well", Vector2(1010, 760), 0.62, make_iso_diamond(Vector2(1010, 743), 40.0, 30.0))
 
 	# Post-Resolution Relief Grain Carts (visible once Xuchang grain crisis is resolved!)
 	_relief_cart_1 = add_iso_prop("grain_cart", Vector2(930, 620), 0.68)
@@ -69,10 +70,10 @@ func _build_scene() -> void:
 	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/merchant_chen/idle_SE.webp", Vector2(805, 695), "", "SE", 0.47)
 	_npc_clerk = add_npc("xuchang_clerk", "司仓吏王奎", "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp", Vector2(655, 515), "", "SW", 0.47)
 	_npc_refugee = add_npc("xuchang_refugee", "许昌灾民阿婶", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(620, 745), "", "SE", 0.47)
-	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1185, 675), "", "SE", 0.47)
+	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1110, 650), "", "SW", 0.47)
 
 	# --- Multi-Scene City Portals (Wired to SceneRouter Return Stack!) ---
-	add_portal("enter_bookshop", Rect2(1190, 435, 102, 62), "文渊书肆")
+	add_portal("enter_bookshop", Rect2(1215, 405, 118, 72), "文渊书肆")
 	add_portal("enter_granary_yard", Rect2(160, 325, 165, 92), "城西官仓暗院")
 	add_portal("exit_south_gate", Rect2(835, 895, 190, 80), "中原大地图")
 

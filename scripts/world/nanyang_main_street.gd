@@ -36,26 +36,26 @@ func _build_scene() -> void:
 	add_iso_building("nanyang_weapons", Vector2(1375, 730), 0.75, make_iso_diamond(Vector2(1392, 650), 120.0, 118.0), Vector2(0, 14))
 
 	# --- Real B3/B1 Modular Props ---
-	add_iso_prop("ancient_locust_tree", Vector2(1065, 505), 0.70, make_iso_diamond(Vector2(1065, 486), 38.0, 28.0))
-	add_iso_prop("ancient_locust_tree_upper", Vector2(1065, 505), 0.70, PackedVector2Array(), fg_layer)
-	add_iso_prop("village_well", Vector2(930, 610), 0.62, make_iso_diamond(Vector2(930, 594), 40.0, 30.0))
+	add_iso_prop("ancient_locust_tree", Vector2(1085, 505), 0.70, make_iso_diamond(Vector2(1085, 486), 38.0, 28.0))
+	add_iso_prop("ancient_locust_tree_upper", Vector2(1085, 505), 0.70, PackedVector2Array(), fg_layer)
+	add_iso_prop("village_well", Vector2(1045, 650), 0.62, make_iso_diamond(Vector2(1045, 634), 40.0, 30.0))
 
-	# Hedong Bounty Notice Signpost (central market)
-	add_iso_prop("courier_signpost", Vector2(745, 595), 0.74, make_iso_diamond(Vector2(745, 585), 22.0, 18.0))
-	_bounty_label = add_plaque_label("！河东解良海捕文书", Vector2(745, 462), 14, Color(1.0, 0.76, 0.44))
-	add_spot_interactable("bounty_poster", Vector2(745, 595), 88.0)
+	# Hedong Bounty Notice Signpost (Round 24: moved clear of apothecary eaves & zero overlap with Xieliang elder!)
+	add_iso_prop("courier_signpost", Vector2(785, 675), 0.74, make_iso_diamond(Vector2(785, 665), 22.0, 18.0))
+	_bounty_label = add_plaque_label("！河东解良海捕文书", Vector2(770, 550), 14, Color(1.0, 0.76, 0.44))
+	add_spot_interactable("bounty_poster", Vector2(785, 675), 88.0)
 
-	# Clear Exit Plaques
-	add_plaque_label("↖ 出宛西门 · 往宛西古驿 / 博望坡道（寻访关羽·赵云）", Vector2(345, 365), 15, Color(0.99, 0.92, 0.62), ground_layer)
+	# Clear Exit Plaques (Round 24: west gate plaque cleanly positioned below HUD top bar & clearly visible!)
+	add_plaque_label("↖ 出宛西门 · 往宛西古驿 / 博望坡道", Vector2(345, 405), 15, Color(0.99, 0.92, 0.62), ground_layer)
 	add_plaque_label("▼ 出南阳南门 · 返回中原大地图", Vector2(930, 935), 18, Color(1.0, 0.94, 0.70), ground_layer)
 
-	# --- NPCs (Reused real B2 residents, transparently tracked in ASSET_TRACKER.md) ---
-	_npc_xieliang_elder = add_npc("xieliang_elder", "解良苦主阿伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(820, 565), "", "SE", 0.47)
-	_npc_bailiff = add_npc("nanyang_bailiff", "南阳捕头赵虎", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(930, 485), "", "SW", 0.46)
-	_npc_tea_host = add_npc("nanyang_tea_host", "茶肆阿娘", "res://assets/art_han25d/chars/liu_erniang/idle_SE.webp", Vector2(710, 745), "", "SE", 0.47)
+	# --- NPCs (Round 24: Tea Host standing clearly outside Tea House porch; Elder cleanly spaced beside Bounty Signpost!) ---
+	_npc_xieliang_elder = add_npc("xieliang_elder", "解良苦主阿伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(900, 665), "", "SW", 0.47)
+	_npc_bailiff = add_npc("nanyang_bailiff", "南阳捕头赵虎", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(955, 505), "", "SW", 0.46)
+	_npc_tea_host = add_npc("nanyang_tea_host", "茶肆阿娘", "res://assets/art_han25d/chars/liu_erniang/idle_SE.webp", Vector2(775, 495), "", "SE", 0.47)
 
 	# --- Multi-Scene City Portals (Return Stack!) ---
-	add_portal("enter_west_post", Rect2(150, 315, 175, 95), "宛西古驿")
+	add_portal("enter_west_post", Rect2(150, 345, 185, 95), "宛西古驿")
 	add_portal("exit_south_gate", Rect2(835, 895, 190, 80), "中原大地图")
 
 	_refresh_nanyang_visuals()

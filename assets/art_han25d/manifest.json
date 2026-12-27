@@ -1,124 +1,124 @@
 {
 	"buildings": {
 		"apothecary": {
-			"anchor_x": 268,
-			"anchor_y": 530,
+			"anchor_x": 268.0,
+			"anchor_y": 530.0,
 			"facing": "SE",
-			"height": 539,
+			"height": 539.0,
 			"path": "res://assets/art_han25d/buildings/apothecary.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"chaisang_apothecary": {
-			"anchor_x": 380,
-			"anchor_y": 417,
+			"anchor_x": 380.0,
+			"anchor_y": 417.0,
 			"facing": "SE",
-			"height": 426,
+			"height": 426.0,
 			"path": "res://assets/art_han25d/buildings/chaisang_apothecary.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"chaisang_residence": {
-			"anchor_x": 174,
-			"anchor_y": 526,
+			"anchor_x": 174.0,
+			"anchor_y": 526.0,
 			"facing": "SE",
-			"height": 535,
+			"height": 535.0,
 			"path": "res://assets/art_han25d/buildings/chaisang_residence.webp",
-			"width": 411
+			"width": 411.0
 		},
 		"chaisang_tea": {
-			"anchor_x": 303,
-			"anchor_y": 438,
+			"anchor_x": 303.0,
+			"anchor_y": 438.0,
 			"facing": "SE",
-			"height": 447,
+			"height": 447.0,
 			"path": "res://assets/art_han25d/buildings/chaisang_tea.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"nanyang_apothecary": {
-			"anchor_x": 185,
-			"anchor_y": 505,
+			"anchor_x": 185.0,
+			"anchor_y": 505.0,
 			"facing": "SE",
-			"height": 516,
+			"height": 516.0,
 			"path": "res://assets/art_han25d/buildings/nanyang_apothecary.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"nanyang_residence": {
-			"anchor_x": 287,
-			"anchor_y": 437,
+			"anchor_x": 287.0,
+			"anchor_y": 437.0,
 			"facing": "SE",
-			"height": 442,
+			"height": 442.0,
 			"path": "res://assets/art_han25d/buildings/nanyang_residence.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"nanyang_tea": {
-			"anchor_x": 168,
-			"anchor_y": 462,
+			"anchor_x": 168.0,
+			"anchor_y": 462.0,
 			"facing": "SE",
-			"height": 467,
+			"height": 467.0,
 			"path": "res://assets/art_han25d/buildings/nanyang_tea.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"nanyang_weapons": {
-			"anchor_x": 308,
-			"anchor_y": 428,
+			"anchor_x": 308.0,
+			"anchor_y": 428.0,
 			"facing": "SW",
-			"height": 437,
+			"height": 437.0,
 			"path": "res://assets/art_han25d/buildings/nanyang_weapons.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"residence": {
-			"anchor_x": 202,
-			"anchor_y": 526,
+			"anchor_x": 202.0,
+			"anchor_y": 526.0,
 			"facing": "SE",
-			"height": 535,
+			"height": 535.0,
 			"path": "res://assets/art_han25d/buildings/residence.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"tea_tavern": {
-			"anchor_x": 163,
-			"anchor_y": 478,
+			"anchor_x": 163.0,
+			"anchor_y": 478.0,
 			"facing": "SE",
-			"height": 486,
+			"height": 486.0,
 			"path": "res://assets/art_han25d/buildings/tea_tavern.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"weapon_shop": {
-			"anchor_x": 273,
-			"anchor_y": 485,
+			"anchor_x": 273.0,
+			"anchor_y": 485.0,
 			"facing": "SW",
-			"height": 492,
+			"height": 492.0,
 			"path": "res://assets/art_han25d/buildings/weapon_shop.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"xuchang_bookshop": {
-			"anchor_x": 246,
-			"anchor_y": 512,
+			"anchor_x": 246.0,
+			"anchor_y": 512.0,
 			"facing": "SE",
-			"height": 517,
+			"height": 517.0,
 			"path": "res://assets/art_han25d/buildings/xuchang_bookshop.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"xuchang_tea": {
-			"anchor_x": 257,
-			"anchor_y": 475,
+			"anchor_x": 257.0,
+			"anchor_y": 475.0,
 			"facing": "SE",
-			"height": 486,
+			"height": 486.0,
 			"path": "res://assets/art_han25d/buildings/xuchang_tea.webp",
-			"width": 531
+			"width": 531.0
 		},
 		"xuchang_weapons": {
-			"anchor_x": 377,
-			"anchor_y": 350,
+			"anchor_x": 377.0,
+			"anchor_y": 350.0,
 			"facing": "SW",
-			"height": 358,
+			"height": 358.0,
 			"path": "res://assets/art_han25d/buildings/xuchang_weapons.webp",
-			"width": 560
+			"width": 560.0
 		},
 		"xuchang_yamen": {
-			"anchor_x": 186,
-			"anchor_y": 363,
+			"anchor_x": 186.0,
+			"anchor_y": 363.0,
 			"facing": "SE",
-			"height": 366,
+			"height": 366.0,
 			"path": "res://assets/art_han25d/buildings/xuchang_yamen.webp",
-			"width": 560
+			"width": 560.0
 		}
 	},
 	"characters": {
@@ -126,18 +126,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 68,
-					"foot_y": 219,
-					"height": 222,
+					"foot_x": 68.0,
+					"foot_y": 219.0,
+					"height": 222.0,
 					"path": "res://assets/art_han25d/chars/blade_bandit/idle_NE.webp",
-					"width": 167
+					"width": 167.0
 				},
 				"SW": {
-					"foot_x": 122,
-					"foot_y": 219,
-					"height": 222,
+					"foot_x": 122.0,
+					"foot_y": 219.0,
+					"height": 222.0,
 					"path": "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp",
-					"width": 174
+					"width": 174.0
 				}
 			},
 			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
@@ -172,18 +172,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 98,
-					"foot_y": 217,
-					"height": 220,
+					"foot_x": 98.0,
+					"foot_y": 217.0,
+					"height": 220.0,
 					"path": "res://assets/art_han25d/chars/bowang_archer_rider/idle_NE.webp",
-					"width": 142
+					"width": 142.0
 				},
 				"SW": {
-					"foot_x": 49,
-					"foot_y": 217,
-					"height": 220,
+					"foot_x": 49.0,
+					"foot_y": 217.0,
+					"height": 220.0,
 					"path": "res://assets/art_han25d/chars/bowang_archer_rider/idle_SW.webp",
-					"width": 133
+					"width": 133.0
 				}
 			},
 			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
@@ -218,18 +218,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 66,
-					"foot_y": 239,
-					"height": 242,
+					"foot_x": 66.0,
+					"foot_y": 239.0,
+					"height": 242.0,
 					"path": "res://assets/art_han25d/chars/bowang_rider_cap/idle_NE.webp",
-					"width": 141
+					"width": 141.0
 				},
 				"SW": {
-					"foot_x": 79,
-					"foot_y": 239,
-					"height": 242,
+					"foot_x": 79.0,
+					"foot_y": 239.0,
+					"height": 242.0,
 					"path": "res://assets/art_han25d/chars/bowang_rider_cap/idle_SW.webp",
-					"width": 140
+					"width": 140.0
 				}
 			},
 			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
@@ -264,18 +264,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 56,
-					"foot_y": 232,
-					"height": 235,
+					"foot_x": 56.0,
+					"foot_y": 232.0,
+					"height": 235.0,
 					"path": "res://assets/art_han25d/chars/bowang_spear_rider/idle_NE.webp",
-					"width": 127
+					"width": 127.0
 				},
 				"SW": {
-					"foot_x": 76,
-					"foot_y": 232,
-					"height": 235,
+					"foot_x": 76.0,
+					"foot_y": 232.0,
+					"height": 235.0,
 					"path": "res://assets/art_han25d/chars/bowang_spear_rider/idle_SW.webp",
-					"width": 126
+					"width": 126.0
 				}
 			},
 			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
@@ -310,11 +310,11 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 42,
-					"foot_y": 213,
-					"height": 216,
+					"foot_x": 42.0,
+					"foot_y": 213.0,
+					"height": 216.0,
 					"path": "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp",
-					"width": 106
+					"width": 106.0
 				}
 			},
 			"known_art_notes": "B2 fixed to top row (SE) per producer rule to keep basket prop consistent; no flip_h.",
@@ -338,18 +338,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 48,
-					"foot_y": 219,
-					"height": 222,
+					"foot_x": 48.0,
+					"foot_y": 219.0,
+					"height": 222.0,
 					"path": "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp",
-					"width": 114
+					"width": 114.0
 				},
 				"SW": {
-					"foot_x": 66,
-					"foot_y": 219,
-					"height": 222,
+					"foot_x": 66.0,
+					"foot_y": 219.0,
+					"height": 222.0,
 					"path": "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp",
-					"width": 115
+					"width": 115.0
 				}
 			},
 			"known_art_notes": "B2 2-dir front oblique (SE/SW); no flip_h.",
@@ -375,18 +375,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 106,
-					"foot_y": 217,
-					"height": 220,
+					"foot_x": 106.0,
+					"foot_y": 217.0,
+					"height": 220.0,
 					"path": "res://assets/art_han25d/chars/forest_archer/idle_NE.webp",
-					"width": 164
+					"width": 164.0
 				},
 				"SW": {
-					"foot_x": 76,
-					"foot_y": 217,
-					"height": 220,
+					"foot_x": 76.0,
+					"foot_y": 217.0,
+					"height": 220.0,
 					"path": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
-					"width": 165
+					"width": 165.0
 				}
 			},
 			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
@@ -421,60 +421,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 70,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 70.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_E.webp",
-					"width": 114
+					"width": 114.0
 				},
 				"N": {
-					"foot_x": 69,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 69.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_N.webp",
-					"width": 130
+					"width": 130.0
 				},
 				"NE": {
-					"foot_x": 85,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 85.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_NE.webp",
-					"width": 141
+					"width": 141.0
 				},
 				"NW": {
-					"foot_x": 47,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 47.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_NW.webp",
-					"width": 99
+					"width": 99.0
 				},
 				"S": {
-					"foot_x": 56,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 56.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_S.webp",
-					"width": 120
+					"width": 120.0
 				},
 				"SE": {
-					"foot_x": 48,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 48.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_SE.webp",
-					"width": 104
+					"width": 104.0
 				},
 				"SW": {
-					"foot_x": 61,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 61.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_SW.webp",
-					"width": 136
+					"width": 136.0
 				},
 				"W": {
-					"foot_x": 48,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 48.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/ganning/idle_W.webp",
-					"width": 115
+					"width": 115.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -523,60 +523,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 48,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 48.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_E.webp",
-					"width": 100
+					"width": 100.0
 				},
 				"N": {
-					"foot_x": 60,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 60.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_N.webp",
-					"width": 125
+					"width": 125.0
 				},
 				"NE": {
-					"foot_x": 60,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 60.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_NE.webp",
-					"width": 125
+					"width": 125.0
 				},
 				"NW": {
-					"foot_x": 47,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 47.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_NW.webp",
-					"width": 98
+					"width": 98.0
 				},
 				"S": {
-					"foot_x": 63,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 63.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_S.webp",
-					"width": 125
+					"width": 125.0
 				},
 				"SE": {
-					"foot_x": 50,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 50.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_SE.webp",
-					"width": 106
+					"width": 106.0
 				},
 				"SW": {
-					"foot_x": 69,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 69.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_SW.webp",
-					"width": 127
+					"width": 127.0
 				},
 				"W": {
-					"foot_x": 54,
-					"foot_y": 245,
-					"height": 248,
+					"foot_x": 54.0,
+					"foot_y": 245.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/guanyu/idle_W.webp",
-					"width": 97
+					"width": 97.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -625,60 +625,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 42,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 42.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_E.webp",
-					"width": 117
+					"width": 117.0
 				},
 				"N": {
-					"foot_x": 69,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 69.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_N.webp",
-					"width": 152
+					"width": 152.0
 				},
 				"NE": {
-					"foot_x": 65,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 65.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_NE.webp",
-					"width": 146
+					"width": 146.0
 				},
 				"NW": {
-					"foot_x": 49,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 49.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_NW.webp",
-					"width": 106
+					"width": 106.0
 				},
 				"S": {
-					"foot_x": 82,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 82.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_S.webp",
-					"width": 150
+					"width": 150.0
 				},
 				"SE": {
-					"foot_x": 60,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 60.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_SE.webp",
-					"width": 116
+					"width": 116.0
 				},
 				"SW": {
-					"foot_x": 86,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 86.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_SW.webp",
-					"width": 148
+					"width": 148.0
 				},
 				"W": {
-					"foot_x": 72,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 72.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/guojia/idle_W.webp",
-					"width": 113
+					"width": 113.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -727,63 +727,63 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 69,
+					"foot_x": 65,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_E.webp",
-					"width": 121
+					"width": 121.0
 				},
 				"N": {
-					"foot_x": 53,
+					"foot_x": 52,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_N.webp",
-					"width": 98
+					"width": 98.0
 				},
 				"NE": {
-					"foot_x": 83,
+					"foot_x": 77,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_NE.webp",
-					"width": 123
+					"width": 123.0
 				},
 				"NW": {
-					"foot_x": 56,
+					"foot_x": 60,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_NW.webp",
-					"width": 109
+					"width": 109.0
 				},
 				"S": {
-					"foot_x": 44,
+					"foot_x": 45,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_S.webp",
-					"width": 105
+					"width": 105.0
 				},
 				"SE": {
-					"foot_x": 47,
+					"foot_x": 49,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_SE.webp",
-					"width": 106
+					"width": 106.0
 				},
 				"SW": {
-					"foot_x": 44,
-					"foot_y": 221,
-					"height": 224,
-					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_SW.webp",
-					"width": 117
-				},
-				"W": {
 					"foot_x": 42,
 					"foot_y": 221,
-					"height": 224,
+					"height": 224.0,
+					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_SW.webp",
+					"width": 117.0
+				},
+				"W": {
+					"foot_x": 45,
+					"foot_y": 221,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/lin_qingyun/idle_W.webp",
-					"width": 112
+					"width": 112.0
 				}
 			},
-			"known_art_notes": "8-dir idle + 4 diagonal walk + B4 cardinal walk (S/N native 4-frame; W/E curated stride interleaved with native idle passing frame due to similar side-view columns). Consistent left-waist sword; runtime strictly forbids flip_h.",
+			"known_art_notes": "8-dir idle + 4 diagonal walk + B4 cardinal walk (S/N native 4-frame; W/E curated stride-first [stride0, idle, stride1, idle] due to similar side-view columns). Round 24 recalibrated all 8-dir idle/walk foot_x to body centerline & unified foot_y for zero head wobble and zero idle-walk vertical pop; strictly forbids flip_h.",
 			"missing_directions": [],
 			"missing_idle_directions": [],
 			"missing_states": [
@@ -830,246 +830,246 @@
 			"walk": {
 				"E": [
 					{
-						"foot_x": 69,
-						"foot_y": 221,
-						"height": 224,
-						"path": "res://assets/art_han25d/chars/lin_qingyun/idle_E.webp",
-						"width": 121
-					},
-					{
-						"foot_x": 83,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 77,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_E_0.webp",
 						"source_cell": "cardinal_r4c1",
-						"width": 136
+						"width": 136.0
 					},
 					{
-						"foot_x": 69,
+						"foot_x": 65,
 						"foot_y": 221,
-						"height": 224,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/idle_E.webp",
-						"width": 121
+						"width": 121.0
 					},
 					{
-						"foot_x": 77,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 74,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_E_1.webp",
 						"source_cell": "cardinal_r4c3",
-						"width": 133
+						"width": 133.0
+					},
+					{
+						"foot_x": 65,
+						"foot_y": 221,
+						"height": 224.0,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/idle_E.webp",
+						"width": 121.0
 					}
 				],
 				"N": [
 					{
-						"foot_x": 53,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 52,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_N_0.webp",
 						"source_cell": "cardinal_r3c1",
-						"width": 99
-					},
-					{
-						"foot_x": 61,
-						"foot_y": 219,
-						"height": 224,
-						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_N_1.webp",
-						"source_cell": "cardinal_r3c2",
-						"width": 108
-					},
-					{
-						"foot_x": 53,
-						"foot_y": 219,
-						"height": 224,
-						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_N_2.webp",
-						"source_cell": "cardinal_r3c3",
-						"width": 99
+						"width": 99.0
 					},
 					{
 						"foot_x": 60,
-						"foot_y": 219,
-						"height": 224,
+						"foot_y": 220,
+						"height": 224.0,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_N_1.webp",
+						"source_cell": "cardinal_r3c2",
+						"width": 108.0
+					},
+					{
+						"foot_x": 53,
+						"foot_y": 220,
+						"height": 224.0,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_N_2.webp",
+						"source_cell": "cardinal_r3c3",
+						"width": 99.0
+					},
+					{
+						"foot_x": 61,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_N_3.webp",
 						"source_cell": "cardinal_r3c4",
-						"width": 108
+						"width": 108.0
 					}
 				],
 				"NE": [
 					{
-						"foot_x": 80,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 79,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_0.webp",
 						"source_cell": "r4c2",
-						"width": 130
-					},
-					{
-						"foot_x": 82,
-						"foot_y": 219,
-						"height": 224,
-						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_1.webp",
-						"source_cell": "r4c3",
-						"width": 133
+						"width": 130.0
 					},
 					{
 						"foot_x": 81,
-						"foot_y": 219,
-						"height": 224,
+						"foot_y": 220,
+						"height": 224.0,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_1.webp",
+						"source_cell": "r4c3",
+						"width": 133.0
+					},
+					{
+						"foot_x": 80,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NE_2.webp",
 						"source_cell": "r4c4",
-						"width": 129
+						"width": 129.0
 					}
 				],
 				"NW": [
 					{
-						"foot_x": 61,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 60,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NW_0.webp",
 						"source_cell": "r3c1",
-						"width": 112
+						"width": 112.0
 					},
 					{
-						"foot_x": 67,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 62,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NW_1.webp",
 						"source_cell": "r3c2",
-						"width": 113
+						"width": 113.0
 					},
 					{
-						"foot_x": 64,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 63,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_NW_2.webp",
 						"source_cell": "r3c3",
-						"width": 115
+						"width": 115.0
 					}
 				],
 				"S": [
 					{
-						"foot_x": 41,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 45,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_S_0.webp",
 						"source_cell": "cardinal_r1c1",
-						"width": 105
+						"width": 105.0
 					},
 					{
-						"foot_x": 48,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 45,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_S_1.webp",
 						"source_cell": "cardinal_r1c2",
-						"width": 102
+						"width": 102.0
 					},
 					{
-						"foot_x": 47,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 45,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_S_2.webp",
 						"source_cell": "cardinal_r1c3",
-						"width": 105
+						"width": 105.0
 					},
 					{
-						"foot_x": 41,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 45,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_S_3.webp",
 						"source_cell": "cardinal_r1c4",
-						"width": 104
+						"width": 104.0
 					}
 				],
 				"SE": [
 					{
-						"foot_x": 57,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 52,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SE_0.webp",
 						"source_cell": "r2c1",
-						"width": 111
+						"width": 111.0
 					},
 					{
-						"foot_x": 48,
+						"foot_x": 51,
 						"foot_y": 220,
-						"height": 224,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SE_1.webp",
 						"source_cell": "r2c2",
-						"width": 110
+						"width": 110.0
 					},
 					{
-						"foot_x": 53,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 52,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SE_2.webp",
 						"source_cell": "r2c3",
-						"width": 112
+						"width": 112.0
 					}
 				],
 				"SW": [
 					{
-						"foot_x": 46,
+						"foot_x": 49,
 						"foot_y": 220,
-						"height": 224,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_0.webp",
 						"source_cell": "r1c1",
-						"width": 127
+						"width": 127.0
 					},
 					{
-						"foot_x": 41,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 39,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_1.webp",
 						"source_cell": "r1c2",
-						"width": 118
+						"width": 118.0
 					},
 					{
-						"foot_x": 48,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 51,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_2.webp",
 						"source_cell": "r1c3",
-						"width": 132
+						"width": 132.0
 					},
 					{
-						"foot_x": 40,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 39,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_SW_3.webp",
 						"source_cell": "r1c4",
-						"width": 118
+						"width": 118.0
 					}
 				],
 				"W": [
 					{
-						"foot_x": 42,
-						"foot_y": 221,
-						"height": 224,
-						"path": "res://assets/art_han25d/chars/lin_qingyun/idle_W.webp",
-						"width": 112
-					},
-					{
-						"foot_x": 52,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 59,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_W_0.webp",
 						"source_cell": "cardinal_r2c1",
-						"width": 135
+						"width": 135.0
 					},
 					{
-						"foot_x": 42,
+						"foot_x": 45,
 						"foot_y": 221,
-						"height": 224,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/idle_W.webp",
-						"width": 112
+						"width": 112.0
 					},
 					{
-						"foot_x": 53,
-						"foot_y": 219,
-						"height": 224,
+						"foot_x": 59,
+						"foot_y": 220,
+						"height": 224.0,
 						"path": "res://assets/art_han25d/chars/lin_qingyun/walk_W_1.webp",
 						"source_cell": "cardinal_r2c3",
-						"width": 139
+						"width": 139.0
+					},
+					{
+						"foot_x": 45,
+						"foot_y": 221,
+						"height": 224.0,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/idle_W.webp",
+						"width": 112.0
 					}
 				]
 			}
@@ -1078,18 +1078,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 43,
-					"foot_y": 213,
-					"height": 216,
+					"foot_x": 43.0,
+					"foot_y": 213.0,
+					"height": 216.0,
 					"path": "res://assets/art_han25d/chars/liu_erniang/idle_SE.webp",
-					"width": 82
+					"width": 82.0
 				},
 				"SW": {
-					"foot_x": 39,
-					"foot_y": 213,
-					"height": 216,
+					"foot_x": 39.0,
+					"foot_y": 213.0,
+					"height": 216.0,
 					"path": "res://assets/art_han25d/chars/liu_erniang/idle_SW.webp",
-					"width": 82
+					"width": 82.0
 				}
 			},
 			"known_art_notes": "B2 2-dir front oblique (SE/SW); no flip_h.",
@@ -1115,60 +1115,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 70,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 70.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_E.webp",
-					"width": 114
+					"width": 114.0
 				},
 				"N": {
-					"foot_x": 69,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 69.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_N.webp",
-					"width": 129
+					"width": 129.0
 				},
 				"NE": {
-					"foot_x": 85,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 85.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_NE.webp",
-					"width": 141
+					"width": 141.0
 				},
 				"NW": {
-					"foot_x": 47,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 47.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_NW.webp",
-					"width": 100
+					"width": 100.0
 				},
 				"S": {
-					"foot_x": 56,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 56.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_S.webp",
-					"width": 122
+					"width": 122.0
 				},
 				"SE": {
-					"foot_x": 49,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 49.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_SE.webp",
-					"width": 104
+					"width": 104.0
 				},
 				"SW": {
-					"foot_x": 61,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 61.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_SW.webp",
-					"width": 137
+					"width": 137.0
 				},
 				"W": {
-					"foot_x": 48,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 48.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lumeng/idle_W.webp",
-					"width": 116
+					"width": 116.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -1217,60 +1217,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 43,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 43.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_E.webp",
-					"width": 118
+					"width": 118.0
 				},
 				"N": {
-					"foot_x": 60,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 60.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_N.webp",
-					"width": 121
+					"width": 121.0
 				},
 				"NE": {
-					"foot_x": 54,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 54.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_NE.webp",
-					"width": 125
+					"width": 125.0
 				},
 				"NW": {
-					"foot_x": 70,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 70.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_NW.webp",
-					"width": 120
+					"width": 120.0
 				},
 				"S": {
-					"foot_x": 59,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 59.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_S.webp",
-					"width": 118
+					"width": 118.0
 				},
 				"SE": {
-					"foot_x": 49,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 49.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_SE.webp",
-					"width": 117
+					"width": 117.0
 				},
 				"SW": {
-					"foot_x": 70,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 70.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_SW.webp",
-					"width": 117
+					"width": 117.0
 				},
 				"W": {
-					"foot_x": 73,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 73.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/lusu/idle_W.webp",
-					"width": 115
+					"width": 115.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -1319,18 +1319,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 60,
-					"foot_y": 215,
-					"height": 218,
+					"foot_x": 60.0,
+					"foot_y": 215.0,
+					"height": 218.0,
 					"path": "res://assets/art_han25d/chars/merchant_chen/idle_SE.webp",
-					"width": 103
+					"width": 103.0
 				},
 				"SW": {
-					"foot_x": 42,
-					"foot_y": 215,
-					"height": 218,
+					"foot_x": 42.0,
+					"foot_y": 215.0,
+					"height": 218.0,
 					"path": "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp",
-					"width": 103
+					"width": 103.0
 				}
 			},
 			"known_art_notes": "B2 2-dir front oblique (SE/SW); no flip_h.",
@@ -1356,11 +1356,11 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 48,
-					"foot_y": 230,
-					"height": 232,
+					"foot_x": 48.0,
+					"foot_y": 230.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/nanhua/idle_SE.webp",
-					"width": 108
+					"width": 108.0
 				}
 			},
 			"known_art_notes": "B1 real @han_25d_town Cloud Valley hermit sprite keyed with preserve_muted_greens=true (Yu Ji sage sleeves intact); no flip_h.",
@@ -1409,18 +1409,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 41,
-					"foot_y": 207,
-					"height": 210,
+					"foot_x": 41.0,
+					"foot_y": 207.0,
+					"height": 210.0,
 					"path": "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp",
-					"width": 90
+					"width": 90.0
 				},
 				"SW": {
-					"foot_x": 49,
-					"foot_y": 207,
-					"height": 210,
+					"foot_x": 49.0,
+					"foot_y": 207.0,
+					"height": 210.0,
 					"path": "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp",
-					"width": 89
+					"width": 89.0
 				}
 			},
 			"known_art_notes": "B2 2-dir front oblique (SE/SW); no flip_h.",
@@ -1446,18 +1446,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 69,
-					"foot_y": 217,
-					"height": 220,
+					"foot_x": 69.0,
+					"foot_y": 217.0,
+					"height": 220.0,
 					"path": "res://assets/art_han25d/chars/sandbar_bowman/idle_NE.webp",
-					"width": 186
+					"width": 186.0
 				},
 				"SW": {
-					"foot_x": 134,
-					"foot_y": 217,
-					"height": 220,
+					"foot_x": 134.0,
+					"foot_y": 217.0,
+					"height": 220.0,
 					"path": "res://assets/art_han25d/chars/sandbar_bowman/idle_SW.webp",
-					"width": 187
+					"width": 187.0
 				}
 			},
 			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
@@ -1492,18 +1492,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 66,
-					"foot_y": 235,
-					"height": 238,
+					"foot_x": 66.0,
+					"foot_y": 235.0,
+					"height": 238.0,
 					"path": "res://assets/art_han25d/chars/sandbar_leader/idle_NE.webp",
-					"width": 184
+					"width": 184.0
 				},
 				"SW": {
-					"foot_x": 130,
-					"foot_y": 235,
-					"height": 238,
+					"foot_x": 130.0,
+					"foot_y": 235.0,
+					"height": 238.0,
 					"path": "res://assets/art_han25d/chars/sandbar_leader/idle_SW.webp",
-					"width": 184
+					"width": 184.0
 				}
 			},
 			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
@@ -1538,18 +1538,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 59,
-					"foot_y": 223,
-					"height": 226,
+					"foot_x": 59.0,
+					"foot_y": 223.0,
+					"height": 226.0,
 					"path": "res://assets/art_han25d/chars/sandbar_oarsman/idle_NE.webp",
-					"width": 134
+					"width": 134.0
 				},
 				"SW": {
-					"foot_x": 80,
-					"foot_y": 223,
-					"height": 226,
+					"foot_x": 80.0,
+					"foot_y": 223.0,
+					"height": 226.0,
 					"path": "res://assets/art_han25d/chars/sandbar_oarsman/idle_SW.webp",
-					"width": 132
+					"width": 132.0
 				}
 			},
 			"known_art_notes": "Independent reviewed SW/NE combat idle with matching portrait; action frames not provided.",
@@ -1584,18 +1584,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 86,
-					"foot_y": 221,
-					"height": 224,
+					"foot_x": 86.0,
+					"foot_y": 221.0,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/shield_bandit/idle_NE.webp",
-					"width": 175
+					"width": 175.0
 				},
 				"SW": {
-					"foot_x": 107,
-					"foot_y": 221,
-					"height": 224,
+					"foot_x": 107.0,
+					"foot_y": 221.0,
+					"height": 224.0,
 					"path": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
-					"width": 168
+					"width": 168.0
 				}
 			},
 			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
@@ -1630,18 +1630,18 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"NE": {
-					"foot_x": 90,
-					"foot_y": 241,
-					"height": 244,
+					"foot_x": 90.0,
+					"foot_y": 241.0,
+					"height": 244.0,
 					"path": "res://assets/art_han25d/chars/tiezhua_xiong/idle_NE.webp",
-					"width": 180
+					"width": 180.0
 				},
 				"SW": {
-					"foot_x": 110,
-					"foot_y": 241,
-					"height": 244,
+					"foot_x": 110.0,
+					"foot_y": 241.0,
+					"height": 244.0,
 					"path": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
-					"width": 185
+					"width": 185.0
 				}
 			},
 			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
@@ -1676,60 +1676,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 61,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 61.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_E.webp",
-					"width": 98
+					"width": 98.0
 				},
 				"N": {
-					"foot_x": 61,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 61.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_N.webp",
-					"width": 139
+					"width": 139.0
 				},
 				"NE": {
-					"foot_x": 88,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 88.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_NE.webp",
-					"width": 144
+					"width": 144.0
 				},
 				"NW": {
-					"foot_x": 52,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 52.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_NW.webp",
-					"width": 137
+					"width": 137.0
 				},
 				"S": {
-					"foot_x": 70,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 70.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_S.webp",
-					"width": 150
+					"width": 150.0
 				},
 				"SE": {
-					"foot_x": 80,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 80.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_SE.webp",
-					"width": 143
+					"width": 143.0
 				},
 				"SW": {
-					"foot_x": 63,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 63.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_SW.webp",
-					"width": 144
+					"width": 144.0
 				},
 				"W": {
-					"foot_x": 37,
-					"foot_y": 244,
-					"height": 248,
+					"foot_x": 37.0,
+					"foot_y": 244.0,
+					"height": 248.0,
 					"path": "res://assets/art_han25d/chars/xu_chu/idle_W.webp",
-					"width": 93
+					"width": 93.0
 				}
 			},
 			"known_art_notes": "8-dir idle candidate integrated per producer D4; source sheet switches hammer shoulder between S/SW/NE (left shoulder) and N/NW/SE (right shoulder). Runtime strictly forbids flip_h mirroring; pending unified single-shoulder walk/combat replacement.",
@@ -1778,60 +1778,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 43,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 43.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_E.webp",
-					"width": 99
+					"width": 99.0
 				},
 				"N": {
-					"foot_x": 69,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 69.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_N.webp",
-					"width": 133
+					"width": 133.0
 				},
 				"NE": {
-					"foot_x": 66,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 66.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_NE.webp",
-					"width": 130
+					"width": 130.0
 				},
 				"NW": {
-					"foot_x": 50,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 50.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_NW.webp",
-					"width": 107
+					"width": 107.0
 				},
 				"S": {
-					"foot_x": 69,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 69.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_S.webp",
-					"width": 137
+					"width": 137.0
 				},
 				"SE": {
-					"foot_x": 59,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 59.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_SE.webp",
-					"width": 116
+					"width": 116.0
 				},
 				"SW": {
-					"foot_x": 70,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 70.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_SW.webp",
-					"width": 132
+					"width": 132.0
 				},
 				"W": {
-					"foot_x": 54,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 54.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/xunyu/idle_W.webp",
-					"width": 96
+					"width": 96.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -1880,11 +1880,11 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 60,
-					"foot_y": 230,
-					"height": 232,
+					"foot_x": 60.0,
+					"foot_y": 230.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/yuji/idle_SE.webp",
-					"width": 107
+					"width": 107.0
 				}
 			},
 			"known_art_notes": "B1 real @han_25d_town Cloud Valley hermit sprite keyed with preserve_muted_greens=true (Yu Ji sage sleeves intact); no flip_h.",
@@ -1933,60 +1933,60 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"E": {
-					"foot_x": 68,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 68.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_E.webp",
-					"width": 118
+					"width": 118.0
 				},
 				"N": {
-					"foot_x": 57,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 57.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_N.webp",
-					"width": 118
+					"width": 118.0
 				},
 				"NE": {
-					"foot_x": 80,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 80.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_NE.webp",
-					"width": 141
+					"width": 141.0
 				},
 				"NW": {
-					"foot_x": 45,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 45.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_NW.webp",
-					"width": 114
+					"width": 114.0
 				},
 				"S": {
-					"foot_x": 60,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 60.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_S.webp",
-					"width": 130
+					"width": 130.0
 				},
 				"SE": {
-					"foot_x": 63,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 63.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_SE.webp",
-					"width": 117
+					"width": 117.0
 				},
 				"SW": {
-					"foot_x": 68,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 68.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_SW.webp",
-					"width": 137
+					"width": 137.0
 				},
 				"W": {
-					"foot_x": 56,
-					"foot_y": 229,
-					"height": 232,
+					"foot_x": 56.0,
+					"foot_y": 229.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zhaoyun/idle_W.webp",
-					"width": 115
+					"width": 115.0
 				}
 			},
 			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
@@ -2035,11 +2035,11 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SE": {
-					"foot_x": 67,
-					"foot_y": 230,
-					"height": 232,
+					"foot_x": 67.0,
+					"foot_y": 230.0,
+					"height": 232.0,
 					"path": "res://assets/art_han25d/chars/zuoci/idle_SE.webp",
-					"width": 114
+					"width": 114.0
 				}
 			},
 			"known_art_notes": "B1 real @han_25d_town Cloud Valley hermit sprite keyed with preserve_muted_greens=true (Yu Ji sage sleeves intact); no flip_h.",
@@ -2088,274 +2088,274 @@
 	"exteriors": {
 		"chaisang_exterior": {
 			"align_to_gate": true,
-			"anchor_x": 88,
-			"anchor_y": 235,
+			"anchor_x": 88.0,
+			"anchor_y": 235.0,
 			"asset_tier": "real_han25d",
-			"gate_x": 88,
-			"gate_y": 235,
-			"height": 299,
+			"gate_x": 88.0,
+			"gate_y": 235.0,
+			"height": 299.0,
 			"path": "res://assets/art_han25d/exteriors/chaisang_exterior.webp",
-			"width": 425
+			"width": 425.0
 		},
 		"cloud_valley_exterior": {
-			"anchor_x": 150,
-			"anchor_y": 453,
+			"anchor_x": 150.0,
+			"anchor_y": 453.0,
 			"asset_tier": "real_han25d",
-			"gate_x": 135,
-			"gate_y": 405,
-			"height": 460,
+			"gate_x": 135.0,
+			"gate_y": 405.0,
+			"height": 460.0,
 			"path": "res://assets/art_han25d/exteriors/cloud_valley_exterior.webp",
-			"width": 451
+			"width": 451.0
 		},
 		"gudu_ford_exterior": {
-			"anchor_x": 230,
-			"anchor_y": 453,
+			"anchor_x": 230.0,
+			"anchor_y": 453.0,
 			"asset_tier": "real_han25d",
-			"gate_x": 153,
-			"gate_y": 396,
-			"height": 460,
+			"gate_x": 153.0,
+			"gate_y": 396.0,
+			"height": 460.0,
 			"path": "res://assets/art_han25d/exteriors/gudu_ford_exterior.webp",
-			"width": 450
+			"width": 450.0
 		},
 		"huaiyin_town_exterior": {
-			"anchor_x": 240,
-			"anchor_y": 455,
+			"anchor_x": 240.0,
+			"anchor_y": 455.0,
 			"asset_tier": "real_han25d",
-			"gate_x": 182,
-			"gate_y": 407,
-			"height": 462,
+			"gate_x": 182.0,
+			"gate_y": 407.0,
+			"height": 462.0,
 			"path": "res://assets/art_han25d/exteriors/huaiyin_town_exterior.webp",
-			"width": 480
+			"width": 480.0
 		},
 		"nanyang_exterior": {
 			"align_to_gate": true,
-			"anchor_x": 231,
-			"anchor_y": 307,
+			"anchor_x": 231.0,
+			"anchor_y": 307.0,
 			"asset_tier": "real_han25d",
-			"gate_x": 231,
-			"gate_y": 307,
-			"height": 342,
+			"gate_x": 231.0,
+			"gate_y": 307.0,
+			"height": 342.0,
 			"path": "res://assets/art_han25d/exteriors/nanyang_exterior.webp",
-			"width": 462
+			"width": 462.0
 		},
 		"xuchang_exterior": {
 			"align_to_gate": true,
-			"anchor_x": 238,
-			"anchor_y": 332,
+			"anchor_x": 238.0,
+			"anchor_y": 332.0,
 			"asset_tier": "real_han25d",
-			"gate_x": 238,
-			"gate_y": 332,
-			"height": 366,
+			"gate_x": 238.0,
+			"gate_y": 332.0,
+			"height": 366.0,
 			"path": "res://assets/art_han25d/exteriors/xuchang_exterior.webp",
-			"width": 480
+			"width": 480.0
 		}
 	},
 	"generated_at": "2026-12-27T02:22:33",
 	"opening": {
 		"s01_museum_hall": {
 			"asset_tier": "real_han25d",
-			"height": 900,
+			"height": 900.0,
 			"path": "res://assets/art_han25d/opening/s01_museum_hall.webp",
 			"source": "art_reference/opening_s01_museum.webp",
-			"width": 1600
+			"width": 1600.0
 		},
 		"s02_armillary_rift": {
 			"asset_tier": "real_han25d",
+			"height": 900.0,
 			"path": "res://assets/art_han25d/opening/s02_armillary_rift.webp",
 			"source": "art_reference/opening_s02_armillary_rift_source.webp",
-			"width": 1600,
-			"height": 900
+			"width": 1600.0
 		},
 		"s03_star_sky": {
 			"asset_tier": "real_han25d",
+			"height": 900.0,
 			"path": "res://assets/art_han25d/opening/s03_star_sky.webp",
 			"source": "art_reference/opening_s03_star_sky_source.webp",
-			"width": 1600,
-			"height": 900
+			"width": 1600.0
 		},
 		"s04_three_hermits_ritual": {
 			"asset_tier": "real_han25d",
+			"height": 900.0,
 			"path": "res://assets/art_han25d/opening/s04_three_hermits_ritual.webp",
 			"source": "art_reference/opening_s04_three_hermits_ritual_source.webp",
-			"width": 1600,
-			"height": 900
+			"width": 1600.0
 		},
 		"s05_nine_pivots_scatter": {
 			"asset_tier": "real_han25d",
+			"height": 900.0,
 			"path": "res://assets/art_han25d/opening/s05_nine_pivots_scatter.webp",
 			"source": "art_reference/opening_s05_nine_pivots_scatter_source.webp",
-			"width": 1600,
-			"height": 900
+			"width": 1600.0
 		}
 	},
 	"projection": "2:1 isometric oblique (SE/SW facing buildings, diagonal/8-dir characters)",
 	"props": {
 		"ancient_locust_canopy_ref": {
-			"anchor_x": 81,
-			"anchor_y": 198,
+			"anchor_x": 81.0,
+			"anchor_y": 198.0,
 			"asset_tier": "real_han25d",
-			"height": 203,
+			"height": 203.0,
 			"path": "res://assets/art_han25d/props/ancient_locust_canopy_ref.webp",
-			"width": 310
+			"width": 310.0
 		},
 		"ancient_locust_tree": {
-			"anchor_x": 180,
-			"anchor_y": 330,
+			"anchor_x": 180.0,
+			"anchor_y": 330.0,
 			"asset_tier": "real_han25d",
-			"height": 336,
+			"height": 336.0,
 			"path": "res://assets/art_han25d/props/ancient_locust_tree.webp",
-			"width": 360
+			"width": 360.0
 		},
 		"ancient_locust_tree_upper": {
-			"anchor_x": 180,
-			"anchor_y": 330,
+			"anchor_x": 180.0,
+			"anchor_y": 330.0,
 			"asset_tier": "real_han25d",
-			"height": 336,
+			"height": 336.0,
 			"path": "res://assets/art_han25d/props/ancient_locust_tree_upper.webp",
-			"width": 360
+			"width": 360.0
 		},
 		"armillary_sphere": {
-			"anchor_x": 118,
-			"anchor_y": 343,
+			"anchor_x": 118.0,
+			"anchor_y": 343.0,
 			"asset_tier": "real_han25d",
-			"height": 350,
+			"height": 350.0,
 			"path": "res://assets/art_han25d/props/armillary_sphere.webp",
-			"width": 237
+			"width": 237.0
 		},
 		"courier_signpost": {
-			"anchor_x": 39,
-			"anchor_y": 181,
+			"anchor_x": 39.0,
+			"anchor_y": 181.0,
 			"asset_tier": "real_han25d",
-			"height": 185,
+			"height": 185.0,
 			"path": "res://assets/art_han25d/props/courier_signpost.webp",
-			"width": 70
+			"width": 70.0
 		},
 		"dock_cargo": {
-			"anchor_x": 112,
-			"anchor_y": 226,
+			"anchor_x": 112.0,
+			"anchor_y": 226.0,
 			"asset_tier": "real_han25d",
-			"height": 230,
+			"height": 230.0,
 			"path": "res://assets/art_han25d/props/dock_cargo.webp",
-			"width": 225
+			"width": 225.0
 		},
 		"grain_cart": {
-			"anchor_x": 88,
-			"anchor_y": 218,
+			"anchor_x": 88.0,
+			"anchor_y": 218.0,
 			"asset_tier": "real_han25d",
-			"height": 223,
+			"height": 223.0,
 			"path": "res://assets/art_han25d/props/grain_cart.webp",
-			"width": 270
+			"width": 270.0
 		},
 		"grain_sacks": {
-			"anchor_x": 128,
-			"anchor_y": 187,
+			"anchor_x": 128.0,
+			"anchor_y": 187.0,
 			"asset_tier": "real_han25d",
-			"height": 191,
+			"height": 191.0,
 			"path": "res://assets/art_han25d/props/grain_sacks.webp",
-			"width": 245
+			"width": 245.0
 		},
 		"oil_barrel": {
-			"anchor_x": 56,
-			"anchor_y": 147,
+			"anchor_x": 56.0,
+			"anchor_y": 147.0,
 			"asset_tier": "real_han25d",
-			"height": 150,
+			"height": 150.0,
 			"path": "res://assets/art_han25d/props/oil_barrel.webp",
-			"width": 111
+			"width": 111.0
 		},
 		"scroll_table": {
-			"anchor_x": 125,
-			"anchor_y": 191,
+			"anchor_x": 125.0,
+			"anchor_y": 191.0,
 			"asset_tier": "real_han25d",
-			"height": 196,
+			"height": 196.0,
 			"path": "res://assets/art_han25d/props/scroll_table.webp",
-			"width": 250
+			"width": 250.0
 		},
 		"shrine_niche": {
-			"anchor_x": 70,
-			"anchor_y": 186,
+			"anchor_x": 70.0,
+			"anchor_y": 186.0,
 			"asset_tier": "real_han25d",
-			"height": 190,
+			"height": 190.0,
 			"path": "res://assets/art_han25d/props/shrine_niche.webp",
-			"width": 142
+			"width": 142.0
 		},
 		"stone_lantern": {
-			"anchor_x": 60,
-			"anchor_y": 226,
+			"anchor_x": 60.0,
+			"anchor_y": 226.0,
 			"asset_tier": "real_han25d",
-			"height": 230,
+			"height": 230.0,
 			"path": "res://assets/art_han25d/props/stone_lantern.webp",
-			"width": 120
+			"width": 120.0
 		},
 		"stone_railing": {
-			"anchor_x": 242,
-			"anchor_y": 303,
+			"anchor_x": 242.0,
+			"anchor_y": 303.0,
 			"asset_tier": "real_han25d",
-			"height": 310,
+			"height": 310.0,
 			"path": "res://assets/art_han25d/props/stone_railing.webp",
-			"width": 282
+			"width": 282.0
 		},
 		"stone_stairs": {
-			"anchor_x": 224,
-			"anchor_y": 260,
+			"anchor_x": 224.0,
+			"anchor_y": 260.0,
 			"asset_tier": "real_han25d",
-			"height": 266,
+			"height": 266.0,
 			"path": "res://assets/art_han25d/props/stone_stairs.webp",
-			"width": 360
+			"width": 360.0
 		},
 		"training_dummy": {
-			"anchor_x": 63,
-			"anchor_y": 236,
+			"anchor_x": 63.0,
+			"anchor_y": 236.0,
 			"asset_tier": "real_han25d",
-			"height": 240,
+			"height": 240.0,
 			"path": "res://assets/art_han25d/props/training_dummy.webp",
-			"width": 127
+			"width": 127.0
 		},
 		"village_well": {
-			"anchor_x": 58,
-			"anchor_y": 191,
+			"anchor_x": 58.0,
+			"anchor_y": 191.0,
 			"asset_tier": "real_han25d",
-			"height": 195,
+			"height": 195.0,
 			"path": "res://assets/art_han25d/props/village_well.webp",
-			"width": 178
+			"width": 178.0
 		}
 	},
 	"style": "@han_25d_town",
 	"terrain": {
 		"grass": {
 			"asset_tier": "real_han25d",
-			"height": 512,
+			"height": 512.0,
 			"path": "res://assets/art_han25d/terrain/grass.webp",
-			"width": 512
+			"width": 512.0
 		},
 		"grass_dirt": {
 			"asset_tier": "real_han25d",
-			"height": 512,
+			"height": 512.0,
 			"path": "res://assets/art_han25d/terrain/grass_dirt.webp",
-			"width": 512
+			"width": 512.0
 		},
 		"gravel": {
 			"asset_tier": "real_han25d",
-			"height": 512,
+			"height": 512.0,
 			"path": "res://assets/art_han25d/terrain/gravel.webp",
-			"width": 512
+			"width": 512.0
 		},
 		"loess_dirt": {
 			"asset_tier": "real_han25d",
-			"height": 512,
+			"height": 512.0,
 			"path": "res://assets/art_han25d/terrain/loess_dirt.webp",
-			"width": 512
+			"width": 512.0
 		},
 		"river_mud": {
 			"asset_tier": "real_han25d",
-			"height": 512,
+			"height": 512.0,
 			"path": "res://assets/art_han25d/terrain/river_mud.webp",
-			"width": 512
+			"width": 512.0
 		},
 		"woodland_litter": {
 			"asset_tier": "real_han25d",
-			"height": 512,
+			"height": 512.0,
 			"path": "res://assets/art_han25d/terrain/woodland_litter.webp",
-			"width": 512
+			"width": 512.0
 		}
 	}
 }

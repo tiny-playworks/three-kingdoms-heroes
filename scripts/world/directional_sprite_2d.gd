@@ -22,9 +22,13 @@ var _last_horiz: String = "E"
 var _last_vert: String = "S"
 var _anim_timer: float = 0.0
 var _frame_idx: int = 0
+var _audit_manual_mode: bool = false
+
+const WALK_STEP_INTERVAL := 0.125 # Crisp 8 FPS stride matching 250 px/s town speed (~62px per footstep)
 
 var _sprite: Sprite2D
-var _shadow: Node2D
+var _shadow: Sprite2D
+static var _soft_shadow_tex: GradientTexture2D
 var _idle_frames: Dictionary = {}     # dir -> {tex, foot_x, foot_y}
 var _walk_frames: Dictionary = {}     # dir -> Array[{tex, foot_x, foot_y}]
 var _combat_frames: Dictionary = {}   # state -> {dir -> Array}
@@ -77,7 +81,27 @@ static func load_manifest() -> Dictionary:
 	return _manifest_cache
 
 func _ready() -> void:
-	_shadow = _ContactShadow.new()
+	if _soft_shadow_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.44, 0.80, 1.0])
+		g.colors = PackedColorArray([
+			Color(0.11, 0.08, 0.05, 0.42),
+			Color(0.11, 0.08, 0.05, 0.24),
+			Color(0.11, 0.08, 0.05, 0.05),
+			Color(0.11, 0.08, 0.05, 0.0)
+		])
+		_soft_shadow_tex = GradientTexture2D.new()
+		_soft_shadow_tex.gradient = g
+		_soft_shadow_tex.width = 64
+		_soft_shadow_tex.height = 64
+		_soft_shadow_tex.fill = GradientTexture2D.FILL_RADIAL
+		_soft_shadow_tex.fill_from = Vector2(0.5, 0.5)
+		_soft_shadow_tex.fill_to = Vector2(1.0, 0.5)
+
+	_shadow = Sprite2D.new()
+	_shadow.texture = _soft_shadow_tex
+	_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_shadow.position = Vector2(0.0, 2.0)
 	_shadow.z_index = -1
 	add_child(_shadow)
 
@@ -85,6 +109,14 @@ func _ready() -> void:
 	_sprite.centered = false
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_sprite)
+
+func _update_shadow_size(lift_ratio: float = 0.0) -> void:
+	if _shadow == null:
+		return
+	var base_w := (58.0 if character_id == "xu_chu" else 46.0) * (sprite_scale / 0.50)
+	var base_h := (22.0 if character_id == "xu_chu" else 18.0) * (sprite_scale / 0.50)
+	var shrink := 1.0 - clampf(lift_ratio, 0.0, 1.0) * 0.07
+	_shadow.scale = Vector2(base_w * shrink, base_h * shrink) / 64.0
 
 func setup_character(char_id: String, fallback_svg_path: String = "", scale_val: float = 0.50) -> void:
 	character_id = char_id
@@ -130,20 +162,14 @@ func setup_character(char_id: String, fallback_svg_path: String = "", scale_val:
 				if arr.size() == 3:
 					arr.append(arr[1])
 				_walk_frames[String(d)] = arr
-		if _shadow is _ContactShadow:
-			_shadow.radius_x = 24.0 if char_id == "xu_chu" else 19.0
-			_shadow.radius_y = 9.0 if char_id == "xu_chu" else 7.5
-			_shadow.queue_redraw()
+		_update_shadow_size(0.0)
 	else:
 		asset_tier = "placeholder_svg"
 		_missing_dirs = DIRS_8.duplicate()
 		_missing_states = ["idle", "walk", "attack", "skill", "hit"]
 		if fallback_svg_path != "" and ResourceLoader.exists(fallback_svg_path):
 			_placeholder_tex = load(fallback_svg_path)
-		if _shadow is _ContactShadow:
-			_shadow.radius_x = 18.0
-			_shadow.radius_y = 7.0
-			_shadow.queue_redraw()
+		_update_shadow_size(0.0)
 
 	_apply_current_frame()
 
@@ -178,6 +204,7 @@ func set_direction(dir8: String) -> void:
 	elif dir8.contains("N"): _last_vert = "N"
 	if logical_dir != dir8:
 		logical_dir = dir8
+		# Keep stride phase (_frame_idx & _anim_timer) continuous across mid-walk turns!
 		_apply_current_frame()
 
 func set_anim_state(state: String) -> void:
@@ -185,6 +212,26 @@ func set_anim_state(state: String) -> void:
 		anim_state = state
 		_frame_idx = 0
 		_anim_timer = 0.0
+		if _sprite != null and state == "idle":
+			_sprite.position.y = 0.0
+		_update_shadow_size(0.0)
+		_apply_current_frame()
+
+func get_walk_frame_count(dir8: String) -> int:
+	if _walk_frames.has(dir8):
+		return (_walk_frames[dir8] as Array).size()
+	return 0
+
+func set_audit_manual_frame(enabled: bool, state: String = "idle", dir8: String = "SE", frame_idx: int = 0) -> void:
+	_audit_manual_mode = enabled
+	if enabled:
+		anim_state = state
+		if DIRS_8.has(dir8):
+			logical_dir = dir8
+		_frame_idx = maxi(0, frame_idx)
+		if _sprite != null:
+			_sprite.position.y = -1.5 if (state == "walk" and _frame_idx % 2 == 1) else 0.0
+		_update_shadow_size(0.5 if (state == "walk" and _frame_idx % 2 == 1) else 0.0)
 		_apply_current_frame()
 
 func resolve_available_direction(requested: String, available_dict: Dictionary) -> String:
@@ -241,7 +288,7 @@ func get_direction_audit() -> Dictionary:
 	}
 
 func _process(delta: float) -> void:
-	if _sprite == null:
+	if _sprite == null or _audit_manual_mode:
 		return
 	if asset_tier == "real_han25d":
 		_sprite.flip_h = false # Strictly forbid mirroring on real art!
@@ -249,22 +296,29 @@ func _process(delta: float) -> void:
 			var d_walk := resolve_available_direction(logical_dir, _walk_frames) if not _walk_frames.is_empty() else ""
 			if d_walk != "" and _walk_frames.has(d_walk):
 				_anim_timer += delta
-				if _anim_timer >= 0.14:
-					_anim_timer -= 0.14
+				while _anim_timer >= WALK_STEP_INTERVAL:
+					_anim_timer -= WALK_STEP_INTERVAL
 					_frame_idx = (_frame_idx + 1) % _walk_frames[d_walk].size()
 					_apply_current_frame()
-				_sprite.position.y = 0.0
+				# Subtle grounded stride arc (0px on contact beats 0/2, -1.5px on passing beats 1/3)
+				var is_passing := (_frame_idx % 2 == 1)
+				_sprite.position.y = -1.5 if is_passing else 0.0
+				_update_shadow_size(0.6 if is_passing else 0.0)
 			else:
 				# Real walk frames pending (e.g. Xu Chu): keep true directional idle with gentle grounded bob
-				_anim_timer += delta * 8.5
-				_sprite.position.y = -absf(sin(_anim_timer)) * 3.0
+				_anim_timer += delta * 8.0
+				var bob := absf(sin(_anim_timer))
+				_sprite.position.y = -bob * 2.4
+				_update_shadow_size(bob * 0.6)
 		else:
-			_anim_timer += delta * 2.2
-			_sprite.position.y = -absf(sin(_anim_timer)) * 0.8
+			_anim_timer += delta * 2.0
+			_sprite.position.y = -absf(sin(_anim_timer)) * 0.55
+			_update_shadow_size(0.0)
 	else:
 		# Placeholder SVG breathing/step motion (explicitly marked as placeholder_svg)
-		_anim_timer += delta * (8.5 if anim_state == "walk" else 2.4)
-		_sprite.position.y = -absf(sin(_anim_timer)) * (3.2 if anim_state == "walk" else 1.0)
+		_anim_timer += delta * (8.0 if anim_state == "walk" else 2.2)
+		_sprite.position.y = -absf(sin(_anim_timer)) * (2.6 if anim_state == "walk" else 0.8)
+		_update_shadow_size(0.0)
 
 func _apply_current_frame() -> void:
 	if _sprite == null:
@@ -291,15 +345,3 @@ func _apply_current_frame() -> void:
 		_sprite.offset = Vector2(-tw * 0.5, -th * 0.94)
 		# Placeholders keep neutral orientation (do not mirror real art; placeholder is static/4-dir stub)
 		_sprite.flip_h = false
-
-
-class _ContactShadow extends Node2D:
-	var radius_x: float = 19.0
-	var radius_y: float = 7.5
-
-	func _draw() -> void:
-		var pts := PackedVector2Array()
-		for i in range(24):
-			var a := (float(i) / 24.0) * TAU
-			pts.append(Vector2(cos(a) * radius_x, sin(a) * radius_y))
-		draw_colored_polygon(pts, Color(0.14, 0.11, 0.08, 0.36))

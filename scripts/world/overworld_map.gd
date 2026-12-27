@@ -477,7 +477,6 @@ func _process(delta: float) -> void:
 			present_wild_encounter(enc)
 
 func _apply_step(step: Vector2) -> float:
-	player.set_moving(true)
 	player.set_facing_vec(step)
 	var old_p := player.position
 	var nx := _clamp_to_frontier(Vector2(player.position.x + step.x, player.position.y))
@@ -486,7 +485,9 @@ func _apply_step(step: Vector2) -> float:
 	var ny := _clamp_to_frontier(Vector2(player.position.x, player.position.y + step.y))
 	if not _is_blocked(ny):
 		player.position.y = ny.y
-	return old_p.distance_to(player.position)
+	var moved := old_p.distance_to(player.position)
+	player.set_moving(moved > 0.25)
+	return moved
 
 func present_wild_encounter(enc: Dictionary) -> void:
 	click_target = Vector2(-1, -1)

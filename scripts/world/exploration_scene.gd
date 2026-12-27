@@ -23,6 +23,10 @@ var _click_ring_timer: float = 0.0
 var _click_ring_pos: Vector2 = Vector2.ZERO
 var _active_banter_id: String = ""
 var _portal_grace_timer: float = 0.35
+# Round 24 Diagonal-Release Stop-Turn Guard (prevents 1-3 frame W+D -> W release flicker on stop!)
+var _recent_diag_dir: String = ""
+var _recent_diag_timer: float = 0.0
+var _cardinal_hold_timer: float = 0.0
 
 func _ready() -> void:
 	ground_layer = Node2D.new()
@@ -245,6 +249,8 @@ func add_portal(id: String, rect: Rect2, label_text: String) -> void:
 func _process(delta: float) -> void:
 	if _portal_grace_timer > 0.0:
 		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
+	if _recent_diag_timer > 0.0:
+		_recent_diag_timer = maxf(0.0, _recent_diag_timer - delta)
 	if _click_ring_timer > 0.0:
 		_click_ring_timer -= delta
 		queue_redraw()
@@ -262,7 +268,24 @@ func _process(delta: float) -> void:
 	if input_vec.length_squared() > 0.01:
 		click_target = Vector2(-1, -1)
 		pending_interact_id = ""
-		_move_player(input_vec.normalized() * move_speed * delta)
+		var desired_dir := DirectionalSprite2D.vector_to_dir8(input_vec)
+		var is_diag := desired_dir.length() == 2
+		var use_dir := desired_dir
+		if is_diag:
+			_recent_diag_dir = desired_dir
+			_recent_diag_timer = 0.095
+			_cardinal_hold_timer = 0.0
+		elif _recent_diag_timer > 0.0 and _recent_diag_dir != "" and _recent_diag_dir.contains(desired_dir):
+			# Brief 65ms grace when lifting 1 key of a 2-key diagonal so stop-turn stays rock-solid!
+			_cardinal_hold_timer += delta
+			if _cardinal_hold_timer < 0.065:
+				use_dir = _recent_diag_dir
+			else:
+				_recent_diag_dir = ""
+				_recent_diag_timer = 0.0
+		else:
+			_cardinal_hold_timer = 0.0
+		_move_player(input_vec.normalized() * move_speed * delta, use_dir)
 	elif click_target.x >= 0:
 		var diff := click_target - player.position
 		if diff.length() <= 14.0:
@@ -275,6 +298,7 @@ func _process(delta: float) -> void:
 		else:
 			_move_player(diff.normalized() * move_speed * delta)
 	else:
+		_cardinal_hold_timer = 0.0
 		player.set_moving(false)
 
 	GameState.player_pos = player.position
@@ -289,15 +313,21 @@ func _process(delta: float) -> void:
 				_on_portal_entered(String(p["id"]))
 				break
 
-func _move_player(step: Vector2) -> void:
-	player.set_moving(true)
-	player.set_facing_vec(step)
+func _move_player(step: Vector2, forced_dir: String = "") -> void:
+	if forced_dir != "":
+		player.set_facing_dir(forced_dir)
+	else:
+		player.set_facing_vec(step)
+	var prev_pos := player.position
 	var next_x := Vector2(clampf(player.position.x + step.x, map_bounds.position.x, map_bounds.position.x + map_bounds.size.x), player.position.y)
 	if not _is_blocked(next_x):
 		player.position.x = next_x.x
 	var next_y := Vector2(player.position.x, clampf(player.position.y + step.y, map_bounds.position.y, map_bounds.position.y + map_bounds.size.y))
 	if not _is_blocked(next_y):
 		player.position.y = next_y.y
+	# Prevent moonwalking in place when fully blocked by a building/obstacle wall!
+	var moved_dist := prev_pos.distance_to(player.position)
+	player.set_moving(moved_dist > 0.25)
 
 func _is_blocked(pt: Vector2) -> bool:
 	for r in walkable_obstacles:

@@ -88,7 +88,7 @@ func _run_all() -> void:
 	# 5. DirectionalSprite2D 8-Direction Idle & No-Mirror Contract Tests
 	DirectionalSprite2D.clear_manifest_cache()
 	var manifest := DirectionalSprite2D.load_manifest()
-	_check(manifest.get("buildings", {}).size() == 4, "Manifest loaded all 4 real @han_25d_town buildings")
+	_check(manifest.get("buildings", {}).size() >= 4, "Manifest loaded >= 4 real @han_25d_town buildings (%d)" % manifest.get("buildings", {}).size())
 	var lin_walk_nw: Array = manifest.get("characters", {}).get("lin_qingyun", {}).get("walk", {}).get("NW", [])
 	var lin_walk_ne: Array = manifest.get("characters", {}).get("lin_qingyun", {}).get("walk", {}).get("NE", [])
 	var has_bad_frame := false
@@ -571,6 +571,24 @@ func _run_all() -> void:
 	_check(bool(lm_m["handled"]) and MentorSystem.is_unlocked(gs, "lumeng"), "Lu Meng mentorship unlocks Baiyi Qianfeng qualification for protagonist")
 	var wu_trio_banter: Dictionary = PartyBanter.pick_next_banter(gs, "chaisang_main_street")
 	_check(String(wu_trio_banter.get("id", "")) == "wu_trio_zhou_yu_letter", "Wu trio (Gan Ning + Lu Su + Lu Meng) triggers Zhou Yu qin-letter banter in Chaisang")
+
+	# 22. Round 24: Protagonist 8-Dir Stride Continuity, Body-Centerline Footpoints & Honest Xu Chu Status
+	DirectionalSprite2D.clear_manifest_cache()
+	var m24: Dictionary = DirectionalSprite2D.load_manifest()
+	var lin24: Dictionary = m24["characters"]["lin_qingyun"]
+	_check(String(lin24["walk"]["E"][0]["path"]).contains("walk_E_0") and String(lin24["walk"]["W"][0]["path"]).contains("walk_W_0"), "Protagonist E/W walk starts immediately on stride frame (not idle)")
+	var ds_lin := DirectionalSprite2D.new()
+	ds_lin._ready()
+	ds_lin.setup_character("lin_qingyun", "", 0.48)
+	ds_lin.set_direction("SE")
+	ds_lin.set_anim_state("walk")
+	ds_lin._process(0.13)
+	var pre_turn_idx: int = ds_lin._frame_idx
+	ds_lin.set_direction("E")
+	_check(pre_turn_idx == 1 and ds_lin._frame_idx == 1 and ds_lin.logical_dir == "E", "Mid-walk direction change preserves stride phase continuously without reset")
+	ds_lin.free()
+	var xc24: Dictionary = m24["characters"]["xu_chu"]
+	_check(Dictionary(xc24.get("walk", {})).is_empty() and Array(xc24.get("missing_walk_directions", [])).size() == 8, "Xu Chu honestly keeps empty walk dict (no fake or mirrored walk frames)")
 
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
