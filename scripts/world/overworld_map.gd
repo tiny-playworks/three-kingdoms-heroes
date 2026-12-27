@@ -593,9 +593,9 @@ func launch_wild_encounter(enemy_ids: Array = ["blade_bandit", "shield_bandit"],
 	var cfg := EncounterSystem.get_region_config(region_id)
 	var biome := String(cfg.get("biome", "plains_grassland"))
 	var btitle := String(cfg.get("battle_title", "中原山野 · 野外暗雷遭遇战"))
-	var bsub := "地貌战棋（胜后结算对应银两/EXP/JP/掉落，允许撤退回原位）"
+	var bsub := "可原地撤退 · 胜得银两、EXP 和 JP"
 	if biome == "yangtze_riverbank":
-		bsub = "淮江强敌水岸战（含 1 处可引爆火油桶！胜后高额银两/JP/回气丸掉落，允许撤退）"
+		bsub = "可原地撤退 · 水岸强敌，火油桶可引爆"
 	EncounterSystem.snapshot_return_point("overworld_map", player.position, GameState.player_dir)
 	SceneRouter.start_battle({
 		"mode": "wild",

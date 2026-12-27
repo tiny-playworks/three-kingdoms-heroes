@@ -30,6 +30,7 @@ var unit_nodes: Dictionary = {}
 
 var current_unit: Dictionary = {}
 var turn_start_cell: Vector2i = Vector2i.ZERO
+var _turn_start_dir := "SE"
 var moved_steps_this_turn: int = 0
 var reachable_cells: Dictionary = {}
 var selected_skill_id: String = "basic_attack"
@@ -986,6 +987,7 @@ func _advance_to_next_turn() -> void:
 	if current_unit.is_empty():
 		return
 	turn_start_cell = current_unit["cell"]
+	_turn_start_dir = unit_nodes[current_unit.uid].get_node("DirSprite").logical_dir
 	moved_steps_this_turn = 0
 	selected_skill_id = "basic_attack"
 	_hide_action_menus()
@@ -1142,10 +1144,10 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		if reachable_cells.has(c) and c != current_unit["cell"] and u.is_empty():
 			var steps := int(reachable_cells[c])
 			_preview_basic_attack(steps)
-			_set_mode_prompt("【移动预览 · %d 格】" % steps, "落位 (%d,%d) 将增加 +%d 时序耗时；左键确认移动，右键/Esc 返回主菜单。" % [c.x, c.y, steps * TimelineEngine.MOVE_STEP_COST])
+			_set_mode_prompt("【移动预览 · %d 格】" % steps, "落位 (%d,%d) 耗时 +%d。回车或左键确认，Esc 返回。" % [c.x, c.y, steps * TimelineEngine.MOVE_STEP_COST])
 			return
 		_preview_basic_attack(0)
-		_set_mode_prompt("【移动选格】", "左键点击青绿可达格移动（每格 +%d 耗时）；右键/Esc 返回主指令。" % TimelineEngine.MOVE_STEP_COST)
+		_set_mode_prompt("【移动选格】", "方向键沿棋格移动，回车或左键确认青绿格，Esc 返回。")
 		return
 	if input_mode == "target_select":
 		var sk := DataRegistry.get_skill(selected_skill_id)
@@ -1176,7 +1178,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
 			_set_mode_prompt("【战术物件 · 火油桶】", "左键引爆！波及周 1 格全部敌军（灼伤 36 · 时序推后 +38）并打通路径！")
 			return
-		_set_mode_prompt("【选择目标 · %s】" % sk_name, "左键点击高亮标靶格发动；右键/Esc 返回招式单。")
+		_set_mode_prompt("【选择目标 · %s】" % sk_name, "方向键切换目标，回车或左键出招，Esc 返回招式单。")
 		return
 	# Default hover unit peek in main_menu / submenus
 	if not u.is_empty():
@@ -1193,10 +1195,10 @@ func _hide_action_menus() -> void:
 	if _submenu_panel:
 		_submenu_panel.visible = false
 
-func get_rect_unit_overlap_count(panel_rect: Rect2) -> int:
+func get_rect_unit_overlap_count(panel_rect: Rect2, except_uid := "") -> int:
 	var count := 0
 	for u in units:
-		if not bool(u.get("alive", false)):
+		if not bool(u.get("alive", false)) or u.uid == except_uid:
 			continue
 		var p := cell_to_screen(Vector2i(u["cell"]))
 		# Tight sprite bounding box around character standing on isometric tile
@@ -1576,7 +1578,7 @@ func _enter_move_select() -> void:
 	_preview_basic_attack(0)
 	_hover_path_cells.clear()
 	_hide_action_menus()
-	_set_mode_prompt("【移动选格】", "左键点击青绿可达格移动（每格 +%d 耗时）；悬停显示路径与顺位预告，右键/Esc 返回。" % TimelineEngine.MOVE_STEP_COST)
+	_set_mode_prompt("【移动选格】", "↑右上 ↓左下 ←左上 →右下。回车或左键确认，Esc 返回。")
 	_redraw_grid()
 
 func _enter_target_select(skill_id: String) -> void:
@@ -1586,12 +1588,13 @@ func _enter_target_select(skill_id: String) -> void:
 	var sk := DataRegistry.get_skill(skill_id)
 	hovered_cell = Vector2i(-1, -1)
 	_preview_skill(sk)
-	_set_mode_prompt("【选择目标 · %s】" % String(sk.get("name", skill_id)), "左键点击标靶格发动（悬停查看预计伤害）；右键/Esc 返回招式单。")
+	_set_mode_prompt("【选择目标 · %s】" % String(sk.get("name", skill_id)), "方向键切换目标，回车或左键出招，Esc 返回招式单。")
 	_redraw_grid()
 
 func _undo_move() -> void:
 	current_unit["cell"] = turn_start_cell
 	unit_nodes[current_unit["uid"]].position = cell_to_screen(turn_start_cell)
+	unit_nodes[current_unit.uid].get_node("DirSprite").set_direction(_turn_start_dir)
 	moved_steps_this_turn = 0
 	_open_main_menu()
 
@@ -1759,67 +1762,102 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	# Keyboard vertical menu navigation
-	if event is InputEventKey and event.pressed and not event.echo:
-		if input_mode == "main_menu" and not _cmd_buttons.is_empty():
-			if event.keycode == KEY_DOWN or event.keycode == KEY_S:
-				_cmd_focus_idx = (_cmd_focus_idx + 1) % _cmd_buttons.size()
-				_cmd_buttons[_cmd_focus_idx].grab_focus()
-				get_viewport().set_input_as_handled()
-			elif event.keycode == KEY_UP or event.keycode == KEY_W:
-				_cmd_focus_idx = (_cmd_focus_idx - 1 + _cmd_buttons.size()) % _cmd_buttons.size()
-				_cmd_buttons[_cmd_focus_idx].grab_focus()
-				get_viewport().set_input_as_handled()
-			elif event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
-				get_viewport().set_input_as_handled()
-				if not _cmd_buttons[_cmd_focus_idx].disabled:
-					_cmd_buttons[_cmd_focus_idx].pressed.emit()
-			return
-		elif (input_mode == "submenu_skill" or input_mode == "submenu_item") and not _submenu_buttons.is_empty():
-			if event.keycode == KEY_DOWN or event.keycode == KEY_S:
-				_submenu_focus_idx = (_submenu_focus_idx + 1) % _submenu_buttons.size()
-				_submenu_buttons[_submenu_focus_idx].grab_focus()
-				get_viewport().set_input_as_handled()
-			elif event.keycode == KEY_UP or event.keycode == KEY_W:
-				_submenu_focus_idx = (_submenu_focus_idx - 1 + _submenu_buttons.size()) % _submenu_buttons.size()
-				_submenu_buttons[_submenu_focus_idx].grab_focus()
-				get_viewport().set_input_as_handled()
-			elif event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
-				if not _submenu_buttons[_submenu_focus_idx].disabled:
-					_submenu_buttons[_submenu_focus_idx].pressed.emit()
-				get_viewport().set_input_as_handled()
-			return
-
-	# Battlefield Mouse Hover & Click in move_select / target_select
 	if event is InputEventMouseMotion:
 		var c := screen_to_cell(make_canvas_position_local(event.position))
 		if c != hovered_cell:
-			hovered_cell = c
-			if input_mode == "move_select" and reachable_cells.has(c) and c != current_unit["cell"]:
-				_hover_path_cells = _compute_move_path(Vector2i(current_unit["cell"]), c)
-			else:
-				_hover_path_cells.clear()
-			_update_hover_inspector(c)
-			_redraw_grid()
+			_point_at_cell(c)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var c := screen_to_cell(make_canvas_position_local(event.position))
-		if c.x < 0:
-			return
-		if input_mode == "move_select":
-			if moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit["cell"] and _get_unit_at_cell(c).is_empty():
-				_move_unit_visual(current_unit, c, int(reachable_cells[c]))
+		_confirm_cell(screen_to_cell(make_canvas_position_local(event.position)))
+
+# Handle keys before Control focus navigation can consume an arrow or
+# activate the last focused button instead of the highlighted command.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or battle_phase != "player_input" or _dialogue.is_open():
+		return
+	var key: Key = event.keycode
+	var accept := key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	var back := key in [KEY_W, KEY_UP, KEY_A, KEY_LEFT]
+	var forward := key in [KEY_S, KEY_DOWN, KEY_D, KEY_RIGHT]
+	if not (accept or back or forward):
+		return
+	get_viewport().set_input_as_handled()
+	if accept and event.echo:
+		return
+	if input_mode in ["move_select", "target_select"]:
+		if accept:
+			_confirm_cell(hovered_cell)
 		elif input_mode == "target_select":
-			var sk := DataRegistry.get_skill(selected_skill_id)
-			var rng := int(sk.get("range", 1))
-			var ttype := String(sk.get("target_type", "enemy"))
-			var d := BattleAI.manhattan(current_unit["cell"], c)
-			var target_u := _get_unit_at_cell(c)
-			if not target_u.is_empty():
-				var valid_team := (ttype == "enemy" and String(target_u["team"]) == "enemy") or (ttype == "ally" and String(target_u["team"]) == "ally")
-				if valid_team and d <= rng:
-					_execute_player_action(selected_skill_id, c)
-			elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
-				_execute_player_action(selected_skill_id, c)
+			var choices: Array[Vector2i] = []
+			for u in units:
+				if u.alive and _can_target(u.cell):
+					choices.append(u.cell)
+			for cell in fire_barrels:
+				if _can_target(cell):
+					choices.append(cell)
+			if choices.is_empty():
+				_set_mode_prompt("【暂无目标】", "射程内没有可选目标，按 Esc 返回招式单。")
+				return
+			var at := choices.find(hovered_cell)
+			var idx := (0 if forward else -1) if at < 0 else posmod(at + (1 if forward else -1), choices.size())
+			_point_at_cell(choices[idx])
+		else:
+			var delta := Vector2i.ZERO
+			match key:
+				KEY_W, KEY_UP: delta = Vector2i.UP
+				KEY_S, KEY_DOWN: delta = Vector2i.DOWN
+				KEY_A, KEY_LEFT: delta = Vector2i.LEFT
+				KEY_D, KEY_RIGHT: delta = Vector2i.RIGHT
+			var start: Vector2i = hovered_cell if hovered_cell.x >= 0 else current_unit.cell
+			var dest := start + delta
+			if astar.region.has_point(dest):
+				_point_at_cell(dest)
+		return
+	var main := input_mode == "main_menu"
+	var buttons := _cmd_buttons if main else _submenu_buttons
+	if buttons.is_empty():
+		return
+	var index := _cmd_focus_idx if main else _submenu_focus_idx
+	if accept:
+		if not buttons[index].disabled:
+			buttons[index].pressed.emit()
+		return
+	for i in buttons.size():
+		index = posmod(index + (1 if forward else -1), buttons.size())
+		if not buttons[index].disabled:
+			if main:
+				_cmd_focus_idx = index
+			else:
+				_submenu_focus_idx = index
+			buttons[index].grab_focus()
+			return
+
+func _point_at_cell(c: Vector2i) -> void:
+	hovered_cell = c
+	if input_mode == "move_select" and reachable_cells.has(c) and c != current_unit.cell:
+		_hover_path_cells = _compute_move_path(current_unit.cell, c)
+	else:
+		_hover_path_cells.clear()
+	_update_hover_inspector(c)
+	_redraw_grid()
+
+func _can_target(c: Vector2i) -> bool:
+	var sk := DataRegistry.get_skill(selected_skill_id)
+	if BattleAI.manhattan(current_unit.cell, c) > int(sk.get("range", 1)):
+		return false
+	var kind := String(sk.get("target_type", "enemy"))
+	if kind == "enemy" and fire_barrels.has(c):
+		return true
+	var target := _get_unit_at_cell(c)
+	return not target.is_empty() and kind == target.team
+
+func _confirm_cell(c: Vector2i) -> void:
+	if c.x < 0:
+		return
+	if input_mode == "move_select":
+		if moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit.cell and _get_unit_at_cell(c).is_empty():
+			_move_unit_visual(current_unit, c, int(reachable_cells[c]))
+	elif input_mode == "target_select" and _can_target(c):
+		_execute_player_action(selected_skill_id, c)
 
 func _get_unit_at_cell(c: Vector2i) -> Dictionary:
 	for u in units:
@@ -1828,21 +1866,28 @@ func _get_unit_at_cell(c: Vector2i) -> Dictionary:
 	return {}
 
 func _move_unit_visual(u: Dictionary, dest: Vector2i, steps: int) -> void:
-	battle_phase = "animating"
-	_hide_action_menus()
-	u["cell"] = dest
-	if u["uid"] == current_unit["uid"] and String(u["team"]) == "ally":
+	var path := _compute_move_path(u.cell, dest)
+	if path.size() < 2:
+		return
+	var allied: bool = u.team == "ally"
+	if allied:
+		battle_phase = "animating"
 		moved_steps_this_turn = steps
+	_hide_action_menus()
+	_redraw_grid()
 	var node: Node2D = unit_nodes[String(u["uid"])]
 	var ds: DirectionalSprite2D = node.get_node("DirSprite")
-	var dest_pt := cell_to_screen(dest)
-	_face_unit_toward(u, dest_pt)
 	ds.set_anim_state("walk")
-	var tw := create_tween()
-	tw.tween_property(node, "position", dest_pt, 0.24).set_trans(Tween.TRANS_SINE)
-	await tw.finished
+	for cell in path.slice(1):
+		var pt := cell_to_screen(cell)
+		_face_unit_toward(u, pt)
+		var tw := create_tween()
+		tw.tween_property(node, "position", pt, 0.125 if allied else 0.10)
+		await tw.finished
+		u.cell = cell
+		_redraw_grid()
 	ds.set_anim_state("idle")
-	if String(u["team"]) == "ally":
+	if allied:
 		battle_phase = "player_input"
 		_open_main_menu()
 
@@ -1899,12 +1944,9 @@ func _run_enemy_turn() -> void:
 	var t_uid: String = String(plan["target_uid"])
 
 	if dest != current_unit["cell"]:
-		current_unit["cell"] = dest
-		var dest_pt := cell_to_screen(dest)
-		_face_unit_toward(current_unit, dest_pt)
-		var tw := create_tween()
-		tw.tween_property(unit_nodes[current_unit["uid"]], "position", dest_pt, 0.22).set_trans(Tween.TRANS_SINE)
-		await tw.finished
+		_compute_reachable_cells(current_unit)
+		await _move_unit_visual(current_unit, dest, steps)
+		reachable_cells.clear()
 
 	var sk := DataRegistry.get_skill(sid)
 	var target_cell: Vector2i = current_unit["cell"]
@@ -2317,7 +2359,31 @@ func _check_battle_end() -> bool:
 		return true
 	return false
 
+# Award the whole bundle behind one persistent receipt, including EXP and
+# equipment-adjusted JP. A replay still needs a usable return button.
+func _claim_story_victory(receipt: String, rewards: Dictionary) -> bool:
+	var old_trial := battle_mode == "stele_trial" and bool(GameState.world_flags.get("nanyang_stele_trial_won", false))
+	if not old_trial and GameState.claim_reward_once(receipt, rewards):
+		return true
+	_result_lbl.text = "[center][b]战事已了[/b][/center]\n\n此前已经领过此战的奖励。"
+	var back := Button.new()
+	back.text = "返回战前地点"
+	UITheme.style_jade_button(back)
+	back.pressed.connect(func():
+		var point := EncounterSystem.consume_return_point(return_scene, return_pos)
+		GameState.player_dir = point.dir
+		SceneRouter.go_to(point.scene, point.pos)
+	)
+	_result_btn_box.add_child(back)
+	_result_modal.visible = true
+	return false
+
+func _hero_jp() -> int:
+	return int(GameState.party[GameState.PROTAGONIST_ID].get("jp", 0))
+
 func _show_victory() -> void:
+	if battle_phase == "victory":
+		return
 	battle_phase = "victory"
 	_hide_action_menus()
 	AudioManager.play_sfx("fanfare")
@@ -2390,18 +2456,16 @@ func _show_victory() -> void:
 		_result_modal.visible = true
 		return
 
+	var jp_before := _hero_jp()
 	if battle_mode == "xuchang_tuntian":
+		if not _claim_story_victory("xuchang_tuntian_battle_victory", {"exp": 88, "jp": 96, "gold": 95}):
+			return
 		GameState.world_flags["xuchang_tuntian_won"] = true
-		var exp_t := 88
-		var jp_t := 96
-		GameState.grant_party_exp(exp_t)
-		var jp_map_t: Dictionary = GameState.grant_party_jp(jp_t)
-		GameState.claim_reward_once("xuchang_tuntian_battle_victory", {"gold": 95})
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]许昌护田大捷 · 崔氏豪奴溃散！[/b][/center]\n\n" + \
 			"你与荀彧联手击退企图强拔流民田界的崔氏豪奴与私庄弩手，保住四十户屯田青苗！\n\n" + \
 			"・缴获官罚银：+95 两\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_t, int(jp_map_t.get(GameState.PROTAGONIST_ID, jp_t))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [88, _hero_jp() - jp_before] + \
 			"快回朱雀大街官署前与荀彧定策归田！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_xc := Button.new()
@@ -2419,17 +2483,14 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "xuchang_granary":
+		if not _claim_story_victory("xuchang_granary_victory", {"exp": 80, "jp": 95, "gold": 90, "item": "xuchang_clue_luheng_letter"}):
+			return
 		GameState.world_flags["xuchang_granary_cleared"] = true
-		var exp_g := 80
-		var jp_g := 95
-		GameState.grant_party_exp(exp_g)
-		var jp_map_g: Dictionary = GameState.grant_party_jp(jp_g)
-		GameState.claim_reward_once("xuchang_granary_victory", {"gold": 90, "item": "xuchang_clue_luheng_letter"})
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]城西官仓大捷 · 暗脉私兵溃散！[/b][/center]\n\n" + \
 			"成功击破官仓假校尉与蒙面私兵，起获被私扣的三百石救荒粮与【司天暗脉密函】！\n\n" + \
 			"・缴获银两：+90 两\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_g, int(jp_map_g.get(GameState.PROTAGONIST_ID, jp_g))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [80, _hero_jp() - jp_before] + \
 			"快回朱雀大街告知郭嘉先生，共结同行之盟！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_yard := Button.new()
@@ -2447,15 +2508,13 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "stele_trial":
+		if not _claim_story_victory("nanyang_stele_battle_victory", {"exp": 78, "jp": 84}):
+			return
 		GameState.world_flags["nanyang_stele_trial_won"] = true
-		var exp_s := 78
-		var jp_s := 84
-		GameState.grant_party_exp(exp_s)
-		var jp_map_s: Dictionary = GameState.grant_party_jp(jp_s)
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]宛西天璇试锋胜出！[/b][/center]\n\n" + \
 			"守碑武人拱手赞叹你的剑意，已开启古碑暗匣！\n\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_s, int(jp_map_s.get(GameState.PROTAGONIST_ID, jp_s))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [78, _hero_jp() - jp_before] + \
 			"返回宛西古驿领取【青霜星纹剑】！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_st := Button.new()
@@ -2473,17 +2532,14 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "chaisang_lumeng_rescue":
+		if not _claim_story_victory("chaisang_lumeng_battle_victory", {"exp": 86, "jp": 94, "gold": 90}):
+			return
 		GameState.world_flags["chaisang_lumeng_battle_won"] = true
-		var exp_lm := 86
-		var jp_lm := 94
-		GameState.grant_party_exp(exp_lm)
-		var jp_map_lm: Dictionary = GameState.grant_party_jp(jp_lm)
-		GameState.claim_reward_once("chaisang_lumeng_battle_victory", {"gold": 90})
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]柴桑沙洲解围 · 少将吕蒙脱险！[/b][/center]\n\n" + \
 			"你与吕蒙联手击退沙洲暗礁伏兵，助这位冲动冒进的江东少将化险为夷！\n\n" + \
 			"・缴获水贼军资：+90 两\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_lm, int(jp_map_lm.get(GameState.PROTAGONIST_ID, jp_lm))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [86, _hero_jp() - jp_before] + \
 			"返回柴桑水坞栈桥，听听脱险后的吕子明有何省悟！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_lm := Button.new()
@@ -2501,17 +2557,14 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "chaisang_dock":
+		if not _claim_story_victory("chaisang_dock_victory", {"exp": 90, "jp": 98, "gold": 100, "item": "fake_oil_seal"}):
+			return
 		GameState.world_flags["chaisang_dock_cleared"] = true
-		var exp_c := 90
-		var jp_c := 98
-		GameState.grant_party_exp(exp_c)
-		var jp_map_c: Dictionary = GameState.grant_party_jp(jp_c)
-		GameState.claim_reward_once("chaisang_dock_victory", {"gold": 100, "item": "fake_oil_seal"})
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]柴桑水坞大捷 · 伪商走私团溃散！[/b][/center]\n\n" + \
 			"你与甘宁借火油桶阵破敌击溃伪商水贼督战，当场查获【暗脉火油货票】并洗清船夫与甘宁冤屈！\n\n" + \
 			"・缴获银两：+100 两\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_c, int(jp_map_c.get(GameState.PROTAGONIST_ID, jp_c))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [90, _hero_jp() - jp_before] + \
 			"返回柴桑水坞栈桥，与甘宁、鲁肃共商江东之盟！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_pier := Button.new()
@@ -2529,17 +2582,14 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "bowang_rescue":
+		if not _claim_story_victory("bowang_rescue_victory", {"exp": 90, "jp": 98, "gold": 95}):
+			return
 		GameState.world_flags["bowang_rescue_cleared"] = true
-		var exp_bw := 90
-		var jp_bw := 98
-		GameState.grant_party_exp(exp_bw)
-		var jp_map_bw: Dictionary = GameState.grant_party_jp(jp_bw)
-		GameState.claim_reward_once("bowang_rescue_victory", {"gold": 95})
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]博望坡道大捷 · 游骑截杀击溃！[/b][/center]\n\n" + \
 			"你与常山赵子龙双线并进，杀散暗脉截道游骑，护住西谷难民并夺回东岭【博望急报密函】！\n\n" + \
 			"・缴获军资：+95 两\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_bw, int(jp_map_bw.get(GameState.PROTAGONIST_ID, jp_bw))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [90, _hero_jp() - jp_before] + \
 			"返回宛西古驿博望坡口，与赵云正式定盟同行！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_bw := Button.new()
@@ -2557,17 +2607,14 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "nanyang_pursuit":
+		if not _claim_story_victory("nanyang_pursuit_victory", {"exp": 88, "jp": 96, "gold": 95}):
+			return
 		GameState.world_flags["nanyang_pursuit_cleared"] = true
-		var exp_n := 88
-		var jp_n := 96
-		GameState.grant_party_exp(exp_n)
-		var jp_map_n: Dictionary = GameState.grant_party_jp(jp_n)
-		GameState.claim_reward_once("nanyang_pursuit_victory", {"gold": 95})
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]宛西破围大捷 · 河东追兵溃退！[/b][/center]\n\n" + \
 			"你与关羽并肩击退河东追捕校尉与骑卒，宛西古驿危机解除！\n\n" + \
 			"・缴获盘缠：+95 两\n" + \
-			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_n, int(jp_map_n.get(GameState.PROTAGONIST_ID, jp_n))] + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [88, _hero_jp() - jp_before] + \
 			"返回宛西古驿，与关云长正式结盟同行！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_post := Button.new()
@@ -2586,12 +2633,13 @@ func _show_victory() -> void:
 
 	var route_item := "qingyu_pendant" if GameState.route_choice == "diplomacy" else "huben_bracer"
 	var route_item_name := String(DataRegistry.get_item(route_item).get("name", route_item))
-	GameState.claim_reward_once("gudu_battle_victory", {
+	if not _claim_story_victory("gudu_battle_victory", {
 		"gold": 120,
 		"exp": 110,
 		"jp": 95,
 		"item": route_item
-	})
+	}):
+		return
 	GameState.quest_stage = maxi(GameState.quest_stage, 3)
 	GameState.heal_party_full()
 
@@ -2599,7 +2647,7 @@ func _show_victory() -> void:
 	_result_lbl.text = GameState.format_text("[center][b]古渡大捷 · 黑风寨溃败！[/b][/center]\n\n" + \
 		"救荒粮车与被押乡亲尽数获救，众乡民已连夜押粮返回槐荫镇！\n\n" + \
 		"・战利品银两：+120 两\n" + \
-		"・全队历练经验：+110（%s）\n" % partner_text + \
+		"・全队 EXP +110 · 主角 JP +%d（%s）\n" % [_hero_jp() - jp_before, partner_text] + \
 		"・路线专属宝物：【%s】（已入行囊，可在「队伍·技能」佩戴）\n\n" % route_item_name + \
 		"快返回槐荫集镇向镇长周伯复命，看看镇民们的新变化吧！")
 
@@ -2641,6 +2689,16 @@ func _recover_defeat(retry: bool) -> void:
 	SceneRouter.recover_defeat(retry)
 
 func _redraw_grid() -> void:
+	# Stacked diamonds share a screen column. A front nameplate above
+	# the weapon would otherwise sit across the rear unit's face.
+	for u in units:
+		if not u.alive:
+			continue
+		var holder: Node2D = unit_nodes[u.uid]
+		var label: Control = holder.get_node("NamePill")
+		var top := -138.0 if u.char_id == "xu_chu" else -116.0
+		var plate := Rect2(holder.position + Vector2(label.position.x, top), label.size)
+		label.position.y = 18.0 if plate.position.y < 82 or get_rect_unit_overlap_count(plate, u.uid) > 0 else top
 	if _grid_overlay:
 		_grid_overlay.queue_redraw()
 	if _minimap_view:
@@ -2692,7 +2750,7 @@ func _draw_tactical_grid() -> void:
 						fill_col = Color(0.18, 0.76, 0.54, 0.36)
 						line_col = Color(0.72, 1.0, 0.86, 0.92)
 						line_w = 2.0
-					elif (ttype == "enemy" or ttype == "ally") and dist_from_cur <= sk_range and dist_from_cur >= 1:
+					elif (ttype == "enemy" or ttype == "ally") and dist_from_cur <= sk_range and (dist_from_cur >= 1 or ttype == "ally"):
 						fill_col = Color(0.88, 0.24, 0.18, 0.32) if ttype == "enemy" else Color(0.24, 0.78, 0.48, 0.34)
 						line_col = Color(1.0, 0.78, 0.42, 0.90) if ttype == "enemy" else Color(0.72, 1.0, 0.82, 0.92)
 						line_w = 2.0
