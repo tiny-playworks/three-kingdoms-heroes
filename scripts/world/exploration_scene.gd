@@ -121,14 +121,7 @@ func add_iso_building(building_id: String, ysort_pivot: Vector2, scale_v: float,
 
 	if diamond_poly.size() >= 3:
 		obstacle_polygons.append(diamond_poly)
-		# Soft isometric ground contact shadow matching the exact foundation diamond
-		var sh := Polygon2D.new()
-		var shifted := PackedVector2Array()
-		for pt in diamond_poly:
-			shifted.append(pt + Vector2(8, 10))
-		sh.polygon = shifted
-		sh.color = Color(0.14, 0.11, 0.08, 0.24)
-		shadow_layer.add_child(sh)
+		_add_soft_contact_shadow(sp, diamond_poly)
 	return sp
 
 # Place a real sliced @han_25d_town modular prop with anchor, Y-Sort, optional 2:1 diamond collision & contact shadow
@@ -153,14 +146,35 @@ func add_iso_prop(prop_id: String, ysort_pivot: Vector2, scale_v: float = 0.72, 
 
 	if diamond_poly.size() >= 3:
 		obstacle_polygons.append(diamond_poly)
-		var sh := Polygon2D.new()
-		var shifted := PackedVector2Array()
-		for pt in diamond_poly:
-			shifted.append(pt + Vector2(6, 7))
-		sh.polygon = shifted
-		sh.color = Color(0.14, 0.11, 0.08, 0.24)
-		shadow_layer.add_child(sh)
+		_add_soft_contact_shadow(sp, diamond_poly)
 	return sp
+
+# Visual contact only: keep collision geometry independent of the painted shadow.
+static var _contact_shadow_texture: GradientTexture2D
+
+func _add_soft_contact_shadow(sp: Sprite2D, footprint: PackedVector2Array) -> void:
+	if _contact_shadow_texture == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.42, 0.82, 1.0])
+		g.colors = PackedColorArray([Color(0.11,0.09,0.06,0.32),Color(0.11,0.09,0.06,0.22),Color(0.11,0.09,0.06,0.05),Color(0.11,0.09,0.06,0.0)])
+		_contact_shadow_texture = GradientTexture2D.new()
+		_contact_shadow_texture.gradient = g
+		_contact_shadow_texture.width = 128
+		_contact_shadow_texture.height = 128
+		_contact_shadow_texture.fill = GradientTexture2D.FILL_RADIAL
+		_contact_shadow_texture.fill_from = Vector2(0.5,0.5)
+		_contact_shadow_texture.fill_to = Vector2(1.0,0.5)
+	var bounds := Rect2(footprint[0],Vector2.ZERO)
+	for pt in footprint: bounds = bounds.expand(pt)
+	var size := sp.texture.get_size()*sp.scale
+	var width := minf(bounds.size.x, size.x*0.94)
+	var height := minf(bounds.size.y, width*0.44)
+	var sh := Sprite2D.new()
+	sh.texture = _contact_shadow_texture
+	sh.scale = Vector2(width,height)/128.0
+	sh.position = sp.position + sp.offset*sp.scale + Vector2(size.x*0.5,size.y*0.89) + Vector2(4,5)
+	sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	shadow_layer.add_child(sh)
 
 func make_iso_diamond(center: Vector2, half_se: float, half_sw: float) -> PackedVector2Array:
 	# True 2:1 isometric axes: SE = (+2, +1) normalized step, SW = (-2, +1)

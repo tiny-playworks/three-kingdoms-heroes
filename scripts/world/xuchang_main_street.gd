@@ -30,20 +30,20 @@ func _build_scene() -> void:
 
 	# --- 4 Real @han_25d_town Modular Buildings Arranged in Grand Prefectural Avenue Layout ---
 	# 1. NW Prefectural Yamen / Granary Bureau (司仓官署)
-	var yamen := add_iso_building("residence", Vector2(615, 455), 0.80, make_iso_diamond(Vector2(645, 375), 124.0, 146.0), Vector2(0, 16))
+	var yamen := add_iso_building("xuchang_yamen", Vector2(615, 455), 0.80, make_iso_diamond(Vector2(645, 375), 124.0, 146.0), Vector2(0, 16))
 	if yamen: yamen.modulate = Color(0.94, 0.91, 0.86)
 	add_plaque_label("许昌司仓官署", Vector2(635, 290), 16, Color(0.99, 0.90, 0.56))
 
 	# 2. NE Wenyuan Bookshop (文渊书肆 -> Enterable Sub-Scene #2!)
-	var bookshop := add_iso_building("apothecary", Vector2(1245, 390), 0.78, make_iso_diamond(Vector2(1245, 315), 118.0, 138.0), Vector2(0, 14))
+	var bookshop := add_iso_building("xuchang_bookshop", Vector2(1245, 390), 0.78, make_iso_diamond(Vector2(1245, 315), 118.0, 138.0), Vector2(-115, 14))
 	if bookshop: bookshop.modulate = Color(0.96, 0.94, 0.88)
 	add_plaque_label("▲ 进文渊书肆", Vector2(1188, 438), 16, Color(1.0, 0.92, 0.62), fg_layer)
 
 	# 3. SW Tea & Notice Pavilion (茶亭与布告栏)
-	add_iso_building("tea_tavern", Vector2(455, 735), 0.74, make_iso_diamond(Vector2(485, 658), 112.0, 134.0), Vector2(0, 16))
+	add_iso_building("xuchang_tea", Vector2(455, 735), 0.74, make_iso_diamond(Vector2(485, 658), 112.0, 134.0), Vector2(0, 16))
 
 	# 4. SE Prefectural Armory / Market Hall (百工甲兵铺)
-	add_iso_building("weapon_shop", Vector2(1385, 735), 0.76, make_iso_diamond(Vector2(1402, 655), 122.0, 120.0), Vector2(0, 14))
+	add_iso_building("xuchang_weapons", Vector2(1385, 735), 0.76, make_iso_diamond(Vector2(1402, 655), 122.0, 120.0), Vector2(0, 14))
 
 	# --- Real B1/B3 Modular Urban Props (ZERO cartoon SVGs!) ---
 	add_iso_prop("stone_lantern", Vector2(785, 485), 0.62, make_iso_diamond(Vector2(785, 476), 26.0, 26.0))

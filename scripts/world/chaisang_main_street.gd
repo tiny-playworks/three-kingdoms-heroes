@@ -29,11 +29,11 @@ func _build_scene() -> void:
 	ground_layer.add_child(bg)
 
 	# Modular @han_25d_town Riverside Market Buildings (transparently tracked in ASSET_TRACKER.md)
-	add_iso_building("tea_tavern", Vector2(545, 505), 0.76, make_iso_diamond(Vector2(575, 425), 116.0, 136.0), Vector2(0, 14))
+	add_iso_building("chaisang_tea", Vector2(545, 505), 0.76, make_iso_diamond(Vector2(575, 425), 116.0, 136.0), Vector2(0, 14))
 	add_plaque_label("柴桑江口茶寮", Vector2(560, 344), 15, Color(0.99, 0.90, 0.58))
 
-	add_iso_building("residence", Vector2(1295, 445), 0.74, make_iso_diamond(Vector2(1315, 370), 112.0, 132.0), Vector2(0, 14))
-	add_iso_building("apothecary", Vector2(465, 755), 0.72, make_iso_diamond(Vector2(475, 682), 110.0, 128.0), Vector2(0, 14))
+	add_iso_building("chaisang_residence", Vector2(1295, 445), 0.74, make_iso_diamond(Vector2(1315, 370), 112.0, 132.0), Vector2(0, 14))
+	add_iso_building("chaisang_apothecary", Vector2(465, 755), 0.72, make_iso_diamond(Vector2(475, 682), 110.0, 128.0), Vector2(0, 14))
 
 	# Modular B3/B1 Riverside Props
 	add_iso_prop("ancient_locust_tree", Vector2(1070, 500), 0.68, make_iso_diamond(Vector2(1070, 480), 38.0, 26.0))

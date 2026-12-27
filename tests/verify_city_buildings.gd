@@ -37,9 +37,15 @@ func _verify() -> void:
 			else:
 				var sp := matches[0]
 				var anchor := sp.to_global(sp.offset+Vector2(meta["anchor_x"],meta["anchor_y"]))
-				var target: Vector2 = spec["pos"][i] + Vector2(0,float(spec["offset"][i])*sp.scale.y)
+				var offset_x := -115.0 if id == "xuchang_bookshop" else 0.0
+				var target: Vector2 = spec["pos"][i] + Vector2(offset_x*sp.scale.x,float(spec["offset"][i])*sp.scale.y)
 				if sp.position.distance_to(spec["pos"][i]) > 0.1 or anchor.distance_to(target) > 0.1 or sp.flip_h:
 					printerr("Building pivot mismatch ",id)
+					errors += 1
+		if city == "xuchang":
+			for portal in map.portals:
+				if portal["id"] == "enter_bookshop" and map._is_blocked(portal["rect"].get_center()):
+					printerr("Bookshop entrance became blocked")
 					errors += 1
 		if capture:
 			map.camera.position_smoothing_enabled = false

@@ -8,6 +8,30 @@
 			"path": "res://assets/art_han25d/buildings/apothecary.webp",
 			"width": 560
 		},
+		"chaisang_apothecary": {
+			"anchor_x": 380,
+			"anchor_y": 417,
+			"facing": "SE",
+			"height": 426,
+			"path": "res://assets/art_han25d/buildings/chaisang_apothecary.webp",
+			"width": 560
+		},
+		"chaisang_residence": {
+			"anchor_x": 174,
+			"anchor_y": 526,
+			"facing": "SE",
+			"height": 535,
+			"path": "res://assets/art_han25d/buildings/chaisang_residence.webp",
+			"width": 411
+		},
+		"chaisang_tea": {
+			"anchor_x": 303,
+			"anchor_y": 438,
+			"facing": "SE",
+			"height": 447,
+			"path": "res://assets/art_han25d/buildings/chaisang_tea.webp",
+			"width": 560
+		},
 		"nanyang_apothecary": {
 			"anchor_x": 185,
 			"anchor_y": 505,
@@ -62,6 +86,38 @@
 			"facing": "SW",
 			"height": 492,
 			"path": "res://assets/art_han25d/buildings/weapon_shop.webp",
+			"width": 560
+		},
+		"xuchang_bookshop": {
+			"anchor_x": 246,
+			"anchor_y": 512,
+			"facing": "SE",
+			"height": 517,
+			"path": "res://assets/art_han25d/buildings/xuchang_bookshop.webp",
+			"width": 560
+		},
+		"xuchang_tea": {
+			"anchor_x": 257,
+			"anchor_y": 475,
+			"facing": "SE",
+			"height": 486,
+			"path": "res://assets/art_han25d/buildings/xuchang_tea.webp",
+			"width": 531
+		},
+		"xuchang_weapons": {
+			"anchor_x": 377,
+			"anchor_y": 350,
+			"facing": "SW",
+			"height": 358,
+			"path": "res://assets/art_han25d/buildings/xuchang_weapons.webp",
+			"width": 560
+		},
+		"xuchang_yamen": {
+			"anchor_x": 186,
+			"anchor_y": 363,
+			"facing": "SE",
+			"height": 366,
+			"path": "res://assets/art_han25d/buildings/xuchang_yamen.webp",
 			"width": 560
 		}
 	},
