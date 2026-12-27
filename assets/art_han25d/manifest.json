@@ -2158,6 +2158,34 @@
 			"path": "res://assets/art_han25d/opening/s01_museum_hall.webp",
 			"source": "art_reference/opening_s01_museum.webp",
 			"width": 1600
+		},
+		"s02_armillary_rift": {
+			"asset_tier": "real_han25d",
+			"path": "res://assets/art_han25d/opening/s02_armillary_rift.webp",
+			"source": "art_reference/opening_s02_armillary_rift_source.webp",
+			"width": 1600,
+			"height": 900
+		},
+		"s03_star_sky": {
+			"asset_tier": "real_han25d",
+			"path": "res://assets/art_han25d/opening/s03_star_sky.webp",
+			"source": "art_reference/opening_s03_star_sky_source.webp",
+			"width": 1600,
+			"height": 900
+		},
+		"s04_three_hermits_ritual": {
+			"asset_tier": "real_han25d",
+			"path": "res://assets/art_han25d/opening/s04_three_hermits_ritual.webp",
+			"source": "art_reference/opening_s04_three_hermits_ritual_source.webp",
+			"width": 1600,
+			"height": 900
+		},
+		"s05_nine_pivots_scatter": {
+			"asset_tier": "real_han25d",
+			"path": "res://assets/art_han25d/opening/s05_nine_pivots_scatter.webp",
+			"source": "art_reference/opening_s05_nine_pivots_scatter_source.webp",
+			"width": 1600,
+			"height": 900
 		}
 	},
 	"projection": "2:1 isometric oblique (SE/SW facing buildings, diagonal/8-dir characters)",

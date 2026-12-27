@@ -289,6 +289,16 @@ func _gen_opening_stills() -> void:
 	)
 
 func _save_still(filename: String, pixel_fn: Callable) -> void:
+	# Reviewed opening artwork takes precedence over procedural placeholders.
+	var reviewed := "res://art_reference/opening_" + filename.get_basename() + "_source.webp"
+	if filename == "s01_museum_hall.webp":
+		reviewed = "res://art_reference/opening_s01_museum.webp"
+	if FileAccess.file_exists(reviewed):
+		var real := Image.new()
+		if real.load(reviewed) == OK:
+			real.resize(1600, 900, Image.INTERPOLATE_LANCZOS)
+			real.save_webp(OUT_ROOT + "/opening/" + filename, false, 0.92)
+			return
 	var w := 1280
 	var h := 720
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)

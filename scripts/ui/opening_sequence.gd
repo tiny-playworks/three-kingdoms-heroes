@@ -11,7 +11,7 @@ const BEATS := [
 		"id": "S01",
 		"tag": "分镜 1/5 · 现代博物馆闭馆夜",
 		"still": "res://assets/art_han25d/opening/s01_museum_hall.webp",
-		"asset_status": "实装候选静帧 (B1)",
+		"asset_status": "实装手绘静帧 (B1)",
 		"video_slot": "",
 		"speaker": "{player_name}",
 		"text": "闭馆铃已经响过两遍。展厅里只剩下这座汉末残缺的「九曜青铜仪」还在微光里沉默——展签上写着：建安乱纪，九枢失位。"
@@ -20,7 +20,7 @@ const BEATS := [
 		"id": "S02",
 		"tag": "分镜 2/5 · 铜仪异响与时序裂隙",
 		"still": "res://assets/art_han25d/opening/s02_armillary_rift.webp",
-		"asset_status": "可替换过渡静帧（S02 兼容 .ogv 槽位已预留）",
+		"asset_status": "实装手绘静帧（S02 兼容 .ogv 槽位已预留）",
 		"video_slot": "res://assets/video/opening_s02.ogv",
 		"speaker": "旁白",
 		"text": "忽然间，展柜内的青铜环轨自行错动！细碎铜鸣化作一道金色裂隙，表盘时间定格在零点整，展厅地板在脚下无声崩散。"
@@ -29,7 +29,7 @@ const BEATS := [
 		"id": "S03",
 		"tag": "分镜 3/5 · 乱纪星穹与神州错位",
 		"still": "res://assets/art_han25d/opening/s03_star_sky.webp",
-		"asset_status": "可替换过渡静帧",
+		"asset_status": "实装手绘静帧",
 		"video_slot": "",
 		"speaker": "旁白",
 		"text": "星河倒悬，东汉末年的山河在裂隙中层层展开——洛阳残火未熄，本该并肩立世的群英各自失散在错位的风雪与烽烟之间。"
@@ -38,7 +38,7 @@ const BEATS := [
 		"id": "S04",
 		"tag": "分镜 4/5 · 云谷三隐士的夺仪之夜",
 		"still": "res://assets/art_han25d/opening/s04_three_hermits_ritual.webp",
-		"asset_status": "可替换过渡静帧（S04 兼容 .ogv 槽位已预留）",
+		"asset_status": "实装手绘静帧（S04 兼容 .ogv 槽位已预留）",
 		"video_slot": "res://assets/video/opening_s04.ogv",
 		"speaker": "南华 · 于吉 · 左慈",
 		"text": "嵩山之南，云谷观星台。南华、于吉、左慈联手稳固残仪，却遭洛阳旧脉仪官陆衡远程夺仪——阵眼骤裂，唯有命无汉籍的{player_name}被逆引而入。"
@@ -47,7 +47,7 @@ const BEATS := [
 		"id": "S05",
 		"tag": "分镜 5/5 · 九曜散落九州",
 		"still": "res://assets/art_han25d/opening/s05_nine_pivots_scatter.webp",
-		"asset_status": "可替换过渡静帧",
+		"asset_status": "实装手绘静帧",
 		"video_slot": "",
 		"speaker": "旁白",
 		"text": "九枚因果星枢化作流光坠往东南西北四方州郡。松涛拂面、青苔湿冷——你在一千八百年前的清晨缓缓睁开了双眼。"

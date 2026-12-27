@@ -27,8 +27,8 @@
 | 批次 | 资源项 | 规格与来源 | 已有参考 | 已接入实机 | 视觉验收 | 备注 / 现状 |
 |---|---|---|---|---|---|---|
 | **B1** | **S01 现代博物馆闭馆夜** | `art_reference/opening_s01_museum.webp` (2688×1512) | ✅ | ✅ | ✅ | 已缩放至 1600×900 接入 `s01_museum_hall.webp`，开场首镜即见真实手绘静帧 |
-| **B1** | **S02 铜仪异响短片候选** | `video_reference/opening_s02_armillary_anomaly.mp4` (10秒候选) | ✅（候选） | ❌（待转码 `.ogv`） | — | 原生 Godot `VideoStreamPlayer` 不直放 MP4；代码已预留 `res://assets/video/opening_s02.ogv` 槽位，缺 `.ogv` 时自动无缝降级为可替换过渡静帧 |
-| B2 | S02 / S03 / S04 / S05 正式手绘静帧 | 目标 16:9 2D 分层手绘静帧 | ❌ 待制作（S04 制作中） | ⚠（可替换过渡静帧） | — | 当前由 `generate_prologue_assets.gd` 提供统一色调的过渡静帧以跑通完整开场，待 B2 静帧落盘即原位替换 |
+| **B1** | **S02 铜仪异响短片候选** | `video_reference/opening_s02_armillary_anomaly.mp4` (10秒候选) | ✅（候选） | ❌（待转码 `.ogv`） | — | 原生 Godot `VideoStreamPlayer` 不直放 MP4；代码已预留 `res://assets/video/opening_s02.ogv` 槽位，缺 `.ogv` 时自动使用正式手绘静帧 |
+| B2 | S02 / S03 / S04 / S05 正式手绘静帧 | 目标 16:9 2D 分层手绘静帧 | ✅ | ✅ | ✅ | 四张独立手绘电影分镜，1600×900 WebP；保留原始字幕、镜头平移、跳过和可选视频槽。源图位于 `art_reference/opening_s02_*` 至 `opening_s05_*`。 |
 | **B2** | **S04 三隐士祭仪可选短片候选** | `video_reference/opening_s04_observatory_anomaly.mp4` | ✅（新落盘候选） | ❌（待转码 `.ogv`） | — | `res://assets/video/opening_s04.ogv` 槽位就绪，无视频不影响静帧完整叙事 |
 
 ---

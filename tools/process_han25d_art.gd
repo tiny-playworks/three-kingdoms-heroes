@@ -629,6 +629,9 @@ func _run() -> void:
 			for id in prior.get("buildings", {}):
 				if not manifest["buildings"].has(id):
 					manifest["buildings"][id] = prior["buildings"][id]
+			for id in prior.get("opening", {}):
+				if not manifest["opening"].has(id):
+					manifest["opening"][id] = prior["opening"][id]
 	# Write manifest.json
 	var mf := FileAccess.open(OUT_DIR + "/manifest.json", FileAccess.WRITE)
 	mf.store_string(JSON.stringify(manifest, "\t"))
