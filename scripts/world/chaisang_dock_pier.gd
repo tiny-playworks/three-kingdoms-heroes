@@ -35,7 +35,7 @@ func _build_scene() -> void:
 	add_iso_prop("grain_cart", Vector2(540, 445), 0.66, make_iso_diamond(Vector2(540, 428), 64.0, 38.0))
 	add_iso_prop("stone_railing", Vector2(760, 385), 0.62, make_iso_diamond(Vector2(730, 368), 62.0, 24.0))
 	add_iso_prop("stone_lantern", Vector2(465, 625), 0.60, make_iso_diamond(Vector2(465, 616), 24.0, 24.0))
-	add_iso_prop("scroll_table", Vector2(985, 625), 0.66, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
+	add_iso_prop("dock_cargo", Vector2(985, 625), 0.48, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
 	_crate_label = add_plaque_label("？可疑火油货箱", Vector2(985, 495), 14, Color(1.0, 0.72, 0.34))
 	add_spot_interactable("oil_crate_spot", Vector2(985, 625), 95.0)
 

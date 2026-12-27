@@ -23,7 +23,7 @@ func _build_scene() -> void:
 
 	# Modular B1/B3 courtyard granary props (hoarded relief grain carts, railings, lanterns, crate table)
 	add_iso_prop("grain_cart", Vector2(610, 465), 0.72, make_iso_diamond(Vector2(610, 445), 68.0, 44.0))
-	add_iso_prop("grain_cart", Vector2(960, 470), 0.72, make_iso_diamond(Vector2(960, 450), 68.0, 44.0))
+	add_iso_prop("grain_sacks", Vector2(960, 470), 0.54, make_iso_diamond(Vector2(960, 450), 68.0, 44.0))
 	add_iso_prop("stone_railing", Vector2(735, 395), 0.62, make_iso_diamond(Vector2(700, 375), 65.0, 24.0))
 	add_iso_prop("stone_lantern", Vector2(495, 535), 0.62, make_iso_diamond(Vector2(495, 526), 26.0, 26.0))
 	add_iso_prop("stone_lantern", Vector2(1075, 545), 0.62, make_iso_diamond(Vector2(1075, 536), 26.0, 26.0))

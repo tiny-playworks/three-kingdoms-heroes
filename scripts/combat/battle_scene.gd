@@ -105,7 +105,11 @@ func _ready() -> void:
 func _setup_background_and_layers() -> void:
 	var bg := Sprite2D.new()
 	var wild_biome := String(SceneRouter.battle_config.get("biome", "plains_grassland"))
-	if (battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or (battle_mode == "wild" and wild_biome == "yangtze_riverbank")) and ResourceLoader.exists("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp"):
+	if battle_mode == "bowang_rescue" and ResourceLoader.exists("res://assets/art_han25d/scenes/bowang_battle_ground.webp"):
+		bg.texture = load("res://assets/art_han25d/scenes/bowang_battle_ground.webp")
+	elif battle_mode == "chaisang_lumeng_rescue" and ResourceLoader.exists("res://assets/art_han25d/scenes/chaisang_sandbar_battle_ground.webp"):
+		bg.texture = load("res://assets/art_han25d/scenes/chaisang_sandbar_battle_ground.webp")
+	elif (battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or (battle_mode == "wild" and wild_biome == "yangtze_riverbank")) and ResourceLoader.exists("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp"):
 		bg.texture = load("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp")
 	elif (battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "stele_trial" or (battle_mode == "wild" and wild_biome == "mountain_woodland")) and ResourceLoader.exists("res://assets/art_han25d/scenes/granary_battle_ground.webp"):
 		# Clean un-gridded packed-earth dusk battleground (fixes Round 9 double-grid clash!)
@@ -213,15 +217,17 @@ func _setup_grid() -> void:
 			var bh := Node2D.new()
 			bh.position = cell_to_screen(cell)
 			var bsp := Sprite2D.new()
-			if ResourceLoader.exists("res://assets/art_han25d/props/village_well.webp"):
-				bsp.texture = load("res://assets/art_han25d/props/village_well.webp")
-				bsp.scale = Vector2(0.36, 0.38)
-				bsp.offset = Vector2(0, -86)
-				bsp.modulate = Color(1.0, 0.62, 0.34)
+			if ResourceLoader.exists("res://assets/art_han25d/props/oil_barrel.webp"):
+				bsp.texture = load("res://assets/art_han25d/props/oil_barrel.webp")
+				bsp.centered = false
+				bsp.scale = Vector2(0.46, 0.46)
+				var meta: Dictionary = DirectionalSprite2D.load_manifest()["props"]["oil_barrel"]
+				bsp.offset = -Vector2(float(meta["anchor_x"]), float(meta["anchor_y"]))
+				bsp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			bh.add_child(bsp)
 			var blbl := Label.new()
 			blbl.text = "火油桶"
-			blbl.position = Vector2(-36, -74)
+			blbl.position = Vector2(-36, -86)
 			blbl.size = Vector2(72, 20)
 			blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			blbl.add_theme_font_size_override("font_size", 12)

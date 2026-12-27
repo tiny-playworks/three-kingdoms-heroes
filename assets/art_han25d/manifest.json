@@ -2114,6 +2114,14 @@
 			"path": "res://assets/art_han25d/props/courier_signpost.webp",
 			"width": 70
 		},
+		"dock_cargo": {
+			"anchor_x": 112,
+			"anchor_y": 226,
+			"asset_tier": "real_han25d",
+			"height": 230,
+			"path": "res://assets/art_han25d/props/dock_cargo.webp",
+			"width": 225
+		},
 		"grain_cart": {
 			"anchor_x": 88,
 			"anchor_y": 218,
@@ -2121,6 +2129,22 @@
 			"height": 223,
 			"path": "res://assets/art_han25d/props/grain_cart.webp",
 			"width": 270
+		},
+		"grain_sacks": {
+			"anchor_x": 128,
+			"anchor_y": 187,
+			"asset_tier": "real_han25d",
+			"height": 191,
+			"path": "res://assets/art_han25d/props/grain_sacks.webp",
+			"width": 245
+		},
+		"oil_barrel": {
+			"anchor_x": 56,
+			"anchor_y": 147,
+			"asset_tier": "real_han25d",
+			"height": 150,
+			"path": "res://assets/art_han25d/props/oil_barrel.webp",
+			"width": 111
 		},
 		"scroll_table": {
 			"anchor_x": 125,
