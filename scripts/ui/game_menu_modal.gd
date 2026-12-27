@@ -2059,6 +2059,9 @@ func _build_journal_page() -> void:
 			"・柴桑指囷平粜线索（鲁肃）：%s\n" % ls_clue + \
 			"・柴桑沙洲脱险与三卷兵书（吕蒙）：%s\n" % lm_clue + \
 			"・东吴高阶线索（周瑜）：%s" % zhouyu_clue
+		var entry := preload("res://scripts/world/borrowed_bowl.gd").journal()
+		if entry != "":
+			cl.text += "\n・槐荫见闻 · " + entry
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cl.add_theme_font_size_override("font_size", 15)
 		ccard.add_child(cl)

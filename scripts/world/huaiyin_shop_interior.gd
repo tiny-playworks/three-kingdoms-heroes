@@ -1,5 +1,9 @@
 extends ExplorationScene
 
+const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const MILL := Vector2(664, 529)
+var _mill_hint: Label
+
 # New Walkable City Sub-Scene: Huaiyin Apothecary & Smithy Interior (槐荫百工药肆 · 室内)
 # Demonstrates multi-scene city network (Town -> Interior Shop -> Back to Town doorway via return stack),
 # real shopping/supply loop (including JP-bonus accessory "悟武玉简"), and non-combat lore puzzle
@@ -31,6 +35,9 @@ func _build_scene() -> void:
 	# Exact isometric collision diamonds matched to painted medicine grinder & scroll counter!
 	obstacle_polygons.append(make_iso_diamond(Vector2(656, 508), 44.0, 26.0)) # Stone medicine grinder
 	obstacle_polygons.append(make_iso_diamond(Vector2(692, 386), 78.0, 24.0)) # Apothecary scroll counter
+	add_spot_interactable("bowl_mill", MILL, 46.0)
+	_mill_hint = add_plaque_label("碾座上有刻痕", MILL + Vector2(30, 53), 14)
+	_mill_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Interactive Curio Scroll Desk right on the painted bamboo scrolls on the counter!
 	_curio_label = add_plaque_label("✦ 汉碑古卷案（探查）", Vector2(672, 330), 14, Color(1.0, 0.90, 0.44))
@@ -43,8 +50,15 @@ func _build_scene() -> void:
 	add_portal("exit_shop", Rect2(472, 492, 68, 56), "槐荫街市")
 	_refresh_shop_visuals()
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	_mill_hint.visible = player.position.distance_to(MILL) < 126 and not dialogue.is_open() and not hud.is_modal_open()
+
 func _spawn_player() -> void:
 	super._spawn_player()
+	# The painted room fills the viewport, the floor polygon only limits walking.
+	camera.limit_right = 1280
+	camera.limit_bottom = 720
 	if player and player.visual:
 		player.sprite_scale = 0.38
 		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
@@ -67,10 +81,15 @@ func _on_portal_entered(portal_id: String) -> void:
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
 	match id:
+		"bowl_mill":
+			dialogue.start_dialogue(BorrowedBowl.mill())
 		"merchant_chen":
 			_open_shop_dialogue()
 		"curio_desk":
 			_inspect_curio_desk()
+
+func _herb_price() -> int:
+	return 25 if BorrowedBowl.route() == "herbs" else 35
 
 func _open_shop_dialogue() -> void:
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
@@ -79,7 +98,7 @@ func _open_shop_dialogue() -> void:
 		{"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"},
 		{"id": "buy_huiqi", "label": "购「回气丸」（45两，战中回35内力）", "style": "jade"},
 		{"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图100%避战+28步安全冷却）", "style": "jade"},
-		{"id": "buy_herbs", "label": "购「云谷草药散」（35两，战中回45血）", "style": "jade"},
+		{"id": "buy_herbs", "label": "购「云谷草药散」（%d两，战中回45血）" % _herb_price(), "style": "jade"},
 		{"id": "buy_qingxin", "label": "购「清心避尘佩」（145两，饰品：速+6、暗雷率减半）", "style": "crimson"},
 		{"id": "buy_jade_slip", "label": "购「悟武玉简」（120两，饰品：JP获取+25%、速+4）", "style": "crimson"},
 		{"id": "buy_iron_charm", "label": "购「护身铁佩」（90两，饰品：气血+18、防+5）"},
@@ -111,6 +130,9 @@ func _inspect_curio_desk() -> void:
 	])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("bowl_"):
+		BorrowedBowl.choose(self, choice_id)
+		return
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	if choice_id == "open_trade_huaiyin":
@@ -138,7 +160,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			AudioManager.play_sfx("click")
 			hud.show_toast("在百工药肆歇息片刻，全队气血与内力已回满！")
 		"buy_herbs":
-			_buy_item("cloud_valley_herbs", "云谷草药散", 35)
+			_buy_item("cloud_valley_herbs", "云谷草药散", _herb_price())
 		"buy_jade_slip":
 			_buy_item("wuxue_jade_slip", "悟武玉简", 120)
 		"buy_iron_charm":

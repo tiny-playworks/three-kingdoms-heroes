@@ -1,0 +1,157 @@
+extends "res://tests/run_e2e_round33.gd"
+
+const Bowl := preload("res://scripts/world/borrowed_bowl.gd")
+
+func _run() -> void:
+	get_tree().current_scene = null
+	AudioManager._streams.clear()
+	GameState.save_dir_override = "res://.godot/r35_%d/" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GameState.save_dir_override))
+	GameState.active_save_path = GameState.resolve_slot_path(1)
+	print("R35 output ", ProjectSettings.globalize_path(GameState.save_dir_override))
+	GameState.reset_new_game("陆遥")
+	SceneRouter.go_to("overworld_map", Vector2(6855, 3575))
+	await _wait()
+	await _discover()
+	if not failures:
+		await _return_bowl()
+	if not failures:
+		await _alternatives()
+	print("R35 COMPLETE failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+func _point(scene: Node2D, p: Vector2) -> void:
+	var pt := scene.get_global_transform_with_canvas() * p
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.position = pt
+		ev.global_position = pt
+		ev.pressed = pressed
+		get_viewport().push_input(ev, true)
+
+func _discover() -> void:
+	var town = await _gate("huaiyin_town")
+	_check(Bowl.journal().is_empty(), "No undiscovered journal hint")
+	_point(town, Vector2(1090, 716))
+	await _wait(45)
+	_check(town.dialogue.is_open() and "豁" in town.dialogue._text_label.text, "Clicked actual well bowl from plaza")
+	if failures: return
+	await _choose_index(town.dialogue, 0)
+	_check("朱红" in Bowl.journal() and "木柄" not in Bowl.journal(), "Hint recorded without answer")
+	await _key(KEY_J)
+	await _press(town.hud.menu_modal, "线索与秘技")
+	_check(_has_text(town.hud.menu_modal, Bowl.journal()), "Discovered clue on J page")
+	await _key(KEY_ESCAPE)
+	await _wait(10)
+	await _shot("149_r35_well")
+	_point(town, Vector2(1240, 733))
+	var shop = await _wait(70)
+	_check(GameState.current_scene == "huaiyin_shop_interior" and GameState.scene_return_stack.size() == 2, "Walked around well through shop doorway")
+	if failures: return
+	await _shot("153_r35_shop")
+	_point(shop, Vector2(666, 500))
+	await _wait(26)
+	_check(shop.dialogue.is_open() and shop.dialogue._choices_box.get_child_count() == 4, "Grinder hit independently of merchant and desk")
+	if failures: return
+	await _shot("150_r35_mill")
+	await _choose_index(shop.dialogue, 0)
+	_check(not GameState.world_flags.has("bowl_open"), "Wrong notch leaves puzzle replayable")
+	await _key(KEY_E)
+	await _choose_index(shop.dialogue, 1)
+	_check(shop.dialogue._choices_box.get_child_count() == 3, "No escort without Xu Chu")
+	await _key(KEY_ESCAPE)
+	_check(Bowl.route() == "" and GameState.save_to_slot(1), "Defer without spending the fund")
+	GameState.reset_new_game()
+	_check(SceneRouter.load_saved_scene(1), "Reload open drawer")
+	shop = await _wait()
+	await _key(KEY_E)
+	await _choose_index(shop.dialogue, 0)
+	_check(Bowl.route() == "pot" and GameState.quest_stage == 0, "Open communal pot independently of grain cart")
+	_point(shop, Vector2(505, 518))
+	town = await _wait(34)
+	_check(GameState.current_scene == "huaiyin_town" and GameState.scene_return_stack.size() == 1, "Return through painted door")
+	if failures: return
+	GameState.party.lin_qingyun.hp = 5
+	GameState.party.lin_qingyun.mp = 2
+	await _key(KEY_E)
+	await _choose_index(town.dialogue, 0)
+	var eff := GameState.get_effective_stats("lin_qingyun")
+	_check(GameState.party.lin_qingyun.hp == eff.max_hp and GameState.party.lin_qingyun.mp == eff.max_mp, "Hot porridge restores HP and MP")
+
+func _return_bowl() -> void:
+	await _door("exit_to_overworld", "overworld_map")
+	var city = await _gate("nanyang_main_street")
+	city.player.position = Vector2(775, 540)
+	await _wait(3)
+	await _key(KEY_E)
+	await _read(city.dialogue)
+	_check("借一碗" in city.dialogue._choices_box.get_child(2).text, "Tea host recalls bowl alongside Liutao route")
+	await _choose_index(city.dialogue, 2)
+	_check(SceneRouter.load_saved_scene(0), "Reload message checkpoint")
+	city = await _wait()
+	_check("茶肆阿娘" in Bowl.journal() and not Bowl.can_ask() and city.player.position == Vector2(775, 540), "Carried reply and tea stall position survive reload")
+	await _door("exit_south_gate", "overworld_map")
+	var town = await _gate("huaiyin_town")
+	var jp := int(GameState.party.lin_qingyun.jp)
+	_point(town, Vector2(1090, 716))
+	await _wait(45)
+	_check(town.dialogue.is_open() and "捎句话" in town.dialogue._text_label.text, "Click bowl again with message")
+	var position_at_well: Vector2 = town.player.position
+	await _read(town.dialogue)
+	_check(GameState.party.lin_qingyun.jp == jp + 30 and GameState.get_item_count("huiqi_pill") == 1, "Reward once after returning")
+	_check(SceneRouter.load_saved_scene(0), "Reload final checkpoint")
+	town = await _wait()
+	_check(town._well_bowls[1].visible and "还两碗" in Bowl.journal() and town.player.position.is_equal_approx(position_at_well), "Two bowls and player position persist")
+	await _wait(20)
+	await _shot("151_r35_return")
+	await _key(KEY_E)
+	await _choose_index(town.dialogue, 0)
+	_check(GameState.party.lin_qingyun.jp == jp + 30 and GameState.get_item_count("huiqi_pill") == 1 and GameState.quest_stage == 0, "Revisit gives service without duplicate rewards")
+
+func _alternatives() -> void:
+	_check(SceneRouter.load_saved_scene(1), "Manual branch point intact")
+	var shop = await _wait()
+	await _key(KEY_E)
+	await _choose_index(shop.dialogue, 1)
+	var cash := GameState.gold
+	await _visit(shop, "merchant_chen")
+	_check("25两" in shop.dialogue._choices_box.get_child(4).text, "Reduced shelf price")
+	await _choose_index(shop.dialogue, 4)
+	_check(GameState.gold == cash - 25 and GameState.get_item_count("cloud_valley_herbs") == 1, "Actual price matches")
+	_point(shop, Vector2(665, 377))
+	await _wait(12)
+	_check(shop.dialogue.is_open() and "汉碑" in shop.dialogue._title_label.text, "Counter remains clickable")
+	await _key(KEY_ESCAPE)
+	var street = await _door("exit_shop", "huaiyin_town")
+	_point(street, Vector2(1035, 640))
+	await _wait(35)
+	_check(street.dialogue.is_open() and "阿婆" in street.dialogue._name_label.text, "Mother remains clickable above well")
+	GameState.reset_new_game()
+	SceneRouter.go_to("huaiyin_shop_interior", Vector2(600, 490))
+	shop = await _wait()
+	await _key(KEY_E)
+	await _read(shop.dialogue)
+	_check("打水" in Bowl.journal() and not Bowl.can_ask(), "Mill first hints at well")
+	_check(SceneRouter.load_saved_scene(1), "Return to undecided drawer")
+	shop = await _wait()
+	GameState.recruit_hero("xu_chu")
+	GameState.toggle_squad_member("xu_chu")
+	await _key(KEY_E)
+	_check(shop.dialogue._choices_box.get_child_count() == 3, "Reserve Xu Chu stays out of negotiation")
+	await _key(KEY_ESCAPE)
+	GameState.toggle_squad_member("xu_chu")
+	await _key(KEY_E)
+	_check(shop.dialogue._name_label.text == "许褚", "Active companion offers escort")
+	await _read(shop.dialogue)
+	await _shot("152_r35_escort")
+	await _choose_index(shop.dialogue, 2)
+	_check(Bowl.route() == "escort", "Escort chosen")
+	var town = await _door("exit_shop", "huaiyin_town")
+	await _key(KEY_E)
+	await _choose_index(town.dialogue, 0)
+	_check(GameState.encounter_cooldown == 12, "Escort protects twelve world steps")
+	GameState.encounter_cooldown = 20
+	await _key(KEY_E)
+	await _choose_index(town.dialogue, 0)
+	_check(GameState.encounter_cooldown == 20, "Longer existing protection retained")

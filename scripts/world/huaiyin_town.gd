@@ -1,5 +1,12 @@
 extends ExplorationScene
 
+const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const WELL := Vector2(1092, 760)
+var _well_hint: Label
+var _well_bowls: Array[Sprite2D] = []
+var _well_footprint: PackedVector2Array
+const SHOP_DOOR := Rect2(1196, 695, 92, 60)
+
 var _npc_zhou: CharacterActor
 var _npc_chen: CharacterActor
 var _npc_refugee: CharacterActor
@@ -71,7 +78,17 @@ func _build_scene() -> void:
 	add_spot_interactable("shrine_scroll", Vector2(675, 922), 82.0)
 
 	# Village Well & Courier Signpost (NE road pointing to future regions)
-	add_iso_prop("village_well", Vector2(1070, 760), 0.64, make_iso_diamond(Vector2(1070, 742), 42.0, 32.0))
+	_well_footprint = make_iso_diamond(Vector2(1090, 737), 29.0, 26.0)
+	add_iso_prop("village_well", Vector2(1070, 760), 0.64, _well_footprint)
+	for i in 2:
+		var cup := add_prop("res://assets/art_han25d/props/zhou_empty.webp", Vector2(1089 + i * 21, 761), 180 + i * 9, 0.23)
+		cup.region_enabled = true
+		cup.region_rect = Rect2(i * 96, 0, 96, 80)
+		cup.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_well_bowls.append(cup)
+	add_spot_interactable("well_bowl", WELL, 54.0)
+	_well_hint = add_plaque_label("", WELL + Vector2(0, 42), 14)
+	_well_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	add_iso_prop("courier_signpost", Vector2(1525, 455), 0.70, make_iso_diamond(Vector2(1525, 446), 22.0, 18.0))
 	add_plaque_label("许昌 · 南阳 / 长沙 · 建业", Vector2(1525, 322), 13, Color(0.98, 0.90, 0.66))
@@ -105,13 +122,47 @@ func _build_scene() -> void:
 	# Tavern front stone steps portal
 	add_portal("enter_tavern", Rect2(842, 475, 92, 58), "醉月酒肆")
 	# Apothecary / Smithy Shop doorway portal
-	add_portal("enter_shop", Rect2(1196, 695, 92, 60), "百工药肆")
+	add_portal("enter_shop", SHOP_DOOR, "百工药肆")
 	# SE road exit to Gudu Battlefield
 	add_portal("go_gudu_battle", Rect2(1380, 880, 180, 90), "古渡枯林")
 
 	_refresh_world_visuals()
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	_well_hint.visible = player.position.distance_to(WELL) < 130 and not dialogue.is_open() and not hud.is_modal_open()
+
+func _crosses_well(target: Vector2) -> bool:
+	for i in _well_footprint.size():
+		if Geometry2D.segment_intersects_segment(player.position, target, _well_footprint[i - 1], _well_footprint[i]) != null:
+			return true
+	return false
+
+func _unhandled_input(event: InputEvent) -> void:
+	super._unhandled_input(event)
+	# Stand beside the rim, clear of the woman behind it. From the shop,
+	# approach her on the street side instead of walking into the well.
+	if pending_interact_id == "well_bowl" and player.position.x < 1035:
+		click_target = Vector2(1026, 775)
+	elif pending_interact_id == "refugee_woman" and _crosses_well(click_target):
+		click_target = _npc_refugee.position + Vector2(64, -8)
+
+func _move_player(step: Vector2, forced_dir: String = "") -> void:
+	if forced_dir == "" and SHOP_DOOR.has_point(click_target) and player.position.x < WELL.x and _crosses_well(click_target):
+		var around := Vector2(WELL.x, 790 if player.position.y > 737 else 685)
+		step = player.position.direction_to(around) * step.length()
+	super._move_player(step, forced_dir)
+
+func _refresh_well() -> void:
+	var returned := GameState.claimed_rewards.has("bowl_return")
+	_well_bowls[1].visible = returned
+	if BorrowedBowl.route() == "pot":
+		for cup in _well_bowls:
+			cup.texture = preload("res://assets/art_han25d/props/zhou_millet.webp")
+	_well_hint.text = "井沿上有两只碗" if returned else "井沿上搁着一只碗"
+
 func _refresh_world_visuals() -> void:
+	_refresh_well()
 	var post_victory := GameState.quest_stage >= 3
 	var filled: bool = post_victory or GameState.world_flags.get("huaiyin_cart") == "pot"
 	var bowls := preload("res://assets/art_han25d/props/zhou_empty.webp")
@@ -186,6 +237,12 @@ func _on_portal_entered(portal_id: String) -> void:
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
 	match id:
+		"well_bowl":
+			var was_returned := GameState.claimed_rewards.has("bowl_return")
+			dialogue.start_dialogue(BorrowedBowl.well())
+			_refresh_well()
+			if not was_returned and GameState.claimed_rewards.has("bowl_return"):
+				hud.show_toast("借一碗，还两碗。获回气丸一颗，全队基础 JP +30。")
 		"elder_zhou":
 			_talk_elder_zhou()
 		"merchant_chen":
@@ -351,6 +408,9 @@ func _inspect_shrine() -> void:
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("bowl_"):
+		BorrowedBowl.choose(self, choice_id)
+		return
 	match choice_id:
 		"zhou_give_counterfoil":
 			if GameState.claim_reward_once("huaiyin_runan_counterfoil", {"item": "runan_land_counterfoil", "benevolence": 3}):

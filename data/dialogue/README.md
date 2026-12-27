@@ -25,3 +25,7 @@
 - `conditions`：触发前置（如 `quest_stage`、`has_hero`、`min_virtues`、`missing_flag`）。
 - `lines`：对白数组；`speaker` 为 `"{player_name}"` 时自动渲染为玩家自定义姓名；`text` 内所有 `{player_name}` 经 `GameState.format_text()` 替换。
 - `choices`：分支选项，支持 `style`（`jade` 智/仁倾向、`crimson` 勇/战倾向）、`virtue_delta`、`set_flags`、`reward_once_id`、`next_event`。
+
+## 槐荫借碗旧账（R35）
+
+`city_huaiyin.json` 的 `bowl_*` 事件由 DataRegistry 合入槐荫对白，流程见 [borrowed_bowl.gd](../../scripts/world/borrowed_bowl.gd)。`world_flags` 中的 `bowl_mill` 为先发现石碾时的提示，`bowl_mark` 为查看碗底，`bowl_open` 为已开匣，`bowl_route` 保存 pot / herbs / escort 三选一，`bowl_message` 为收到宛城口信。护送选项要求许褚在出战队伍，议定后由脚夫持续提供。返井时由 `claimed_rewards.bowl_return` 统一控制结案奖励与第二只碗。旧档缺少这些键时按未发现处理，和护粮调查的 `huaiyin_cart` 独立。

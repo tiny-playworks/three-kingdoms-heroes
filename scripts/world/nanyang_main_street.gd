@@ -1,5 +1,7 @@
 extends ExplorationScene
 
+const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+
 # Second Faction Direction (蜀汉线首城): Nanyang / Wan City (荆州 · 南阳宛城)
 # Historically positioned SW of Songshan/Xuchang/Runan along Guan Yu's southward flight from Hedong Xieliang (解良亡命).
 # Open-world accessible with ZERO prerequisite lock!
@@ -158,6 +160,8 @@ func _talk_tea_host() -> void:
 	]
 	if not GameState.claimed_rewards.has("collect_book_liutao"):
 		t_choices.append({"id": "ask_liutao_scroll", "label": "【寻访兵书】打听茶肆老卒寄存的《六韬奇正抄本》（赠予吕蒙）", "style": "jade"})
+	if BorrowedBowl.can_ask():
+		t_choices.append({"id": "bowl_ask", "label": "打听槐荫井边那只豁口碗，您可听过「借一碗」？"})
 	t_choices.append({"id": "leave", "label": "多谢阿娘，改日再叙"})
 	var bowang_hint := ""
 	if not bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)):
@@ -184,6 +188,9 @@ func _talk_tea_host() -> void:
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id == "bowl_ask":
+		BorrowedBowl.choose(self, choice_id)
+		return
 	var p_th := "res://assets/art_han25d/portraits/liu_erniang.webp"
 	if choice_id == "open_trade_nanyang":
 		dialogue.start_dialogue([{

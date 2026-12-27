@@ -1,0 +1,312 @@
+{
+  "events": {
+    "bowl_well": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边的豁口碗",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "井边留着一只粗陶碗。碗沿豁了一角，里头干干净净，底下却粘着一层白粉。凑近一闻，是街对面百工药肆那股茯苓味。",
+          "choices": [
+            {
+              "id": "bowl_look",
+              "label": "翻过来，拂去碗底的药粉",
+              "style": "jade"
+            },
+            {
+              "id": "bowl_leave",
+              "label": "放回井边，留给过路人"
+            }
+          ]
+        }
+      ]
+    },
+    "bowl_mark": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边的豁口碗",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "碗底刻着一只小小的石碾。碾轮下有三道槽，只有靠柄的那道描了朱红。旁边还有半句小字，『借一碗……』。"
+        }
+      ]
+    },
+    "bowl_mill": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "药碾底座",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "碾槽旁有三个窄缝，一头是木柄，一头对着药筛。缝里露出一小片竹青，旁边烙了个豁口碗的印子。"
+        },
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "别拿刀撬，崩了刃可不值。上回我师父开这匣子，先去街口打了一桶水。"
+        }
+      ]
+    },
+    "bowl_align": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "药碾暗匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "抹去浮粉，碾座上烙着和井边一样的豁口碗。三个窄缝里各有一片竹舌，按哪片呢？",
+          "choices": [
+            {
+              "id": "bowl_middle",
+              "label": "按下正中的竹舌"
+            },
+            {
+              "id": "bowl_handle",
+              "label": "按下挨着木柄的竹舌"
+            },
+            {
+              "id": "bowl_sieve",
+              "label": "按下朝着药筛的竹舌"
+            },
+            {
+              "id": "bowl_leave",
+              "label": "松开手，再想一想"
+            }
+          ]
+        }
+      ]
+    },
+    "bowl_wrong": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "药碾暗匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "只听得竹片弹了一声，匣子纹丝不动。碗底那一点朱红，想来不是随手涂的。"
+        }
+      ]
+    },
+    "bowl_message": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边捎话",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "陈掌柜！宛城茶摊的阿娘托我捎句话，『借一碗，还两碗』。咦，井沿上怎么已经多了一只？"
+        }
+      ]
+    },
+    "bowl_ledger": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "药碾下的旧账",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "我往后翻了几页，年年都有宛城茶摊的记号。你若路过那茶摊，替我问声好。"
+        }
+      ]
+    },
+    "bowl_open": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边的豁口碗",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "咔哒。小抽屉里躺着一叠旧账，记的全是『借一碗』。最后一页写着『宛城茶摊寄来，槐荫井边收』，底下压着一小串钱。"
+        },
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "小时候赶集，渴了就在那井边喝口水。后来有人搁米，有人搁药，谁急谁取。师父走后，连我都把这笔钱忘了。"
+        }
+      ]
+    },
+    "bowl_xu": {
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "仲康",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "这串钱用不着雇车。俺押粮时，常见脚夫一个人摸黑上路。给他们凑盏灯，约在井边等齐了再走，俺来领头！"
+        }
+      ]
+    },
+    "bowl_choose": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "只够办一桩。明早大伙儿来打水，我就照咱们商量的办。你说呢？",
+          "choices": [
+            {
+              "id": "bowl_pot",
+              "label": "凑米熬粥，井边免费歇脚，恢复全队气血内力",
+              "style": "jade"
+            },
+            {
+              "id": "bowl_herbs",
+              "label": "添药纸，百工药肆的云谷草药散常年减至 25 两"
+            },
+            {
+              "id": "bowl_escort",
+              "label": "请许褚领脚夫结伴出镇，井边可约同行避敌 12 步"
+            },
+            {
+              "id": "bowl_leave",
+              "label": "先把钱收好，容我再想想"
+            }
+          ]
+        }
+      ]
+    },
+    "bowl_pot": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "行，我出锅。谁家先起火，谁就来搅上两勺。粥在井边，赶早赶晚都能喝上。说来也怪，师父一回都没催过人还碗。"
+        }
+      ]
+    },
+    "bowl_herbs": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "我把草药分成小包，赶路的随身带。往后你来，云谷草药散只收二十五两。师父若在，准又往药纸里多塞一撮。"
+        }
+      ]
+    },
+    "bowl_escort": {
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "仲康",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "那就这么说定了。俺去跟脚夫们认认脸。下回要出镇，往井边一站，招呼一声就是！"
+        }
+      ]
+    },
+    "bowl_well_pot": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边的豁口碗",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "小米粥还温着。旁边压着一张纸条，『添过柴了。末一个喝的，记得洗锅。』",
+          "choices": [
+            {
+              "id": "bowl_rest",
+              "label": "盛粥歇脚，恢复全队气血内力",
+              "style": "jade"
+            },
+            {
+              "id": "bowl_leave",
+              "label": "给灶里添一把柴"
+            }
+          ]
+        }
+      ]
+    },
+    "bowl_well_herbs": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边的豁口碗",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "有人在碗下压了一张折得整整齐齐的药纸。背面歪歪扭扭写着『药钱省下十两，够给娘捎把梳子了』。"
+        }
+      ]
+    },
+    "bowl_well_escort": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "井边的豁口碗",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "井绳上系了几根短草。每到齐一个脚夫，就有人解下一根。最后一根留给了我。",
+          "choices": [
+            {
+              "id": "bowl_join",
+              "label": "与脚夫同行，出镇避敌 12 步（不叠加）",
+              "style": "jade"
+            },
+            {
+              "id": "bowl_leave",
+              "label": "让他们先走"
+            }
+          ]
+        }
+      ]
+    },
+    "bowl_origin": {
+      "lines": [
+        {
+          "speaker": "茶肆阿娘",
+          "title": "宛城茶肆",
+          "portrait": "res://assets/art_han25d/portraits/liu_erniang.webp",
+          "text": "豁了一角的那只？那是我娘的碗！逃难路上，槐荫有人给她一碗热粥。她回来开茶摊，攒够钱就往那口井边捎。"
+        },
+        {
+          "speaker": "茶肆阿娘",
+          "title": "宛城茶肆",
+          "portrait": "res://assets/art_han25d/portraits/liu_erniang.webp",
+          "text": "『借一碗，还两碗。』一碗洗净了还给人家，一碗装满了留给下个过路人。劳你捎个口信，说宛城的茶摊如今也留着两只碗。"
+        }
+      ]
+    },
+    "bowl_end_pot": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "第二只碗搁好了。今早先来的那个孩子，把两碗粥一块儿端走了。你猜怎么着？一碗送给了桥底下的老头，一碗是他自己的。"
+        }
+      ]
+    },
+    "bowl_end_herbs": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "第二只碗搁好了。头一只盛水，第二只放包好的药。方才有个卖梳子的，悄悄往碗里添了两张新药纸。"
+        }
+      ]
+    },
+    "bowl_end_escort": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "第二只碗搁好了。今儿那群脚夫走了又折回来，我还当落了东西。原来是有个跛脚的老汉没跟上。"
+        }
+      ]
+    },
+    "bowl_thanks": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "给，替你留的一颗回气丸。赶路要紧，也别忘了歇歇脚。"
+        }
+      ]
+    },
+    "bowl_after": {
+      "lines": [
+        {
+          "speaker": "陈货郎",
+          "title": "百工药肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "宛城来的挑夫刚歇过脚，说那头的碗也都还在。你看，这账上没一个人名，可哪一笔都有人还。"
+        }
+      ]
+    }
+  }
+}

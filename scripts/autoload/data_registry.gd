@@ -18,6 +18,7 @@ func load_all() -> void:
 	enemies = ch.get("enemies", {})
 	quests = _read_json("res://data/quests.json")
 	huaiyin_events = _read_json("res://data/dialogue/hero_xu_chu_huaiyin.json").get("events", {})
+	huaiyin_events.merge(_read_json("res://data/dialogue/city_huaiyin.json").get("events", {}))
 
 func huaiyin_lines(event_id: String) -> Array:
 	var lines: Array = huaiyin_events[event_id]["lines"].duplicate(true)
