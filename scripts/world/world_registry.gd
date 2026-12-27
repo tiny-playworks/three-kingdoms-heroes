@@ -41,9 +41,8 @@ const ACCESSIBLE_NODES := [
 	{
 		"id": "xuchang_main_street",
 		"city_id": "xuchang",
-		"exterior_id": "huaiyin_town_exterior",
+		"exterior_id": "xuchang_exterior",
 		"exterior_scale": 0.86,
-		"exterior_tint": Color(0.96, 0.90, 0.80),
 		"name": "豫州 · 许昌（许县）",
 		"short": "许昌城",
 		"tag": "豫州核心大城",
@@ -57,9 +56,8 @@ const ACCESSIBLE_NODES := [
 	{
 		"id": "nanyang_main_street",
 		"city_id": "nanyang",
-		"exterior_id": "huaiyin_town_exterior",
+		"exterior_id": "nanyang_exterior",
 		"exterior_scale": 0.82,
-		"exterior_tint": Color(0.88, 0.94, 0.86),
 		"name": "荆州 · 南阳（宛城）",
 		"short": "南阳宛城",
 		"tag": "荆北要郡",
@@ -133,9 +131,8 @@ const ACCESSIBLE_NODES := [
 	{
 		"id": "chaisang_main_street",
 		"city_id": "chaisang",
-		"exterior_id": "gudu_ford_exterior",
+		"exterior_id": "chaisang_exterior",
 		"exterior_scale": 0.88,
-		"exterior_tint": Color(0.84, 0.94, 0.96),
 		"name": "扬州 · 柴桑江口",
 		"short": "柴桑江口",
 		"tag": "东吴水寨要津",

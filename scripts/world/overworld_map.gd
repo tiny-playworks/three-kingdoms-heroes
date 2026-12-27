@@ -205,11 +205,13 @@ func _build_world_exteriors_and_overview() -> void:
 				sp.position = pos + Vector2(0, 56) # Grounded Y-Sort pivot near southern wall/gate line
 				sp.scale = Vector2(sc, sc)
 				sp.offset = Vector2(-float(em.get("anchor_x", 220)), -float(em.get("anchor_y", 440)))
+				if bool(em.get("align_to_gate", false)):
+					sp.offset = -Vector2(float(em["gate_x"]), float(em["gate_y"])) + (gate_pos - sp.position) / sc
 				sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				if n.has("exterior_tint"):
 					sp.modulate = Color(n["exterior_tint"])
 				_ysort_world.add_child(sp)
-				if nid == "xuchang_main_street" or nid == "nanyang_main_street" or nid == "chaisang_main_street":
+				if not bool(em.get("align_to_gate", false)) and (nid == "xuchang_main_street" or nid == "nanyang_main_street" or nid == "chaisang_main_street"):
 					# Modular prefectural/harbor gate lanterns flanking major city entrances (candidate until dedicated exteriors arrive)
 					for lx_off in [-68.0, 68.0]:
 						var lan := Sprite2D.new()

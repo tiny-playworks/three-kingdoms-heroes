@@ -1722,6 +1722,17 @@
 		}
 	},
 	"exteriors": {
+		"chaisang_exterior": {
+			"align_to_gate": true,
+			"anchor_x": 88,
+			"anchor_y": 235,
+			"asset_tier": "real_han25d",
+			"gate_x": 88,
+			"gate_y": 235,
+			"height": 299,
+			"path": "res://assets/art_han25d/exteriors/chaisang_exterior.webp",
+			"width": 425
+		},
 		"cloud_valley_exterior": {
 			"anchor_x": 150,
 			"anchor_y": 453,
@@ -1750,6 +1761,28 @@
 			"gate_y": 407,
 			"height": 462,
 			"path": "res://assets/art_han25d/exteriors/huaiyin_town_exterior.webp",
+			"width": 480
+		},
+		"nanyang_exterior": {
+			"align_to_gate": true,
+			"anchor_x": 231,
+			"anchor_y": 307,
+			"asset_tier": "real_han25d",
+			"gate_x": 231,
+			"gate_y": 307,
+			"height": 342,
+			"path": "res://assets/art_han25d/exteriors/nanyang_exterior.webp",
+			"width": 462
+		},
+		"xuchang_exterior": {
+			"align_to_gate": true,
+			"anchor_x": 238,
+			"anchor_y": 332,
+			"asset_tier": "real_han25d",
+			"gate_x": 238,
+			"gate_y": 332,
+			"height": 366,
+			"path": "res://assets/art_han25d/exteriors/xuchang_exterior.webp",
 			"width": 480
 		}
 	},
