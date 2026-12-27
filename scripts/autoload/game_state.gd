@@ -12,8 +12,8 @@ const PROTAGONIST_ID := "lin_qingyun"
 const DEFAULT_PLAYER_NAME := "林青云"
 const STRATEGIST_THRESHOLD := 3
 const WEI_HERO_IDS := ["xu_chu", "guojia", "xunyu"]
-const SHU_HERO_IDS := ["guanyu"]
-const WU_HERO_IDS := ["ganning", "lusu"]
+const SHU_HERO_IDS := ["guanyu", "zhaoyun"]
+const WU_HERO_IDS := ["ganning", "lusu", "lumeng"]
 
 var active_save_path: String = SAVE_PATH
 var save_dir_override: String = ""
@@ -181,6 +181,7 @@ func check_faction_milestones() -> void:
 		world_flags["zhuge_liang_lead_unlocked"] = true
 	if get_faction_hero_count("wu") >= STRATEGIST_THRESHOLD and not bool(world_flags.get("zhou_yu_lead_unlocked", false)):
 		world_flags["zhou_yu_lead_unlocked"] = true
+		toast_requested.emit("【东吴三英归位 · 周瑜线索开启】柴桑江口传来建业急使呈递公瑾琴笺的风声！")
 
 func is_in_battle_squad(char_id: String) -> bool:
 	return active_squad.has(char_id)
@@ -257,6 +258,14 @@ func get_effective_stats(char_id: String) -> Dictionary:
 			for k in ["max_hp", "max_mp", "atk", "def", "spd", "move"]:
 				if b.has(k):
 					out[k] += int(b[k])
+	# Lu Meng signature growth passive 「刮目相看」: every extra learned skill beyond initial 3 permanently grows all stats (cap 6 stacks)!
+	if String(m.get("equipped_passive", "")) == "guamu_xiangkan":
+		var extra_skills := clampi(Array(m.get("learned_skills", [])).size() - 3, 0, 6)
+		if extra_skills > 0:
+			out["atk"] += extra_skills * 2
+			out["def"] += extra_skills * 2
+			out["spd"] += extra_skills * 4
+			out["max_hp"] += extra_skills * 8
 	# Equipment bonuses (Weapon + Armor + Accessory)
 	for slot_key in ["weapon", "armor", "accessory"]:
 		var item_id := String(m.get(slot_key, ""))
@@ -592,6 +601,8 @@ func get_quest_objective() -> String:
 		var u_cnt := get_faction_hero_count("wu")
 		if w_cnt >= STRATEGIST_THRESHOLD and not bool(world_flags.get("sima_yi_note_received", false)):
 			return "曹魏三英归位！速赴许昌驿亭查收河内司马氏密札（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
+		if u_cnt >= STRATEGIST_THRESHOLD and not bool(world_flags.get("zhou_yu_letter_received", false)):
+			return "东吴三英归位！速赴柴桑江口集市查收建业周瑜琴笺（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
 		return "自由游历九州（魏%d/3 · 蜀%d/3 · 吴%d/3）：槐荫、许昌、南阳、柴桑常开，按 J 查见闻志。" % [w_cnt, s_cnt, u_cnt]
 	var stages: Dictionary = DataRegistry.quests.get("main_quest", {}).get("stages", {})
 	return String(stages.get(str(quest_stage), "自由游历九州。"))
@@ -645,6 +656,32 @@ func get_faction_progress() -> Dictionary:
 	if wei_unlocked:
 		wei_events.append("【魏线高阶线索】河内司马氏密札：" + ("已查收【河内司马氏封缄密札】，仲达静候北道邺城/洛阳废墟相见" if bool(world_flags.get("sima_yi_note_received", false)) else "已自然触发！请赴许昌朱雀大街向许昌驿使查收密札"))
 
+	var wu_unlocked := wu_heroes.size() >= STRATEGIST_THRESHOLD
+	var zhouyu_label := "周瑜（需 %d 名东吴英杰归位触发）" % STRATEGIST_THRESHOLD
+	if wu_unlocked:
+		if bool(world_flags.get("zhou_yu_letter_received", false)) or has_item("zhou_yu_qin_letter"):
+			zhouyu_label = "周瑜【已获建业琴笺】→ 公瑾约会建业水师大营深谈（待东进启程）"
+		else:
+			zhouyu_label = "周瑜【线索已开启】→ 三英归位！可赴柴桑江口查收建业焦尾琴笺"
+
+	var lm_books_raw = world_flags.get("lumeng_delivered_books", [])
+	var lm_book_cnt := Array(lm_books_raw).size() if typeof(lm_books_raw) == TYPE_ARRAY else 0
+	var lm_ev := "柴桑·沙洲脱险与三卷兵书（吕蒙）："
+	if bool(world_flags.get("chaisang_lumeng_resolved", false)):
+		lm_ev += "已圆满（读毕三卷兵书刮目相看 · 吕蒙归心同行）"
+	elif bool(world_flags.get("chaisang_lumeng_rescued", false)):
+		lm_ev += "已脱险苦读中（已研读 %d/3 卷：许昌孙子/柴桑潮志/南阳六韬）" % lm_book_cnt
+	else:
+		lm_ev += "可前往柴桑水坞栈桥东侧沙洲救援孤军受困的少将吕蒙"
+
+	var wu_events: Array[String] = [
+		"柴桑·锦帆失米冤狱案（甘宁）：" + ("已平定（%s解法 · 柴桑与水坞常开）" % ("商契保释" if String(world_flags.get("chaisang_ganning_method", "")) == "bail" else "水坞夜袭") if bool(world_flags.get("chaisang_ganning_resolved", false)) else ("已持船货凭证，往水坞栈桥助甘宁平反" if (has_item("lusu_cargo_manifest") or has_item("fake_oil_seal")) else "可自由前往柴桑江口拜会鲁肃、查探甘宁案")),
+		"柴桑·指囷平粜商路困局（鲁肃）：" + ("已化解（%s解法 · 鲁肃归心同行）" % ("北药通商破垄断" if String(world_flags.get("chaisang_lusu_method", "")) == "trade" else ("水运平粜义约" if String(world_flags.get("chaisang_lusu_method", "")) == "pact" else "指囷解囊稳市")) if bool(world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】，速回集市向鲁肃复命" if has_item("chaisang_freight_pact") else ("已接鲁肃商路之托（可北药通商 / 结水运义约 / 慷慨解囊）" if bool(world_flags.get("chaisang_lusu_started", false)) else "可于柴桑江口集市问起鲁肃筹粮近况"))),
+		lm_ev
+	]
+	if wu_unlocked:
+		wu_events.append("【吴线高阶线索】建业周瑜焦尾琴笺：" + ("已查收【建业焦尾琴笺】，周公瑾静候建业水师大营相见" if bool(world_flags.get("zhou_yu_letter_received", false)) else "已自然触发！请赴柴桑江口集市向「建业水师急使」查收琴笺"))
+
 	return {
 		"wei": {
 			"name": "曹魏线（豫州 · 槐荫/许昌）",
@@ -656,14 +693,15 @@ func get_faction_progress() -> Dictionary:
 			"events": wei_events
 		},
 		"shu": {
-			"name": "蜀汉线（荆北 · 南阳/宛西古驿）",
+			"name": "蜀汉线（荆北 · 南阳/宛西古驿/博望道）",
 			"heroes": shu_heroes,
 			"count": shu_heroes.size(),
 			"strategist_target": STRATEGIST_THRESHOLD,
 			"strategist_name": "诸葛亮（需 %d 名蜀汉英杰归位触发）" % STRATEGIST_THRESHOLD,
 			"strategist_unlocked": shu_heroes.size() >= STRATEGIST_THRESHOLD,
 			"events": [
-				"南阳·解良亡命义护案：" + ("已平定（%s解法 · 宛城与古驿常开）" % ("冤状昭雪" if String(world_flags.get("nanyang_guanyu_method", "")) == "petition" else "义护破围") if bool(world_flags.get("nanyang_guanyu_resolved", false)) else ("已持【解良苦主冤状】，往宛西古驿会关羽" if has_item("xieliang_petition") else "可自由前往南阳宛城打听解良海捕风声"))
+				"南阳·解良亡命义护案（关羽）：" + ("已平定（%s解法 · 宛城与古驿常开）" % ("冤状昭雪" if String(world_flags.get("nanyang_guanyu_method", "")) == "petition" else "义护破围") if bool(world_flags.get("nanyang_guanyu_resolved", false)) else ("已持【解良苦主冤状】，往宛西古驿会关羽" if has_item("xieliang_petition") else "可自由前往南阳宛城打听解良海捕风声")),
+				"南阳博望·难民与密函两难局（赵云）：" + ("已平定（%s解法 · 博望坡安稳常开）" % ("声东击西全救" if String(world_flags.get("nanyang_zhaoyun_method", "")) == "decoy" else ("分兵护民突围" if String(world_flags.get("nanyang_zhaoyun_method", "")) == "assault_benevolence" else "单骑直捣破围")) if bool(world_flags.get("nanyang_zhaoyun_resolved", false)) else ("已备【干艾烟束】，往宛西博望坡口会赵云" if has_item("bowang_smoke_bundle") else ("已接博望两难局（可筹烟声东击西或分兵突围）" if bool(world_flags.get("nanyang_zhaoyun_started", false)) else "可自由前往宛西古驿西北博望坡口寻访赵云")))
 			]
 		},
 		"wu": {
@@ -671,12 +709,9 @@ func get_faction_progress() -> Dictionary:
 			"heroes": wu_heroes,
 			"count": wu_heroes.size(),
 			"strategist_target": STRATEGIST_THRESHOLD,
-			"strategist_name": "周瑜（需 %d 名东吴英杰归位触发）" % STRATEGIST_THRESHOLD,
-			"strategist_unlocked": wu_heroes.size() >= STRATEGIST_THRESHOLD,
-			"events": [
-				"柴桑·锦帆失米冤狱案：" + ("已平定（%s解法 · 柴桑与水坞常开）" % ("商契保释" if String(world_flags.get("chaisang_ganning_method", "")) == "bail" else "水坞夜袭") if bool(world_flags.get("chaisang_ganning_resolved", false)) else ("已持船货凭证，往水坞栈桥助甘宁平反" if (has_item("lusu_cargo_manifest") or has_item("fake_oil_seal")) else "可自由前往柴桑江口拜会鲁肃、查探甘宁案")),
-				"柴桑·指囷平粜商路困局（鲁肃）：" + ("已化解（%s解法 · 鲁肃归心同行）" % ("北药通商破垄断" if String(world_flags.get("chaisang_lusu_method", "")) == "trade" else ("水运平粜义约" if String(world_flags.get("chaisang_lusu_method", "")) == "pact" else "指囷解囊稳市")) if bool(world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】，速回集市向鲁肃复命" if has_item("chaisang_freight_pact") else ("已接鲁肃商路之托（可北药通商 / 结水运义约 / 慷慨解囊）" if bool(world_flags.get("chaisang_lusu_started", false)) else "可于柴桑江口集市问起鲁肃筹粮近况")))
-			]
+			"strategist_name": zhouyu_label,
+			"strategist_unlocked": wu_unlocked,
+			"events": wu_events
 		}
 	}
 

@@ -12,6 +12,9 @@ extends ExplorationScene
 var _npc_guanyu: CharacterActor
 var _npc_pursuer: CharacterActor
 var _npc_innkeeper: CharacterActor
+var _npc_zhaoyun: CharacterActor
+var _npc_bowang_refugee: CharacterActor
+var _bowang_sign_lbl: Label
 var _stele_label: Label
 
 func _get_default_spawn() -> Vector2:
@@ -37,6 +40,9 @@ func _build_scene() -> void:
 	_stele_label = add_plaque_label("✦ 汉代天璇残碑（试锋/通铭）", Vector2(795, 290), 14, Color(1.0, 0.88, 0.44))
 	add_spot_interactable("nanyang_star_stele", Vector2(795, 415), 95.0)
 	add_iso_prop("grain_cart", Vector2(495, 665), 0.64, make_iso_diamond(Vector2(495, 646), 62.0, 38.0))
+	# Bowang Slope Road Signpost (Independent Shu #2 Zhao Yun Refuge/Dispatch Dilemma!)
+	add_iso_prop("courier_signpost", Vector2(315, 470), 0.72, make_iso_diamond(Vector2(315, 460), 20.0, 16.0))
+	_bowang_sign_lbl = add_plaque_label("↖ 博望坡道 · 难民与密函之危", Vector2(355, 392), 14, Color(0.98, 0.86, 0.44))
 
 	add_plaque_label("↘ 离开宛西古驿 · 返回南阳宛城", Vector2(1095, 720), 16, Color(1.0, 0.94, 0.70), ground_layer)
 	add_portal("exit_to_nanyang", Rect2(1005, 645, 175, 95), "南阳宛城")
@@ -45,12 +51,17 @@ func _build_scene() -> void:
 	_npc_guanyu = add_npc("guanyu", "河东义士·关羽", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(615, 535), "", "SE", 0.50)
 	_npc_pursuer = add_npc("hedong_pursuer_cap", "河东追捕校尉", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(820, 485), "", "SW", 0.48)
 	_npc_innkeeper = add_npc("west_post_keeper", "古驿老掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1045, 515), "", "SW", 0.47)
+	_npc_zhaoyun = add_npc("zhaoyun", "常山侠士·赵云", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(375, 555), "", "SE", 0.48)
+	_npc_bowang_refugee = add_npc("bowang_refugee", "博望流民阿嫂", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(305, 615), "", "SE", 0.46)
 
 	_refresh_post_visuals()
 	call_deferred("_check_post_battle_oath")
 
 func _check_post_battle_oath() -> void:
-	if bool(GameState.world_flags.get("nanyang_pursuit_cleared", false)) and not bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
+	if bool(GameState.world_flags.get("bowang_rescue_cleared", false)) and not bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)):
+		var intent := String(GameState.world_flags.get("bowang_assault_intent", "assault_benevolence"))
+		_complete_zhaoyun_oath(intent)
+	elif bool(GameState.world_flags.get("nanyang_pursuit_cleared", false)) and not bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
 		_complete_guanyu_oath("fight")
 	elif bool(GameState.world_flags.get("nanyang_stele_trial_won", false)) and not GameState.claimed_rewards.has("collect_star_rubbing_2"):
 		_grant_tianxuan_stele_reward("combat")
@@ -58,8 +69,12 @@ func _check_post_battle_oath() -> void:
 func _refresh_post_visuals() -> void:
 	var resolved := bool(GameState.world_flags.get("nanyang_guanyu_resolved", false))
 	var recruited := GameState.has_hero("guanyu")
+	var zy_resolved := bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false))
+	var zy_recruited := GameState.has_hero("zhaoyun")
 	if _stele_label:
 		_stele_label.text = "✓ 天璇残碑（已获拓片）" if GameState.claimed_rewards.has("collect_star_rubbing_2") else "✦ 汉代天璇残碑（试锋/通铭）"
+	if _bowang_sign_lbl:
+		_bowang_sign_lbl.text = "✓ 博望坡道安稳（难民密使俱全）" if zy_resolved else "↖ 博望坡道 · 难民与密函之危"
 	if _npc_guanyu:
 		_npc_guanyu.visible = not recruited
 		if _npc_guanyu.visible:
@@ -68,8 +83,17 @@ func _refresh_post_visuals() -> void:
 		_npc_pursuer.visible = not resolved and not bool(GameState.world_flags.get("nanyang_pursuit_cleared", false))
 		if _npc_pursuer.visible:
 			_npc_pursuer.set_bubble("合围拿人")
+	if _npc_zhaoyun:
+		_npc_zhaoyun.visible = not zy_recruited
+		if _npc_zhaoyun.visible:
+			_npc_zhaoyun.set_bubble("！博望两难")
+	if _npc_bowang_refugee:
+		_npc_bowang_refugee.set_bubble("合家平安" if zy_resolved else "救命·东岭密使")
 	if _npc_innkeeper:
-		_npc_innkeeper.set_bubble("春秋竹简·补给" if resolved else "忧心忡忡")
+		if not zy_resolved and not GameState.has_item("bowang_smoke_bundle"):
+			_npc_innkeeper.set_bubble("春秋竹简·干艾烟束" if resolved else "备有干艾烟束")
+		else:
+			_npc_innkeeper.set_bubble("春秋竹简·补给" if resolved else "忧心忡忡")
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_nanyang":
@@ -87,6 +111,10 @@ func _trigger_interact(id: String) -> void:
 			_talk_pursuer()
 		"west_post_keeper":
 			_talk_innkeeper()
+		"zhaoyun":
+			_talk_zhaoyun()
+		"bowang_refugee":
+			_talk_bowang_refugee()
 
 func _can_resolve_by_petition() -> bool:
 	return GameState.has_item("xieliang_petition") and (GameState.benevolence >= 14 or GameState.wisdom >= 16)
@@ -135,23 +163,153 @@ func _talk_pursuer() -> void:
 
 func _talk_innkeeper() -> void:
 	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	var need_smoke := not bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)) and not GameState.has_item("bowang_smoke_bundle")
 	if not bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
+		var pre_choices: Array = []
+		if need_smoke:
+			pre_choices.append({"id": "take_bowang_smoke", "label": "【筹备智计】讨一束「干艾烟束」（可在博望坡助赵云声东击西全救难民与密使）", "style": "jade"})
+		pre_choices.append({"id": "gy_leave", "label": "多谢掌柜提醒，我去瞧瞧"})
 		dialogue.start_dialogue([{
 			"speaker": "古驿老掌柜", "title": "宛西古驿", "portrait": p_k,
-			"text": "唉呀，外头刀枪剑戟的吓死人啦！关壮士宁愿站在驿院里也不肯躲进后厨连累小店，少侠若能化解这场干戈，小店定拿压箱底的【春秋竹简】奉售！"
+			"text": "唉呀，东头有河东追兵围着关壮士，西北博望坡口又有黑衣游骑夹击流民和报信密使，亏得一位白袍银枪的常山青年挡在路口！小店柴房里倒存着防潮熏蚊的【干艾烟束】，若要施计引敌尽管拿去！",
+			"choices": pre_choices
 		}])
 		return
-	var choices: Array = [
-		{"id": "buy_chunqiu", "label": "购「春秋竹简」（130两，饰品：攻+6、JP获取+15%）", "style": "crimson"},
-		{"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"},
-		{"id": "free_rest", "label": "【免费歇脚】在古驿休整片刻（补满气血内力）", "style": "jade"},
-		{"id": "gy_leave", "label": "多谢掌柜，告辞"}
-	]
+	var choices: Array = []
+	if need_smoke:
+		choices.append({"id": "take_bowang_smoke", "label": "【筹备智计】讨一束「干艾烟束」（博望坡道声东击西之用）", "style": "jade"})
+	choices.append({"id": "buy_chunqiu", "label": "购「春秋竹简」（130两，饰品：攻+6、JP获取+15%）", "style": "crimson"})
+	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"})
+	choices.append({"id": "free_rest", "label": "【免费歇脚】在古驿休整片刻（补满气血内力）", "style": "jade"})
+	choices.append({"id": "gy_leave", "label": "多谢掌柜，告辞"})
 	dialogue.start_dialogue([
 		{"speaker": "古驿老掌柜", "title": "宛西古驿", "portrait": p_k,
-		 "text": "关壮士平安脱险，古驿总算太平啦！少侠今后往来南阳、新野，随时回来歇脚补给！（当前银两：%d 两）" % GameState.gold,
+		 "text": "关壮士平安脱险，古驿总算安稳一半！只是西北博望坡道仍有游骑流窜，少侠随时回来歇脚补给！（当前银两：%d 两）" % GameState.gold,
 		 "choices": choices}
 	])
+
+func _can_resolve_bowang_decoy() -> bool:
+	var has_smoke := GameState.has_item("bowang_smoke_bundle") or GameState.has_item("smoke_bomb")
+	var has_tactician := GameState.has_hero("guojia") or GameState.has_hero("xunyu") or GameState.has_hero("lusu")
+	return has_smoke or (GameState.wisdom >= 16 and GameState.benevolence >= 14) or has_tactician
+
+func _talk_bowang_refugee() -> void:
+	var p_ref := "res://assets/art_han25d/portraits/refugee_woman.webp"
+	if bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)):
+		var zm := String(GameState.world_flags.get("nanyang_zhaoyun_method", "decoy"))
+		var desc := "在东岭燃起艾草浓烟声东击西、一兵未伤便把咱老小和密使全带出来了" if zm == "decoy" else ("亲自断后护着咱老小先撤进古驿、再杀散了那些截道游骑" if zm == "assault_benevolence" else "跟着赵壮士单骑冲阵把黑衣游骑将打得落荒而逃")
+		dialogue.start_dialogue([{
+			"speaker": "博望流民阿嫂", "title": "博望逃难乡亲", "portrait": p_ref,
+			"text": "恩公{player_name}回来啦！大伙儿都念着您和赵子龙壮士当日%s的大恩——东岭那位受伤密使养好伤后也托咱转告，他已平安把博望军情送往新野方向啦！" % desc
+		}])
+		return
+	dialogue.start_dialogue([{
+		"speaker": "博望流民阿嫂", "title": "博望逃难乡亲", "portrait": p_ref,
+		"text": "侠士快救救大伙儿！西边山坳里躲着十几口老幼妇孺，东岭上还有个身中流矢、怀揣急报密函的信使被黑衣游骑围住了！那位常山赵壮士一个人守两头实在顾不过来，听说古驿老掌柜柴房里还有能起浓烟的【干艾烟束】……"
+	}])
+
+func _talk_zhaoyun() -> void:
+	var p_zy := "res://assets/art_han25d/portraits/courier_ashun.webp"
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	GameState.world_flags["nanyang_zhaoyun_started"] = true
+	if bool(GameState.world_flags.get("bowang_rescue_cleared", false)) and not GameState.has_hero("zhaoyun"):
+		var intent := String(GameState.world_flags.get("bowang_assault_intent", "assault_benevolence"))
+		_complete_zhaoyun_oath(intent)
+		return
+
+	var choices: Array = []
+	if _can_resolve_bowang_decoy():
+		var src_tag := "干艾烟束/迷烟" if (GameState.has_item("bowang_smoke_bundle") or GameState.has_item("smoke_bomb")) else "智谋谋士协策"
+		choices.append({
+			"id": "zy_path_decoy",
+			"label": "【智·仁｜声东击西全救】借%s在东岭逆风举烟、假传大军号令调走游骑，无血救回难民与密函！" % src_tag,
+			"style": "jade"
+		})
+	else:
+		choices.append({
+			"id": "zy_hint_decoy",
+			"label": "（智计全救：向古驿老掌柜或茶肆讨取【干艾烟束】，或携迷烟弹/谋士/智≥16且仁≥14可启）"
+		})
+	choices.append({
+		"id": "zy_path_assault_ben",
+		"label": "【仁·勇｜分兵护民突围】你我双线并进，优先护住西谷老幼撤入古驿再回身破敌！（赵云助阵战棋）",
+		"style": "jade"
+	})
+	choices.append({
+		"id": "zy_path_assault_cou",
+		"label": "【勇｜单骑直捣敌首】与其被动分防，不如随我迎头突阵直取博望游骑将、一战定局！（赵云助阵战棋）",
+		"style": "crimson"
+	})
+	choices.append({"id": "gy_leave", "label": "容我先巡查古驿筹备片刻"})
+
+	dialogue.start_dialogue([
+		{"speaker": "赵云", "title": "常山侠士", "portrait": p_zy,
+		 "text": "来者留步！在下常山真定赵云字子龙。前头博望坡道突发异变：一队来历不明的黑衣游骑分兵两路，西谷困着十余口博望老幼，东岭则堵死了一名怀揣荆北急报密函的伤重信使！"},
+		{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
+		 "text": "又是司天暗脉暗中作祟！子龙兄一人如何同时顾全东西两道？在下{player_name}愿助一臂之力！"},
+		{"speaker": "赵云", "title": "常山侠士", "portrait": p_zy,
+		 "text": "多谢兄台高义！若弃密函则荆北沿途不知暗脉诡计、必有更多百姓遭殃；若舍难民，赵某宁折此枪亦绝不为之！眼下两难夹击，不知兄台决意以何策破局？",
+		 "choices": choices}
+	])
+
+func _complete_zhaoyun_oath(method: String) -> void:
+	GameState.world_flags["nanyang_zhaoyun_resolved"] = true
+	GameState.world_flags["nanyang_zhaoyun_method"] = method
+	var reward_data: Dictionary = {}
+	var toast_msg := ""
+	if method == "decoy":
+		if GameState.has_item("bowang_smoke_bundle"):
+			GameState.remove_item("bowang_smoke_bundle", 1)
+		reward_data = {"gold": 150, "wisdom": 6, "benevolence": 8, "exp": 85, "jp": 90, "items": {"changshan_longdan_jade": 1, "bowang_dispatch_letter": 1}}
+		toast_msg = "【博望声东击西】全救难民与急报密使！获【常山龙胆佩】【博望急报密函】与 90 JP！"
+	elif method == "assault_courage":
+		reward_data = {"gold": 180, "courage": 10, "benevolence": 4, "exp": 80, "jp": 85, "items": {"longdan_silver_ring": 1, "bowang_dispatch_letter": 1}}
+		toast_msg = "【博望单骑破阵】杀溃截道游骑！获【龙胆银甲环】【博望急报密函】与 85 JP！"
+	else:
+		reward_data = {"gold": 160, "benevolence": 8, "courage": 4, "exp": 80, "jp": 85, "items": {"changshan_longdan_jade": 1, "bowang_dispatch_letter": 1}}
+		toast_msg = "【博望分兵护民】护全老幼并夺回密函！获【常山龙胆佩】【博望急报密函】与 85 JP！"
+
+	if GameState.claim_reward_once("nanyang_zhaoyun_oath_reward", reward_data):
+		AudioManager.play_sfx("fanfare")
+		hud.show_toast(toast_msg)
+
+	GameState.recruit_hero("zhaoyun")
+	GameState.save_autosave()
+	_refresh_post_visuals()
+
+	var p_zy := "res://assets/art_han25d/portraits/courier_ashun.webp"
+	var p_gy := "res://assets/art_han25d/portraits/xu_chu.webp"
+	var lines: Array = []
+	if method == "decoy":
+		lines.append({
+			"speaker": "赵云", "title": "常山侠士", "portrait": p_zy,
+			"text": "好一招逆风举烟、声东击西！{player_name}兄既保住了西谷老幼毫发无损，又安然救出东岭信使与【博望急报密函】——智计之中更见仁心，云佩服得紧！"
+		})
+	elif method == "assault_courage":
+		lines.append({
+			"speaker": "赵云", "title": "常山侠士", "portrait": p_zy,
+			"text": "痛快！{player_name}兄敢随我单骑直捣游骑中军，一战杀散敌将，既保百姓又夺密函——这份胆魄正合我常山枪道！"
+		})
+	else:
+		lines.append({
+			"speaker": "赵云", "title": "常山侠士", "portrait": p_zy,
+			"text": "难得{player_name}兄临危不忘苍生！你我分兵先护老幼入驿、再回身击退截道游骑，密函与百姓两全其美，实乃真侠士作为！"
+		})
+	lines.append({
+		"speaker": "赵云", "title": "蜀汉名将", "portrait": p_zy,
+		"text": "密函中写明司天暗脉正于荆北与中原交界截断音讯、令仁主贤才彼此失联。赵云愿执亮银涯角枪与{player_name}兄结伴同行，以机动长枪护民破敌！"
+	})
+	if GameState.has_hero("guanyu"):
+		lines.append({
+			"speaker": "关羽", "title": "蜀汉名将", "portrait": p_gy,
+			"text": "哈哈，常山赵子龙义胆过人！你我皆欲寻访护民仁主，如今在南阳博望并肩同行，某以青龙重刀镇正面、子龙兄以疾枪游翼，天下宵小何足道哉！"
+		})
+	var shu_cnt := GameState.get_faction_hero_count("shu")
+	lines.append({
+		"speaker": "旁白", "title": "蜀汉名将归位 · 阵营独立计数", "portrait": p_zy,
+		"text": "【赵云】已加入队伍！（独立余额 115 JP，高机动移动 5–6 格，专精低耗时 2 格长枪「七探盘蛇枪」「七进七出」与被动「浑身是胆」；当前蜀汉归位 %d/3，诸葛亮高阶军师线索仍需 3 名蜀汉英杰归位开启。）" % shu_cnt
+	})
+	dialogue.start_dialogue(lines)
 
 func _complete_guanyu_oath(method: String) -> void:
 	GameState.world_flags["nanyang_guanyu_resolved"] = true
@@ -291,3 +449,38 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"free_rest":
 			GameState.heal_party_full()
 			hud.show_toast("在宛西古驿安稳歇息，全队气血与内力已回满！")
+		"take_bowang_smoke":
+			if GameState.claim_reward_once("collect_bowang_smoke_bundle", {"item": "bowang_smoke_bundle", "wisdom": 2}):
+				AudioManager.play_sfx("click")
+				_refresh_post_visuals()
+				hud.show_toast("自古驿柴房取得【干艾烟束】（智 +2），可在博望坡道助赵云声东击西！")
+		"zy_path_decoy":
+			_complete_zhaoyun_oath("decoy")
+		"zy_hint_decoy":
+			hud.show_toast("提示：向古驿老掌柜讨取【干艾烟束】，或备齐迷烟弹 / 智≥16且仁≥14 / 携谋士同袍即可启声东击西之策！")
+		"zy_path_assault_ben":
+			GameState.world_flags["bowang_assault_intent"] = "assault_benevolence"
+			EncounterSystem.snapshot_return_point("nanyang_west_post", Vector2(455, 560), "NW")
+			SceneRouter.start_battle({
+				"mode": "bowang_rescue",
+				"is_story_battle": false,
+				"guest_allies": ["zhaoyun"],
+				"enemies": ["bowang_rider_cap", "bowang_spear_rider", "bowang_archer_rider"],
+				"return_scene": "nanyang_west_post",
+				"return_pos": Vector2(455, 560),
+				"title": "博望坡道 · 分兵护民突围战",
+				"subtitle": "赵云助阵！先护西谷难民再破游骑（允许撤退，胜后结算EXP/JP）"
+			})
+		"zy_path_assault_cou":
+			GameState.world_flags["bowang_assault_intent"] = "assault_courage"
+			EncounterSystem.snapshot_return_point("nanyang_west_post", Vector2(455, 560), "NW")
+			SceneRouter.start_battle({
+				"mode": "bowang_rescue",
+				"is_story_battle": false,
+				"guest_allies": ["zhaoyun"],
+				"enemies": ["bowang_rider_cap", "bowang_spear_rider", "bowang_archer_rider"],
+				"return_scene": "nanyang_west_post",
+				"return_pos": Vector2(455, 560),
+				"title": "博望坡道 · 单骑破围夺函战",
+				"subtitle": "赵云助阵！直捣博望截道游骑将（允许撤退，胜后结算EXP/JP）"
+			})

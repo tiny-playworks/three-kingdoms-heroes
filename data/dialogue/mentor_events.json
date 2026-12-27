@@ -239,6 +239,86 @@
       "fail_hint": "鲁肃微笑摇头：「舍得一招补给，方能换来同袍两记绝技破阵；只顾蛮拼反失后劲，兄台再思之。」",
       "pass_line": "鲁肃抚掌笑道：「一点即明！这路『指囷回气策』已为你敞开参悟资格——去「队伍·技能」耗 95 JP 习得后，兄台便可随时为高耗秘技同袍续血回蓝！」",
       "after_line": "鲁肃温声道：「『指囷回气策』贵在雪中送炭，望{player_name}兄善用此策维系全队后劲。」"
+    },
+    "zhaoyun": {
+      "hero_id": "zhaoyun",
+      "hero_name": "赵云",
+      "hero_title": "常山游龙 · 师承指点",
+      "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp",
+      "qual_id": "mentor_zhaoyun",
+      "skill_id": "mentor_zhaoyun_spear",
+      "skill_name": "游龙点星刺",
+      "virtue_bonus": { "benevolence": 1, "courage": 2 },
+      "intro_lines": [
+        {
+          "speaker": "赵云",
+          "title": "常山游龙 · 师承论枪",
+          "text": "{player_name}兄剑走轻灵，却常须贴身一步方能出招。赵某这杆丈二涯角枪的「七进七出」重在马上腾挪与浑身胆气，然长枪『以快制重、隔步点锋』的发劲法门，化入兄台剑势便可成一招「游龙点星刺」！"
+        },
+        {
+          "speaker": "赵云",
+          "title": "常山游龙 · 师承考验",
+          "text": "子龙且问兄台：当己方身处险地、强敌重甲合围，何以能用轻快招式既护身后百姓、又不陷死地？",
+          "choices": [
+            {
+              "id": "mentor_pass_zhaoyun",
+              "label": "【以快破重】不与重甲盲目硬耗，借高机动占位与低耗时隔格点刺抢占顺位、护住退路！",
+              "style": "jade"
+            },
+            {
+              "id": "mentor_fail_zhaoyun",
+              "label": "不管退路与耗时，一味憋大招站在原地对砍"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容我先再观摩子龙兄的枪步节奏"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "赵云抱拳笑道：「临阵护民贵在进退自如、不贪重招误时，兄台不妨再思以快破重之理！」",
+      "pass_line": "赵云朗声赞道：「妙极！进退有度、枪随心动，兄台已悟『游龙点星刺』之髓！往「技能 → 技能研习」耗 95 JP 参悟后，便可在 2 格之外以极低耗时破甲抢攻！」",
+      "after_line": "赵云微笑抱拳：「『游龙点星刺』轻捷省耗时，与赵某的「七探盘蛇枪」双线游斗最能护全周遭同袍！」"
+    },
+    "lumeng": {
+      "hero_id": "lumeng",
+      "hero_name": "吕蒙",
+      "hero_title": "白衣学将 · 师承论兵",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "qual_id": "mentor_lumeng",
+      "skill_id": "mentor_lumeng_blade",
+      "skill_name": "白衣潜锋",
+      "virtue_bonus": { "wisdom": 2, "courage": 1 },
+      "intro_lines": [
+        {
+          "speaker": "吕蒙",
+          "title": "白衣学将 · 师承切磋",
+          "text": "昔日我在沙洲只知蛮冲险些丧命，多亏{player_name}兄助我脱险并寻齐三卷兵书，方悟出『攻敌不守、破甲直入』之妙！我的 2 格「白衣渡江」与「刮目相看」全靠日夜苦读积淀，但把奇兵破坚的刀理化入你剑招，可授你一式近身「白衣潜锋」！"
+        },
+        {
+          "speaker": "吕蒙",
+          "title": "白衣学将 · 师承考验",
+          "text": "子明且问兄台：若遇重甲铁盾列阵挡道，硬砍不进、久耗必损，兵法所言破坚之道何在？",
+          "choices": [
+            {
+              "id": "mentor_pass_lumeng",
+              "label": "【避实击虚】先察其甲隙与换气破绽，以奇锋直穿软肋、令厚甲形同虚设！",
+              "style": "jade"
+            },
+            {
+              "id": "mentor_fail_lumeng",
+              "label": "不管护甲多厚，咬牙闭眼猛劈盾牌正面便是"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容我先再翻看子明兄批注的《孙子》残卷"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "吕蒙摇头失笑：「我从前在沙洲就是这么蛮拼才吃了大亏！读了兵书便知破坚贵在避实击虚，兄台再思之！」",
+      "pass_line": "吕蒙拱手赞道：「精辟！正合《孙子》虚实之篇！这式『白衣潜锋』已为你敞开参悟资格，往「技能 → 技能研习」耗 95 JP 习得后，近身一剑即可无视敌将全额护甲！」",
+      "after_line": "吕蒙微笑道：「勤学善思方能日日精进——兄台既通『白衣潜锋』，往后遇重盾强敌你我二人正好左右破甲！」"
     }
   }
 }

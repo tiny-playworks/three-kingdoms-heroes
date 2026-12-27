@@ -11,6 +11,8 @@ extends ExplorationScene
 var _npc_lusu: CharacterActor
 var _npc_boatman: CharacterActor
 var _npc_clerk: CharacterActor
+var _npc_lumeng_study: CharacterActor
+var _npc_jianye_envoy: CharacterActor
 var _harbor_label: Label
 var _pillar_label: Label
 
@@ -56,6 +58,8 @@ func _build_scene() -> void:
 	_npc_lusu = add_npc("lusu_witness", "江东名士·鲁肃", "res://assets/art_han25d/chars/yuji/idle_SE.webp", Vector2(825, 545), "", "SE", 0.48)
 	_npc_boatman = add_npc("dock_boatman", "柴桑老船夫", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(735, 665), "", "SE", 0.47)
 	_npc_clerk = add_npc("dock_clerk", "水寨税吏", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1240, 600), "", "SW", 0.47)
+	_npc_lumeng_study = add_npc("lumeng_study", "勤学少将·吕蒙", "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp", Vector2(635, 575), "", "SE", 0.48)
+	_npc_jianye_envoy = add_npc("jianye_envoy", "建业水师急使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1010, 560), "", "SW", 0.46)
 
 	# Multi-Scene City Portals (Return Stack!)
 	add_portal("exit_north_gate", Rect2(840, 220, 190, 75), "中原大地图")
@@ -94,6 +98,31 @@ func _refresh_chaisang_visuals() -> void:
 		_npc_clerk.visible = not resolved
 		if _npc_clerk.visible:
 			_npc_clerk.set_bubble("封锁水坞")
+	if _npc_lumeng_study:
+		var lm_rescued := bool(GameState.world_flags.get("chaisang_lumeng_rescued", false))
+		var lm_recruited := GameState.has_hero("lumeng")
+		_npc_lumeng_study.visible = lm_rescued and not lm_recruited
+		if _npc_lumeng_study.visible:
+			var dc := _get_lumeng_delivered_books().size()
+			var has_new := _has_undelivered_book_in_bag()
+			_npc_lumeng_study.set_bubble("！呈递兵书(%d/3)" % dc if has_new else "苦读兵书(%d/3)" % dc)
+	if _npc_jianye_envoy:
+		var wu_ready := GameState.get_faction_hero_count("wu") >= GameState.STRATEGIST_THRESHOLD
+		_npc_jianye_envoy.visible = wu_ready
+		if wu_ready:
+			var got_letter := bool(GameState.world_flags.get("zhou_yu_letter_received", false))
+			_npc_jianye_envoy.set_bubble("周公瑾静候" if got_letter else "！周瑜焦尾琴笺")
+
+func _get_lumeng_delivered_books() -> Array:
+	var raw = GameState.world_flags.get("lumeng_delivered_books", [])
+	return Array(raw).duplicate() if typeof(raw) == TYPE_ARRAY else []
+
+func _has_undelivered_book_in_bag() -> bool:
+	var done := _get_lumeng_delivered_books()
+	for bid in ["book_sunzi_scroll", "book_river_tides", "book_liutao_notes"]:
+		if not done.has(bid) and GameState.has_item(bid):
+			return true
+	return false
 
 func _find_carried_north_good() -> String:
 	for gid in ["trade_runan_herbs", "trade_nanyang_tea", "trade_xuchang_scrolls"]:
@@ -121,6 +150,10 @@ func _trigger_interact(id: String) -> void:
 			_talk_boatman()
 		"dock_clerk":
 			_talk_clerk()
+		"lumeng_study":
+			_talk_lumeng_study()
+		"jianye_envoy":
+			_talk_jianye_envoy()
 
 func _inspect_harbor_notice() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -334,6 +367,135 @@ func _inspect_star_pillar() -> void:
 		 "choices": choices}
 	])
 
+func _talk_lumeng_study() -> void:
+	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var done := _get_lumeng_delivered_books()
+	var cnt := done.size()
+	if cnt >= 3 and not GameState.has_hero("lumeng"):
+		_complete_lumeng_recruitment()
+		return
+
+	var book_meta := [
+		{"id": "book_sunzi_scroll", "name": "孙子十三篇残卷", "where": "许昌 · 文渊书肆（向掌柜周文考证或购取）"},
+		{"id": "book_river_tides", "name": "江防潮信图志", "where": "柴桑 · 水坞栈桥（勘查江边潮信木桩）"},
+		{"id": "book_liutao_notes", "name": "六韬奇正抄本", "where": "南阳 · 宛城街市（向茶肆阿娘打听老卒遗书）"}
+	]
+	var choices: Array = []
+	var missing_hints: Array[String] = []
+	for bm in book_meta:
+		var bid := String(bm["id"])
+		if done.has(bid):
+			continue
+		if GameState.has_item(bid):
+			choices.append({
+				"id": "lm_deliver__" + bid,
+				"label": "【赠阅兵书】将【%s】交给吕蒙研读（当前进度 %d/3 → %d/3）" % [String(bm["name"]), cnt, cnt + 1],
+				"style": "jade"
+			})
+		else:
+			missing_hints.append("・【%s】：%s" % [String(bm["name"]), String(bm["where"])])
+	choices.append({"id": "leave", "label": "子明兄安心苦读，我再去九州寻访余卷"})
+
+	var stage_line := ""
+	if cnt == 0:
+		stage_line = "（吕蒙正对着空白竹简皱眉抓耳）{player_name}兄来了！从前不曾系统读过兵书，起初翻阅实觉晦涩；可想到沙洲险些丧命，我绝不肯再做只凭蛮力的『吴下阿蒙』！"
+	elif cnt == 1:
+		stage_line = "（吕蒙已端坐案前工整抄注，神色沉稳了许多）{player_name}兄！读完第一卷兵书后，我才发觉过去行军布阵竟有那么多疏漏，如今只觉豁然开朗——还差两卷兵书便能融会贯通！"
+	else:
+		stage_line = "（吕蒙执笔圈点地图，眉宇间已有大将沉着气象）{player_name}兄！两卷兵书互相印证，我已隐约悟出『白衣渡江』奇正破甲之理！只要再集齐最后一卷兵书，吕蒙定以脱胎换骨之姿随兄台出征！"
+
+	var hint_tail := ("\n\n尚缺兵书线索：\n" + "\n".join(missing_hints)) if not missing_hints.is_empty() else "\n\n三卷兵书俱在兄台囊中，请即刻赠阅！"
+	dialogue.start_dialogue([{
+		"speaker": "吕蒙", "title": "柴桑苦读（兵书 %d/3）" % cnt, "portrait": p_lm,
+		"text": stage_line + hint_tail,
+		"choices": choices
+	}])
+
+func _deliver_lumeng_book(book_id: String) -> void:
+	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var done := _get_lumeng_delivered_books()
+	if done.has(book_id) or not GameState.has_item(book_id):
+		return
+	GameState.remove_item(book_id, 1)
+	done.append(book_id)
+	GameState.world_flags["lumeng_delivered_books"] = done
+	GameState.claim_reward_once("lumeng_book_study_" + book_id, {"wisdom": 3, "jp": 25})
+	_refresh_chaisang_visuals()
+
+	var reflection := ""
+	match book_id:
+		"book_sunzi_scroll":
+			reflection = "吕蒙展卷细读《孙子十三篇残卷》，击节叹道：「『攻其无备，出其不意』！原来破坚城重盾并非靠硬拼蛮力，而是要先察虚实！多谢{player_name}兄赐书（智+3 · 全队 25 JP）！」"
+		"book_river_tides":
+			reflection = "吕蒙对着《江防潮信图志》反复比划江势：「妙极！竟连暗礁子午潮差都标得一清二楚——若借夜雾涨潮暗渡奇兵，重防之敌亦措手不及！（智+3 · 全队 25 JP）」"
+		_:
+			reflection = "吕蒙捧读《六韬奇正抄本》，神情越发沉静：「『以正合，以奇胜』！进可奇锋破甲，退可严阵固守，我终于明白攻守节度之妙！（智+3 · 全队 25 JP）」"
+
+	if done.size() >= 3:
+		_complete_lumeng_recruitment(reflection)
+	else:
+		AudioManager.play_sfx("click")
+		GameState.save_autosave()
+		dialogue.start_dialogue([{
+			"speaker": "吕蒙", "title": "勤学精进（兵书 %d/3）" % done.size(), "portrait": p_lm,
+			"text": reflection + "\n\n（当前已研读 %d/3 卷兵书；待三卷齐备，吕蒙即脱胎换骨正式入队！随时可再回柴桑江口寻访。）" % done.size()
+		}])
+
+func _complete_lumeng_recruitment(last_reflection: String = "") -> void:
+	GameState.world_flags["chaisang_lumeng_resolved"] = true
+	var rw := {"gold": 160, "wisdom": 8, "courage": 6, "exp": 90, "jp": 100, "item": "baiyi_tactics_manual"}
+	if GameState.claim_reward_once("chaisang_lumeng_oath_reward", rw):
+		AudioManager.play_sfx("fanfare")
+		hud.show_toast("【士别三日 · 刮目相看】吕蒙读毕三卷兵书正式归心入队！获【白衣兵法囊】与 100 JP！")
+
+	GameState.recruit_hero("lumeng")
+	GameState.save_autosave()
+	_refresh_chaisang_visuals()
+
+	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+	var lines: Array = []
+	if last_reflection != "":
+		lines.append({"speaker": "吕蒙", "title": "三卷贯通 · 刮目相看", "portrait": p_lm, "text": last_reflection})
+	lines.append({
+		"speaker": "吕蒙", "title": "白衣学将 · 东吴名将", "portrait": p_lm,
+		"text": "{player_name}兄！《孙子》明虚实、《图志》通江潮、《六韬》定奇正，三卷兵书合而为一，吕蒙如今已非昔日沙洲莽夫！请收下我亲手批注的【白衣兵法囊】，自今日起愿执白衣儒将刀随兄台纵横九州！"
+	})
+	if GameState.has_hero("lusu"):
+		lines.append({
+			"speaker": "鲁肃", "title": "江东长者", "portrait": p_ls,
+			"text": "哈哈哈哈！子明如今谈兵论势沉稳如渊，真乃『士别三日，即更刮目相待』！我江东得你这般文武兼修之将，何愁大事不成！"
+		})
+	var wu_cnt := GameState.get_faction_hero_count("wu")
+	var wu_extra := "【东吴三英归位 · 周瑜线索已自然开启！】柴桑江口已现「建业水师急使」，速去查收周公瑾亲笔琴笺（周瑜暂不自动入队，静候建业水师之约）！" if wu_cnt >= GameState.STRATEGIST_THRESHOLD else "当前东吴归位 %d/3，待集齐三名东吴英杰后将自然开启周瑜高阶线索。" % wu_cnt
+	lines.append({
+		"speaker": "旁白", "title": "东吴名将归位 · 刮目相看", "portrait": p_lm,
+		"text": "【吕蒙】已加入队伍！（独立 JP 120，专精 2 格无视全额防御「白衣渡江」、攻守「吴下策锋」，且被动「刮目相看」每习得 1 门新技能永久提升全属性！）" + wu_extra
+	})
+	dialogue.start_dialogue(lines)
+
+func _talk_jianye_envoy() -> void:
+	var p_ev := "res://assets/art_han25d/portraits/courier_ashun.webp"
+	if bool(GameState.world_flags.get("zhou_yu_letter_received", false)):
+		dialogue.start_dialogue([{
+			"speaker": "建业水师急使", "title": "东吴周都督信使", "portrait": p_ev,
+			"text": "【建业焦尾琴笺】已交由{player_name}阁下收妥！周公瑾都督赞叹甘宁、鲁肃、吕蒙三英齐聚，静候阁下日后顺江东进建业水师大营共议破暗脉大计。"
+		}])
+		return
+	GameState.world_flags["zhou_yu_letter_received"] = true
+	if GameState.claim_reward_once("wu_zhou_yu_lead_letter", {"item": "zhou_yu_qin_letter", "wisdom": 4, "jp": 40}):
+		AudioManager.play_sfx("fanfare")
+		hud.show_toast("【东吴高阶线索】获【建业焦尾琴笺】（智+4 · 40 JP），周瑜静候建业水师大营！")
+	_refresh_chaisang_visuals()
+	dialogue.start_dialogue([
+		{"speaker": "建业水师急使", "title": "东吴周都督信使", "portrait": p_ev,
+		 "text": "阁下便是名动荆吴的{player_name}少侠？奉建业周瑜周公瑾都督急令特来柴桑呈递【建业焦尾琴笺】！"},
+		{"speaker": "建业水师急使", "title": "周瑜亲笔琴笺", "portrait": p_ev,
+		 "text": "笺上墨迹清雅：『闻君于柴桑雪锦帆之冤、助子敬稳平粜、启子明折节通兵，东吴三英咸归心焉。江东潮信将变，司天残仪之影已近赤壁水寨；瑜方镇守建业未敢轻离，特备焦尾雅席静候君携三英东来，共论破局大策。』"},
+		{"speaker": "旁白", "title": "东吴高阶军师线索开启", "portrait": p_ev,
+		 "text": "已收妥【建业焦尾琴笺】！（周瑜作为东吴高阶军师暂未入队，待后续东进建业线正式相会；曹魏与蜀汉阵营进度均保持独立自由探索。）"}
+	])
+
 func _on_dialogue_choice(choice_id: String) -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if choice_id == "take_lusu_manifest":
@@ -389,5 +551,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				"speaker": "{player_name}", "title": "天玑星碑与轻鳞甲入手", "portrait": p_lin,
 				"text": extra_gn + "暗格开启，获得【星碑拓片·天玑】、【江东轻鳞甲】（防+7、血+20、速+8）与 30 JP！"
 			}])
+	elif choice_id.begins_with("lm_deliver__"):
+		var bid := choice_id.substr("lm_deliver__".length())
+		_deliver_lumeng_book(bid)
 	elif choice_id == "tianji_ans_wrong":
 		hud.show_toast("石环未动：春夏秋冬顺行东南西北，第三星并非玉衡，不妨再试！")

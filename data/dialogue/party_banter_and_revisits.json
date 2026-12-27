@@ -656,6 +656,105 @@
           "text": "哈哈，走官道可比闷在屋里痛快多啦！{player_name}兄弟，路上要是撞见劫道的匪徒，别客气，让俺打头阵！"
         }
       ]
+    },
+    {
+      "id": "duo_shu_guanyu_zhaoyun",
+      "title": "南阳博望 · 云长与子龙论刀枪",
+      "scenes": ["nanyang_main_street", "nanyang_west_post", "overworld_map"],
+      "required_heroes": ["guanyu", "zhaoyun"],
+      "priority": 108,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "子龙兄这杆亮银涯角枪轻灵迅疾，在博望坡前如游龙穿阵。{zhaoyun_memory} 某的青龙重刀势沉耗长、专破坚甲，子龙兄却能隔步连刺抢占顺位，正成奇正相生之势！"
+        },
+        {
+          "speaker": "赵云",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp",
+          "text": "云长兄过誉了！{nanyang_memory} 如今你我双英暂聚{player_name}兄帐下，待荆北再寻得一位志同道合的蜀汉英杰，或许便能听闻卧龙诸葛先生出山定策的风声！"
+        }
+      ]
+    },
+    {
+      "id": "duo_zhaoyun_lusu",
+      "title": "跨阵护民 · 子龙与子敬话苍生",
+      "scenes": ["nanyang_main_street", "nanyang_west_post", "chaisang_main_street", "overworld_map"],
+      "required_heroes": ["zhaoyun", "lusu"],
+      "priority": 92,
+      "lines": [
+        {
+          "speaker": "鲁肃",
+          "title": "东吴名士",
+          "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+          "text": "子龙将军博望护民之义，连江东商旅都传为美谈！{zhaoyun_memory} 战场之上将军孤身穿插抢攻若耗了气力，鲁肃这记「指囷济军」随时替你续满血蓝！"
+        },
+        {
+          "speaker": "赵云",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp",
+          "text": "子敬先生厚德宽仁，既能在柴桑稳住粮市，又能于阵后统筹全队续航。无论荆北还是江东，只要黎民免受乱兵涂炭，你我便是同道！"
+        }
+      ]
+    },
+    {
+      "id": "road_zhaoyun_spear",
+      "title": "驿道同行 · 子龙拭银枪",
+      "scenes": ["any"],
+      "required_heroes": ["zhaoyun"],
+      "priority": 34,
+      "lines": [
+        {
+          "speaker": "赵云",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp",
+          "text": "{zhaoyun_memory} {player_name}兄，战棋交锋时不妨多用我的「七探盘蛇枪」与「七进七出」——耗时短、射程两格，配合高移动占位能反复抢占敌军前方的行动顺位！"
+        }
+      ]
+    },
+    {
+      "id": "wu_trio_zhou_yu_letter",
+      "title": "柴桑江口 · 东吴三英议周公瑾琴笺",
+      "scenes": ["chaisang_main_street", "chaisang_dock_pier", "overworld_map"],
+      "required_heroes": ["ganning", "lusu", "lumeng"],
+      "priority": 116,
+      "lines": [
+        {
+          "speaker": "鲁肃",
+          "title": "东吴名士",
+          "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+          "text": "好啊！甘兴霸、吕子明与鲁肃齐聚{player_name}兄麾下，东吴三英终成鼎立之势！{lumeng_memory} 建业急使既已传来周公瑾的焦尾琴笺，想必赤壁与建业水师大计不日便将启幕。"
+        },
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "哈哈，子明小子现在说话一套套的兵法词儿，跟从前那个闷头冲沙洲的愣头青判若两人！往后战场上我负责抢条扰阵、你拿「白衣渡江」专劈重盾，子敬先生在后头给咱续蓝，绝配！"
+        },
+        {
+          "speaker": "吕蒙",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+          "text": "兴霸兄莫打趣了——多亏{player_name}兄与子敬先生当日提点，子明才知『士别三日，刮目相看』全在日积月累。待东进建业拜会周都督，我等必不负江东所托！"
+        }
+      ]
+    },
+    {
+      "id": "road_lumeng_study",
+      "title": "驿道同行 · 子明论刮目相看",
+      "scenes": ["any"],
+      "required_heroes": ["lumeng"],
+      "priority": 35,
+      "lines": [
+        {
+          "speaker": "吕蒙",
+          "title": "白衣学将",
+          "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+          "text": "{lumeng_memory} {player_name}兄，只要我在「技能研习」里多耗 JP 参悟新招，专属被动「刮目相看」便会让我的攻防速血随学识一同水涨船高；遇上重甲厚盾敌将，交给我的「白衣渡江」破防便是！"
+        }
+      ]
     }
   ]
 }

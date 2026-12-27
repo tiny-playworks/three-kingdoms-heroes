@@ -32,6 +32,8 @@
         "mentor_ganning_raider",
         "mentor_xunyu_ward",
         "mentor_lusu_supply",
+        "mentor_zhaoyun_spear",
+        "mentor_lumeng_blade",
         "huichun_heal",
         "liejia_strike",
         "passive_jifeng",
@@ -242,6 +244,76 @@
       "weapon": "linhuai_scroll_staff",
       "accessory": "",
       "bio": "临淮东城人，字子敬，倾家指囷济民的江东宽厚名士。迥异于甘宁的极速窃条突袭与荀彧的抗控护阵，专精大范围全队血蓝续航「指囷济军」、外交降攻推条「和衷调停」与战后/行商增收被动「敦厚长者」。"
+    },
+    "zhaoyun": {
+      "id": "zhaoyun",
+      "name": "赵云",
+      "title": "常山游龙",
+      "faction": "蜀汉名将",
+      "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp",
+      "sprite": "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 115,
+      "base_stats": {
+        "max_hp": 146,
+        "max_mp": 78,
+        "atk": 30,
+        "def": 15,
+        "spd": 128,
+        "move": 5
+      },
+      "learned_skills": ["qitan_spear", "qijin_qichu", "yishen_shidan"],
+      "learnable_skills": [
+        "qitan_spear_2",
+        "changshan_dragon_step",
+        "longdan_breakthrough",
+        "yunbu_step",
+        "huichun_heal",
+        "passive_ironwall"
+      ],
+      "equipped_active": ["qitan_spear", "qijin_qichu"],
+      "equipped_passive": "yishen_shidan",
+      "equipped_movement": "",
+      "weapon": "changshan_silver_spear",
+      "accessory": "",
+      "bio": "常山真定人，字子龙。白袍银枪、沉毅护民，在南阳博望坡道直面难民与急报密使遭游骑两路夹击的危局。迥异于关羽的重刀高耗破阵，专精高机动长枪（移动 5–6 格、射程 2 格）与极低时序耗时连动「七探盘蛇枪」「七进七出」。"
+    },
+    "lumeng": {
+      "id": "lumeng",
+      "name": "吕蒙",
+      "title": "白衣学将",
+      "faction": "东吴名将",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 120,
+      "base_stats": {
+        "max_hp": 154,
+        "max_mp": 88,
+        "atk": 31,
+        "def": 17,
+        "spd": 114,
+        "move": 4
+      },
+      "learned_skills": ["baiyi_dujiang", "wu_xia_ce", "guamu_xiangkan"],
+      "learnable_skills": [
+        "baiyi_dujiang_2",
+        "shibie_sanri",
+        "yunbu_step",
+        "huichun_heal",
+        "liejia_strike",
+        "passive_ironwall"
+      ],
+      "equipped_active": ["baiyi_dujiang", "wu_xia_ce"],
+      "equipped_passive": "guamu_xiangkan",
+      "equipped_movement": "",
+      "weapon": "baiyi_scholar_blade",
+      "accessory": "",
+      "bio": "汝南富陂人，字子明。初为血气方刚的江东少将，柴桑沙洲脱险后折节苦读三卷兵书，终成『士别三日、刮目相看』的文武儒将。迥异于甘宁的极速窃条与鲁肃的群体续航，专精无视敌方全额防御的「白衣渡江」、攻防兼备「吴下策锋」，且被动「刮目相看」随习得技能数永久成长全属性！"
     }
   },
   "enemies": {
@@ -563,6 +635,120 @@
         "max_mp": 0,
         "atk": 23,
         "def": 9,
+        "spd": 108,
+        "move": 3
+      },
+      "skills": ["enemy_bow_shot"]
+    },
+    "bowang_rider_cap": {
+      "id": "bowang_rider_cap",
+      "name": "博望截道游骑将",
+      "title": "司天暗脉斥候首领",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
+      "ai_role": "boss",
+      "exp_reward": 56,
+      "jp_reward": 62,
+      "base_stats": {
+        "max_hp": 144,
+        "max_mp": 36,
+        "atk": 29,
+        "def": 15,
+        "spd": 106,
+        "move": 4
+      },
+      "skills": ["enemy_spear_rush"]
+    },
+    "bowang_spear_rider": {
+      "id": "bowang_spear_rider",
+      "name": "轻枪游骑",
+      "title": "博望截道骑卒",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 30,
+      "jp_reward": 40,
+      "base_stats": {
+        "max_hp": 98,
+        "max_mp": 0,
+        "atk": 25,
+        "def": 14,
+        "spd": 102,
+        "move": 4
+      },
+      "skills": []
+    },
+    "bowang_archer_rider": {
+      "id": "bowang_archer_rider",
+      "name": "骑射斥候",
+      "title": "博望坡道游弓",
+      "portrait": "res://assets/art_han25d/portraits/forest_archer.webp",
+      "sprite": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
+      "ai_role": "ranged",
+      "exp_reward": 30,
+      "jp_reward": 40,
+      "base_stats": {
+        "max_hp": 78,
+        "max_mp": 0,
+        "atk": 24,
+        "def": 9,
+        "spd": 112,
+        "move": 4
+      },
+      "skills": ["enemy_bow_shot"]
+    },
+    "sandbar_leader": {
+      "id": "sandbar_leader",
+      "name": "沙洲水贼头目",
+      "title": "江口暗礁伏兵首领",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
+      "ai_role": "boss",
+      "exp_reward": 54,
+      "jp_reward": 60,
+      "base_stats": {
+        "max_hp": 142,
+        "max_mp": 30,
+        "atk": 28,
+        "def": 18,
+        "spd": 96,
+        "move": 3
+      },
+      "skills": ["enemy_axe_cleave"]
+    },
+    "sandbar_oarsman": {
+      "id": "sandbar_oarsman",
+      "name": "长篙水匪",
+      "title": "沙洲截船伏兵",
+      "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 28,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 96,
+        "max_mp": 0,
+        "atk": 24,
+        "def": 15,
+        "spd": 102,
+        "move": 4
+      },
+      "skills": []
+    },
+    "sandbar_bowman": {
+      "id": "sandbar_bowman",
+      "name": "芦苇暗弩手",
+      "title": "沙洲伏弩",
+      "portrait": "res://assets/art_han25d/portraits/forest_archer.webp",
+      "sprite": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
+      "ai_role": "ranged",
+      "exp_reward": 28,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 76,
+        "max_mp": 0,
+        "atk": 23,
+        "def": 10,
         "spd": 108,
         "move": 3
       },

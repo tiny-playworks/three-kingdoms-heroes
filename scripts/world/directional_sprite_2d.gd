@@ -52,7 +52,17 @@ const CANDIDATE_SPRITE_ALIAS := {
 	"oil_thrower": "forest_archer",
 	"cui_retainer_cap": "tiezhua_xiong",
 	"cui_shield_guard": "shield_bandit",
-	"cui_bow_guard": "forest_archer"
+	"cui_bow_guard": "forest_archer",
+	"zhaoyun": "courier_ashun",
+	"bowang_refugee": "refugee_woman",
+	"bowang_rider_cap": "tiezhua_xiong",
+	"bowang_spear_rider": "shield_bandit",
+	"bowang_archer_rider": "forest_archer",
+	"lumeng": "shield_bandit",
+	"jianye_envoy": "courier_ashun",
+	"sandbar_leader": "tiezhua_xiong",
+	"sandbar_oarsman": "blade_bandit",
+	"sandbar_bowman": "forest_archer"
 }
 
 static func clear_manifest_cache() -> void:

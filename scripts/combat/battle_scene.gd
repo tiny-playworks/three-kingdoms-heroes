@@ -105,12 +105,12 @@ func _ready() -> void:
 func _setup_background_and_layers() -> void:
 	var bg := Sprite2D.new()
 	var wild_biome := String(SceneRouter.battle_config.get("biome", "plains_grassland"))
-	if (battle_mode == "chaisang_dock" or (battle_mode == "wild" and wild_biome == "yangtze_riverbank")) and ResourceLoader.exists("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp"):
+	if (battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or (battle_mode == "wild" and wild_biome == "yangtze_riverbank")) and ResourceLoader.exists("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp"):
 		bg.texture = load("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp")
-	elif (battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "stele_trial" or (battle_mode == "wild" and wild_biome == "mountain_woodland")) and ResourceLoader.exists("res://assets/art_han25d/scenes/granary_battle_ground.webp"):
+	elif (battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "stele_trial" or (battle_mode == "wild" and wild_biome == "mountain_woodland")) and ResourceLoader.exists("res://assets/art_han25d/scenes/granary_battle_ground.webp"):
 		# Clean un-gridded packed-earth dusk battleground (fixes Round 9 double-grid clash!)
 		bg.texture = load("res://assets/art_han25d/scenes/granary_battle_ground.webp")
-		if battle_mode == "nanyang_pursuit":
+		if battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue":
 			bg.modulate = Color(0.96, 0.92, 0.88)
 		elif battle_mode == "xuchang_tuntian":
 			bg.modulate = Color(1.0, 0.97, 0.90)
@@ -167,14 +167,14 @@ func _setup_grid() -> void:
 			Vector2i(3, 4): "railing",
 			Vector2i(4, 2): "grain_cart"
 		}
-	elif battle_mode == "chaisang_dock":
+	elif battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue":
 		obstacles = {
 			Vector2i(3, 1): "railing",
 			Vector2i(4, 2): "oil_barrel",
 			Vector2i(5, 4): "oil_barrel",
 			Vector2i(3, 4): "grain_cart"
 		}
-	elif battle_mode == "nanyang_pursuit":
+	elif battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue":
 		obstacles = {
 			Vector2i(3, 1): "railing",
 			Vector2i(3, 4): "grain_cart",
@@ -343,11 +343,11 @@ func _spawn_units() -> void:
 		enemy_defs = [
 			{"eid": "wooden_dummy", "uid": "enemy_dummy", "cell": Vector2i(4, 3), "shaken": false}
 		]
-	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "chaisang_dock" or battle_mode == "stele_trial":
+	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or battle_mode == "stele_trial":
 		var wild_list: Array = Array(SceneRouter.battle_config.get("enemies", ["blade_bandit", "shield_bandit"]))
 		var wb := String(SceneRouter.battle_config.get("biome", "plains_grassland"))
 		var wild_cells := [Vector2i(5, 2), Vector2i(5, 4), Vector2i(6, 3), Vector2i(6, 1)]
-		if battle_mode == "chaisang_dock" or (battle_mode == "wild" and wb == "yangtze_riverbank"):
+		if battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or (battle_mode == "wild" and wb == "yangtze_riverbank"):
 			wild_cells = [Vector2i(5, 2), Vector2i(5, 3), Vector2i(6, 2), Vector2i(6, 1)]
 		elif battle_mode == "wild" and wb == "mountain_woodland":
 			wild_cells = [Vector2i(5, 1), Vector2i(5, 3), Vector2i(6, 2), Vector2i(6, 4)]
@@ -535,7 +535,7 @@ func _build_ui() -> void:
 		bt.text = "云谷演武坪 · 时序试招"
 	elif battle_mode == "xuchang_tuntian":
 		bt.text = String(SceneRouter.battle_config.get("title", "许昌城郊屯田战"))
-	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "chaisang_dock" or battle_mode == "stele_trial":
+	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or battle_mode == "stele_trial":
 		bt.text = String(SceneRouter.battle_config.get("title", "汝南荒林 · 野外遭遇"))
 	else:
 		bt.text = "古渡枯林 · 斜视时序战棋"
@@ -550,7 +550,7 @@ func _build_ui() -> void:
 		bs.text = "演武试招 · 可随时撤退"
 	elif battle_mode == "xuchang_tuntian":
 		bs.text = "荀彧助阵 · 护阵净除异常"
-	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "chaisang_dock" or battle_mode == "stele_trial":
+	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or battle_mode == "stele_trial":
 		bs.text = String(SceneRouter.battle_config.get("subtitle", "胜后结算 EXP/JP · 允许撤退"))
 	else:
 		bs.text = "智计诱敌（敌首惊疑）" if GameState.route_choice == "diplomacy" else "侠勇突阵（满编4敌强攻）"
@@ -907,8 +907,16 @@ func _play_route_intro() -> void:
 		_add_log("【柴桑水坞夜袭】甘宁以助阵水侠参战！攻击或技能波及「火油桶」邻格（或直击火油桶）可引爆范围火伤与重推条！")
 		_advance_to_next_turn()
 		return
+	if battle_mode == "chaisang_lumeng_rescue":
+		_add_log("【柴桑沙洲解围】少将吕蒙深陷水贼伏围！善用其「白衣渡江」全额无视防御与「吴下策锋」破甲护阵杀出沙洲（允许撤退）。")
+		_advance_to_next_turn()
+		return
 	if battle_mode == "nanyang_pursuit":
 		_add_log("【宛西古驿义护】关羽以助阵同袍挺身迎敌！击败河东追捕领队与骑卒即可破围解困（允许撤退）。")
+		_advance_to_next_turn()
+		return
+	if battle_mode == "bowang_rescue":
+		_add_log("【博望坡道护民战】赵云以助阵银枪同袍迎击截道游骑！善用其 5 格高机动与低耗时 2 格长枪破阵（允许撤退）。")
 		_advance_to_next_turn()
 		return
 	if battle_mode == "tutorial":
@@ -1043,14 +1051,32 @@ func _set_mode_prompt(badge: String, hint: String) -> void:
 	if _mode_hint_lbl:
 		_mode_hint_lbl.text = hint
 
+func _is_shidan_active(u: Dictionary) -> bool:
+	if String(u.get("equipped_passive", "")) != "yishen_shidan":
+		return false
+	if float(u.get("hp", 1)) / maxf(1.0, float(u.get("max_hp", 1))) < 0.65:
+		return true
+	var nearby_foes := 0
+	for other in units:
+		if bool(other.get("alive", false)) and String(other.get("team", "")) != String(u.get("team", "")):
+			if BattleAI.manhattan(Vector2i(u["cell"]), Vector2i(other["cell"])) <= 2:
+				nearby_foes += 1
+	return nearby_foes >= 2
+
 func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictionary) -> int:
 	var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
 	if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
 		atk_val *= 1.22
+	if _is_shidan_active(attacker):
+		atk_val *= 1.18
 	var def_val := float(int(target["def"]) + int(target.get("def_buff", 0)))
+	if _is_shidan_active(target):
+		def_val += 6.0
 	var eff := String(sk.get("effect", "none"))
-	if eff == "armor_pierce":
+	if eff == "armor_pierce" or eff == "armor_break_and_ward":
 		def_val = maxf(0.0, def_val - float(sk.get("effect_value", 6)))
+	elif eff == "true_armor_ignore" or eff == "shibie_burst":
+		def_val = 0.0
 	elif eff == "star_reversal":
 		def_val = maxf(0.0, def_val - float(sk.get("armor_pierce", 8)))
 	var raw := atk_val * float(sk.get("power_mult", 1.0)) - def_val * 0.45
@@ -1994,9 +2020,15 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
 		if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
 			atk_val *= 1.22
+		if _is_shidan_active(attacker):
+			atk_val *= 1.18
 		var def_val := float(int(t["def"]) + int(t.get("def_buff", 0)))
-		if eff == "armor_pierce":
+		if _is_shidan_active(t):
+			def_val += 6.0
+		if eff == "armor_pierce" or eff == "armor_break_and_ward":
 			def_val = maxf(0.0, def_val - float(sk.get("effect_value", 6)))
+		elif eff == "true_armor_ignore" or eff == "shibie_burst":
+			def_val = 0.0
 		elif eff == "star_reversal":
 			def_val = maxf(0.0, def_val - float(sk.get("armor_pierce", 8)))
 		var raw := atk_val * float(sk.get("power_mult", 1.0)) - def_val * 0.45
@@ -2043,9 +2075,29 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 				attacker["mp"] = mini(int(attacker["max_mp"]), int(attacker["mp"]) + mp_back)
 				_refresh_unit_visual(attacker)
 			extra_msg = "，调停折锋（敌推条+%d · 降攻-%d · 自回+%d蓝）！" % [push, drop, mp_back]
+		elif eff == "true_armor_ignore":
+			var drop := int(sk.get("atk_drop", 0))
+			if drop > 0 and not target_has_mingbian:
+				t["atk_debuff"] = maxi(int(t.get("atk_debuff", 0)), drop)
+				extra_msg = "，白衣奇袭全额破甲并降攻-%d！" % drop
+			else:
+				extra_msg = "，白衣奇袭全额无视防御！"
+		elif eff == "armor_break_and_ward":
+			var db := int(sk.get("def_bonus", 6))
+			attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
+			attacker["def_buff_turns"] = 2
+			_refresh_unit_visual(attacker)
+			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % db
+		elif eff == "shibie_burst":
+			var push := int(sk.get("effect_value", 42))
+			t["next_time"] += TimelineEngine.compute_push_delta(t, push)
+			attacker["slow_turns"] = 0
+			attacker["atk_debuff"] = 0
+			_refresh_unit_visual(attacker)
+			extra_msg = "，士别三日全额破甲、推条+%d且净除自身异常！" % push
 
 		var pos: Vector2 = cell_to_screen(t["cell"]) - Vector2(0, 82)
-		var tag_txt := " 九曜星落!" if eff == "star_reversal" else (" 调停折锋!" if eff == "diplomatic_pacify" else (" 窃条!" if eff == "timeline_steal" else (" 震击!" if eff == "stagger_push" else (" 缓行!" if eff == "slow_and_push" else ""))))
+		var tag_txt := " 九曜星落!" if eff == "star_reversal" else (" 士别三日!" if eff == "shibie_burst" else (" 白衣破甲!" if eff == "true_armor_ignore" else (" 策锋护阵!" if eff == "armor_break_and_ward" else (" 调停折锋!" if eff == "diplomatic_pacify" else (" 窃条!" if eff == "timeline_steal" else (" 震击!" if eff == "stagger_push" else (" 缓行!" if eff == "slow_and_push" else "")))))))
 		var float_col := Color(0.55, 0.96, 1.0) if eff == "star_reversal" else Color(1.0, 0.88, 0.35)
 		_spawn_floating_text(pos, "-%d%s" % [dmg, tag_txt], float_col)
 		_add_log("%s 施展「%s」命中 %s 造成 %d 伤害%s" % [attacker["name"], sk_name, t["name"], dmg, extra_msg])
@@ -2321,6 +2373,34 @@ func _show_victory() -> void:
 		_result_modal.visible = true
 		return
 
+	if battle_mode == "chaisang_lumeng_rescue":
+		GameState.world_flags["chaisang_lumeng_battle_won"] = true
+		var exp_lm := 86
+		var jp_lm := 94
+		GameState.grant_party_exp(exp_lm)
+		var jp_map_lm: Dictionary = GameState.grant_party_jp(jp_lm)
+		GameState.claim_reward_once("chaisang_lumeng_battle_victory", {"gold": 90})
+		GameState.heal_party_full()
+		_result_lbl.text = GameState.format_text("[center][b]柴桑沙洲解围 · 少将吕蒙脱险！[/b][/center]\n\n" + \
+			"你与吕蒙联手击退沙洲暗礁伏兵，助这位冲动冒进的江东少将化险为夷！\n\n" + \
+			"・缴获水贼军资：+90 两\n" + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_lm, int(jp_map_lm.get(GameState.PROTAGONIST_ID, jp_lm))] + \
+			"返回柴桑水坞栈桥，听听脱险后的吕子明有何省悟！")
+		for c in _result_btn_box.get_children(): c.queue_free()
+		var back_lm := Button.new()
+		back_lm.text = "返回柴桑水坞栈桥"
+		back_lm.custom_minimum_size = Vector2(240, 50)
+		UITheme.style_jade_button(back_lm)
+		back_lm.pressed.connect(func():
+			AudioManager.play_sfx("click")
+			var ret := EncounterSystem.consume_return_point("chaisang_dock_pier", Vector2(1095, 575))
+			GameState.player_dir = String(ret["dir"])
+			SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
+		)
+		_result_btn_box.add_child(back_lm)
+		_result_modal.visible = true
+		return
+
 	if battle_mode == "chaisang_dock":
 		GameState.world_flags["chaisang_dock_cleared"] = true
 		var exp_c := 90
@@ -2346,6 +2426,34 @@ func _show_victory() -> void:
 			SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
 		)
 		_result_btn_box.add_child(back_pier)
+		_result_modal.visible = true
+		return
+
+	if battle_mode == "bowang_rescue":
+		GameState.world_flags["bowang_rescue_cleared"] = true
+		var exp_bw := 90
+		var jp_bw := 98
+		GameState.grant_party_exp(exp_bw)
+		var jp_map_bw: Dictionary = GameState.grant_party_jp(jp_bw)
+		GameState.claim_reward_once("bowang_rescue_victory", {"gold": 95})
+		GameState.heal_party_full()
+		_result_lbl.text = GameState.format_text("[center][b]博望坡道大捷 · 游骑截杀击溃！[/b][/center]\n\n" + \
+			"你与常山赵子龙双线并进，杀散暗脉截道游骑，护住西谷难民并夺回东岭【博望急报密函】！\n\n" + \
+			"・缴获军资：+95 两\n" + \
+			"・全队 EXP +%d · 独立 JP +%d\n\n" % [exp_bw, int(jp_map_bw.get(GameState.PROTAGONIST_ID, jp_bw))] + \
+			"返回宛西古驿博望坡口，与赵云正式定盟同行！")
+		for c in _result_btn_box.get_children(): c.queue_free()
+		var back_bw := Button.new()
+		back_bw.text = "收枪返回宛西博望坡口"
+		back_bw.custom_minimum_size = Vector2(250, 50)
+		UITheme.style_jade_button(back_bw)
+		back_bw.pressed.connect(func():
+			AudioManager.play_sfx("click")
+			var ret := EncounterSystem.consume_return_point("nanyang_west_post", Vector2(455, 560))
+			GameState.player_dir = String(ret["dir"])
+			SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
+		)
+		_result_btn_box.add_child(back_bw)
 		_result_modal.visible = true
 		return
 

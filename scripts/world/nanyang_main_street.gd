@@ -46,7 +46,7 @@ func _build_scene() -> void:
 	add_spot_interactable("bounty_poster", Vector2(745, 595), 88.0)
 
 	# Clear Exit Plaques
-	add_plaque_label("↖ 出宛西门 · 往宛西古驿（寻访亡命义士）", Vector2(315, 365), 15, Color(0.99, 0.92, 0.62), ground_layer)
+	add_plaque_label("↖ 出宛西门 · 往宛西古驿 / 博望坡道（寻访关羽·赵云）", Vector2(345, 365), 15, Color(0.99, 0.92, 0.62), ground_layer)
 	add_plaque_label("▼ 出南阳南门 · 返回中原大地图", Vector2(930, 935), 18, Color(1.0, 0.94, 0.70), ground_layer)
 
 	# --- NPCs (Reused real B2 residents, transparently tracked in ASSET_TRACKER.md) ---
@@ -154,9 +154,16 @@ func _talk_bailiff() -> void:
 func _talk_tea_host() -> void:
 	var p_th := "res://assets/art_han25d/portraits/liu_erniang.webp"
 	var t_choices: Array = [
-		{"id": "open_trade_nanyang", "label": "【宛城茶市】买卖特产（南阳毛尖新茶 / 高价收许昌兵书）", "style": "crimson"},
-		{"id": "leave", "label": "多谢阿娘，改日再叙"}
+		{"id": "open_trade_nanyang", "label": "【宛城茶市】买卖特产（南阳毛尖新茶 / 高价收许昌兵书）", "style": "crimson"}
 	]
+	if not GameState.claimed_rewards.has("collect_book_liutao"):
+		t_choices.append({"id": "ask_liutao_scroll", "label": "【寻访兵书】打听茶肆老卒寄存的《六韬奇正抄本》（赠予吕蒙）", "style": "jade"})
+	t_choices.append({"id": "leave", "label": "多谢阿娘，改日再叙"})
+	var bowang_hint := ""
+	if not bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)):
+		bowang_hint = " 另外听往来挑夫说，城西古驿再往博望坡道口那边，有位白袍银枪的常山青年正孤身挡着游骑护难民与密使，少侠顺路不妨也去搭把手！"
+	elif GameState.has_hero("zhaoyun"):
+		bowang_hint = " 博望坡道平安的消息已经传回城里啦，街坊们都夸少侠与赵子龙壮士仁勇兼备！"
 	if bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
 		GameState.heal_party_full()
 		var extra := ""
@@ -166,13 +173,13 @@ func _talk_tea_host() -> void:
 			extra = "听许昌来的客商说郭先生破了大案，快坐下尝尝咱南阳新焙的毛尖！"
 		dialogue.start_dialogue([{
 			"speaker": "茶肆阿娘", "title": "宛城南街茶肆", "portrait": p_th,
-			"text": "河东那伙嚣张追兵总算撤出南阳了！少侠辛苦，快喝碗南阳毛尖歇息歇息（全队气血与内力已回满）。" + extra,
+			"text": "河东那伙嚣张追兵总算撤出南阳了！少侠辛苦，快喝碗南阳毛尖歇息歇息（全队气血与内力已回满）。" + extra + bowang_hint,
 			"choices": t_choices
 		}])
 	else:
 		dialogue.start_dialogue([{
 			"speaker": "茶肆阿娘", "title": "宛城南街茶肆", "portrait": p_th,
-			"text": "昨日有位红脸长须的魁梧大汉在西驿喝了两碗粗茶，特意多留了半串铜钱让驿卒别被官差牵连，真是个顶天立地的汉子……客官若顺道行商，咱南阳毛尖新茶正鲜着呢！",
+			"text": "昨日有位红脸长须的魁梧大汉在西驿喝了两碗粗茶，特意多留了半串铜钱让驿卒别被官差牵连，真是个顶天立地的汉子……" + bowang_hint + "客官若顺道行商，咱南阳毛尖新茶正鲜着呢！",
 			"choices": t_choices
 		}])
 
@@ -192,6 +199,15 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			dialogue.start_dialogue([{"speaker": "茶肆阿娘", "title": "南阳商旅风闻", "portrait": p_th, "text": String(tres["text"])}])
 		elif tk == "toast":
 			hud.show_toast(String(tres.get("toast", "")))
+		return
+	if choice_id == "ask_liutao_scroll":
+		if GameState.claim_reward_once("collect_book_liutao", {"item": "book_liutao_notes", "wisdom": 2, "benevolence": 2}):
+			AudioManager.play_sfx("fanfare")
+			hud.show_toast("获赠【六韬奇正抄本】（智 +2 · 仁 +2）！可带回柴桑赠予吕蒙！")
+			dialogue.start_dialogue([{
+				"speaker": "茶肆阿娘", "title": "宛城南街茶肆 · 老卒遗卷", "portrait": p_th,
+				"text": "哎呀，少侠问得真巧！前月有位告老还乡的边军老校尉在这儿喝茶，把这捆亲手批注的【六韬奇正抄本】托付给我，说『若遇肯折节读书护民的年轻武将便免费转赠』。听说柴桑有位吕少将正发奋苦读，少侠快替咱捎去吧！"
+			}])
 		return
 	if choice_id == "take_xieliang_petition":
 		if GameState.claim_reward_once("collect_xieliang_petition", {"item": "xieliang_petition", "benevolence": 4}):

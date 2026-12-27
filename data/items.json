@@ -395,6 +395,85 @@
       "slot": "accessory",
       "bonuses": { "max_hp": 18, "max_mp": 20, "spd": 5 },
       "description": "助鲁肃化解柴桑粮商挤兑之困后相赠的玉质筹算佩饰（气血+18，内力+20，速度+5）。"
+    },
+    "changshan_silver_spear": {
+      "id": "changshan_silver_spear",
+      "name": "亮银涯角枪",
+      "slot": "weapon",
+      "owner": "zhaoyun",
+      "bonuses": { "atk": 10, "spd": 6 },
+      "description": "常山赵云随身丈二长枪，枪锋轻灵疾如游龙（攻击+10，速度+6，赵云专用）。"
+    },
+    "bowang_smoke_bundle": {
+      "id": "bowang_smoke_bundle",
+      "name": "干艾烟束",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "于南阳古驿或茶肆筹得的潮艾火绒束，点燃后烟浓如烽，可在博望坡道助赵云施展声东击西之计。"
+    },
+    "bowang_dispatch_letter": {
+      "id": "bowang_dispatch_letter",
+      "name": "博望急报密函",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "自博望坡道救下的荆北求援密函，记载着司天暗脉游骑在宛北、博望一带假冒军邮截断讯息的动向。"
+    },
+    "changshan_longdan_jade": {
+      "id": "changshan_longdan_jade",
+      "name": "常山龙胆佩",
+      "slot": "accessory",
+      "bonuses": { "max_hp": 22, "spd": 8, "def": 4 },
+      "description": "在博望坡以仁智巧策全救难民与密使后赵云相赠的玉佩（气血+22，速度+8，防御+4）。"
+    },
+    "longdan_silver_ring": {
+      "id": "longdan_silver_ring",
+      "name": "龙胆银甲环",
+      "slot": "accessory",
+      "bonuses": { "atk": 7, "spd": 9, "max_hp": 14 },
+      "description": "与赵云分兵强突击溃博望游骑后相赠的银甲臂环（攻击+7，速度+9，气血+14）。"
+    },
+    "baiyi_scholar_blade": {
+      "id": "baiyi_scholar_blade",
+      "name": "白衣儒将刀",
+      "slot": "weapon",
+      "owner": "lumeng",
+      "bonuses": { "atk": 9, "def": 4, "max_mp": 12 },
+      "description": "吕蒙折节读书后重铸的江东佩刀，刚柔并济、沉稳内敛（攻击+9，防御+4，内力+12，吕蒙专用）。"
+    },
+    "book_sunzi_scroll": {
+      "id": "book_sunzi_scroll",
+      "name": "孙子十三篇残卷",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "自许昌文渊书肆考证所得的精注兵书卷一，详论『知彼知己、以谋代力』之理，宜赠予在柴桑苦读的吕蒙。"
+    },
+    "book_river_tides": {
+      "id": "book_river_tides",
+      "name": "江防潮信图志",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "自柴桑水坞潮信木桩暗匣勘得的江东水文图卷，详录长江暗礁涨落与奇兵暗渡时机，宜赠予吕蒙研读。"
+    },
+    "book_liutao_notes": {
+      "id": "book_liutao_notes",
+      "name": "六韬奇正抄本",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "自南阳宛城茶肆老卒遗匣所得的边军批注兵抄，论奇正相生与守阵节度，宜赠予吕蒙集齐三卷兵书。"
+    },
+    "baiyi_tactics_manual": {
+      "id": "baiyi_tactics_manual",
+      "name": "白衣兵法囊",
+      "slot": "accessory",
+      "bonuses": { "atk": 5, "def": 5, "max_mp": 14, "jp_bonus_pct": 15 },
+      "description": "吕蒙研毕三卷兵书后亲手抄录批注相赠的锦囊（攻击+5，防御+5，内力+14，JP获取+15%）。"
+    },
+    "zhou_yu_qin_letter": {
+      "id": "zhou_yu_qin_letter",
+      "name": "建业焦尾琴笺",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "东吴三英（甘宁·鲁肃·吕蒙）归位后，建业周瑜托急使送抵柴桑江口的雅致琴笺，邀君于建业水师大营共议江东与残仪之局。"
     }
   }
 }

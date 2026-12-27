@@ -14,7 +14,9 @@ extends ExplorationScene
 var _npc_ganning: CharacterActor
 var _npc_smuggler: CharacterActor
 var _npc_quartermaster: CharacterActor
+var _npc_lumeng: CharacterActor
 var _crate_label: Label
+var _tide_label: Label
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(360, 560)
@@ -37,6 +39,11 @@ func _build_scene() -> void:
 	_crate_label = add_plaque_label("？可疑火油货箱", Vector2(985, 495), 14, Color(1.0, 0.72, 0.34))
 	add_spot_interactable("oil_crate_spot", Vector2(985, 625), 95.0)
 
+	# Tide-Marker Exploration Spot (Lu Meng Scroll #2: 江防潮信图志!)
+	add_iso_prop("courier_signpost", Vector2(575, 650), 0.70, make_iso_diamond(Vector2(575, 640), 20.0, 16.0))
+	_tide_label = add_plaque_label("✦ 柴桑潮信木桩（勘水志）", Vector2(575, 536), 13, Color(0.68, 0.94, 1.0))
+	add_spot_interactable("tide_marker_spot", Vector2(575, 650), 92.0)
+
 	add_plaque_label("⬅ 离开水坞栈桥 · 返回柴桑江口集市", Vector2(320, 710), 16, Color(1.0, 0.94, 0.70), ground_layer)
 	add_portal("exit_to_chaisang", Rect2(210, 515, 120, 125), "柴桑江口集市")
 
@@ -44,19 +51,25 @@ func _build_scene() -> void:
 	_npc_ganning = add_npc("ganning", "锦帆水侠·甘宁", "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp", Vector2(665, 535), "", "SW", 0.49)
 	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督战", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
 	_npc_quartermaster = add_npc("dock_quartermaster", "水坞船行掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1075, 485), "", "SW", 0.47)
+	_npc_lumeng = add_npc("lumeng", "江东少将·吕蒙", "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp", Vector2(1195, 570), "", "SW", 0.48)
 
 	_refresh_pier_visuals()
 	call_deferred("_check_post_battle_oath")
 
 func _check_post_battle_oath() -> void:
-	if bool(GameState.world_flags.get("chaisang_dock_cleared", false)) and not bool(GameState.world_flags.get("chaisang_ganning_resolved", false)):
+	if bool(GameState.world_flags.get("chaisang_lumeng_battle_won", false)) and not bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)):
+		_complete_lumeng_rescue("fight")
+	elif bool(GameState.world_flags.get("chaisang_dock_cleared", false)) and not bool(GameState.world_flags.get("chaisang_ganning_resolved", false)):
 		_complete_ganning_oath("raid")
 
 func _refresh_pier_visuals() -> void:
 	var resolved := bool(GameState.world_flags.get("chaisang_ganning_resolved", false))
 	var recruited := GameState.has_hero("ganning")
+	var lm_rescued := bool(GameState.world_flags.get("chaisang_lumeng_rescued", false))
 	if _crate_label:
 		_crate_label.text = "✓ 伪商赃物已查封" if (resolved or GameState.has_item("fake_oil_seal")) else "？可疑火油货箱"
+	if _tide_label:
+		_tide_label.text = "✓ 潮信木桩（已得图志）" if GameState.claimed_rewards.has("collect_book_river_tides") else "✦ 柴桑潮信木桩（勘水志）"
 	if _npc_ganning:
 		_npc_ganning.visible = not recruited
 		if _npc_ganning.visible:
@@ -65,6 +78,10 @@ func _refresh_pier_visuals() -> void:
 		_npc_smuggler.visible = not resolved and not bool(GameState.world_flags.get("chaisang_dock_cleared", false))
 		if _npc_smuggler.visible:
 			_npc_smuggler.set_bubble("看守火油")
+	if _npc_lumeng:
+		_npc_lumeng.visible = not lm_rescued
+		if _npc_lumeng.visible:
+			_npc_lumeng.set_bubble("！沙洲受困")
 	if _npc_quartermaster:
 		var ls_wait_pact := bool(GameState.world_flags.get("chaisang_lusu_started", false)) and not bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) and not GameState.has_item("chaisang_freight_pact")
 		if ls_wait_pact and bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
@@ -90,6 +107,10 @@ func _trigger_interact(id: String) -> void:
 			_talk_smuggler()
 		"dock_quartermaster":
 			_talk_quartermaster()
+		"tide_marker_spot":
+			_inspect_tide_marker()
+		"lumeng":
+			_talk_lumeng_trapped()
 
 func _can_resolve_by_bail() -> bool:
 	return GameState.has_item("lusu_cargo_manifest") and GameState.has_item("fake_oil_seal") and (GameState.wisdom >= 12 or GameState.benevolence >= 12)
@@ -235,6 +256,85 @@ func _complete_ganning_oath(method: String) -> void:
 	})
 	dialogue.start_dialogue(lines)
 
+func _inspect_tide_marker() -> void:
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	if GameState.claimed_rewards.has("collect_book_river_tides"):
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}", "title": "柴桑潮信木桩", "portrait": p_lin,
+			"text": "木桩暗匣内的【江防潮信图志】已取走，江面涨落刻度清晰可辨。"
+		}])
+		return
+	if GameState.claim_reward_once("collect_book_river_tides", {"item": "book_river_tides", "wisdom": 3}):
+		AudioManager.play_sfx("fanfare")
+		_refresh_pier_visuals()
+		hud.show_toast("勘得兵书【江防潮信图志】（智 +3）！可赠予柴桑苦读的吕蒙！")
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}", "title": "水坞勘查 · 兵书卷二", "portrait": p_lin,
+			"text": "拨开潮信木桩底部的防潮油布，里头竟藏着江东老水候手绘的【江防潮信图志】（智 +3）！详载长江暗礁涨落与奇兵暗渡之法，正合交给折节苦读的吕子明研习！"
+		}])
+
+func _can_rescue_lumeng_by_channel() -> bool:
+	return GameState.has_hero("ganning") or GameState.has_hero("lusu") or GameState.has_item("jiangdong_pass_charm") or GameState.has_item("chaisang_freight_pact") or GameState.wisdom >= 18
+
+func _talk_lumeng_trapped() -> void:
+	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	if bool(GameState.world_flags.get("chaisang_lumeng_battle_won", false)) and not bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)):
+		_complete_lumeng_rescue("fight")
+		return
+	var choices: Array = [
+		{"id": "lm_rescue_fight", "label": "【破围解困】子明兄别硬扛！我与你并肩杀散沙洲水贼伏兵！（吕蒙助阵战棋）", "style": "crimson"}
+	]
+	if _can_rescue_lumeng_by_channel():
+		var by_who := "甘兴霸/鲁子敬熟识的水道暗潮" if (GameState.has_hero("ganning") or GameState.has_hero("lusu")) else "水路信符与涨潮规律"
+		choices.append({
+			"id": "lm_rescue_channel",
+			"label": "【暗潮引舟脱险】借%s趁涨潮撑平底轻舟绕出芦苇荡，不战救出吕蒙！" % by_who,
+			"style": "jade"
+		})
+	choices.append({"id": "cs_leave", "label": "先观察沙洲水势片刻"})
+	dialogue.start_dialogue([
+		{"speaker": "吕蒙", "title": "江东少将 · 孤军陷围", "portrait": p_lm,
+		 "text": "可恶！我吕蒙字子明好歹也是江东领兵少将，本想孤身追进芦苇沙洲剿了这伙截船水贼，谁料不识暗礁潮汐、反叫他们三面包围断了归路！"},
+		{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
+		 "text": "子明兄莫急！孤军冒进最忌贪功恋战，先脱出这片暗礁沙洲再作计较！",
+		 "choices": choices}
+	])
+
+func _complete_lumeng_rescue(method: String) -> void:
+	GameState.world_flags["chaisang_lumeng_rescued"] = true
+	GameState.world_flags["chaisang_lumeng_rescue_method"] = method
+	var rw := {"benevolence": 4, "wisdom": 4, "jp": 45} if method == "channel" else {"courage": 5, "benevolence": 3, "jp": 45}
+	if GameState.claim_reward_once("chaisang_lumeng_rescue_reward", rw):
+		AudioManager.play_sfx("fanfare")
+		hud.show_toast("【吕蒙沙洲脱险】少将折节立志苦读兵书！请赴柴桑江口集市与他细谈（尚未入队，需助其寻齐三卷兵书）！")
+	GameState.save_autosave()
+	_refresh_pier_visuals()
+
+	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+	var lines: Array = []
+	if method == "channel":
+		lines.append({
+			"speaker": "吕蒙", "title": "江东少将", "portrait": p_lm,
+			"text": "惭愧……方才我只凭血气直闯险滩，反倒是{player_name}兄借暗潮轻舟一箭未发便带我脱险！我此刻才算真正听懂鲁子敬先生平日劝我多读兵书的苦心。"
+		})
+	else:
+		lines.append({
+			"speaker": "吕蒙", "title": "江东少将", "portrait": p_lm,
+			"text": "多谢{player_name}兄仗义破围！虽杀退了沙洲伏兵，可我若只靠匹夫之勇、不懂谋略水文，日后统军终究要误大事！"
+		})
+	if GameState.has_hero("lusu"):
+		lines.append({
+			"speaker": "鲁肃", "title": "东吴名士", "portrait": p_ls,
+			"text": "子明肯生出这份求学之心，实乃江东之福！光凭武勇终究只是『吴下阿蒙』；若能通读《孙子》《六韬》与江防水志，他日定叫天下人刮目相看！"
+		})
+	lines.append({
+		"speaker": "吕蒙", "title": "立志苦读 · 暂留柴桑集市", "portrait": p_lm,
+		"text": "{player_name}兄，我如今还不够格随你纵横九州——我先回「柴桑江口集市」茶寮旁安下书案苦读！听闻【孙子十三篇残卷】（许昌文渊书肆）、【江防潮信图志】（柴桑水坞潮信木桩）与【六韬奇正抄本】（南阳宛城茶肆）三卷兵书散落诸城，若兄台游历四方时能替我寻来，我每读一卷皆有心得相赠，待三卷尽通之日必执刀归心同行！"
+	})
+	dialogue.start_dialogue(lines)
+
 func _on_dialogue_choice(choice_id: String) -> void:
 	var p_q := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	if choice_id == "open_trade_chaisang":
@@ -321,3 +421,17 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"free_rest":
 			GameState.heal_party_full()
 			hud.show_toast("在柴桑水坞船行休整片刻，全队气血与内力已回满！")
+		"lm_rescue_fight":
+			EncounterSystem.snapshot_return_point("chaisang_dock_pier", Vector2(1095, 575), "E")
+			SceneRouter.start_battle({
+				"mode": "chaisang_lumeng_rescue",
+				"is_story_battle": false,
+				"guest_allies": ["lumeng"],
+				"enemies": ["sandbar_leader", "sandbar_oarsman", "sandbar_bowman"],
+				"return_scene": "chaisang_dock_pier",
+				"return_pos": Vector2(1095, 575),
+				"title": "柴桑沙洲 · 吕蒙解围突围战",
+				"subtitle": "吕蒙助阵！善用白衣渡江全额破甲击退沙洲伏兵（允许撤退）"
+			})
+		"lm_rescue_channel":
+			_complete_lumeng_rescue("channel")

@@ -154,13 +154,36 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 	else:
 		lusu_mem = "柴桑江口鲁子敬先生正遭粮行囤商抬价挤兑，值得前去相助。"
 
+	var zhaoyun_mem := ""
+	if bool(gs.world_flags.get("nanyang_zhaoyun_resolved", false)):
+		var zm := String(gs.world_flags.get("nanyang_zhaoyun_method", "decoy"))
+		if zm == "decoy":
+			zhaoyun_mem = "博望坡道那一回借艾草浓烟声东击西、不伤百姓而全救老幼与密使，真乃仁智兼得。"
+		elif zm == "assault_courage":
+			zhaoyun_mem = "博望坡道那一战随子龙单骑直捣截道游骑将、一战夺回急报密函，当真锐不可当！"
+		else:
+			zhaoyun_mem = "博望坡道那一战先护西谷难民撤入古驿再回身击退游骑，仁义与胆魄并重！"
+	else:
+		zhaoyun_mem = "听闻宛西古驿西北的博望坡道正有游骑截杀流民与密使，常山赵子龙尚在孤身周旋。"
+
+	var lumeng_mem := ""
+	if bool(gs.world_flags.get("chaisang_lumeng_resolved", false)):
+		lumeng_mem = "柴桑沙洲脱险后读毕《孙子》《潮志》《六韬》三卷兵书，吕子明如今确已非昔日吴下阿蒙。"
+	elif bool(gs.world_flags.get("chaisang_lumeng_rescued", false)):
+		var lbc := Array(gs.world_flags.get("lumeng_delivered_books", [])).size()
+		lumeng_mem = "柴桑沙洲救出的吕子明正于集市发奋攻读兵书（已读 %d/3 卷）。" % lbc
+	else:
+		lumeng_mem = "听闻柴桑水坞东侧沙洲有位江东少将孤军受困。"
+
 	return {
 		"{huaiyin_memory}": huaiyin_mem,
 		"{xuchang_memory}": xuchang_mem,
 		"{xunyu_memory}": xunyu_mem,
 		"{nanyang_memory}": nanyang_mem,
+		"{zhaoyun_memory}": zhaoyun_mem,
 		"{chaisang_memory}": chaisang_mem,
-		"{lusu_memory}": lusu_mem
+		"{lusu_memory}": lusu_mem,
+		"{lumeng_memory}": lumeng_mem
 	}
 
 static func build_banter_lines(gs: Node, banter: Dictionary) -> Array:

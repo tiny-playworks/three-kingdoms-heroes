@@ -230,6 +230,14 @@ func rebuild() -> void:
 # =============================================================================
 # SHARED COMPACT CHARACTER STRIP (No Horizontal Scrollbar, Supports 7+ Heroes!)
 # =============================================================================
+func select_character(cid: String) -> void:
+	if not GameState.party.has(cid):
+		return
+	selected_char_id = cid
+	var idx := GameState.party_order.find(cid)
+	if idx >= 0:
+		_char_page = idx / 7
+
 func _add_character_strip() -> void:
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.91, 0.85, 0.72, 0.95), Color(0.56, 0.40, 0.22), 2, 6))
@@ -1866,7 +1874,7 @@ func _build_party_mentor_panel(cid: String) -> PanelContainer:
 
 	if cid == GameState.PROTAGONIST_ID:
 		var ml := Label.new()
-		ml.text = "主角可向在队的历史名将（许褚、郭嘉、荀彧、关羽、甘宁、鲁肃）请教并通过师承考验，解锁专属传承技学习资格，随后在【技能 → 技能研习】中花费独立 JP 习得。"
+		ml.text = "主角可向在队的历史名将（许褚、郭嘉、荀彧、关羽、赵云、甘宁、鲁肃、吕蒙）请教并通过师承考验，解锁专属传承技学习资格，随后在【技能 → 技能研习】中花费独立 JP 习得。"
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ml.add_theme_font_size_override("font_size", 13)
 		ml.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
@@ -1905,7 +1913,7 @@ func _build_party_mentor_panel(cid: String) -> PanelContainer:
 	b_st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_st.pressed.connect(func():
 		AudioManager.play_sfx("click")
-		selected_char_id = cid
+		select_character(cid)
 		switch_tab("status")
 	)
 	quick_hb.add_child(b_st)
@@ -1915,7 +1923,7 @@ func _build_party_mentor_panel(cid: String) -> PanelContainer:
 	UITheme.style_jade_button(b_sk)
 	b_sk.pressed.connect(func():
 		AudioManager.play_sfx("click")
-		selected_char_id = cid
+		select_character(cid)
 		switch_tab("skills")
 	)
 	quick_hb.add_child(b_sk)
@@ -2003,9 +2011,13 @@ func _build_journal_page() -> void:
 		var xy_clue := "已平定" if bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)) else ("鱼鳞簿%s · 勘伪笺%s" % ["✓" if GameState.has_item("runan_land_counterfoil") else "○", "✓" if GameState.has_item("cui_forged_deed_note") else "○"])
 		var sima_clue := "已持【河内司马氏封缄密札】（静候北道邺城/洛阳废墟）" if bool(GameState.world_flags.get("sima_yi_note_received", false)) else ("已触发！请赴许昌驿亭查收河内密札" if GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD else "未开启（需曹魏归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wei"))
 		var ny_clue := "已持【解良苦主冤状】" if GameState.has_item("xieliang_petition") else ("已阅海捕文书" if bool(GameState.world_flags.get("nanyang_saw_bounty", false)) else "未查探")
+		var zy_clue := "已平定（赵云归位 · 已获【博望急报密函】）" if bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)) else ("已持【干艾烟束】（可往博望坡声东击西）" if GameState.has_item("bowang_smoke_bundle") else ("进行中（宛西博望坡口）" if bool(GameState.world_flags.get("nanyang_zhaoyun_started", false)) else "未查探（宛西古驿西北博望坡口）"))
 		var cs_docs := (1 if GameState.has_item("lusu_cargo_manifest") else 0) + (1 if GameState.has_item("fake_oil_seal") else 0)
 		var cs_clue := "已平定" if bool(GameState.world_flags.get("chaisang_ganning_resolved", false)) else ("%d/2 商船赃证（米船货单/火油货票）" % cs_docs)
 		var ls_clue := "已化解（鲁肃归心 · 战后银两+25% / 行商单价+4两）" if bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】" if GameState.has_item("chaisang_freight_pact") else ("进行中" if bool(GameState.world_flags.get("chaisang_lusu_started", false)) else "未查探"))
+		var lm_books_d: Array = Array(GameState.world_flags.get("lumeng_delivered_books", [])) if typeof(GameState.world_flags.get("lumeng_delivered_books", [])) == TYPE_ARRAY else []
+		var lm_clue := "已圆满（吕蒙刮目相看归位 · 习技成长被动生效）" if bool(GameState.world_flags.get("chaisang_lumeng_resolved", false)) else ("已脱险苦读 %d/3 卷（许昌孙子/柴桑潮志/南阳六韬）" % lm_books_d.size() if bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)) else "未查探（柴桑水坞栈桥东侧沙洲）")
+		var zhouyu_clue := "已持【建业焦尾琴笺】（静候东进建业水师大营）" if bool(GameState.world_flags.get("zhou_yu_letter_received", false)) else ("已触发！请赴柴桑江口向「建业水师急使」查收琴笺" if GameState.get_faction_hero_count("wu") >= GameState.STRATEGIST_THRESHOLD else "未开启（需东吴归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wu"))
 
 		var ccard := PanelContainer.new()
 		ccard.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.97, 0.93, 0.83), Color(0.58, 0.42, 0.24), 2, 8))
@@ -2018,8 +2030,11 @@ func _build_journal_page() -> void:
 			"・许昌屯田黄册错籍案（荀彧）：%s\n" % xy_clue + \
 			"・曹魏高阶线索（司马懿）：%s\n" % sima_clue + \
 			"・南阳解良义护线索（关羽）：%s\n" % ny_clue + \
+			"・南阳博望护民密函线索（赵云）：%s\n" % zy_clue + \
 			"・柴桑失米冤狱线索（甘宁）：%s\n" % cs_clue + \
-			"・柴桑指囷平粜线索（鲁肃）：%s" % ls_clue
+			"・柴桑指囷平粜线索（鲁肃）：%s\n" % ls_clue + \
+			"・柴桑沙洲脱险与三卷兵书（吕蒙）：%s\n" % lm_clue + \
+			"・东吴高阶线索（周瑜）：%s" % zhouyu_clue
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cl.add_theme_font_size_override("font_size", 15)
 		ccard.add_child(cl)
