@@ -4,16 +4,30 @@ signal state_changed
 signal toast_requested(message: String)
 
 const SAVE_PATH := "user://save_slot_1.json"
+const AUTOSAVE_PATH := "user://save_auto.json"
+const MAX_MANUAL_SLOTS := 3
 const MAX_ACTIVE_SKILL_SLOTS := 3
+const MAX_BATTLE_SQUAD := 4
 const PROTAGONIST_ID := "lin_qingyun"
 const DEFAULT_PLAYER_NAME := "林青云"
+const STRATEGIST_THRESHOLD := 3
+const WEI_HERO_IDS := ["xu_chu", "guojia", "xunyu"]
+const SHU_HERO_IDS := ["guanyu"]
+const WU_HERO_IDS := ["ganning", "lusu"]
 
 var active_save_path: String = SAVE_PATH
-var schema_version: int = 2
+var save_dir_override: String = ""
+var schema_version: int = 4
 var player_name: String = DEFAULT_PLAYER_NAME
 var current_scene: String = "huaiyin_town"
 var player_pos: Vector2 = Vector2(930, 650)
 var player_dir: String = "SE"
+var overworld_pos: Vector2 = Vector2(6855, 3575)
+var encounter_cooldown: int = 0
+var pre_battle_snapshot: Dictionary = {}
+var scene_return_stack: Array = []
+var prologue_completed: bool = false
+var tutorial_completed: bool = false
 
 # 三维人格：智 / 仁 / 勇
 var wisdom: int = 10
@@ -27,6 +41,7 @@ var quest_stage: int = 0
 var route_choice: String = "" # "" | "diplomacy" | "assault"
 var party: Dictionary = {}    # char_id -> character runtime dictionary
 var party_order: Array[String] = []
+var active_squad: Array[String] = [] # Up to MAX_BATTLE_SQUAD (4) active battle fighters; protagonist always anchored in slot 0!
 var inventory: Dictionary = {} # item_id -> count
 var claimed_rewards: Dictionary = {} # reward_id -> true (防重复领奖)
 var collected_spots: Dictionary = {} # spot_id -> true (隐藏探索点)
@@ -59,23 +74,28 @@ func get_protagonist_name() -> String:
 func format_text(raw: String) -> String:
 	return raw.replace("{player_name}", get_protagonist_name())
 
-func reset_new_game(custom_name: String = DEFAULT_PLAYER_NAME) -> void:
+func reset_new_game(custom_name: String = DEFAULT_PLAYER_NAME, start_in_prologue: bool = false) -> void:
 	var v := validate_player_name(custom_name)
 	player_name = String(v["name"]) if bool(v["ok"]) else DEFAULT_PLAYER_NAME
-	current_scene = "huaiyin_town"
-	player_pos = Vector2(930, 650)
+	current_scene = "cloud_valley_observatory" if start_in_prologue else "huaiyin_town"
+	player_pos = Vector2(780, 560) if start_in_prologue else Vector2(930, 650)
 	player_dir = "SE"
+	overworld_pos = Vector2(5790, 2935) if start_in_prologue else Vector2(6855, 3575)
+	encounter_cooldown = 0
+	pre_battle_snapshot.clear()
+	scene_return_stack.clear()
+	prologue_completed = not start_in_prologue
+	tutorial_completed = false
 	wisdom = 10
 	benevolence = 10
 	courage = 10
-	gold = 180
+	gold = 0 if start_in_prologue else 180
 	quest_stage = 0
 	route_choice = ""
 	party.clear()
 	party_order.clear()
-	inventory = {
-		"jinchuang_balm": 2
-	}
+	active_squad.clear()
+	inventory = {} if start_in_prologue else {"jinchuang_balm": 2}
 	claimed_rewards.clear()
 	collected_spots.clear()
 	world_flags.clear()
@@ -98,6 +118,7 @@ func _add_party_member_from_template(char_id: String) -> Dictionary:
 		"sprite": tpl.get("sprite", ""),
 		"level": int(tpl.get("level", 1)),
 		"exp": int(tpl.get("exp", 0)),
+		"jp": int(tpl.get("jp", 60)),
 		"base_stats": stats,
 		"hp": int(stats.get("max_hp", 100)),
 		"mp": int(stats.get("max_mp", 50)),
@@ -105,13 +126,17 @@ func _add_party_member_from_template(char_id: String) -> Dictionary:
 		"learnable_skills": Array(tpl.get("learnable_skills", [])).duplicate(),
 		"equipped_active": Array(tpl.get("equipped_active", [])).duplicate(),
 		"equipped_passive": String(tpl.get("equipped_passive", "")),
+		"equipped_movement": String(tpl.get("equipped_movement", "")),
 		"weapon": String(tpl.get("weapon", "")),
+		"armor": String(tpl.get("armor", "")),
 		"accessory": String(tpl.get("accessory", "")),
 		"bio": String(tpl.get("bio", ""))
 	}
 	party[char_id] = member
 	if not party_order.has(char_id):
 		party_order.append(char_id)
+	if not active_squad.has(char_id) and (char_id == PROTAGONIST_ID or active_squad.size() < MAX_BATTLE_SQUAD):
+		active_squad.append(char_id)
 	# Refresh hp/mp to effective max
 	var eff := get_effective_stats(char_id)
 	member["hp"] = eff["max_hp"]
@@ -125,12 +150,89 @@ func recruit_hero(char_id: String) -> bool:
 	if m.is_empty():
 		return false
 	world_flags["recruited_" + char_id] = true
-	toast_requested.emit("【名将归心】%s 加入队伍！" % m["name"])
+	if active_squad.has(char_id):
+		toast_requested.emit("【名将归心】%s 加入出战阵容！" % m["name"])
+	else:
+		toast_requested.emit("【名将归心】%s 入队待命（出战已满 4 人，可在「队伍·技能」随时轮换）！" % m["name"])
+	check_faction_milestones()
 	state_changed.emit()
 	return true
 
+func get_faction_hero_ids(faction_key: String) -> Array:
+	match faction_key:
+		"wei": return WEI_HERO_IDS
+		"shu": return SHU_HERO_IDS
+		"wu": return WU_HERO_IDS
+		_: return []
+
+func get_faction_hero_count(faction_key: String) -> int:
+	var c := 0
+	for hid in get_faction_hero_ids(faction_key):
+		if has_hero(String(hid)):
+			c += 1
+	return c
+
+func check_faction_milestones() -> void:
+	# Strictly genuine hero count checks across all 3 independent factions (NO fake counts, NO auto-recruit!)
+	if get_faction_hero_count("wei") >= STRATEGIST_THRESHOLD and not bool(world_flags.get("sima_yi_lead_unlocked", false)):
+		world_flags["sima_yi_lead_unlocked"] = true
+		toast_requested.emit("【曹魏三英归位 · 司马懿线索开启】许昌驿亭传来河内司马氏密札风声！")
+	if get_faction_hero_count("shu") >= STRATEGIST_THRESHOLD and not bool(world_flags.get("zhuge_liang_lead_unlocked", false)):
+		world_flags["zhuge_liang_lead_unlocked"] = true
+	if get_faction_hero_count("wu") >= STRATEGIST_THRESHOLD and not bool(world_flags.get("zhou_yu_lead_unlocked", false)):
+		world_flags["zhou_yu_lead_unlocked"] = true
+
+func is_in_battle_squad(char_id: String) -> bool:
+	return active_squad.has(char_id)
+
+func get_battle_squad() -> Array[String]:
+	var out: Array[String] = []
+	if party.has(PROTAGONIST_ID):
+		out.append(PROTAGONIST_ID)
+	for cid in active_squad:
+		if cid != PROTAGONIST_ID and party.has(cid) and not out.has(cid) and out.size() < MAX_BATTLE_SQUAD:
+			out.append(cid)
+	return out
+
+func toggle_squad_member(char_id: String) -> Dictionary:
+	if not party.has(char_id):
+		return {"ok": false, "reason": "角色尚未入队"}
+	if char_id == PROTAGONIST_ID:
+		return {"ok": false, "reason": "主角须亲自领队出战，不可设为待命"}
+	if active_squad.has(char_id):
+		active_squad.erase(char_id)
+		var nm := String(party[char_id]["name"])
+		toast_requested.emit("%s 已转为休整待命（等级、JP、技能与装具完整保留）。" % nm)
+		state_changed.emit()
+		return {"ok": true, "active": false, "reason": "ok"}
+	if active_squad.size() >= MAX_BATTLE_SQUAD:
+		var msg := "出战阵容已满（上限 %d 人），请先令一名同袍转为待命再轮换。" % MAX_BATTLE_SQUAD
+		toast_requested.emit(msg)
+		return {"ok": false, "active": false, "reason": msg}
+	active_squad.append(char_id)
+	var nm2 := String(party[char_id]["name"])
+	toast_requested.emit("%s 已调入四人出战阵容！" % nm2)
+	state_changed.emit()
+	return {"ok": true, "active": true, "reason": "ok"}
+
 func has_hero(char_id: String) -> bool:
 	return party.has(char_id)
+
+func has_active_passive(char_id: String, passive_id: String) -> bool:
+	if not party.has(char_id):
+		return false
+	return String(party[char_id].get("equipped_passive", "")) == passive_id
+
+func get_party_silver_bonus_pct() -> int:
+	var pct := 0
+	for cid in party_order:
+		var m: Dictionary = party.get(cid, {})
+		var pid := String(m.get("equipped_passive", ""))
+		if pid != "":
+			var sk := DataRegistry.get_skill(pid)
+			var b: Dictionary = sk.get("bonuses", {})
+			pct += int(b.get("silver_bonus_pct", 0))
+	return pct
 
 func get_effective_stats(char_id: String) -> Dictionary:
 	var m: Dictionary = party.get(char_id, {})
@@ -146,16 +248,17 @@ func get_effective_stats(char_id: String) -> Dictionary:
 		"spd": int(base.get("spd", 100)) + lvl_bonus * 2,
 		"move": int(base.get("move", 3))
 	}
-	# Passive skill bonuses
-	var passive_id := String(m.get("equipped_passive", ""))
-	if passive_id != "":
-		var sk := DataRegistry.get_skill(passive_id)
-		var b: Dictionary = sk.get("bonuses", {})
-		for k in ["max_hp", "max_mp", "atk", "def", "spd", "move"]:
-			if b.has(k):
-				out[k] += int(b[k])
-	# Equipment bonuses
-	for slot_key in ["weapon", "accessory"]:
+	# Passive & Movement skill bonuses
+	for sk_slot in ["equipped_passive", "equipped_movement"]:
+		var slot_sid := String(m.get(sk_slot, ""))
+		if slot_sid != "":
+			var sk := DataRegistry.get_skill(slot_sid)
+			var b: Dictionary = sk.get("bonuses", {})
+			for k in ["max_hp", "max_mp", "atk", "def", "spd", "move"]:
+				if b.has(k):
+					out[k] += int(b[k])
+	# Equipment bonuses (Weapon + Armor + Accessory)
+	for slot_key in ["weapon", "armor", "accessory"]:
 		var item_id := String(m.get(slot_key, ""))
 		if item_id != "":
 			var item := DataRegistry.get_item(item_id)
@@ -173,13 +276,57 @@ func learn_skill(char_id: String, skill_id: String) -> bool:
 	var learned: Array = m["learned_skills"]
 	if learned.has(skill_id):
 		return false
-	if DataRegistry.get_skill(skill_id).is_empty():
+	var sk := DataRegistry.get_skill(skill_id)
+	if sk.is_empty():
 		return false
 	learned.append(skill_id)
-	var sk := DataRegistry.get_skill(skill_id)
-	toast_requested.emit("%s 习得技能「%s」！（请前往技能槽装配）" % [m["name"], sk.get("name", skill_id)])
+	# Auto-upgrade equipped lower rank if this skill replaces an already-equipped node
+	var rep_id := String(sk.get("replaces", ""))
+	if rep_id != "" and m["equipped_active"].has(rep_id):
+		var idx: int = m["equipped_active"].find(rep_id)
+		m["equipped_active"][idx] = skill_id
+	toast_requested.emit("%s 习得技能「%s」！" % [m["name"], sk.get("name", skill_id)])
 	state_changed.emit()
 	return true
+
+func learn_skill_with_jp(char_id: String, skill_id: String) -> Dictionary:
+	if not party.has(char_id):
+		return {"ok": false, "reason": "角色不在队中"}
+	var m: Dictionary = party[char_id]
+	var ev := SkillTree.evaluate_node(m, skill_id, world_flags, inventory)
+	if not bool(ev.get("ok", false)):
+		return ev
+	var cost := int(ev["jp_cost"])
+	m["jp"] = maxi(0, int(m.get("jp", 0)) - cost)
+	var sk := DataRegistry.get_skill(skill_id)
+	m["learned_skills"].append(skill_id)
+	var rep_id := String(sk.get("replaces", ""))
+	var auto_replaced := false
+	if rep_id != "" and m["equipped_active"].has(rep_id):
+		var idx: int = m["equipped_active"].find(rep_id)
+		m["equipped_active"][idx] = skill_id
+		auto_replaced = true
+	var msg := "%s 耗 %d JP 习得「%s」（余 %d JP）" % [m["name"], cost, sk.get("name", skill_id), int(m["jp"])]
+	if auto_replaced:
+		msg += "·已替换低阶"
+	toast_requested.emit(msg)
+	state_changed.emit()
+	return {"ok": true, "cost": cost, "remaining_jp": int(m["jp"]), "auto_replaced": auto_replaced, "reason": "ok"}
+
+func unlock_qualification(qual_id: String, label: String = "") -> bool:
+	var fk := "qual_" + qual_id
+	if bool(world_flags.get(fk, false)):
+		return false
+	world_flags[fk] = true
+	if label != "":
+		toast_requested.emit("【秘技参悟】解锁「%s」学习资格！" % label)
+	state_changed.emit()
+	return true
+
+func check_secret_art_unlocks() -> bool:
+	if has_item("star_rubbing_1") and has_item("star_rubbing_2") and has_item("star_rubbing_3"):
+		return unlock_qualification("tri_star_rubbings", "九曜星落斩（三碑集齐）")
+	return false
 
 func toggle_equip_skill(char_id: String, skill_id: String) -> String:
 	if not party.has(char_id):
@@ -199,16 +346,94 @@ func toggle_equip_skill(char_id: String, skill_id: String) -> String:
 		m["mp"] = mini(int(m["mp"]), int(eff["max_mp"]))
 		state_changed.emit()
 		return "ok"
+	elif kind == "movement":
+		if String(m.get("equipped_movement", "")) == skill_id:
+			m["equipped_movement"] = ""
+		else:
+			m["equipped_movement"] = skill_id
+		state_changed.emit()
+		return "ok"
 	else:
 		var active: Array = m["equipped_active"]
 		if active.has(skill_id):
 			active.erase(skill_id)
 		else:
+			var same_fam := SkillTree.has_same_family_equipped(active, skill_id)
+			if same_fam != "":
+				var idx: int = active.find(same_fam)
+				active[idx] = skill_id
+				state_changed.emit()
+				return "ok"
 			if active.size() >= MAX_ACTIVE_SKILL_SLOTS:
 				return "主动技能装备格已满（上限 %d 格），请先卸下一招" % MAX_ACTIVE_SKILL_SLOTS
 			active.append(skill_id)
 		state_changed.emit()
 		return "ok"
+
+func _sync_vitals_after_equip(char_id: String, old_eff: Dictionary) -> void:
+	var m: Dictionary = party[char_id]
+	var new_eff := get_effective_stats(char_id)
+	var hp_diff := int(new_eff["max_hp"]) - int(old_eff["max_hp"])
+	var mp_diff := int(new_eff["max_mp"]) - int(old_eff["max_mp"])
+	if hp_diff > 0:
+		m["hp"] = mini(int(new_eff["max_hp"]), int(m["hp"]) + hp_diff)
+	else:
+		m["hp"] = mini(int(new_eff["max_hp"]), int(m["hp"]))
+	if mp_diff > 0:
+		m["mp"] = mini(int(new_eff["max_mp"]), int(m["mp"]) + mp_diff)
+	else:
+		m["mp"] = mini(int(new_eff["max_mp"]), int(m["mp"]))
+
+func can_equip_item(char_id: String, item_id: String) -> bool:
+	var item := DataRegistry.get_item(item_id)
+	if item.is_empty():
+		return false
+	var owner_id := String(item.get("owner", ""))
+	return owner_id == "" or owner_id == "any" or owner_id == char_id
+
+func equip_weapon(char_id: String, item_id: String) -> bool:
+	if not party.has(char_id) or item_id == "":
+		return false
+	if get_item_count(item_id) <= 0:
+		return false
+	var item := DataRegistry.get_item(item_id)
+	if String(item.get("slot", "")) != "weapon" or not can_equip_item(char_id, item_id):
+		return false
+	var old_eff := get_effective_stats(char_id)
+	var m: Dictionary = party[char_id]
+	var old_w := String(m.get("weapon", ""))
+	if old_w != "":
+		add_item(old_w, 1)
+	remove_item(item_id, 1)
+	m["weapon"] = item_id
+	_sync_vitals_after_equip(char_id, old_eff)
+	toast_requested.emit("%s 换装兵器【%s】！" % [m["name"], String(item.get("name", item_id))])
+	state_changed.emit()
+	return true
+
+func equip_armor(char_id: String, item_id: String) -> bool:
+	if not party.has(char_id):
+		return false
+	if item_id != "":
+		if get_item_count(item_id) <= 0:
+			return false
+		var item := DataRegistry.get_item(item_id)
+		if String(item.get("slot", "")) != "armor" or not can_equip_item(char_id, item_id):
+			return false
+	var old_eff := get_effective_stats(char_id)
+	var m: Dictionary = party[char_id]
+	var old_a := String(m.get("armor", ""))
+	if old_a != "":
+		add_item(old_a, 1)
+	if item_id != "":
+		remove_item(item_id, 1)
+	m["armor"] = item_id
+	_sync_vitals_after_equip(char_id, old_eff)
+	if item_id != "":
+		var nm := String(DataRegistry.get_item(item_id).get("name", item_id))
+		toast_requested.emit("%s 穿戴护甲【%s】！" % [m["name"], nm])
+	state_changed.emit()
+	return true
 
 func equip_accessory(char_id: String, item_id: String) -> bool:
 	if not party.has(char_id):
@@ -216,6 +441,7 @@ func equip_accessory(char_id: String, item_id: String) -> bool:
 	var m: Dictionary = party[char_id]
 	if item_id != "" and get_item_count(item_id) <= 0:
 		return false
+	var old_eff := get_effective_stats(char_id)
 	# Unequip old accessory back to bag
 	var old_acc := String(m.get("accessory", ""))
 	if old_acc != "":
@@ -223,6 +449,7 @@ func equip_accessory(char_id: String, item_id: String) -> bool:
 	if item_id != "":
 		remove_item(item_id, 1)
 	m["accessory"] = item_id
+	_sync_vitals_after_equip(char_id, old_eff)
 	state_changed.emit()
 	return true
 
@@ -240,6 +467,7 @@ func add_virtues(d_wis: int, d_ben: int, d_cou: int) -> void:
 
 func add_item(item_id: String, count: int = 1) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + count
+	check_secret_art_unlocks()
 	state_changed.emit()
 
 func remove_item(item_id: String, count: int = 1) -> bool:
@@ -273,8 +501,14 @@ func claim_reward_once(reward_id: String, reward_data: Dictionary) -> bool:
 		)
 	if reward_data.has("item"):
 		add_item(String(reward_data["item"]), int(reward_data.get("item_count", 1)))
+	if reward_data.has("items") and typeof(reward_data["items"]) == TYPE_DICTIONARY:
+		var items_dict: Dictionary = reward_data["items"]
+		for iid in items_dict.keys():
+			add_item(String(iid), int(items_dict[iid]))
 	if reward_data.has("exp"):
 		grant_party_exp(int(reward_data["exp"]))
+	if reward_data.has("jp"):
+		grant_party_jp(int(reward_data["jp"]))
 	state_changed.emit()
 	return true
 
@@ -290,6 +524,17 @@ func grant_party_exp(amount: int) -> void:
 			m["mp"] = eff["max_mp"]
 			toast_requested.emit("%s 升至 Lv.%d！" % [m["name"], m["level"]])
 
+func grant_party_jp(base_amount: int) -> Dictionary:
+	var gained_map: Dictionary = {}
+	for cid in party_order:
+		var m: Dictionary = party[cid]
+		var bonus_pct := SkillTree.get_jp_bonus_pct(m)
+		var actual := int(round(float(base_amount) * (1.0 + float(bonus_pct) / 100.0)))
+		m["jp"] = int(m.get("jp", 0)) + actual
+		gained_map[cid] = actual
+	state_changed.emit()
+	return gained_map
+
 func heal_party_full() -> void:
 	for cid in party_order:
 		var eff := get_effective_stats(cid)
@@ -298,8 +543,105 @@ func heal_party_full() -> void:
 	state_changed.emit()
 
 func get_quest_objective() -> String:
+	if not prologue_completed:
+		if not claimed_rewards.has("cv_starter_kit"):
+			return "云谷初醒：与南华、于吉、左慈道长叙话并领受随身剑囊。"
+		return "云谷观星台：可向西侧演武木桩试招（可跳过），或沿东南石阶出谷入中原大地图。"
+	if quest_stage == 0 and current_scene == "overworld_map":
+		return "初入中原大地图：自由探索四方（按 M 观九州总图），东南近邻「槐荫镇」正传出粮车风波。"
+	if quest_stage >= 4:
+		var w_cnt := get_faction_hero_count("wei")
+		var s_cnt := get_faction_hero_count("shu")
+		var u_cnt := get_faction_hero_count("wu")
+		if w_cnt >= STRATEGIST_THRESHOLD and not bool(world_flags.get("sima_yi_note_received", false)):
+			return "曹魏三英归位！速赴许昌驿亭查收河内司马氏密札（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
+		return "自由游历九州（魏%d/3 · 蜀%d/3 · 吴%d/3）：槐荫、许昌、南阳、柴桑常开，按 J 查见闻志。" % [w_cnt, s_cnt, u_cnt]
 	var stages: Dictionary = DataRegistry.quests.get("main_quest", {}).get("stages", {})
-	return String(stages.get(str(quest_stage), "自由游历槐荫镇。"))
+	return String(stages.get(str(quest_stage), "自由游历九州。"))
+
+func get_faction_progress() -> Dictionary:
+	var wei_heroes: Array[String] = []
+	for hid in WEI_HERO_IDS:
+		if has_hero(String(hid)):
+			wei_heroes.append(String(party[hid].get("name", hid)))
+	var shu_heroes: Array[String] = []
+	for hid in SHU_HERO_IDS:
+		if has_hero(String(hid)):
+			shu_heroes.append(String(party[hid].get("name", hid)))
+	var wu_heroes: Array[String] = []
+	for hid in WU_HERO_IDS:
+		if has_hero(String(hid)):
+			wu_heroes.append(String(party[hid].get("name", hid)))
+
+	var wei_unlocked := wei_heroes.size() >= STRATEGIST_THRESHOLD
+	var sima_label := "司马懿（需 %d 名曹魏英杰归位触发）" % STRATEGIST_THRESHOLD
+	if wei_unlocked:
+		if bool(world_flags.get("sima_yi_note_received", false)) or has_item("sima_yi_sealed_note"):
+			sima_label = "司马懿【已获河内密札】→ 仲达约会邺城/洛阳废墟深谈（待北道启程）"
+		else:
+			sima_label = "司马懿【线索已开启】→ 三英归位！可赴许昌驿亭查收河内密札"
+
+	var xunyu_ev := "许昌·屯田黄册错籍案："
+	if bool(world_flags.get("xunyu_tuntian_resolved", false)):
+		var xr := String(world_flags.get("xunyu_route", "lawful_audit"))
+		var rname := "法度清查" if xr == "lawful_audit" else ("折中安民" if xr == "compromise" else "雷霆护田")
+		xunyu_ev += "已平定（%s解法 · 许昌官署与槐荫流民常安）" % rname
+	elif bool(world_flags.get("xunyu_tuntian_started", false)):
+		var has_rf := has_item("runan_land_counterfoil")
+		var has_df := has_item("cui_forged_deed_note")
+		if has_rf and has_df:
+			xunyu_ev += "鱼鳞簿与私契破绽俱全！速回许昌官署前与荀彧对质"
+		elif has_rf:
+			xunyu_ev += "已自槐荫周伯处取得【鱼鳞簿】，待在许昌查勘崔氏私契"
+		elif has_df:
+			xunyu_ev += "已勘破崔氏私契破绽，待赴槐荫镇向周伯核取【鱼鳞簿】"
+		else:
+			xunyu_ev += "受荀彧所托查证屯田错籍（可赴槐荫核取鱼鳞簿 / 查勘崔氏私契 / 护田驱奴）"
+	else:
+		xunyu_ev += "可于许昌朱雀大街官署前拜会尚书郎荀彧"
+
+	var wei_events: Array[String] = [
+		"槐荫古渡护粮案：" + ("已平定（镇中常开回访）" if quest_stage >= 3 else "进行中/待探访"),
+		"许昌假军令囤粮案：" + ("已破案（%s解法 · 许昌常开）" % ("智查对质" if String(world_flags.get("xuchang_route", "")) == "wisdom" else ("仁安民心" if String(world_flags.get("xuchang_route", "")) == "benevolence" else "勇捣暗仓")) if bool(world_flags.get("xuchang_case_resolved", false)) else "可自由前往许昌调查"),
+		xunyu_ev
+	]
+	if wei_unlocked:
+		wei_events.append("【魏线高阶线索】河内司马氏密札：" + ("已查收【河内司马氏封缄密札】，仲达静候北道邺城/洛阳废墟相见" if bool(world_flags.get("sima_yi_note_received", false)) else "已自然触发！请赴许昌朱雀大街向许昌驿使查收密札"))
+
+	return {
+		"wei": {
+			"name": "曹魏线（豫州 · 槐荫/许昌）",
+			"heroes": wei_heroes,
+			"count": wei_heroes.size(),
+			"strategist_target": STRATEGIST_THRESHOLD,
+			"strategist_name": sima_label,
+			"strategist_unlocked": wei_unlocked,
+			"events": wei_events
+		},
+		"shu": {
+			"name": "蜀汉线（荆北 · 南阳/宛西古驿）",
+			"heroes": shu_heroes,
+			"count": shu_heroes.size(),
+			"strategist_target": STRATEGIST_THRESHOLD,
+			"strategist_name": "诸葛亮（需 %d 名蜀汉英杰归位触发）" % STRATEGIST_THRESHOLD,
+			"strategist_unlocked": shu_heroes.size() >= STRATEGIST_THRESHOLD,
+			"events": [
+				"南阳·解良亡命义护案：" + ("已平定（%s解法 · 宛城与古驿常开）" % ("冤状昭雪" if String(world_flags.get("nanyang_guanyu_method", "")) == "petition" else "义护破围") if bool(world_flags.get("nanyang_guanyu_resolved", false)) else ("已持【解良苦主冤状】，往宛西古驿会关羽" if has_item("xieliang_petition") else "可自由前往南阳宛城打听解良海捕风声"))
+			]
+		},
+		"wu": {
+			"name": "东吴线（扬州 · 柴桑江口/水坞）",
+			"heroes": wu_heroes,
+			"count": wu_heroes.size(),
+			"strategist_target": STRATEGIST_THRESHOLD,
+			"strategist_name": "周瑜（需 %d 名东吴英杰归位触发）" % STRATEGIST_THRESHOLD,
+			"strategist_unlocked": wu_heroes.size() >= STRATEGIST_THRESHOLD,
+			"events": [
+				"柴桑·锦帆失米冤狱案：" + ("已平定（%s解法 · 柴桑与水坞常开）" % ("商契保释" if String(world_flags.get("chaisang_ganning_method", "")) == "bail" else "水坞夜袭") if bool(world_flags.get("chaisang_ganning_resolved", false)) else ("已持船货凭证，往水坞栈桥助甘宁平反" if (has_item("lusu_cargo_manifest") or has_item("fake_oil_seal")) else "可自由前往柴桑江口拜会鲁肃、查探甘宁案")),
+				"柴桑·指囷平粜商路困局（鲁肃）：" + ("已化解（%s解法 · 鲁肃归心同行）" % ("北药通商破垄断" if String(world_flags.get("chaisang_lusu_method", "")) == "trade" else ("水运平粜义约" if String(world_flags.get("chaisang_lusu_method", "")) == "pact" else "指囷解囊稳市")) if bool(world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】，速回集市向鲁肃复命" if has_item("chaisang_freight_pact") else ("已接鲁肃商路之托（可北药通商 / 结水运义约 / 慷慨解囊）" if bool(world_flags.get("chaisang_lusu_started", false)) else "可于柴桑江口集市问起鲁肃筹粮近况")))
+			]
+		}
+	}
 
 func to_save_dict() -> Dictionary:
 	return {
@@ -309,6 +651,12 @@ func to_save_dict() -> Dictionary:
 		"current_scene": current_scene,
 		"player_pos": [player_pos.x, player_pos.y],
 		"player_dir": player_dir,
+		"overworld_pos": [overworld_pos.x, overworld_pos.y],
+		"encounter_cooldown": encounter_cooldown,
+		"pre_battle_snapshot": pre_battle_snapshot.duplicate(true),
+		"scene_return_stack": scene_return_stack.duplicate(true),
+		"prologue_completed": prologue_completed,
+		"tutorial_completed": tutorial_completed,
 		"wisdom": wisdom,
 		"benevolence": benevolence,
 		"courage": courage,
@@ -317,6 +665,7 @@ func to_save_dict() -> Dictionary:
 		"route_choice": route_choice,
 		"party": party.duplicate(true),
 		"party_order": party_order.duplicate(),
+		"active_squad": get_battle_squad(),
 		"inventory": inventory.duplicate(true),
 		"claimed_rewards": claimed_rewards.duplicate(true),
 		"collected_spots": collected_spots.duplicate(true),
@@ -332,6 +681,17 @@ func from_save_dict(d: Dictionary) -> bool:
 	if typeof(p) == TYPE_ARRAY and p.size() >= 2:
 		player_pos = Vector2(float(p[0]), float(p[1]))
 	player_dir = String(d.get("player_dir", "SE"))
+	var owp = d.get("overworld_pos", [6855, 3575])
+	if typeof(owp) == TYPE_ARRAY and owp.size() >= 2:
+		overworld_pos = Vector2(float(owp[0]), float(owp[1]))
+	else:
+		overworld_pos = Vector2(6855, 3575)
+	encounter_cooldown = int(d.get("encounter_cooldown", 0))
+	pre_battle_snapshot = Dictionary(d.get("pre_battle_snapshot", {})).duplicate(true)
+	scene_return_stack = Array(d.get("scene_return_stack", [])).duplicate(true)
+	# Legacy v1/v2 saves started directly in huaiyin_town -> treat prologue as already passed
+	prologue_completed = bool(d.get("prologue_completed", current_scene != "cloud_valley_observatory"))
+	tutorial_completed = bool(d.get("tutorial_completed", false))
 	wisdom = int(d.get("wisdom", 10))
 	benevolence = int(d.get("benevolence", 10))
 	courage = int(d.get("courage", 10))
@@ -339,6 +699,22 @@ func from_save_dict(d: Dictionary) -> bool:
 	quest_stage = int(d.get("quest_stage", 0))
 	route_choice = String(d.get("route_choice", ""))
 	party = Dictionary(d.get("party", {})).duplicate(true)
+	# Backward compatibility for legacy saves missing jp / equipped_movement / updated DAG learnable_skills
+	for cid in party.keys():
+		var m: Dictionary = party[cid]
+		var tpl := DataRegistry.get_party_template(String(cid))
+		if not m.has("jp"):
+			m["jp"] = int(tpl.get("jp", 60))
+		if not m.has("equipped_movement"):
+			m["equipped_movement"] = ""
+		if not m.has("armor"):
+			m["armor"] = ""
+		if not tpl.is_empty():
+			var ls: Array = Array(m.get("learnable_skills", []))
+			for tid in tpl.get("learnable_skills", []):
+				if not ls.has(tid):
+					ls.append(tid)
+			m["learnable_skills"] = ls
 	# Legacy save compatibility: default player_name from top-level field or protagonist party entry
 	var loaded_name := String(d.get("player_name", ""))
 	if loaded_name.strip_edges().is_empty() and party.has(PROTAGONIST_ID):
@@ -350,6 +726,18 @@ func from_save_dict(d: Dictionary) -> bool:
 	party_order.clear()
 	for cid in d.get("party_order", []):
 		party_order.append(String(cid))
+	active_squad.clear()
+	if d.has("active_squad") and typeof(d["active_squad"]) == TYPE_ARRAY:
+		for cid in d["active_squad"]:
+			var s := String(cid)
+			if party.has(s) and not active_squad.has(s) and active_squad.size() < MAX_BATTLE_SQUAD:
+				active_squad.append(s)
+	if party.has(PROTAGONIST_ID) and not active_squad.has(PROTAGONIST_ID):
+		active_squad.push_front(PROTAGONIST_ID)
+	if active_squad.size() <= 1 and not d.has("active_squad"):
+		for cid in party_order:
+			if not active_squad.has(cid) and active_squad.size() < MAX_BATTLE_SQUAD:
+				active_squad.append(cid)
 	inventory = Dictionary(d.get("inventory", {})).duplicate(true)
 	claimed_rewards = Dictionary(d.get("claimed_rewards", {})).duplicate(true)
 	collected_spots = Dictionary(d.get("collected_spots", {})).duplicate(true)
@@ -357,8 +745,59 @@ func from_save_dict(d: Dictionary) -> bool:
 	state_changed.emit()
 	return true
 
+static func get_slot_path(slot_idx: int) -> String:
+	if slot_idx <= 0:
+		return AUTOSAVE_PATH
+	var clamped := clampi(slot_idx, 1, MAX_MANUAL_SLOTS)
+	return "user://save_slot_%d.json" % clamped
+
+func resolve_slot_path(slot_idx: int) -> String:
+	var base := save_dir_override
+	if base != "":
+		if not base.ends_with("/"):
+			base += "/"
+		if slot_idx <= 0:
+			return base + "save_auto.json"
+		return base + "save_slot_%d.json" % clampi(slot_idx, 1, MAX_MANUAL_SLOTS)
+	return get_slot_path(slot_idx)
+
+static func get_slot_label(slot_idx: int) -> String:
+	if slot_idx <= 0:
+		return "自动存档（关键节点隔离）"
+	var cn := ["一", "二", "三"]
+	var idx := clampi(slot_idx, 1, MAX_MANUAL_SLOTS) - 1
+	return "手动档位 %s" % cn[idx]
+
+static func get_scene_display_name(scene_id: String) -> String:
+	match scene_id:
+		"cloud_valley_observatory": return "云谷 · 观星台"
+		"overworld_map": return "中原大地图 · 自由探索"
+		"huaiyin_town": return "汝南 · 槐荫镇"
+		"zuiyue_tavern": return "槐荫 · 醉月酒肆"
+		"huaiyin_shop_interior": return "槐荫 · 百工药肆"
+		"xuchang_main_street": return "豫州 · 许昌朱雀大街"
+		"xuchang_bookshop_interior": return "许昌 · 文渊书肆"
+		"xuchang_granary_yard": return "许昌 · 城西官仓暗院"
+		"nanyang_main_street": return "荆州 · 南阳宛城街市"
+		"nanyang_west_post": return "南阳 · 宛西古驿"
+		"chaisang_main_street": return "扬州 · 柴桑江口集市"
+		"chaisang_dock_pier": return "柴桑 · 水坞栈桥"
+		_: return "九州旅途"
+
+func can_manual_save() -> bool:
+	return not SceneRouter.is_in_battle
+
+func _ensure_parent_dir(file_path: String) -> void:
+	var dir_path := file_path.get_base_dir()
+	if dir_path != "" and dir_path != "user:/":
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
+
 func save_game(path: String = "") -> bool:
+	if not can_manual_save() and path == "":
+		toast_requested.emit("战斗中不可手动存盘，请待战后或安全节点存盘。")
+		return false
 	var target := path if path != "" else active_save_path
+	_ensure_parent_dir(target)
 	var f := FileAccess.open(target, FileAccess.WRITE)
 	if f == null:
 		push_error("Failed to open save file: " + target)
@@ -367,6 +806,111 @@ func save_game(path: String = "") -> bool:
 	f.close()
 	toast_requested.emit("已存盘至行囊纪要。")
 	return true
+
+func save_to_slot(slot_idx: int, override_path: String = "") -> bool:
+	if slot_idx <= 0:
+		toast_requested.emit("自动档位受隔离保护，请选择手动档位 一/二/三 存盘。")
+		return false
+	if not can_manual_save() and override_path == "":
+		toast_requested.emit("战斗中不可手动存盘，请待战后或安全节点存盘。")
+		return false
+	var target := override_path if override_path != "" else resolve_slot_path(slot_idx)
+	_ensure_parent_dir(target)
+	var f := FileAccess.open(target, FileAccess.WRITE)
+	if f == null:
+		push_error("Failed to open save slot: " + target)
+		return false
+	f.store_string(JSON.stringify(to_save_dict(), "\t"))
+	f.close()
+	toast_requested.emit("已存盘至【%s】。" % get_slot_label(slot_idx))
+	return true
+
+func save_autosave(override_path: String = "") -> bool:
+	var target := override_path if override_path != "" else resolve_slot_path(0)
+	_ensure_parent_dir(target)
+	var f := FileAccess.open(target, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(to_save_dict(), "\t"))
+	f.close()
+	return true
+
+func load_from_slot(slot_idx: int, override_path: String = "") -> bool:
+	var target := override_path if override_path != "" else resolve_slot_path(slot_idx)
+	return load_game(target)
+
+func get_slot_metadata(slot_idx: int, override_path: String = "") -> Dictionary:
+	var target := override_path if override_path != "" else resolve_slot_path(slot_idx)
+	var base_meta := {
+		"exists": false,
+		"slot": slot_idx,
+		"is_autosave": slot_idx <= 0,
+		"label": get_slot_label(slot_idx),
+		"path": target
+	}
+	if not FileAccess.file_exists(target):
+		return base_meta
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(target))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return base_meta
+	var p_dict: Dictionary = Dictionary(parsed.get("party", {}))
+	var p_ord: Array = Array(parsed.get("party_order", []))
+	var p_names: Array[String] = []
+	for cid in p_ord:
+		var m: Dictionary = Dictionary(p_dict.get(String(cid), {}))
+		if not m.is_empty():
+			p_names.append(String(m.get("name", cid)))
+	var protag_lv := int(Dictionary(p_dict.get(PROTAGONIST_ID, {})).get("level", 1))
+	var wei_cnt := 0
+	for hid in WEI_HERO_IDS:
+		if p_dict.has(String(hid)): wei_cnt += 1
+	var shu_cnt := 0
+	for hid in SHU_HERO_IDS:
+		if p_dict.has(String(hid)): shu_cnt += 1
+	var wu_cnt := 0
+	for hid in WU_HERO_IDS:
+		if p_dict.has(String(hid)): wu_cnt += 1
+	var sc_id := String(parsed.get("current_scene", "huaiyin_town"))
+	return {
+		"exists": true,
+		"slot": slot_idx,
+		"is_autosave": slot_idx <= 0,
+		"label": get_slot_label(slot_idx),
+		"path": target,
+		"player_name": String(parsed.get("player_name", DEFAULT_PLAYER_NAME)),
+		"current_scene": sc_id,
+		"scene_title": get_scene_display_name(sc_id),
+		"protagonist_level": protag_lv,
+		"party_names": p_names,
+		"gold": int(parsed.get("gold", 0)),
+		"faction_summary": "魏 %d · 蜀 %d · 吴 %d" % [wei_cnt, shu_cnt, wu_cnt],
+		"quest_stage": int(parsed.get("quest_stage", 0)),
+		"saved_at": String(parsed.get("saved_at", "")).replace("T", " "),
+		"mtime": FileAccess.get_modified_time(target)
+	}
+
+func get_all_slots_metadata() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for idx in [0, 1, 2, 3]:
+		list.append(get_slot_metadata(idx))
+	return list
+
+func get_most_recent_slot() -> Dictionary:
+	var best: Dictionary = {}
+	for meta in get_all_slots_metadata():
+		if not bool(meta.get("exists", false)):
+			continue
+		if best.is_empty():
+			best = meta
+			continue
+		var a_time := String(meta.get("saved_at", ""))
+		var b_time := String(best.get("saved_at", ""))
+		if a_time > b_time or (a_time == b_time and int(meta.get("mtime", 0)) > int(best.get("mtime", 0))):
+			best = meta
+	return best
+
+func has_any_save() -> bool:
+	return not get_most_recent_slot().is_empty() or has_save_file()
 
 func load_game(path: String = "") -> bool:
 	var target := path if path != "" else active_save_path

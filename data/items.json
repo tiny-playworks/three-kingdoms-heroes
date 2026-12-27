@@ -4,6 +4,7 @@
       "id": "qingfeng_blade",
       "name": "青锋游侠剑",
       "slot": "weapon",
+      "owner": "lin_qingyun",
       "bonuses": { "atk": 5, "spd": 4 },
       "description": "剑身轻韧，便于游侠抢占先机（攻击+5，速度+4）。"
     },
@@ -11,6 +12,7 @@
       "id": "bronze_hammer",
       "name": "八棱熟铜锤",
       "slot": "weapon",
+      "owner": "xu_chu",
       "bonuses": { "atk": 9, "def": 2 },
       "description": "许褚随身重兵，势大力沉（攻击+9，防御+2）。"
     },
@@ -62,6 +64,337 @@
       "slot": "consumable",
       "heal_hp": 65,
       "description": "上好外伤良药，战中或战后恢复 65 点气血。"
+    },
+    "armillary_shard": {
+      "id": "armillary_shard",
+      "name": "浑仪残盘",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "云谷三隐士交付的青铜九曜浑仪残片，能在星枢共鸣时微微发热，亦是返乡之钥。"
+    },
+    "cloud_valley_herbs": {
+      "id": "cloud_valley_herbs",
+      "name": "云谷草药散",
+      "slot": "consumable",
+      "heal_hp": 45,
+      "description": "于吉道长亲配的行旅草药散，战中可恢复 45 点气血。"
+    },
+    "wuxue_jade_slip": {
+      "id": "wuxue_jade_slip",
+      "name": "悟武玉简",
+      "slot": "accessory",
+      "price": 120,
+      "bonuses": { "spd": 4, "jp_bonus_pct": 25 },
+      "description": "槐荫百工药肆珍藏的练武玉简，佩戴后战后所获技能经验 JP +25%，速度 +4。"
+    },
+    "iron_guard_charm": {
+      "id": "iron_guard_charm",
+      "name": "护身铁佩",
+      "slot": "accessory",
+      "price": 90,
+      "bonuses": { "def": 5, "max_hp": 18 },
+      "description": "百工坊锻造的精铁护符，气血上限 +18，防御 +5。"
+    },
+    "star_rubbing_1": {
+      "id": "star_rubbing_1",
+      "name": "星碑拓片·天枢",
+      "slot": "collection",
+      "set_id": "tri_star_rubbings",
+      "description": "完成豫州许昌文渊书肆「星历校勘之试」（或云谷观星台星碑考证）所得汉代拓片（1/3）。集齐三片可解锁主角秘技「九曜星落斩」。"
+    },
+    "star_rubbing_2": {
+      "id": "star_rubbing_2",
+      "name": "星碑拓片·天璇",
+      "slot": "collection",
+      "set_id": "tri_star_rubbings",
+      "description": "完成荆北南阳宛西古驿「义碑试锋/通铭之试」（或槐荫百工药肆古匣解谜）所得拓片（2/3）。集齐三片可解锁主角秘技「九曜星落斩」。"
+    },
+    "star_rubbing_3": {
+      "id": "star_rubbing_3",
+      "name": "星碑拓片·天玑",
+      "slot": "collection",
+      "set_id": "tri_star_rubbings",
+      "description": "完成扬州柴桑江口「江潮星位之试」（或汝南荒林残碑拓印）所得拓片（3/3）。集齐三片可解锁主角秘技「九曜星落斩」。"
+    },
+    "yushan_bamboo_fan": {
+      "id": "yushan_bamboo_fan",
+      "name": "清竹羽扇",
+      "slot": "weapon",
+      "owner": "guojia",
+      "bonuses": { "atk": 6, "max_mp": 14, "spd": 6 },
+      "description": "郭嘉随身青竹羽扇，运策迅捷（攻击+6，内力+14，速度+6）。"
+    },
+    "tactician_jade_badge": {
+      "id": "tactician_jade_badge",
+      "name": "羽扇竹佩",
+      "slot": "accessory",
+      "price": 140,
+      "bonuses": { "max_mp": 14, "spd": 5, "jp_bonus_pct": 20 },
+      "description": "许昌文渊书肆所售名士玉佩，佩戴后内力+14、速度+5、战后 JP +20%。"
+    },
+    "yingchuan_satchel": {
+      "id": "yingchuan_satchel",
+      "name": "颖川策囊",
+      "slot": "accessory",
+      "bonuses": { "max_mp": 20, "spd": 8 },
+      "description": "智破许昌假军令案所得谋士锦囊（内力+20，速度+8）。"
+    },
+    "jishi_pouch": {
+      "id": "jishi_pouch",
+      "name": "济世药囊",
+      "slot": "accessory",
+      "bonuses": { "max_hp": 28, "max_mp": 12 },
+      "description": "仁德安民平息许昌粮案所得香囊（气血+28，内力+12）。"
+    },
+    "poan_token": {
+      "id": "poan_token",
+      "name": "破暗令符",
+      "slot": "accessory",
+      "bonuses": { "atk": 7, "spd": 10 },
+      "description": "夜探城西官仓击破蒙面私兵缴获的铜符（攻击+7，速度+10）。"
+    },
+    "xuchang_clue_seal": {
+      "id": "xuchang_clue_seal",
+      "name": "伪印朱砂样",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "许昌文渊书肆掌柜辨出的伪造官印朱砂样本，色泽偏暗且缺建安年号暗纹。"
+    },
+    "xuchang_clue_ledger": {
+      "id": "xuchang_clue_ledger",
+      "name": "官仓调粮底簿",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "书肆暗架所藏真实调粮底簿，显示司仓吏王奎虚报三百石救荒粮去向。"
+    },
+    "xuchang_clue_luheng_letter": {
+      "id": "xuchang_clue_luheng_letter",
+      "name": "司天暗脉密函",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "城西官仓木箱夹层里的密信，提及洛阳旧脉借囤粮制造许昌民乱以拖延英杰归位。"
+    },
+    "qinglong_guandao": {
+      "id": "qinglong_guandao",
+      "name": "冷艳青铜长刀",
+      "slot": "weapon",
+      "owner": "guanyu",
+      "bonuses": { "atk": 10, "spd": 3 },
+      "description": "关羽解良亡命途中随身携带的沉重青铜长刀，刃锋凛冽（攻击+10，速度+3）。"
+    },
+    "xieliang_petition": {
+      "id": "xieliang_petition",
+      "name": "解良苦主冤状",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "河东解良逃难苦主手书的血泪冤状，详载当地豪强强占民田、逼死良善，关羽乃路见不平拔刀除害。"
+    },
+    "yidan_jade_pendant": {
+      "id": "yidan_jade_pendant",
+      "name": "义胆玉环",
+      "slot": "accessory",
+      "bonuses": { "atk": 8, "max_hp": 22 },
+      "description": "关羽在宛西古驿赠予同袍的信物玉环（攻击+8，气血上限+22）。"
+    },
+    "chunqiu_scroll_charm": {
+      "id": "chunqiu_scroll_charm",
+      "name": "春秋竹简",
+      "slot": "accessory",
+      "price": 130,
+      "bonuses": { "atk": 6, "jp_bonus_pct": 15 },
+      "description": "宛西古驿老掌柜珍藏的《左氏春秋》竹简，佩戴后攻击+6、战后 JP +15%。"
+    },
+    "jinfan_saber": {
+      "id": "jinfan_saber",
+      "name": "锦帆环首刀",
+      "slot": "weapon",
+      "owner": "ganning",
+      "bonuses": { "atk": 11, "spd": 10 },
+      "description": "甘宁惯用的江东精钢环首短刀，刃轻出快，最适水岸突袭（攻击+11，速度+10）。"
+    },
+    "lusu_cargo_manifest": {
+      "id": "lusu_cargo_manifest",
+      "name": "鲁肃米船货单",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "鲁子敬亲笔核验的柴桑救荒米船舱单，详记船号与封签印记，可与水坞可疑货箱逐项核对。"
+    },
+    "fake_oil_seal": {
+      "id": "fake_oil_seal",
+      "name": "暗脉火油货票",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "在柴桑水坞栈桥暗仓搜出的伪商货票，坐实混入江口的司天暗脉伪商偷运军资火油并嫁祸甘宁。"
+    },
+    "jinfan_copper_bell": {
+      "id": "jinfan_copper_bell",
+      "name": "锦帆铜铃",
+      "slot": "accessory",
+      "price": 135,
+      "bonuses": { "spd": 10, "jp_bonus_pct": 15 },
+      "description": "柴桑水坞巧匠打造的江东锦帆铜铃，佩戴后速度+10、战后 JP +15%。"
+    },
+    "jiangdong_pass_charm": {
+      "id": "jiangdong_pass_charm",
+      "name": "江东水路信符",
+      "slot": "accessory",
+      "bonuses": { "atk": 6, "spd": 8, "max_hp": 16 },
+      "description": "鲁肃与甘宁赠予同袍的柴桑水路通行符牌（攻击+6，速度+8，气血上限+16）。"
+    },
+    "jinggang_sword": {
+      "id": "jinggang_sword",
+      "name": "精钢游侠剑",
+      "slot": "weapon",
+      "owner": "lin_qingyun",
+      "price": 150,
+      "bonuses": { "atk": 9, "spd": 5 },
+      "description": "槐荫兵器铺精锻百炼钢剑，刃口锋利稳重（攻击+9，速度+5，主角专用）。"
+    },
+    "qingshuang_sword": {
+      "id": "qingshuang_sword",
+      "name": "青霜星纹剑",
+      "slot": "weapon",
+      "owner": "lin_qingyun",
+      "bonuses": { "atk": 12, "spd": 8, "max_mp": 10 },
+      "description": "南阳宛西义碑之试所得古剑，剑脊隐现星纹（攻击+12，速度+8，内力+10，主角专用）。"
+    },
+    "cloth_ranger_robe": {
+      "id": "cloth_ranger_robe",
+      "name": "青布护身侠衣",
+      "slot": "armor",
+      "price": 80,
+      "bonuses": { "def": 5, "max_hp": 18 },
+      "description": "槐荫百工缝制的双层麻布夹甲侠衣，轻便耐打（防御+5，气血上限+18，全员通用）。"
+    },
+    "xuantie_chainmail": {
+      "id": "xuantie_chainmail",
+      "name": "玄铁锁链甲",
+      "slot": "armor",
+      "bonuses": { "def": 10, "max_hp": 28 },
+      "description": "许昌文渊星历校勘之试赠予的精锻环甲，极擅抵御重击（防御+10，气血上限+28，全员通用）。"
+    },
+    "jiangdong_scale_armor": {
+      "id": "jiangdong_scale_armor",
+      "name": "江东轻鳞甲",
+      "slot": "armor",
+      "bonuses": { "def": 7, "max_hp": 20, "spd": 8 },
+      "description": "柴桑江潮星位之试所得水师轻鳞甲，兼顾防护与疾行（防御+7，气血上限+20，速度+8，全员通用）。"
+    },
+    "huiqi_pill": {
+      "id": "huiqi_pill",
+      "name": "回气丸",
+      "slot": "consumable",
+      "price": 45,
+      "heal_mp": 35,
+      "description": "精炼行气药丸，战中经「道具」菜单服用可恢复 35 点内力，支撑高耗秘技连发。"
+    },
+    "smoke_bomb": {
+      "id": "smoke_bomb",
+      "name": "避敌烟雾弹",
+      "slot": "consumable",
+      "price": 35,
+      "description": "大地图遭遇暗雷时投掷可 100% 安全脱身，并附带 28 步安全冷却，便于穿越强敌区。"
+    },
+    "qingxin_pendant": {
+      "id": "qingxin_pendant",
+      "name": "清心避尘佩",
+      "slot": "accessory",
+      "price": 145,
+      "bonuses": { "spd": 6, "encounter_reduce_pct": 50 },
+      "description": "云谷古方炼制的安神玉佩，佩戴后速度+6，大地图野外暗雷触发率减半且低中危区可稳妥绕行。"
+    },
+    "trade_runan_herbs": {
+      "id": "trade_runan_herbs",
+      "name": "汝南茯苓药材",
+      "slot": "trade_good",
+      "origin_city": "huaiyin",
+      "description": "【商货 · 槐荫特产】汝南干爽山坡采制的上等茯苓，江东水乡柴桑潮湿缺干药，运往柴桑售卖获利最丰。"
+    },
+    "trade_xuchang_scrolls": {
+      "id": "trade_xuchang_scrolls",
+      "name": "许昌精刻兵书",
+      "slot": "trade_good",
+      "origin_city": "xuchang",
+      "description": "【商货 · 许昌特产】文渊书肆精校雕版兵略竹简，荆北要冲南阳武官与儒生求之若渴，运往南阳价最高。"
+    },
+    "trade_nanyang_tea": {
+      "id": "trade_nanyang_tea",
+      "name": "南阳毛尖新茶",
+      "slot": "trade_good",
+      "origin_city": "nanyang",
+      "description": "【商货 · 南阳特产】荆北山岚所焙清香毛尖，许昌士林茶肆极好此味，北运许昌可赚厚利。"
+    },
+    "trade_chaisang_saltfish": {
+      "id": "trade_chaisang_saltfish",
+      "name": "柴桑江干银鱼",
+      "slot": "trade_good",
+      "origin_city": "chaisang",
+      "description": "【商货 · 柴桑特产】长江江口风干腌制的银鱼干货，中原内陆槐荫与许昌甚为稀罕，北上售卖紧俏。"
+    },
+    "yuzhou_ivory_tablet": {
+      "id": "yuzhou_ivory_tablet",
+      "name": "象牙朝笏",
+      "slot": "weapon",
+      "owner": "xunyu",
+      "bonuses": { "atk": 5, "def": 5, "max_mp": 16 },
+      "description": "荀彧随身汉廷象牙朝笏，庄重清正（攻击+5，防御+5，内力+16，荀彧专用）。"
+    },
+    "runan_land_counterfoil": {
+      "id": "runan_land_counterfoil",
+      "name": "汝南垦荒鱼鳞簿",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "槐荫镇长周伯妥善封存的汝南迁民屯田底册，逐户记明四十户流民北迁许昌垦荒亩数，未经篡改。"
+    },
+    "cui_forged_deed_note": {
+      "id": "cui_forged_deed_note",
+      "name": "崔氏私契勘伪笺",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "当面查勘崔氏家宰所谓『十年前祖契』所得破绽记录——契文竟误用黄巾乱后方改置的许县新界名，坐实伪造。"
+    },
+    "wangzuo_tablet": {
+      "id": "wangzuo_tablet",
+      "name": "王佐玉笏",
+      "slot": "accessory",
+      "bonuses": { "max_mp": 16, "def": 5, "spd": 5 },
+      "description": "以法度清查平息许昌屯田错籍案后荀彧所赠玉佩朝笏（内力+16，防御+5，速度+5）。"
+    },
+    "qingliu_seal_pouch": {
+      "id": "qingliu_seal_pouch",
+      "name": "清流印囊",
+      "slot": "accessory",
+      "bonuses": { "max_hp": 22, "def": 6, "max_mp": 10 },
+      "description": "护全许昌屯田流民后荀彧相赠的清流锦囊（气血+22，防御+6，内力+10）。"
+    },
+    "sima_yi_sealed_note": {
+      "id": "sima_yi_sealed_note",
+      "name": "河内司马氏封缄密札",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "曹魏三英（许褚·郭嘉·荀彧）归位后，河内司马懿托许昌驿使送来的黑漆封缄密信，邀约北道启程后于邺城/洛阳废墟深谈司天暗脉。"
+    },
+    "linhuai_scroll_staff": {
+      "id": "linhuai_scroll_staff",
+      "name": "临淮青竹筹简",
+      "slot": "weapon",
+      "owner": "lusu",
+      "bonuses": { "atk": 6, "max_hp": 14, "max_mp": 14 },
+      "description": "鲁肃随身核算粮储与筹谋外交的竹简尺杖，沉稳宽厚（攻击+6，气血+14，内力+14，鲁肃专用）。"
+    },
+    "chaisang_freight_pact": {
+      "id": "chaisang_freight_pact",
+      "name": "柴桑水运平粜义约",
+      "slot": "quest",
+      "bonuses": {},
+      "description": "由柴桑老船夫与水坞船行掌柜共同画押的江口水运联营义约，以平价船运与银鱼外销反哺救荒米仓，打破囤商垄断。"
+    },
+    "zhiqun_jade_abacus": {
+      "id": "zhiqun_jade_abacus",
+      "name": "指囷玉算",
+      "slot": "accessory",
+      "bonuses": { "max_hp": 18, "max_mp": 20, "spd": 5 },
+      "description": "助鲁肃化解柴桑粮商挤兑之困后相赠的玉质筹算佩饰（气血+18，内力+20，速度+5）。"
     }
   }
 }

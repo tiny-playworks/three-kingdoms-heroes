@@ -2,12 +2,18 @@ extends ExplorationScene
 
 var _npc_liu: CharacterActor
 var _npc_xuchu: CharacterActor
+var _room_floor_poly := PackedVector2Array([
+	Vector2(640, 312),
+	Vector2(835, 418),
+	Vector2(616, 566),
+	Vector2(455, 472)
+])
 
 func _get_default_spawn() -> Vector2:
-	return Vector2(640, 565)
+	return Vector2(565, 490)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(140, 290, 1000, 340)
+	map_bounds = Rect2(445, 305, 405, 275)
 	hud.set_scene_title("醉月酒肆 · 室内")
 
 	var bg := Sprite2D.new()
@@ -15,24 +21,35 @@ func _build_scene() -> void:
 	bg.centered = false
 	ground_layer.add_child(bg)
 
-	add_plaque_label("▼ 离开酒肆 · 回槐荫镇", Vector2(640, 628), 18, Color(0.98, 0.90, 0.64), ground_layer)
+	add_plaque_label("↙ 离开酒肆 · 回槐荫镇", Vector2(476, 586), 16, Color(0.98, 0.90, 0.64), ground_layer)
 
-	# Y-Sorted Interior Furniture (placeholder SVG furniture tinted to match warm Han timber)
-	for tp in [Vector2(360, 445), Vector2(650, 425)]:
-		var tbl := add_prop("res://assets/art/props/tavern_table.svg", tp, 54, 0.94, ysort_world, Rect2(tp.x - 68, tp.y - 34, 136, 48))
-		tbl.modulate = Color(0.88, 0.84, 0.78)
-	for jp in [Vector2(215, 365), Vector2(1065, 480)]:
-		var jar := add_prop("res://assets/art/props/wine_jars.svg", jp, 48, 0.92, ysort_world, Rect2(jp.x - 38, jp.y - 28, 76, 42))
-		jar.modulate = Color(0.88, 0.84, 0.78)
+	# Isometric collision diamonds matched to the real cutaway tables & NE counter!
+	obstacle_polygons.append(make_iso_diamond(Vector2(618, 396), 44.0, 26.0)) # Upper-center table
+	obstacle_polygons.append(make_iso_diamond(Vector2(768, 496), 44.0, 26.0)) # Lower-right table
+	obstacle_polygons.append(make_iso_diamond(Vector2(666, 558), 44.0, 24.0)) # South table
+	obstacle_polygons.append(make_iso_diamond(Vector2(795, 395), 54.0, 26.0)) # NE bar counter
 
-	# NPCs: Liu Erniang (placeholder SVG) + REAL @han_25d_town Xu Chu!
-	_npc_liu = add_npc("liu_erniang", "掌柜柳二娘", "res://assets/art/chars/liu_erniang.svg", Vector2(945, 395), "", "SW", 0.46)
-	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art/chars/xu_chu.svg", Vector2(450, 390), "", "SE", 0.50)
+	# Real B2 @han_25d_town Liu Erniang + Real 8-dir Xu Chu proportioned cleanly to cutaway room!
+	_npc_liu = add_npc("liu_erniang", "掌柜柳二娘", "res://assets/art_han25d/chars/liu_erniang/idle_SW.webp", Vector2(745, 424), "", "SW", 0.38)
+	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(552, 434), "", "SE", 0.40)
 
-	# Exit Portal at bottom threshold
-	add_portal("exit_to_town", Rect2(540, 608, 200, 44), "槐荫镇")
+	# Exit Portal aligned directly to the painted SW stone entrance steps (strictly clear of spawn 565,490!)
+	add_portal("exit_to_town", Rect2(472, 496, 66, 56), "槐荫镇")
 
 	_refresh_tavern_visuals()
+	AudioManager.play_bgm("valley_bgm")
+
+func _spawn_player() -> void:
+	super._spawn_player()
+	if player and player.visual:
+		player.sprite_scale = 0.38
+		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
+		player.visual.set_direction(GameState.player_dir)
+
+func _is_blocked(pt: Vector2) -> bool:
+	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
+		return true
+	return super._is_blocked(pt)
 
 func _refresh_tavern_visuals() -> void:
 	if GameState.quest_stage >= 3:
@@ -49,7 +66,7 @@ func _refresh_tavern_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_town":
 		AudioManager.play_sfx("click")
-		SceneRouter.go_to("huaiyin_town", Vector2(905, 575))
+		SceneRouter.leave_subscene("huaiyin_town", Vector2(905, 575), "SE")
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
@@ -60,7 +77,7 @@ func _trigger_interact(id: String) -> void:
 			_talk_xuchu()
 
 func _talk_liu() -> void:
-	var p_liu := "res://assets/art/portraits/liu_erniang.svg"
+	var p_liu := "res://assets/art_han25d/portraits/liu_erniang.webp"
 	if GameState.quest_stage >= 3:
 		GameState.heal_party_full()
 		dialogue.start_dialogue([{

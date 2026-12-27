@@ -41,11 +41,12 @@ func _run_e2e() -> void:
 	# Verify empty name validation blocks start
 	menu._name_input.text = "   "
 	assert(not menu.confirm_start_new_game(), "Empty name should be rejected!")
-	# Enter custom Chinese name "沈清河" & capture Naming Screen WebP!
-	menu._name_input.text = "沈清河"
+	# Enter custom Chinese name "沈清河" & capture Naming Screen WebP (with cleared error!)
+	menu.set_name_text("沈清河")
+	assert(menu._name_err_lbl.text == "", "Validation error must clear when valid name entered!")
 	await _wait_frames(8)
 	await _snap("01b_new_game_naming.webp")
-	assert(menu.confirm_start_new_game(), "Custom Chinese name should succeed!")
+	assert(menu.confirm_start_new_game(true), "Custom Chinese name should succeed!")
 	await _wait_frames(16)
 
 	# 2. Isometric Huaiyin Town Exploration (showing custom name "沈清河" + 8-dir S/SW/E idle!)
@@ -117,11 +118,13 @@ func _run_e2e() -> void:
 	await _wait_frames(12)
 	# Verify story battle disables Retreat button
 	assert(battle._cmd_buttons.size() == 6 and battle._cmd_buttons[5].disabled, "Story battle Retreat must be disabled!")
-	# Open Skill Submenu beside Vertical Main Menu & preview timeline!
+	# Open Skill Submenu in non-occluding safe margin & verify ZERO unit overlap!
 	battle._open_skill_submenu()
 	battle._update_timeline_ui(0, 124, true, "疾风连刺")
 	battle._redraw_grid()
 	await _wait_frames(10)
+	var sub_overlaps: int = battle.get_rect_unit_overlap_count(Rect2(battle._submenu_panel.position, battle._submenu_panel.size))
+	assert(sub_overlaps == 0, "Secondary submenu must NOT occlude any chessboard character (overlaps=%d)!" % sub_overlaps)
 	await _snap("05_battle_timeline_preview.webp")
 	battle._open_main_menu()
 

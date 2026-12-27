@@ -33,6 +33,28 @@ var _missing_states: Array = []
 var _known_art_notes: String = ""
 var _placeholder_tex: Texture2D
 
+const CANDIDATE_SPRITE_ALIAS := {
+	"guojia": "zuoci",
+	"guanyu": "xu_chu",
+	"ganning": "blade_bandit",
+	"xunyu": "nanhua",
+	"lusu": "yuji",
+	"cui_steward": "merchant_chen",
+	"lusu_witness": "yuji",
+	"granary_captain": "tiezhua_xiong",
+	"masked_halberdier": "shield_bandit",
+	"masked_crossbowman": "forest_archer",
+	"hedong_pursuer_cap": "tiezhua_xiong",
+	"hedong_spearman": "shield_bandit",
+	"hedong_scout": "blade_bandit",
+	"smuggler_captain": "tiezhua_xiong",
+	"hook_sailor": "shield_bandit",
+	"oil_thrower": "forest_archer",
+	"cui_retainer_cap": "tiezhua_xiong",
+	"cui_shield_guard": "shield_bandit",
+	"cui_bow_guard": "forest_archer"
+}
+
 static func clear_manifest_cache() -> void:
 	_manifest_cache.clear()
 
@@ -64,8 +86,9 @@ func setup_character(char_id: String, fallback_svg_path: String = "", scale_val:
 
 	var manifest := load_manifest()
 	var chars: Dictionary = manifest.get("characters", {})
-	if chars.has(char_id):
-		var meta: Dictionary = chars[char_id]
+	var lookup_id: String = String(CANDIDATE_SPRITE_ALIAS.get(char_id, char_id))
+	if chars.has(lookup_id):
+		var meta: Dictionary = chars[lookup_id]
 		asset_tier = String(meta.get("asset_tier", "real_han25d"))
 		_missing_dirs = Array(meta.get("missing_idle_directions", meta.get("missing_directions", []))).duplicate()
 		_missing_states = Array(meta.get("missing_states", [])).duplicate()
@@ -252,7 +275,9 @@ func _apply_current_frame() -> void:
 		rendered_dir = logical_dir
 		_sprite.texture = _placeholder_tex
 		_sprite.scale = Vector2(sprite_scale * 0.96, sprite_scale * 0.96)
-		_sprite.offset = Vector2(-80.0, -182.0)
+		var tw := float(_placeholder_tex.get_width())
+		var th := float(_placeholder_tex.get_height())
+		_sprite.offset = Vector2(-tw * 0.5, -th * 0.94)
 		# Placeholders keep neutral orientation (do not mirror real art; placeholder is static/4-dir stub)
 		_sprite.flip_h = false
 

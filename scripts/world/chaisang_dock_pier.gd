@@ -1,0 +1,323 @@
+extends ExplorationScene
+
+# Chaisang Sub-Scene #2: Chaisang Dock Pier (柴桑 · 水坞栈桥)
+# Distinct Maritime Dilemma for Gan Ning (甘宁 · 锦帆水侠) — NOT copying Wei/Shu templates:
+#   1. Inspect suspicious fire-oil cargo crates (oil_crate_spot) -> uncover 【暗脉火油货票】 (fake_oil_seal)
+#   2. Resolve via TWO genuinely distinct paths:
+#      - Path A (水坞夜袭 · 火油桶互动战棋): Fight beside controllable Guest Ally Gan Ning in `chaisang_dock`
+#        battle featuring real interactive Fire-Oil Barrels & Gan Ning's `timeline_steal` (百骑劫营)!
+#      - Path B (商契保释 · 鲁肃具保): Present BOTH maritime documents (`lusu_cargo_manifest` + `fake_oil_seal`)
+#        with `智>=12` or `仁>=12` to invoke Lu Su's merchant guarantee and clear Gan Ning peacefully!
+#   3. Post-resolution: Gan Ning joins as Wu's 1st hero (`wu: 1/3`, NO premature Zhou Yu senior trigger!),
+#      key-node Autosave fires cleanly, and Dock Quartermaster opens 【锦帆铜铃】 shop + free rest!
+
+var _npc_ganning: CharacterActor
+var _npc_smuggler: CharacterActor
+var _npc_quartermaster: CharacterActor
+var _crate_label: Label
+
+func _get_default_spawn() -> Vector2:
+	return Vector2(360, 560)
+
+func _build_scene() -> void:
+	map_bounds = Rect2(200, 260, 1140, 520)
+	hud.set_scene_title("柴桑 · 水坞栈桥")
+
+	var bg := Sprite2D.new()
+	bg.texture = load("res://assets/art_han25d/scenes/chaisang_dock_battle_ground.webp")
+	bg.centered = false
+	bg.scale = Vector2(1.22, 1.35)
+	ground_layer.add_child(bg)
+
+	# Modular Riverside Dock Props (grain carts, stone railings, lanterns, suspicious oil crates)
+	add_iso_prop("grain_cart", Vector2(540, 445), 0.66, make_iso_diamond(Vector2(540, 428), 64.0, 38.0))
+	add_iso_prop("stone_railing", Vector2(760, 385), 0.62, make_iso_diamond(Vector2(730, 368), 62.0, 24.0))
+	add_iso_prop("stone_lantern", Vector2(465, 625), 0.60, make_iso_diamond(Vector2(465, 616), 24.0, 24.0))
+	add_iso_prop("scroll_table", Vector2(985, 625), 0.66, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
+	_crate_label = add_plaque_label("？可疑火油货箱", Vector2(985, 495), 14, Color(1.0, 0.72, 0.34))
+	add_spot_interactable("oil_crate_spot", Vector2(985, 625), 95.0)
+
+	add_plaque_label("⬅ 离开水坞栈桥 · 返回柴桑江口集市", Vector2(320, 710), 16, Color(1.0, 0.94, 0.70), ground_layer)
+	add_portal("exit_to_chaisang", Rect2(210, 515, 120, 125), "柴桑江口集市")
+
+	# NPCs (Reused real B2 candidates, explicitly documented in ASSET_TRACKER.md)
+	_npc_ganning = add_npc("ganning", "锦帆水侠·甘宁", "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp", Vector2(665, 535), "", "SW", 0.49)
+	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督战", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
+	_npc_quartermaster = add_npc("dock_quartermaster", "水坞船行掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1075, 485), "", "SW", 0.47)
+
+	_refresh_pier_visuals()
+	call_deferred("_check_post_battle_oath")
+
+func _check_post_battle_oath() -> void:
+	if bool(GameState.world_flags.get("chaisang_dock_cleared", false)) and not bool(GameState.world_flags.get("chaisang_ganning_resolved", false)):
+		_complete_ganning_oath("raid")
+
+func _refresh_pier_visuals() -> void:
+	var resolved := bool(GameState.world_flags.get("chaisang_ganning_resolved", false))
+	var recruited := GameState.has_hero("ganning")
+	if _crate_label:
+		_crate_label.text = "✓ 伪商赃物已查封" if (resolved or GameState.has_item("fake_oil_seal")) else "？可疑火油货箱"
+	if _npc_ganning:
+		_npc_ganning.visible = not recruited
+		if _npc_ganning.visible:
+			_npc_ganning.set_bubble("！锦帆蒙冤")
+	if _npc_smuggler:
+		_npc_smuggler.visible = not resolved and not bool(GameState.world_flags.get("chaisang_dock_cleared", false))
+		if _npc_smuggler.visible:
+			_npc_smuggler.set_bubble("看守火油")
+	if _npc_quartermaster:
+		var ls_wait_pact := bool(GameState.world_flags.get("chaisang_lusu_started", false)) and not bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) and not GameState.has_item("chaisang_freight_pact")
+		if ls_wait_pact and bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
+			_npc_quartermaster.set_bubble("！商定水运义约")
+		elif bool(GameState.world_flags.get("chaisang_lusu_resolved", false)):
+			_npc_quartermaster.set_bubble("平粜通商·补给")
+		else:
+			_npc_quartermaster.set_bubble("锦帆铜铃·补给" if resolved else "愁眉不展")
+
+func _on_portal_entered(portal_id: String) -> void:
+	if portal_id == "exit_to_chaisang":
+		AudioManager.play_sfx("click")
+		SceneRouter.leave_subscene("chaisang_main_street", Vector2(1380, 610), "SW")
+
+func _trigger_interact(id: String) -> void:
+	AudioManager.play_sfx("click")
+	match id:
+		"oil_crate_spot":
+			_inspect_oil_crates()
+		"ganning":
+			_talk_ganning()
+		"smuggler_captain":
+			_talk_smuggler()
+		"dock_quartermaster":
+			_talk_quartermaster()
+
+func _can_resolve_by_bail() -> bool:
+	return GameState.has_item("lusu_cargo_manifest") and GameState.has_item("fake_oil_seal") and (GameState.wisdom >= 12 or GameState.benevolence >= 12)
+
+func _inspect_oil_crates() -> void:
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	if GameState.has_item("fake_oil_seal"):
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}", "title": "水坞火油货箱", "portrait": p_lin,
+			"text": "货箱里的【暗脉火油货票】已掌握在手，铁证如山！"
+		}])
+		return
+	if GameState.claim_reward_once("collect_fake_oil_seal", {"item": "fake_oil_seal", "wisdom": 4}):
+		AudioManager.play_sfx("fanfare")
+		_refresh_pier_visuals()
+		hud.show_toast("查获【暗脉火油货票】（智 +4）！伪商嫁祸甘宁之真相水落石出！")
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}", "title": "水坞货箱勘验", "portrait": p_lin,
+			"text": "掀开油布，里头哪是什么官米，分明是一桶桶猛烈火油与夹层里的【暗脉火油货票】！若同时握有鲁肃的米船货单，即可当堂具保平反；若开战亦可引爆栈桥上的火油桶重创这伙伪商！"
+		}])
+
+func _talk_ganning() -> void:
+	var p_gn := "res://assets/art_han25d/portraits/blade_bandit.webp"
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	if bool(GameState.world_flags.get("chaisang_dock_cleared", false)) and not GameState.has_hero("ganning"):
+		_complete_ganning_oath("raid")
+		return
+
+	var choices: Array = [
+		{"id": "cs_path_raid", "label": "【水坞突袭】兴霸兄解开绳索！咱俩联手引爆栈桥火油桶，痛击伪商水贼！（甘宁助阵战棋）", "style": "crimson"}
+	]
+	if _can_resolve_by_bail():
+		choices.append({"id": "cs_path_bail", "label": "【商契保释】已齐备「米船货单」与「火油货票」，请鲁子敬先生当面具保平反！", "style": "jade"})
+	elif GameState.has_item("lusu_cargo_manifest") or GameState.has_item("fake_oil_seal"):
+		choices.append({"id": "cs_need_docs", "label": "（商契保释需齐备鲁肃米船货单+火油货票且智/仁≥12；亦可直接水坞突袭）"})
+	else:
+		choices.append({"id": "cs_hint_docs", "label": "先查验东侧可疑火油货箱，或回集市向鲁肃取得米船货单"})
+	choices.append({"id": "cs_leave", "label": "容我先巡查栈桥片刻"})
+
+	dialogue.start_dialogue([
+		{"speaker": "甘宁", "title": "锦帆水侠", "portrait": p_gn,
+		 "text": "哈哈，哪来的青衣俊杰敢闯封锁的柴桑栈桥？某乃巴郡甘宁字兴霸！税吏拿两船失米冤枉我倒无所谓，可那三个老船夫家小都指着工钱吃饭，这口闷气咱咽不下！"},
+		{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
+		 "text": "兴霸兄莫急，在下{player_name}！鲁子敬先生也知你是遭伪商嫁祸，咱们今日定替你与众船夫洗清冤屈！"},
+		{"speaker": "甘宁", "title": "锦帆水侠", "portrait": p_gn,
+		 "text": "痛快！我瞧见那帮伪商把火油桶就堆在栈桥正中——咱们要么趁其不备杀进去引爆火油、来一出水坞夜袭；要么凑齐商契赃证叫鲁先生当堂掀了他们的老底！全凭兄台拿主意！",
+		 "choices": choices}
+	])
+
+func _talk_smuggler() -> void:
+	var p_s := "res://assets/art_han25d/portraits/tiezhua_xiong.webp"
+	var choices: Array = [
+		{"id": "cs_path_raid", "label": "拔剑揭破伪商面目，与甘宁联手突袭柴桑水坞！", "style": "crimson"}
+	]
+	if _can_resolve_by_bail():
+		choices.append({"id": "cs_path_bail", "label": "【亮出米船货单与火油货票】唤鲁肃与水寨官兵当场扣押这伙暗脉走私贼！", "style": "jade"})
+	choices.append({"id": "cs_leave", "label": "暂且不动声色，继续勘查"})
+	dialogue.start_dialogue([
+		{"speaker": "伪商水贼督战", "title": "暗脉走私首领", "portrait": p_s,
+		 "text": "滚开！这批货是奉上头密令连夜装船的，再敢多看一眼火油货箱，连你一块沉江喂鱼！",
+		 "choices": choices}
+	])
+
+func _talk_quartermaster() -> void:
+	var p_q := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	var ls_need_pact := bool(GameState.world_flags.get("chaisang_lusu_started", false)) and not bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) and not GameState.has_item("chaisang_freight_pact")
+	if not bool(GameState.world_flags.get("chaisang_ganning_resolved", false)):
+		var pre_choices: Array = [
+			{"id": "open_trade_chaisang", "label": "【柴桑货栈】买卖特产（柴桑银鱼 / 高价收汝南药材）", "style": "crimson"}
+		]
+		if ls_need_pact and bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
+			pre_choices.append({"id": "qm_discuss_lusu_pact", "label": "【鲁肃平粜】携老船夫之诺，商议「柴桑水运平粜义约」打破粮商垄断！", "style": "jade"})
+		pre_choices.append({"id": "cs_leave", "label": "我先去帮甘大侠查清失米冤案"})
+		dialogue.start_dialogue([{
+			"speaker": "水坞船行掌柜", "title": "柴桑船行", "portrait": p_q,
+			"text": "唉，宵禁封港一日便亏上百贯……不过栈桥里还压着几筐江干银鱼，少侠若要行商或商议水运义约，倒也可先谈谈！",
+			"choices": pre_choices
+		}])
+		return
+	var choices: Array = []
+	if ls_need_pact and bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
+		choices.append({"id": "qm_discuss_lusu_pact", "label": "【鲁肃平粜】携老船夫之诺，商议「柴桑水运平粜义约」打破粮商垄断！", "style": "jade"})
+	choices.append({"id": "open_trade_chaisang", "label": "【柴桑货栈】江口特产买卖（柴桑银鱼 / 高价收汝南药材）", "style": "crimson"})
+	choices.append({"id": "buy_bell", "label": "购「锦帆铜铃」（135两，饰品：速+10、JP获取+15%）", "style": "crimson"})
+	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，战中回35内力）", "style": "jade"})
+	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图100%避战+28步冷却）", "style": "jade"})
+	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"})
+	choices.append({"id": "free_rest", "label": "【免费歇脚】在船行歇息整备（补满气血内力）", "style": "jade"})
+	choices.append({"id": "cs_leave", "label": "多谢掌柜，告辞"})
+	var greeting := "柴桑江口千帆重开，鲁子敬先生的平粜义仓与咱船行联营后生意红火极了！少侠随时来船行整备行商！（当前银两：%d 两）" % GameState.gold if bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) else "柴桑江口千帆重开！少侠与甘大侠往来荆吴水路，随时来船行歇脚补给！（当前银两：%d 两）" % GameState.gold
+	dialogue.start_dialogue([
+		{"speaker": "水坞船行掌柜", "title": "柴桑船行", "portrait": p_q,
+		 "text": greeting,
+		 "choices": choices}
+	])
+
+func _complete_ganning_oath(method: String) -> void:
+	GameState.world_flags["chaisang_ganning_resolved"] = true
+	GameState.world_flags["chaisang_ganning_method"] = method
+	var reward_data: Dictionary = {}
+	var toast_msg := ""
+	if method == "bail":
+		reward_data = {"gold": 160, "wisdom": 8, "benevolence": 8, "exp": 85, "jp": 92, "item": "jiangdong_pass_charm"}
+		toast_msg = "【商契保释】鲁肃具保洗清冤狱，重开柴桑航道！获【江东水路信符】与 92 JP！"
+	else:
+		reward_data = {"gold": 175, "courage": 10, "wisdom": 4, "exp": 80, "jp": 88, "item": "jiangdong_pass_charm"}
+		toast_msg = "【水坞夜袭】火油破敌擒获伪商水贼！获【江东水路信符】与 88 JP！"
+
+	if GameState.claim_reward_once("chaisang_ganning_oath_reward", reward_data):
+		AudioManager.play_sfx("fanfare")
+		hud.show_toast(toast_msg)
+
+	GameState.recruit_hero("ganning")
+	GameState.save_autosave()
+	_refresh_pier_visuals()
+
+	var p_gn := "res://assets/art_han25d/portraits/blade_bandit.webp"
+	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+	var p_gy := "res://assets/art_han25d/portraits/xu_chu.webp"
+	var lines: Array = []
+	if method == "bail":
+		lines.append({
+			"speaker": "鲁肃", "title": "江东名士", "portrait": p_ls,
+			"text": "妙极！{player_name}少侠凭舱单与火油货票当众戳穿走私暗脉，既保下三位船夫性命，又叫税吏心服口服释放甘兴霸！"
+		})
+	else:
+		lines.append({
+			"speaker": "甘宁", "title": "锦帆水侠", "portrait": p_gn,
+			"text": "哈哈哈哈！栈桥上那几声火油闷雷炸得真痛快！{player_name}兄身手利落、胆识过人，合我甘兴霸脾气！"
+		})
+	lines.append({
+		"speaker": "甘宁", "title": "东吴名将", "portrait": p_gn,
+		"text": "鲁先生叮嘱我，东吴周公瑾尚待江东三将归位方启大计；在此之前，某愿先提着锦帆环首刀随{player_name}兄纵横九州，谁敢挡路我就替你抢他的先手！"
+	})
+	if GameState.has_hero("guanyu"):
+		lines.append({
+			"speaker": "关羽", "title": "蜀汉名将", "portrait": p_gy,
+			"text": "哼，早闻江东『锦帆』名号张扬，今日观兴霸兄为护穷苦船夫甘受委屈，倒非寻常浪荡之辈。日后阵前同袍，某愿拭目以待！"
+		})
+	lines.append({
+		"speaker": "旁白", "title": "东吴首将归位 · 三阵营齐启", "portrait": p_gn,
+		"text": "【甘宁】已加入队伍！（独立余额 105 JP，专精「百骑劫营」窃取敌方时序、「锦帆踏浪」「破浪斩舟」；魏/蜀/吴三阵营均已自由开启，可在「见闻志」追踪进度，柴桑江口永久开放回访。）"
+	})
+	dialogue.start_dialogue(lines)
+
+func _on_dialogue_choice(choice_id: String) -> void:
+	var p_q := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	if choice_id == "open_trade_chaisang":
+		dialogue.start_dialogue([{
+			"speaker": "水坞船行掌柜", "title": "柴桑江口货栈", "portrait": p_q,
+			"text": "江口风干【柴桑江干银鱼】（58两/筐）北上槐荫或许昌可卖近百两！眼下江风湿冷，船工急缺北方干药——若有【汝南茯苓药材】，小号立出高价全收！（当前银两：%d 两）" % GameState.gold,
+			"choices": TradeSystem.build_trade_choices(GameState, "chaisang")
+		}])
+		return
+	var tres := TradeSystem.handle_trade_choice(GameState, choice_id)
+	if bool(tres.get("handled", false)):
+		var tk := String(tres.get("kind", ""))
+		if tk == "rumor":
+			dialogue.start_dialogue([{"speaker": "水坞船行掌柜", "title": "江东水路商情", "portrait": p_q, "text": String(tres["text"])}])
+		elif tk == "toast":
+			hud.show_toast(String(tres.get("toast", "")))
+		return
+	match choice_id:
+		"qm_discuss_lusu_pact":
+			dialogue.start_dialogue([{
+				"speaker": "水坞船行掌柜", "title": "柴桑水运义约 · 商议条款", "portrait": p_q,
+				"text": "老船夫肯半价替鲁先生义仓跑船，小号自然也痛恨囤粮奸商抬价毁市！只是船行也要给弟兄发工钱、修船板，少侠居中做保，这联营义约该如何拟定方能长久？",
+				"choices": [
+					{"id": "qm_pact_fair", "label": "【公平互利】保船工足额工钱，由北运银鱼盈余按成反哺平粜仓，商船免受囤商盘剥！", "style": "jade"},
+					{"id": "qm_pact_squeeze", "label": "先压低船工工钱凑米本，反正他们没别处去"}
+				]
+			}])
+		"qm_pact_fair":
+			if GameState.claim_reward_once("chaisang_freight_pact_grant", {"item": "chaisang_freight_pact", "wisdom": 3, "benevolence": 3}):
+				AudioManager.play_sfx("fanfare")
+				_refresh_pier_visuals()
+				dialogue.start_dialogue([{
+					"speaker": "水坞船行掌柜", "title": "水运平粜义约签成", "portrait": p_q,
+					"text": "妙极！既护住船工活计，又借咱柴桑银鱼北销赚来的正经货利稳住米价——这份【柴桑水运平粜义约】我已画押盖印（智+3 · 仁+3），快拿回集市交给鲁子敬先生，叫囤商彻底死心！"
+				}])
+		"qm_pact_squeeze":
+			hud.show_toast("掌柜连连摆手：「克扣老船夫工钱，鲁大善人头一个不答应！还是拟个互利公道的条款罢。」")
+		"cs_path_raid":
+			EncounterSystem.snapshot_return_point("chaisang_dock_pier", Vector2(720, 560), "NE")
+			SceneRouter.start_battle({
+				"mode": "chaisang_dock",
+				"is_story_battle": false,
+				"guest_allies": ["ganning"],
+				"enemies": ["smuggler_captain", "hook_sailor", "oil_thrower"],
+				"return_scene": "chaisang_dock_pier",
+				"return_pos": Vector2(720, 560),
+				"title": "柴桑水坞 · 甘宁助阵火油夜袭",
+				"subtitle": "击打火油桶邻格或直击可引爆范围火伤+推条（允许撤退）"
+			})
+		"cs_path_bail":
+			_complete_ganning_oath("bail")
+		"cs_hint_docs":
+			hud.show_toast("提示：先查验栈桥东南「可疑火油货箱」，再回柴桑江口集市向鲁肃取得【鲁肃米船货单】。")
+		"cs_need_docs":
+			hud.show_toast("商契保释需齐备【鲁肃米船货单】与【暗脉火油货票】且智/仁≥12，亦可直接选择水坞突袭。")
+		"buy_bell":
+			if GameState.gold >= 135:
+				GameState.gold -= 135
+				GameState.add_item("jinfan_copper_bell", 1)
+				hud.show_toast("购得【锦帆铜铃】×1（银两 -135，速+10 · JP+15%）")
+			else:
+				hud.show_toast("银两不足（需 135 两）。")
+		"buy_huiqi":
+			if GameState.gold >= 45:
+				GameState.gold -= 45
+				GameState.add_item("huiqi_pill", 1)
+				hud.show_toast("购得「回气丸」×1（银两 -45，战中回35内力）")
+			else:
+				hud.show_toast("银两不足（需 45 两）。")
+		"buy_smoke":
+			if GameState.gold >= 35:
+				GameState.gold -= 35
+				GameState.add_item("smoke_bomb", 1)
+				hud.show_toast("购得「避敌烟雾弹」×1（银两 -35）")
+			else:
+				hud.show_toast("银两不足（需 35 两）。")
+		"buy_balm":
+			if GameState.gold >= 50:
+				GameState.gold -= 50
+				GameState.add_item("jinchuang_balm", 1)
+				hud.show_toast("购得「金疮药」×1（银两 -50）")
+			else:
+				hud.show_toast("银两不足（需 50 两）。")
+		"free_rest":
+			GameState.heal_party_full()
+			hud.show_toast("在柴桑水坞船行休整片刻，全队气血与内力已回满！")

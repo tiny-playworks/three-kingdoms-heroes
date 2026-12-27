@@ -21,6 +21,8 @@ var click_target: Vector2 = Vector2(-1, -1)
 var pending_interact_id: String = ""
 var _click_ring_timer: float = 0.0
 var _click_ring_pos: Vector2 = Vector2.ZERO
+var _active_banter_id: String = ""
+var _portal_grace_timer: float = 0.35
 
 func _ready() -> void:
 	ground_layer = Node2D.new()
@@ -45,13 +47,18 @@ func _ready() -> void:
 
 	hud = HudOverlay.new()
 	add_child(hud)
+	hud.banter_requested.connect(trigger_party_banter)
+	hud.mentor_requested.connect(trigger_mentor_event)
 
 	dialogue = DialogueBox.new()
 	add_child(dialogue)
 	dialogue.dialogue_opened.connect(func(): hud.set_toolbar_visible(false))
 	dialogue.choice_selected.connect(func(cid: String):
 		hud.set_toolbar_visible(true)
-		_on_dialogue_choice(cid)
+		if _handle_mentor_choice(cid):
+			return
+		if not _handle_banter_choice(cid):
+			_on_dialogue_choice(cid)
 	)
 	dialogue.dialogue_finished.connect(func():
 		hud.set_toolbar_visible(true)
@@ -124,6 +131,37 @@ func add_iso_building(building_id: String, ysort_pivot: Vector2, scale_v: float,
 		shadow_layer.add_child(sh)
 	return sp
 
+# Place a real sliced @han_25d_town modular prop with anchor, Y-Sort, optional 2:1 diamond collision & contact shadow
+func add_iso_prop(prop_id: String, ysort_pivot: Vector2, scale_v: float = 0.72, diamond_poly: PackedVector2Array = PackedVector2Array(), parent: Node = null, visual_offset: Vector2 = Vector2.ZERO) -> Sprite2D:
+	var manifest := DirectionalSprite2D.load_manifest()
+	var pmeta: Dictionary = manifest.get("props", {}).get(prop_id, {})
+	var path := String(pmeta.get("path", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		push_error("Missing @han_25d_town prop asset: " + prop_id)
+		return null
+
+	var sp := Sprite2D.new()
+	sp.texture = load(path)
+	sp.centered = false
+	sp.position = ysort_pivot
+	sp.scale = Vector2(scale_v, scale_v)
+	var ax := float(pmeta.get("anchor_x", 100))
+	var ay := float(pmeta.get("anchor_y", 200))
+	sp.offset = Vector2(-ax, -ay) + visual_offset
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	(parent if parent != null else ysort_world).add_child(sp)
+
+	if diamond_poly.size() >= 3:
+		obstacle_polygons.append(diamond_poly)
+		var sh := Polygon2D.new()
+		var shifted := PackedVector2Array()
+		for pt in diamond_poly:
+			shifted.append(pt + Vector2(6, 7))
+		sh.polygon = shifted
+		sh.color = Color(0.14, 0.11, 0.08, 0.24)
+		shadow_layer.add_child(sh)
+	return sp
+
 func make_iso_diamond(center: Vector2, half_se: float, half_sw: float) -> PackedVector2Array:
 	# True 2:1 isometric axes: SE = (+2, +1) normalized step, SW = (-2, +1)
 	var v_se := Vector2(1.0, 0.5) * half_se
@@ -191,6 +229,8 @@ func add_portal(id: String, rect: Rect2, label_text: String) -> void:
 	portals.append({"id": id, "rect": rect, "label": label_text})
 
 func _process(delta: float) -> void:
+	if _portal_grace_timer > 0.0:
+		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
 	if _click_ring_timer > 0.0:
 		_click_ring_timer -= delta
 		queue_redraw()
@@ -227,12 +267,13 @@ func _process(delta: float) -> void:
 	if player.visual:
 		GameState.player_dir = player.visual.logical_dir
 
-	for p in portals:
-		var r: Rect2 = p["rect"]
-		if r.has_point(player.position):
-			click_target = Vector2(-1, -1)
-			_on_portal_entered(String(p["id"]))
-			break
+	if _portal_grace_timer <= 0.0:
+		for p in portals:
+			var r: Rect2 = p["rect"]
+			if r.has_point(player.position):
+				click_target = Vector2(-1, -1)
+				_on_portal_entered(String(p["id"]))
+				break
 
 func _move_player(step: Vector2) -> void:
 	player.set_moving(true)
@@ -305,6 +346,69 @@ func _on_portal_entered(_portal_id: String) -> void:
 
 func _on_dialogue_choice(_choice_id: String) -> void:
 	pass
+
+func trigger_mentor_event(hero_id: String) -> bool:
+	if dialogue.is_open() or not GameState.has_hero(hero_id):
+		return false
+	var lines: Array = MentorSystem.build_event_lines(GameState, hero_id)
+	if lines.is_empty():
+		return false
+	AudioManager.play_sfx("click")
+	dialogue.start_dialogue(lines)
+	return true
+
+func _handle_mentor_choice(cid: String) -> bool:
+	var res: Dictionary = MentorSystem.handle_choice(GameState, cid)
+	if not bool(res.get("handled", false)):
+		return false
+	var rtype := String(res.get("result", ""))
+	if rtype == "fail":
+		hud.show_toast(String(res.get("toast", "")))
+	elif rtype == "pass":
+		if bool(res.get("newly_unlocked", false)):
+			AudioManager.play_sfx("fanfare")
+		var dlines: Array = Array(res.get("dialogue", []))
+		if not dlines.is_empty():
+			dialogue.start_dialogue(dlines)
+	return true
+
+func trigger_party_banter() -> bool:
+	if dialogue.is_open() or hud.is_modal_open():
+		return false
+	var b: Dictionary = PartyBanter.pick_next_banter(GameState, GameState.current_scene)
+	if b.is_empty():
+		hud.show_toast("目前独自游历，结交名将同行后可随时开启【同行闲谈】。")
+		return false
+	_active_banter_id = String(b.get("id", ""))
+	PartyBanter.mark_banter_seen(GameState, _active_banter_id)
+	var lines: Array = PartyBanter.build_banter_lines(GameState, b)
+	if lines.is_empty():
+		return false
+	AudioManager.play_sfx("click")
+	dialogue.start_dialogue(lines)
+	return true
+
+func _handle_banter_choice(cid: String) -> bool:
+	if not cid.begins_with("banter_med_"):
+		return false
+	var reward_key := "banter_reward_" + (_active_banter_id if _active_banter_id != "" else cid)
+	var delta: Dictionary = {}
+	var msg := ""
+	if cid == "banter_med_wisdom":
+		delta = {"wisdom": 2}
+		msg = "同袍畅谈各有启发（智 +2，各阵营路线保持自由开放）"
+	elif cid == "banter_med_benevolence":
+		delta = {"benevolence": 2}
+		msg = "同袍以民心为念达成默契（仁 +2，各阵营路线保持自由开放）"
+	else:
+		delta = {"courage": 2}
+		msg = "同袍并肩破局意气风发（勇 +2，各阵营路线保持自由开放）"
+	if GameState.claim_reward_once(reward_key, delta):
+		AudioManager.play_sfx("fanfare")
+		hud.show_toast(msg)
+	else:
+		hud.show_toast("同袍再度论道，彼此心意愈发相通。")
+	return true
 
 func _on_dialogue_finished() -> void:
 	pass

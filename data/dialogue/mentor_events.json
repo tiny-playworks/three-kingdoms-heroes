@@ -1,0 +1,244 @@
+{
+  "mentors": {
+    "xu_chu": {
+      "hero_id": "xu_chu",
+      "hero_name": "许褚",
+      "hero_title": "谯郡虎痴 · 师承指点",
+      "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+      "qual_id": "mentor_xuchu",
+      "skill_id": "mentor_xuchu_strike",
+      "skill_name": "虎魄震岳击",
+      "virtue_bonus": { "courage": 2 },
+      "intro_lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴 · 师承切磋",
+          "text": "哈哈，{player_name}兄弟想学俺的发力门道？俺那套「虎痴裂地」全靠天生蛮力抡熟铜锤，换轻剑可使不出来——不过把腰胯沉劲化进剑脊震退强敌的法子，俺倒能教你一招「虎魄震岳击」！"
+        },
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴 · 师承考验",
+          "text": "先答俺一句实在话：当大队强敌扑向身后乡亲与慢速谋士时，前排头一件事该怎么发力？",
+          "choices": [
+            {
+              "id": "mentor_pass_xu_chu",
+              "label": "【沉马护民】脚跟扎稳护住身后同袍，借腰胯沉劲一击震退敌锋打乱其顺位！",
+              "style": "crimson"
+            },
+            {
+              "id": "mentor_fail_xu_chu",
+              "label": "不管身后队友，闷头猛冲进敌阵乱砍一通"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容我先再体会体会仲康兄的步法"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "许褚摆摆手笑道：「光顾着自己猛冲，身后郭先生和乡亲谁来挡着？再想想沉马震敌的道理！」",
+      "pass_line": "许褚大笑拍肩：「对头！站得住脚才砸得稳锤！这路『虎魄震岳击』的发力法门已授与你，去「队伍·技能」花 95 JP 研习装配，咱俩前排一剑一锤能把悍匪震得动弹不得！」",
+      "after_line": "许褚咧嘴笑道：「『虎魄震岳击』的劲道全在腰胯稳沉，{player_name}兄弟记得在「队伍·技能」用独立 JP 参悟装配；俺的「虎痴裂地」还是留给俺这双大锤砸最带劲！」"
+    },
+    "guojia": {
+      "hero_id": "guojia",
+      "hero_name": "郭嘉",
+      "hero_title": "颖川奇佐 · 师承指点",
+      "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+      "qual_id": "mentor_guojia",
+      "skill_id": "mentor_guojia_tempo",
+      "skill_name": "奇门策引",
+      "virtue_bonus": { "wisdom": 2 },
+      "intro_lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐 · 师承论策",
+          "text": "{player_name}兄既兼通奇门缓行，今日不妨与奉孝共参战棋调度之理。我的「兵贵神速」需长年观星定脉方能兼顾大幅拉条与疗伤，但有一门「奇门策引」正合兄台以浑仪布势。"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐 · 师承考验",
+          "text": "若我方四人遭遇强敌合围，猛将蓄势未出、敌弓手却将抢先发难，兄台当以何策破局？",
+          "choices": [
+            {
+              "id": "mentor_pass_guojia",
+              "label": "【调序集火】先以奇门策引拉前我方关键猛将顺位，抢在敌弓手之前先手破其阵眼！",
+              "style": "jade"
+            },
+            {
+              "id": "mentor_fail_guojia",
+              "label": "四人各自为战，等敌方打完再慢慢反击"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "待我再观摩几场奉孝兄的调度"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "郭嘉轻摇羽扇：「兵贵神速在于抢占先后之机，若坐等敌先出手便失了主动，兄台不妨再思。」",
+      "pass_line": "郭嘉抚掌叹赏：「孺子可教！这门『奇门策引』已为你敞开参悟资格——去「队伍·技能」耗 95 JP 习得后，兄台便可随时为许褚、关羽或甘宁抢出先手！」",
+      "after_line": "郭嘉微笑道：「兄台既得『奇门策引』窍门，日后你我双策交替调序，连重甲猛将也能如疾风般抢攻！」"
+    },
+    "guanyu": {
+      "hero_id": "guanyu",
+      "hero_name": "关羽",
+      "hero_title": "蜀汉名将 · 师承指点",
+      "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+      "qual_id": "mentor_guanyu",
+      "skill_id": "mentor_guanyu_blade",
+      "skill_name": "春秋凛锋",
+      "virtue_bonus": { "benevolence": 2 },
+      "intro_lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将 · 师承论剑",
+          "text": "{player_name}兄持剑轻灵，却略欠一分临阵威压。某之「青龙横月斩」非数十斤重刀不能尽其势；然刀剑殊途同归，若能以《春秋》正气凝于剑锋，亦可修成一招「春秋凛锋」令强敌胆寒！"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将 · 师承考验",
+          "text": "关某且问兄台：武人手握利刃，面对强敌压境与宵小挑衅，何以能令一招既破敌防、又慑敌胆？",
+          "choices": [
+            {
+              "id": "mentor_pass_guanyu",
+              "label": "【正气凛然】出剑不为逞私勇，唯求止暴安良；心定神凝、势正不偏，敌锋自然先怯！",
+              "style": "jade"
+            },
+            {
+              "id": "mentor_fail_guanyu",
+              "label": "全凭怒火盛气凌人，越狠越能吓住对手"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容在下再细读云长兄所赠《春秋》义理"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "关羽捋须摇头：「盛怒之下招法必乱，何谈威仪服众？唯心定气正方能慑敌，兄台再细思之。」",
+      "pass_line": "关羽颔首赞许：「善！兄台胸怀正气，已通『春秋凛锋』之髓！去「队伍·技能」耗 100 JP 研习后，挥剑既伤敌又降其攻势，正可与某青龙长刀相得益彰！」",
+      "after_line": "关羽笑道：「『春秋凛锋』重在凛然之气，愿兄台善用此招镇压群邪、护佑苍生。」"
+    },
+    "ganning": {
+      "hero_id": "ganning",
+      "hero_name": "甘宁",
+      "hero_title": "锦帆水侠 · 师承指点",
+      "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+      "qual_id": "mentor_ganning",
+      "skill_id": "mentor_ganning_raider",
+      "skill_name": "锦帆掠浪",
+      "virtue_bonus": { "courage": 1, "wisdom": 1 },
+      "intro_lines": [
+        {
+          "speaker": "甘宁",
+          "title": "锦帆水侠 · 师承传艺",
+          "text": "哈哈，{player_name}兄看上咱江东水侠的快刀抢条啦？「百骑劫营」是咱在江浪里滚打十几年练出的看家绝活，不过把轻身掠击化进你的剑招里，教你一式「锦帆掠浪」倒绰绰有余！"
+        },
+        {
+          "speaker": "甘宁",
+          "title": "锦帆水侠 · 师承考验",
+          "text": "听好了：咱们水师夜袭以少打多、遇上重甲排阵硬扛不过时，最要紧的窍门是什么？",
+          "choices": [
+            {
+              "id": "mentor_pass_ganning",
+              "label": "【轻骑掠条】借轻捷步法切入侧翼快斩，推乱敌方节奏并抢回自身先机！",
+              "style": "crimson"
+            },
+            {
+              "id": "mentor_fail_ganning",
+              "label": "原地站定跟重甲盾兵一刀换一刀硬拼"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容我先听清兴霸兄腰间铜铃的节拍"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "甘宁摇着铜铃直笑：「拿轻快身板跟盾匪硬换血可就亏大了！快步切侧抢他时序才是正理，再想想！」",
+      "pass_line": "甘宁拍案叫好：「痛快！一点就透！『锦帆掠浪』的掠条剑步已传与你，快去「队伍·技能」花 95 JP 参悟装配，往后咱俩一块抢敌军先手！」",
+      "after_line": "甘宁笑道：「叮铃铃——『锦帆掠浪』轻快省耗时，配合咱的「百骑劫营」打双连抢条最痛快！」"
+    },
+    "xunyu": {
+      "hero_id": "xunyu",
+      "hero_name": "荀彧",
+      "hero_title": "颖川王佐 · 师承论政",
+      "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+      "qual_id": "mentor_xunyu",
+      "skill_id": "mentor_xunyu_ward",
+      "skill_name": "王佐清心策",
+      "virtue_bonus": { "wisdom": 1, "benevolence": 2 },
+      "intro_lines": [
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐 · 师承指点",
+          "text": "{player_name}君常领全队冲锋陷阵，若只重攻伐而不顾同袍气力损耗与敌方减益牵制，久战必疲。我的群体「清议明心」与全队免疫光环须多年经世定力，然我可授君一式单体「王佐清心策」，助君随时稳住身旁同袍。"
+        },
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐 · 师承考验",
+          "text": "荀彧且问一策：若战局陷入胶着，我方主力猛将被敌军缓行降攻、内力告罄，此时领队最当如何决断？",
+          "choices": [
+            {
+              "id": "mentor_pass_xunyu",
+              "label": "【清心固本】先以清心策净除同袍异常、补足血蓝并加防护阵，稳住阵脚再图反攻！",
+              "style": "jade"
+            },
+            {
+              "id": "mentor_fail_xunyu",
+              "label": "不顾同袍异常与伤势，硬令其带伤继续强拼"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容我先再研读文若先生的军阵笔记"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "荀彧温和摇头：「善战者先为不可胜。同袍既受缓行降攻，当先清心固本、稳其防势，君不妨再思。」",
+      "pass_line": "荀彧抚掌欣慰：「正是此理！『王佐清心策』之诀已授与君——请往「队伍·技能」耗 95 JP 参悟装配，往后即使我暂居待命，君亦能为同袍清心回气、固防破困！」",
+      "after_line": "荀彧微笑道：「『王佐清心策』贵在稳健固本，望{player_name}君善用此策护持同袍。」"
+    },
+    "lusu": {
+      "hero_id": "lusu",
+      "hero_name": "鲁肃",
+      "hero_title": "江东长者 · 师承传艺",
+      "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+      "qual_id": "mentor_lusu",
+      "skill_id": "mentor_lusu_supply",
+      "skill_name": "指囷回气策",
+      "virtue_bonus": { "benevolence": 2, "wisdom": 1 },
+      "intro_lines": [
+        {
+          "speaker": "鲁肃",
+          "title": "江东长者 · 师承论兵",
+          "text": "{player_name}兄纵横四方，可曾发觉高阶秘技与合流绝招虽威力惊人，却极耗内力？我那套周身三格的「指囷济军」须凭多年筹饷积蓄方能惠及全军，但教你一式单体「指囷回气策」助关键同袍即时续满气血内力，正合游侠机动！"
+        },
+        {
+          "speaker": "鲁肃",
+          "title": "江东长者 · 师承考验",
+          "text": "鲁肃且问兄台一句：兵马未动、粮草先行；若战局转入拉锯，我方强攻猛将内力枯竭而敌阵未溃，领队最该重在何处？",
+          "choices": [
+            {
+              "id": "mentor_pass_lusu",
+              "label": "【续航不断】及时为其补足气血内力、保住主力招式节奏，以持久后勤拖垮强敌！",
+              "style": "jade"
+            },
+            {
+              "id": "mentor_fail_lusu",
+              "label": "内力耗光就全员只用普攻硬熬，绝不花回合补给"
+            },
+            {
+              "id": "mentor_cancel",
+              "label": "容我先再体会子敬兄的筹饷之道"
+            }
+          ]
+        }
+      ],
+      "fail_hint": "鲁肃微笑摇头：「舍得一招补给，方能换来同袍两记绝技破阵；只顾蛮拼反失后劲，兄台再思之。」",
+      "pass_line": "鲁肃抚掌笑道：「一点即明！这路『指囷回气策』已为你敞开参悟资格——去「队伍·技能」耗 95 JP 习得后，兄台便可随时为高耗秘技同袍续血回蓝！」",
+      "after_line": "鲁肃温声道：「『指囷回气策』贵在雪中送炭，望{player_name}兄善用此策维系全队后劲。」"
+    }
+  }
+}

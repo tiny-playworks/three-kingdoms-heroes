@@ -10,6 +10,7 @@
       "asset_tier": "real_han25d",
       "level": 1,
       "exp": 0,
+      "jp": 60,
       "base_stats": {
         "max_hp": 124,
         "max_mp": 64,
@@ -19,12 +20,29 @@
         "move": 4
       },
       "learned_skills": ["chuanyun_sword", "qimen_slow", "passive_gangqi"],
-      "learnable_skills": ["huichun_heal", "jifeng_combo", "liejia_strike", "passive_jifeng", "passive_ironwall"],
+      "learnable_skills": [
+        "chuanyun_sword_2",
+        "chuanyun_sword_3",
+        "yunbu_step",
+        "jifeng_combo",
+        "star_reversal_blade",
+        "mentor_xuchu_strike",
+        "mentor_guojia_tempo",
+        "mentor_guanyu_blade",
+        "mentor_ganning_raider",
+        "mentor_xunyu_ward",
+        "mentor_lusu_supply",
+        "huichun_heal",
+        "liejia_strike",
+        "passive_jifeng",
+        "passive_ironwall"
+      ],
       "equipped_active": ["chuanyun_sword", "qimen_slow"],
       "equipped_passive": "passive_gangqi",
+      "equipped_movement": "",
       "weapon": "qingfeng_blade",
       "accessory": "",
-      "bio": "怀揣青铜浑仪残盘游历中原的年轻侠客，剑走轻灵，兼通奇门策术。"
+      "bio": "怀揣青铜浑仪残盘游历中原的年轻侠客，剑走轻灵，兼通奇门策术与跨流派武学。"
     },
     "xu_chu": {
       "id": "xu_chu",
@@ -36,6 +54,7 @@
       "asset_tier": "real_han25d",
       "level": 2,
       "exp": 0,
+      "jp": 90,
       "base_stats": {
         "max_hp": 176,
         "max_mp": 52,
@@ -45,12 +64,184 @@
         "move": 3
       },
       "learned_skills": ["huchi_smash", "zhenshan_roar", "passive_luoyi"],
-      "learnable_skills": ["liejia_strike", "huichun_heal", "passive_ironwall", "passive_jifeng"],
+      "learnable_skills": [
+        "huchi_smash_2",
+        "liejia_strike",
+        "yunbu_step",
+        "passive_ironwall",
+        "huichun_heal"
+      ],
       "equipped_active": ["huchi_smash", "zhenshan_roar"],
       "equipped_passive": "passive_luoyi",
+      "equipped_movement": "",
       "weapon": "bronze_hammer",
       "accessory": "",
       "bio": "勇力绝伦、性情直爽的汝南壮士。善使熟铜重锤，一击可令强敌时序大乱。"
+    },
+    "guojia": {
+      "id": "guojia",
+      "name": "郭嘉",
+      "title": "颖川奇佐",
+      "faction": "曹魏谋士",
+      "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+      "sprite": "res://assets/art_han25d/chars/zuoci/idle_SE.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 105,
+      "base_stats": {
+        "max_hp": 108,
+        "max_mp": 92,
+        "atk": 27,
+        "def": 11,
+        "spd": 124,
+        "move": 4
+      },
+      "learned_skills": ["yihuo_ce", "binggui_shensu", "passive_yisheng"],
+      "learnable_skills": [
+        "yihuo_ce_2",
+        "shisheng_shibai",
+        "huichun_heal",
+        "yunbu_step",
+        "passive_jifeng"
+      ],
+      "equipped_active": ["yihuo_ce", "binggui_shensu"],
+      "equipped_passive": "passive_yisheng",
+      "equipped_movement": "",
+      "weapon": "yushan_bamboo_fan",
+      "accessory": "",
+      "bio": "洞察世变、算无遗策的颖川奇才。虽尚未步入曹魏高阶军师议政阶段，已能凭「离火奇策」与「兵贵神速」主导战棋时序。"
+    },
+    "guanyu": {
+      "id": "guanyu",
+      "name": "关羽",
+      "title": "河东义士",
+      "faction": "蜀汉名将",
+      "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+      "sprite": "res://assets/art_han25d/chars/xu_chu/idle_SE.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 110,
+      "base_stats": {
+        "max_hp": 158,
+        "max_mp": 62,
+        "atk": 34,
+        "def": 17,
+        "spd": 112,
+        "move": 4
+      },
+      "learned_skills": ["qinglong_sweep", "danqi_pojun", "wusheng_awe"],
+      "learnable_skills": [
+        "qinglong_sweep_2",
+        "yibo_yuntian",
+        "liejia_strike",
+        "yunbu_step",
+        "passive_ironwall"
+      ],
+      "equipped_active": ["qinglong_sweep", "danqi_pojun"],
+      "equipped_passive": "wusheng_awe",
+      "equipped_movement": "",
+      "weapon": "qinglong_guandao",
+      "accessory": "",
+      "bio": "河东解良人，字云长。因替乡邻斩除豪强遭官府海捕，亡命南下经南阳宛西古驿寻访义士。重诺守信，刀势刚猛凌厉。"
+    },
+    "ganning": {
+      "id": "ganning",
+      "name": "甘宁",
+      "title": "锦帆水侠",
+      "faction": "东吴名将",
+      "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 105,
+      "base_stats": {
+        "max_hp": 138,
+        "max_mp": 66,
+        "atk": 32,
+        "def": 13,
+        "spd": 134,
+        "move": 4
+      },
+      "learned_skills": ["jinfan_raid", "jinfan_bells"],
+      "equipped_active": ["jinfan_raid"],
+      "equipped_passive": "jinfan_bells",
+      "equipped_movement": "",
+      "learnable_skills": ["jinfan_raid_2", "jinfan_flank", "jiangdong_wave_slash"],
+      "weapon": "jinfan_saber",
+      "accessory": "",
+      "bio": "巴郡临江人，字兴霸。轻财好施、熟谙江东水性，因替船夫出头在柴桑江口遭伪商豪吏诬陷扣押。身法迅捷如风，擅以「百骑劫营」窃取敌方行动时序。"
+    },
+    "xunyu": {
+      "id": "xunyu",
+      "name": "荀彧",
+      "title": "颖川王佐",
+      "faction": "曹魏王佐",
+      "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+      "sprite": "res://assets/art_han25d/chars/nanhua/idle_SE.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 110,
+      "base_stats": {
+        "max_hp": 122,
+        "max_mp": 104,
+        "atk": 23,
+        "def": 15,
+        "spd": 114,
+        "move": 4
+      },
+      "learned_skills": ["wangzuo_ce", "qingyi_cleanse", "qingyi_mingbian"],
+      "learnable_skills": [
+        "wangzuo_ce_2",
+        "ruya_cefeng",
+        "juding_qiankun",
+        "huichun_heal",
+        "yunbu_step",
+        "passive_ironwall"
+      ],
+      "equipped_active": ["wangzuo_ce", "qingyi_cleanse"],
+      "equipped_passive": "qingyi_mingbian",
+      "equipped_movement": "",
+      "weapon": "yuzhou_ivory_tablet",
+      "accessory": "",
+      "bio": "颖川颖阴人，字文若，世称「王佐之才」。笃守法度与屯田安民之道，迥异于郭嘉奇策突进与许褚重锤破阵，擅以「清议明心」「王佐策算」净除异常、稳固全军护阵并赋能友军。"
+    },
+    "lusu": {
+      "id": "lusu",
+      "name": "鲁肃",
+      "title": "江东长者",
+      "faction": "东吴名士",
+      "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+      "sprite": "res://assets/art_han25d/chars/yuji/idle_SE.webp",
+      "asset_tier": "real_han25d_candidate_reuse",
+      "level": 2,
+      "exp": 0,
+      "jp": 110,
+      "base_stats": {
+        "max_hp": 134,
+        "max_mp": 98,
+        "atk": 24,
+        "def": 14,
+        "spd": 108,
+        "move": 4
+      },
+      "learned_skills": ["zhiqun_supply", "hezhong_mediate", "dunhou_zhangzhe"],
+      "learnable_skills": [
+        "zhiqun_supply_2",
+        "tongshang_ce",
+        "huichun_heal",
+        "yunbu_step",
+        "passive_ironwall"
+      ],
+      "equipped_active": ["zhiqun_supply", "hezhong_mediate"],
+      "equipped_passive": "dunhou_zhangzhe",
+      "equipped_movement": "",
+      "weapon": "linhuai_scroll_staff",
+      "accessory": "",
+      "bio": "临淮东城人，字子敬，倾家指囷济民的江东宽厚名士。迥异于甘宁的极速窃条突袭与荀彧的抗控护阵，专精大范围全队血蓝续航「指囷济军」、外交降攻推条「和衷调停」与战后/行商增收被动「敦厚长者」。"
     }
   },
   "enemies": {
@@ -58,9 +249,11 @@
       "id": "tiezhua_xiong",
       "name": "铁爪熊",
       "title": "黑风寨头目",
-      "portrait": "res://assets/art/portraits/bandit_boss.svg",
-      "sprite": "res://assets/art/chars/bandit_boss.svg",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
       "ai_role": "boss",
+      "exp_reward": 48,
+      "jp_reward": 45,
       "base_stats": {
         "max_hp": 148,
         "max_mp": 40,
@@ -75,9 +268,11 @@
       "id": "shield_bandit",
       "name": "寨中盾匪",
       "title": "黑风前锋",
-      "portrait": "res://assets/art/portraits/bandit_shield.svg",
-      "sprite": "res://assets/art/chars/bandit_shield.svg",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
       "ai_role": "melee",
+      "exp_reward": 26,
+      "jp_reward": 34,
       "base_stats": {
         "max_hp": 106,
         "max_mp": 0,
@@ -92,9 +287,11 @@
       "id": "blade_bandit",
       "name": "游散刀匪",
       "title": "黑风快刀",
-      "portrait": "res://assets/art/portraits/bandit_blade.svg",
-      "sprite": "res://assets/art/chars/bandit_blade.svg",
+      "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp",
       "ai_role": "melee",
+      "exp_reward": 24,
+      "jp_reward": 32,
       "base_stats": {
         "max_hp": 86,
         "max_mp": 0,
@@ -109,15 +306,264 @@
       "id": "forest_archer",
       "name": "枯林弓手",
       "title": "黑风伏兵",
-      "portrait": "res://assets/art/portraits/bandit_archer.svg",
-      "sprite": "res://assets/art/chars/bandit_archer.svg",
+      "portrait": "res://assets/art_han25d/portraits/forest_archer.webp",
+      "sprite": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
       "ai_role": "ranged",
+      "exp_reward": 24,
+      "jp_reward": 34,
       "base_stats": {
         "max_hp": 74,
         "max_mp": 0,
         "atk": 23,
         "def": 9,
         "spd": 104,
+        "move": 3
+      },
+      "skills": ["enemy_bow_shot"]
+    },
+    "wooden_dummy": {
+      "id": "wooden_dummy",
+      "name": "演武木桩",
+      "title": "云谷试招木人",
+      "portrait": "res://assets/art_han25d/props/training_dummy.webp",
+      "sprite": "res://assets/art_han25d/props/training_dummy.webp",
+      "ai_role": "melee",
+      "exp_reward": 10,
+      "jp_reward": 15,
+      "base_stats": {
+        "max_hp": 58,
+        "max_mp": 0,
+        "atk": 11,
+        "def": 6,
+        "spd": 82,
+        "move": 1
+      },
+      "skills": []
+    },
+    "granary_captain": {
+      "id": "granary_captain",
+      "name": "官仓假校尉",
+      "title": "司天暗脉管事",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
+      "ai_role": "boss",
+      "exp_reward": 54,
+      "jp_reward": 58,
+      "base_stats": {
+        "max_hp": 134,
+        "max_mp": 36,
+        "atk": 29,
+        "def": 15,
+        "spd": 98,
+        "move": 3
+      },
+      "skills": ["enemy_halberd_sweep"]
+    },
+    "masked_halberdier": {
+      "id": "masked_halberdier",
+      "name": "暗脉长戟手",
+      "title": "官仓私兵",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 28,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 96,
+        "max_mp": 16,
+        "atk": 24,
+        "def": 14,
+        "spd": 92,
+        "move": 3
+      },
+      "skills": ["enemy_halberd_sweep"]
+    },
+    "masked_crossbowman": {
+      "id": "masked_crossbowman",
+      "name": "暗脉连弩手",
+      "title": "官仓伏弩",
+      "portrait": "res://assets/art_han25d/portraits/forest_archer.webp",
+      "sprite": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
+      "ai_role": "ranged",
+      "exp_reward": 28,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 72,
+        "max_mp": 0,
+        "atk": 23,
+        "def": 9,
+        "spd": 108,
+        "move": 3
+      },
+      "skills": ["enemy_bow_shot"]
+    },
+    "hedong_pursuer_cap": {
+      "id": "hedong_pursuer_cap",
+      "name": "河东追捕校尉",
+      "title": "解良海捕领队",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
+      "ai_role": "boss",
+      "exp_reward": 56,
+      "jp_reward": 62,
+      "base_stats": {
+        "max_hp": 146,
+        "max_mp": 32,
+        "atk": 30,
+        "def": 15,
+        "spd": 100,
+        "move": 3
+      },
+      "skills": ["enemy_halberd_sweep"]
+    },
+    "hedong_spearman": {
+      "id": "hedong_spearman",
+      "name": "河东长枪骑卒",
+      "title": "官府追兵",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 30,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 100,
+        "max_mp": 0,
+        "atk": 24,
+        "def": 15,
+        "spd": 94,
+        "move": 3
+      },
+      "skills": []
+    },
+    "hedong_scout": {
+      "id": "hedong_scout",
+      "name": "解良缉捕游哨",
+      "title": "快刀探马",
+      "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 28,
+      "jp_reward": 36,
+      "base_stats": {
+        "max_hp": 84,
+        "max_mp": 0,
+        "atk": 25,
+        "def": 10,
+        "spd": 112,
+        "move": 4
+      },
+      "skills": []
+    },
+    "smuggler_captain": {
+      "id": "smuggler_captain",
+      "name": "伪商水贼督战",
+      "title": "暗脉走私首领",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
+      "ai_role": "boss",
+      "exp_reward": 58,
+      "jp_reward": 64,
+      "base_stats": {
+        "max_hp": 144,
+        "max_mp": 32,
+        "atk": 29,
+        "def": 14,
+        "spd": 102,
+        "move": 3
+      },
+      "skills": ["enemy_halberd_sweep"]
+    },
+    "hook_sailor": {
+      "id": "hook_sailor",
+      "name": "钩镰水手",
+      "title": "柴桑伪商打手",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 30,
+      "jp_reward": 40,
+      "base_stats": {
+        "max_hp": 96,
+        "max_mp": 0,
+        "atk": 24,
+        "def": 13,
+        "spd": 96,
+        "move": 3
+      },
+      "skills": []
+    },
+    "oil_thrower": {
+      "id": "oil_thrower",
+      "name": "火油掷手",
+      "title": "江口暗伏弩手",
+      "portrait": "res://assets/art_han25d/portraits/forest_archer.webp",
+      "sprite": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
+      "ai_role": "ranged",
+      "exp_reward": 30,
+      "jp_reward": 40,
+      "base_stats": {
+        "max_hp": 76,
+        "max_mp": 0,
+        "atk": 23,
+        "def": 9,
+        "spd": 110,
+        "move": 3
+      },
+      "skills": ["enemy_bow_shot"]
+    },
+    "cui_retainer_cap": {
+      "id": "cui_retainer_cap",
+      "name": "崔氏豪奴头目",
+      "title": "世家私庄管带",
+      "portrait": "res://assets/art_han25d/portraits/tiezhua_xiong.webp",
+      "sprite": "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp",
+      "ai_role": "boss",
+      "exp_reward": 54,
+      "jp_reward": 60,
+      "base_stats": {
+        "max_hp": 140,
+        "max_mp": 36,
+        "atk": 28,
+        "def": 16,
+        "spd": 96,
+        "move": 3
+      },
+      "skills": ["enemy_shackle_blow"]
+    },
+    "cui_shield_guard": {
+      "id": "cui_shield_guard",
+      "name": "豪强盾卫",
+      "title": "崔氏私兵",
+      "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
+      "sprite": "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp",
+      "ai_role": "melee",
+      "exp_reward": 28,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 102,
+        "max_mp": 0,
+        "atk": 24,
+        "def": 16,
+        "spd": 90,
+        "move": 3
+      },
+      "skills": []
+    },
+    "cui_bow_guard": {
+      "id": "cui_bow_guard",
+      "name": "豪强庄弩手",
+      "title": "崔氏暗哨",
+      "portrait": "res://assets/art_han25d/portraits/forest_archer.webp",
+      "sprite": "res://assets/art_han25d/chars/forest_archer/idle_SW.webp",
+      "ai_role": "ranged",
+      "exp_reward": 28,
+      "jp_reward": 38,
+      "base_stats": {
+        "max_hp": 74,
+        "max_mp": 0,
+        "atk": 23,
+        "def": 9,
+        "spd": 108,
         "move": 3
       },
       "skills": ["enemy_bow_shot"]

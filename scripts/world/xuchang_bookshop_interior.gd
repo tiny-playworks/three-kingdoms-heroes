@@ -1,0 +1,189 @@
+extends ExplorationScene
+
+# Xuchang Sub-Scene #2: Wenyuan Bookshop Interior (许昌 · 文渊书肆)
+# Reuses framed isometric cutaway shop_interior_han25d.webp with distinct warm scholar tint.
+# Offers strategist equipment/supply shopping + Clue #1 (forged seal ink) + Clue #2 (imperial grain ledger)!
+
+var _npc_keeper: CharacterActor
+var _ledger_label: Label
+var _room_floor_poly := PackedVector2Array([
+	Vector2(616, 336),
+	Vector2(820, 446),
+	Vector2(624, 566),
+	Vector2(448, 466)
+])
+
+func _get_default_spawn() -> Vector2:
+	return Vector2(548, 502)
+
+func _build_scene() -> void:
+	map_bounds = Rect2(440, 325, 395, 255)
+	hud.set_scene_title("许昌 · 文渊书肆（室内）")
+
+	var bg := Sprite2D.new()
+	bg.texture = load("res://assets/art_han25d/scenes/shop_interior_han25d.webp")
+	bg.centered = false
+	bg.modulate = Color(0.96, 0.94, 0.89)
+	ground_layer.add_child(bg)
+
+	add_plaque_label("↙ 离开文渊书肆 · 返回朱雀大街", Vector2(476, 586), 16, Color(0.98, 0.90, 0.64), ground_layer)
+
+	obstacle_polygons.append(make_iso_diamond(Vector2(656, 508), 44.0, 26.0))
+	obstacle_polygons.append(make_iso_diamond(Vector2(692, 386), 78.0, 24.0))
+
+	_ledger_label = add_plaque_label("✦ 官印底簿架（查账）", Vector2(672, 330), 14, Color(1.0, 0.90, 0.44))
+	add_spot_interactable("imperial_ledger_desk", Vector2(665, 412), 88.0)
+
+	_npc_keeper = add_npc("merchant_chen", "书肆掌柜周文", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
+	add_portal("exit_bookshop", Rect2(472, 492, 68, 56), "许昌朱雀大街")
+	_refresh_visuals()
+
+func _spawn_player() -> void:
+	super._spawn_player()
+	if player and player.visual:
+		player.sprite_scale = 0.38
+		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
+		player.visual.set_direction(GameState.player_dir)
+
+func _is_blocked(pt: Vector2) -> bool:
+	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
+		return true
+	return super._is_blocked(pt)
+
+func _refresh_visuals() -> void:
+	if _ledger_label:
+		_ledger_label.text = "✓ 官印底簿架（已抄录）" if GameState.claimed_rewards.has("xuchang_ledger_clue") else "✦ 官印底簿架（查账）"
+
+func _on_portal_entered(portal_id: String) -> void:
+	if portal_id == "exit_bookshop":
+		AudioManager.play_sfx("click")
+		SceneRouter.leave_subscene("xuchang_main_street", Vector2(1240, 525), "SW")
+
+func _trigger_interact(id: String) -> void:
+	AudioManager.play_sfx("click")
+	match id:
+		"merchant_chen":
+			_talk_keeper()
+		"imperial_ledger_desk":
+			_inspect_ledger_desk()
+
+func _talk_keeper() -> void:
+	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	var choices: Array = []
+	if not GameState.claimed_rewards.has("xuchang_seal_clue"):
+		choices.append({"id": "ask_forged_seal", "label": "【智·查印】请掌柜辨识布告栏《调粮军令》的朱印真伪", "style": "jade"})
+	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("cui_forged_deed_note"):
+		choices.append({"id": "ask_xuxian_history", "label": "【核查县界】打听许县官田界名与十年前旧契沿革", "style": "jade"})
+	if not GameState.claimed_rewards.has("collect_star_rubbing_1"):
+		choices.append({"id": "start_tianshu_trial", "label": "【星碑考证】鉴校洛阳流散的汉代《天枢星历》残碑", "style": "jade"})
+	choices.append({"id": "open_trade_xuchang", "label": "【南北行商】许昌书茶货栈（许昌兵书 / 高价收南阳毛尖）", "style": "crimson"})
+	choices.append({"id": "buy_fan_badge", "label": "购「羽扇竹佩」（140两，内力+14、速+5、JP+20%）", "style": "crimson"})
+	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，战中回35内力）", "style": "jade"})
+	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图100%避战+28步冷却）", "style": "jade"})
+	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"})
+	choices.append({"id": "leave", "label": "多谢掌柜，我再看看"})
+
+	dialogue.start_dialogue([
+		{"speaker": "书肆掌柜周文", "title": "许昌文渊书肆", "portrait": p_k,
+		 "text": "客官请进！许昌文渊书肆专营兵书印谱、名士佩饰与行旅伤药。郭奉孝先生平日最爱来小店借阅典籍。（当前银两：%d 两）" % GameState.gold,
+		 "choices": choices}
+	])
+
+func _inspect_ledger_desk() -> void:
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	if GameState.claimed_rewards.has("xuchang_ledger_clue"):
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}", "title": "官印底簿架", "portrait": p_lin,
+			"text": "那份【官仓调粮底簿】副本已妥善收好，足以揭穿司仓吏王奎私扣救荒粮的谎言。"
+		}])
+		return
+	if GameState.claim_reward_once("xuchang_ledger_clue", {"item": "xuchang_clue_ledger", "wisdom": 3}):
+		AudioManager.play_sfx("fanfare")
+		_refresh_visuals()
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}", "title": "查账线索 +1", "portrait": p_lin,
+			"text": "在书肆代抄的官文底簿里找到真凭实据：【官仓调粮底簿】（智 +3）！底簿明载本月豫州并无军粮急调，王奎竟私自将三百石救荒粮转入了城西偏仓！"
+		}])
+
+func _on_dialogue_choice(choice_id: String) -> void:
+	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	if choice_id == "open_trade_xuchang":
+		var pros := "许昌粮案平息后士林雅集频开，外地好茶更抢手！" if TradeSystem.is_city_prosperous(GameState, "xuchang") else "城中士子近来闭门读书，极缺好茶解闷。"
+		dialogue.start_dialogue([{
+			"speaker": "书肆掌柜周文", "title": "许昌文渊货栈", "portrait": p_k,
+			"text": "%s 小店精刻【许昌精刻兵书】（68两/份）在荆北南阳最紧俏；若少侠从南阳带回【南阳毛尖新茶】，许昌士林愿出 90 两以上高价收购！（当前银两：%d 两）" % [pros, GameState.gold],
+			"choices": TradeSystem.build_trade_choices(GameState, "xuchang")
+		}])
+		return
+	var tres := TradeSystem.handle_trade_choice(GameState, choice_id)
+	if bool(tres.get("handled", false)):
+		var tk := String(tres.get("kind", ""))
+		if tk == "rumor":
+			dialogue.start_dialogue([{"speaker": "书肆掌柜周文", "title": "许昌商情风闻", "portrait": p_k, "text": String(tres["text"])}])
+		elif tk == "toast":
+			hud.show_toast(String(tres.get("toast", "")))
+		return
+	match choice_id:
+		"ask_xuxian_history":
+			dialogue.start_dialogue([{
+				"speaker": "书肆掌柜周文", "title": "许昌文渊书肆 · 舆图考证", "portrait": p_k,
+				"text": "客官问得真巧！颍水西岸那片官荒，直到黄巾平息后朝廷改置『许县屯田新界』才正式划界立桩；十年前中平以前的旧地契里，压根不可能出现『许县屯田新界』这几个字！若崔家拿这种契纸唬人，一戳即穿！"
+			}])
+		"ask_forged_seal":
+			if GameState.claim_reward_once("xuchang_seal_clue", {"item": "xuchang_clue_seal", "wisdom": 3}):
+				AudioManager.play_sfx("fanfare")
+				dialogue.start_dialogue([{
+					"speaker": "书肆掌柜周文", "title": "辨印线索 +1", "portrait": p_k,
+					"text": "嘘——小声些！官府真印用的是上等朱砂，盖出的『建安』篆边带暗钩；王奎那份告示印色浑暗、缺了暗钩！这份【伪印朱砂样】（智 +3）你拿去，配合案上底簿定能叫他当街哑口无言！"
+				}])
+		"buy_fan_badge":
+			if GameState.gold >= 140:
+				GameState.gold -= 140
+				GameState.add_item("tactician_jade_badge", 1)
+				hud.show_toast("购得【羽扇竹佩】×1（银两 -140，JP 获取 +20%）")
+			else:
+				hud.show_toast("银两不足（需 140 两）。")
+		"start_tianshu_trial":
+			var t_choices: Array = [
+				{"id": "tianshu_ans_correct", "label": "【星历校勘】「天枢」居魁首定北极，以岁终置闰正四时！", "style": "jade"}
+			]
+			if GameState.has_hero("guojia"):
+				t_choices.append({"id": "tianshu_ans_guojia", "label": "【郭嘉同行点破】请奉孝先生当场识破司天暗脉篡改的闰月刻痕！", "style": "crimson"})
+			t_choices.append({"id": "tianshu_ans_wrong", "label": "随手批注：「天权」居首、春分置闰"})
+			t_choices.append({"id": "leave", "label": "容我先再细看碑文"})
+			dialogue.start_dialogue([
+				{"speaker": "书肆掌柜周文", "title": "汉碑星历校勘之试", "portrait": p_k,
+				 "text": "实不相瞒，小店暗匣里收着一块自洛阳太史署流散出来的汉代星碑残拓，可惜历法刻文遭人蓄意涂改！若少侠能校定『北斗何星居首定枢机、汉历置闰当归于何端』，这匣【星碑拓片·天枢】与镇店【玄铁锁链甲】便赠予识货之人！",
+				 "choices": t_choices}
+			])
+		"tianshu_ans_correct", "tianshu_ans_guojia":
+			if GameState.claim_reward_once("collect_star_rubbing_1", {"items": {"star_rubbing_1": 1, "xuantie_chainmail": 1}, "wisdom": 3, "jp": 30}):
+				AudioManager.play_sfx("fanfare")
+				var extra_gj := "郭嘉轻摇羽扇笑道：「好个天枢定极！暗脉妄图乱改汉历，反倒露了马脚。」" if choice_id == "tianshu_ans_guojia" else "周文抚掌大赞：「少侠星算精湛，一语道破太史真传！」"
+				dialogue.start_dialogue([{
+					"speaker": "书肆掌柜周文", "title": "天枢星碑入手", "portrait": p_k,
+					"text": extra_gj + "请收下【星碑拓片·天枢】、【玄铁锁链甲】（防+10、血+28）与 30 JP！另闻荆北南阳古驿与江东柴桑江口亦藏有其余星碑残刻。"
+				}])
+		"tianshu_ans_wrong":
+			hud.show_toast("星匣暗扣未开：汉历以岁终置闰，北斗魁首并非天权，不妨再细思。")
+		"buy_huiqi":
+			if GameState.gold >= 45:
+				GameState.gold -= 45
+				GameState.add_item("huiqi_pill", 1)
+				hud.show_toast("购得「回气丸」×1（银两 -45，战中回35内力）")
+			else:
+				hud.show_toast("银两不足（需 45 两）。")
+		"buy_smoke":
+			if GameState.gold >= 35:
+				GameState.gold -= 35
+				GameState.add_item("smoke_bomb", 1)
+				hud.show_toast("购得「避敌烟雾弹」×1（银两 -35，大地图可100%避战）")
+			else:
+				hud.show_toast("银两不足（需 35 两）。")
+		"buy_balm":
+			if GameState.gold >= 50:
+				GameState.gold -= 50
+				GameState.add_item("jinchuang_balm", 1)
+				hud.show_toast("购得「金疮药」×1（银两 -50）")
+			else:
+				hud.show_toast("银两不足（需 50 两）。")

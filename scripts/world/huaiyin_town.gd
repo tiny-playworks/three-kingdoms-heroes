@@ -49,7 +49,7 @@ func _build_scene() -> void:
 		Vector2(0, 14)
 	)
 
-	# 4. Weapon Shop / Blacksmith (SW-facing, NE side of SE cross-street!)
+	# 4. Weapon Shop / Apothecary & Smithy (SW-facing, NE side of SE cross-street -> REAL ENTERABLE SUBSCENE!)
 	add_iso_building(
 		"weapon_shop",
 		Vector2(1305, 720),
@@ -57,46 +57,47 @@ func _build_scene() -> void:
 		make_iso_diamond(Vector2(1322, 640), 120.0, 118.0),
 		Vector2(0, 14)
 	)
-	add_spot_interactable("weapon_shop_rack", Vector2(1228, 720), 96.0)
+	add_plaque_label("▲ 进百工药肆", Vector2(1242, 745), 15, Color(1.0, 0.92, 0.62), ground_layer)
 
-	# --- Supporting Props (Explicitly muted SVG placeholders pending real @han_25d_town prop sheets) ---
-	# Ancient Locust Tree placed cleanly in the south grassy courtyard (NOT blocking road or Elder Zhou!)
-	var tree_trunk := add_prop("res://assets/art/props/ancient_tree_trunk.svg", Vector2(780, 905), 120, 0.86, ysort_world, Rect2(748, 868, 64, 36))
-	tree_trunk.modulate = Color(0.90, 0.87, 0.78)
-	var tree_canopy := add_prop("res://assets/art/props/ancient_tree_canopy.svg", Vector2(780, 770), 58, 0.94, fg_layer)
-	tree_canopy.modulate = Color(0.86, 0.86, 0.76, 0.96)
+	# --- REAL B3 Magenta-Keyed Huaiyin Props (ZERO cartoon SVGs left in Huaiyin Town!) ---
+	# Ancient Locust Tree: full tree in Y-Sort + pixel-exact upper canopy split in foreground layer!
+	add_iso_prop("ancient_locust_tree", Vector2(780, 920), 0.78, make_iso_diamond(Vector2(780, 898), 44.0, 32.0))
+	add_iso_prop("ancient_locust_tree_upper", Vector2(780, 920), 0.78, PackedVector2Array(), fg_layer)
 
 	# Interactive Stone Shrine Niche beside Ancient Tree
-	var shrine := add_prop("res://assets/art/props/shrine_niche.svg", Vector2(692, 912), 56, 0.82, ysort_world)
-	shrine.modulate = Color(0.90, 0.88, 0.80)
-	_shrine_sparkle = add_plaque_label("✦ 古槐石龛", Vector2(692, 826), 14, Color(1.0, 0.90, 0.44))
-	add_spot_interactable("shrine_scroll", Vector2(692, 912), 78.0)
+	add_iso_prop("shrine_niche", Vector2(675, 922), 0.64, make_iso_diamond(Vector2(675, 906), 34.0, 28.0))
+	_shrine_sparkle = add_plaque_label("✦ 古槐石龛", Vector2(675, 792), 14, Color(1.0, 0.90, 0.44))
+	add_spot_interactable("shrine_scroll", Vector2(675, 922), 82.0)
 
 	# Village Well & Courier Signpost (NE road pointing to future regions)
-	var well := add_prop("res://assets/art/props/village_well.svg", Vector2(1070, 745), 54, 0.84, ysort_world, Rect2(1035, 718, 72, 32))
-	well.modulate = Color(0.90, 0.88, 0.80)
+	add_iso_prop("village_well", Vector2(1070, 760), 0.64, make_iso_diamond(Vector2(1070, 742), 42.0, 32.0))
 
-	var sign_sp := add_prop("res://assets/art/props/courier_signpost.svg", Vector2(1525, 435), 76, 0.88, ysort_world)
-	sign_sp.modulate = Color(0.90, 0.88, 0.80)
-	add_plaque_label("许昌 · 南阳 / 长沙 · 建业", Vector2(1525, 344), 13, Color(0.98, 0.90, 0.66))
-	add_spot_interactable("east_signpost", Vector2(1525, 440), 92.0)
+	add_iso_prop("courier_signpost", Vector2(1525, 455), 0.70, make_iso_diamond(Vector2(1525, 446), 22.0, 18.0))
+	add_plaque_label("许昌 · 南阳 / 长沙 · 建业", Vector2(1525, 322), 13, Color(0.98, 0.90, 0.66))
+	add_spot_interactable("east_signpost", Vector2(1525, 455), 92.0)
+
+	# NW Road Exit label back to Local Overworld Map (Cloud Valley / Four Directions)
+	add_plaque_label("↖ 出镇上官道 · 返回中原大地图", Vector2(280, 315), 16, Color(0.99, 0.93, 0.70), ground_layer)
 
 	# South-East Crossroad Exit label to Gudu Battlefield
 	add_plaque_label("↘ 往南郊 · 古渡枯林", Vector2(1445, 920), 19, Color(0.99, 0.94, 0.76), ground_layer)
 
-	# Post-Victory Grain Cart (appears in central stone plaza after winning battle!)
-	_grain_cart_prop = add_prop("res://assets/art/props/grain_cart.svg", Vector2(920, 622), 68, 0.86, ysort_world)
-	_grain_cart_prop.modulate = Color(0.93, 0.90, 0.82)
+	# Post-Victory Grain Cart (real B3 prop, appears in central stone plaza after winning battle!)
+	_grain_cart_prop = add_iso_prop("grain_cart", Vector2(920, 642), 0.68)
 
-	# --- NPCs (Placeholder SVGs until real @han_25d_town NPC sprites are supplied) ---
-	_npc_zhou = add_npc("elder_zhou", "镇长周伯", "res://assets/art/chars/elder_zhou.svg", Vector2(585, 725), "", "SE", 0.46)
-	_npc_chen = add_npc("merchant_chen", "游商陈货郎", "res://assets/art/chars/merchant_chen.svg", Vector2(1175, 442), "", "SE", 0.46)
-	_npc_refugee = add_npc("refugee_woman", "流民阿婆", "res://assets/art/chars/refugee_woman.svg", Vector2(1035, 675), "", "SW", 0.46)
-	_npc_courier = add_npc("courier_ashun", "驿卒阿顺", "res://assets/art/chars/courier_ashun.svg", Vector2(1445, 505), "", "SW", 0.46)
+	# --- REAL B2 @han_25d_town Town Residents (keyed from huaiyin_town_npc_sheet.webp; ashun fixed to SE top row!) ---
+	_npc_zhou = add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(585, 725), "", "SE", 0.47)
+	_npc_chen = add_npc("merchant_chen", "游商陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SE.webp", Vector2(1175, 442), "", "SE", 0.47)
+	_npc_refugee = add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", Vector2(1035, 675), "", "SW", 0.47)
+	_npc_courier = add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1445, 505), "", "SE", 0.47)
 
-	# --- Portals ---
+	# --- Portals (Multi-Scene City Network with Return Stack!) ---
+	# NW road exit to Unified Overworld Map
+	add_portal("exit_to_overworld", Rect2(140, 250, 170, 95), "中原大地图")
 	# Tavern front stone steps portal
 	add_portal("enter_tavern", Rect2(842, 475, 92, 58), "醉月酒肆")
+	# Apothecary / Smithy Shop doorway portal
+	add_portal("enter_shop", Rect2(1196, 695, 92, 60), "百工药肆")
 	# SE road exit to Gudu Battlefield
 	add_portal("go_gudu_battle", Rect2(1380, 880, 180, 90), "古渡枯林")
 
@@ -109,7 +110,9 @@ func _refresh_world_visuals() -> void:
 	if _shrine_sparkle:
 		_shrine_sparkle.visible = not GameState.collected_spots.has("huaiyin_shrine_scroll")
 
-	if GameState.quest_stage == 0:
+	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("runan_land_counterfoil") and not bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)):
+		_npc_zhou.set_bubble("！鱼鳞原簿")
+	elif GameState.quest_stage == 0:
 		_npc_zhou.set_bubble("！粮车失事")
 	elif GameState.quest_stage == 3:
 		_npc_zhou.set_bubble("！凯旋复命")
@@ -132,9 +135,15 @@ func _refresh_world_visuals() -> void:
 
 func _on_portal_entered(portal_id: String) -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	if portal_id == "enter_tavern":
+	if portal_id == "exit_to_overworld":
 		AudioManager.play_sfx("click")
-		SceneRouter.go_to("zuiyue_tavern", Vector2(640, 565))
+		SceneRouter.leave_subscene("overworld_map", Vector2(6855, 3575), "SW")
+	elif portal_id == "enter_tavern":
+		AudioManager.play_sfx("click")
+		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", Vector2(905, 575), "SE", "tavern_door")
+	elif portal_id == "enter_shop":
+		AudioManager.play_sfx("click")
+		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", Vector2(1175, 760), "SW", "shop_door")
 	elif portal_id == "go_gudu_battle":
 		if GameState.quest_stage >= 3:
 			player.position = Vector2(1320, 845)
@@ -142,15 +151,19 @@ func _on_portal_entered(portal_id: String) -> void:
 				"speaker": "{player_name}",
 				"title": "浑仪游侠",
 				"portrait": p_lin,
-				"text": "古渡枯林的黑风寨已被肃清，粮车也已平安运回槐荫镇。不妨先在镇中叙话整备，或待后续驿道开启再行远游。"
+				"text": "古渡枯林的黑风寨已被肃清，粮车也已平安运回槐荫镇。不妨先在镇中叙话整备，或从西北官道返回大地图重访云谷。"
 			}])
 		elif not GameState.has_hero("xu_chu"):
 			player.position = Vector2(1320, 845)
 			dialogue.start_dialogue([{
 				"speaker": "{player_name}",
-				"title": "浑仪游侠",
+				"title": "强敌预警 · 南郊古渡",
 				"portrait": p_lin,
-				"text": "南郊古渡强寇盘踞，贸然孤身犯险恐伤及被劫乡亲。镇长说「醉月酒肆」里有一位义勇壮士正在筹谋救人，不如先入酒肆与他商议！"
+				"text": "南郊古渡强寇盘踞，孤身犯险颇有风险；镇长提过「醉月酒肆」里有一位豪壮侠士正筹谋救人。要直接孤身闯阵试探（可撤退），还是先入酒肆结伴？",
+				"choices": [
+					{"id": "town_gudu_solo", "label": "【自由挑战】孤身先赴古渡枯林（允许撤退）", "style": "crimson"},
+					{"id": "town_gudu_back", "label": "暂且折返，先逛集镇或入醉月酒肆", "style": "jade"}
+				]
 			}])
 		else:
 			AudioManager.play_sfx("click")
@@ -175,16 +188,30 @@ func _trigger_interact(id: String) -> void:
 func _inspect_weapon_shop() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	dialogue.start_dialogue([{
-		"speaker": "{player_name}",
-		"title": "槐荫兵器铺",
-		"portrait": p_lin,
-		"text": "炉火正旺，架上陈列着长枪与环首刀。铁匠师傅留了木牌：近日官道受阻、精铁紧缺，待古渡畅通后将开炉承接神兵锻造（后续开放打造系统）。"
+		"speaker": "槐荫铁匠师傅", "title": "槐荫兵器铺", "portrait": p_lin,
+		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！换上称手兵器与护甲后，记得在右下角「队伍·技能」里穿戴，战棋属性立刻生效！（当前银两：%d 两）" % GameState.gold,
+		"choices": [
+			{"id": "buy_jinggang_sword", "label": "购「精钢游侠剑」（150两，兵器：攻+9、速+5，主角用）", "style": "crimson"},
+			{"id": "buy_cloth_robe", "label": "购「青布护身侠衣」（80两，护甲：防+5、气血+18，通用）", "style": "jade"},
+			{"id": "shop_leave", "label": "多谢师傅，我先看看"}
+		]
 	}])
 
 func _talk_elder_zhou() -> void:
-	var p_zhou := "res://assets/art/portraits/elder_zhou.svg"
+	var p_zhou := "res://assets/art_han25d/portraits/elder_zhou.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
+	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("runan_land_counterfoil") and not bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)):
+		dialogue.start_dialogue([
+			{"speaker": "{player_name}", "title": "跨城核册 · 槐荫镇", "portrait": p_lin,
+			 "text": "周伯！许昌尚书郎荀彧托我紧急核查一桩屯田错籍案——去岁从咱汝南槐荫北迁许昌垦荒的那四十户乡亲，眼下正被崔氏豪强拿假田契强占耕地，您手头可还留着当年的垦荒底册？"},
+			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+			 "text": "岂有此理！那四十户乡亲当初离乡北上垦荒，老朽一户户画押留了副册封在祠堂木箱里！这份【汝南垦荒鱼鳞簿】墨迹印信俱全，少侠快带回许昌交给荀大人，绝不能叫乡亲们白费心血！",
+			 "choices": [
+				{"id": "zhou_give_counterfoil", "label": "【郑重收册】多谢周伯！我定将此鱼鳞原簿完好呈交荀彧，替乡亲守住官田！", "style": "jade"}
+			 ]}
+		])
+		return
 	if GameState.quest_stage == 0:
 		dialogue.start_dialogue([
 			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
@@ -224,15 +251,34 @@ func _talk_elder_zhou() -> void:
 			AudioManager.play_sfx("fanfare")
 		GameState.quest_stage = 4
 		GameState.heal_party_full()
+		GameState.save_autosave()
 		_refresh_world_visuals()
 	else:
-		dialogue.start_dialogue([
-			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "托少侠与许壮士的福，槐荫镇炊烟再起，粮仓充盈。若今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！（谢礼先前已奉上，乡亲们永铭大恩。）"}
-		])
+		var lines: Array = [{
+			"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+			"text": "托少侠与许壮士的福，槐荫镇炊烟再起，粮仓充盈。若今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！（谢礼先前已奉上，乡亲们永铭大恩。）"
+		}]
+		if GameState.has_hero("xunyu"):
+			var xr := String(GameState.world_flags.get("xunyu_route", "lawful_audit"))
+			var x_how := "拿咱槐荫的鱼鳞原簿当堂驳得豪强哑口无言" if xr == "lawful_audit" else ("立下公私分明的契约替乡亲保住七成好田" if xr == "compromise" else "带着荀大人亲手赶跑了拔界桩的崔氏豪奴")
+			lines.append({
+				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+				"text": "哈哈，这位气度清雅的先生便是许昌荀尚书罢！听北边捎信回来的老乡说，少侠%s，咱们汝南迁去的那四十户如今全都踏实种上冬麦啦！" % x_how
+			})
+		if GameState.has_hero("guojia"):
+			lines.append({
+				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+				"text": "哎呀，这位青衫摇扇的先生莫非是颖川闻名的郭奉孝先生？听过往商旅说许昌假军令案破得极漂亮，连小老儿这槐荫镇都沾光安稳不少！"
+			})
+		if GameState.has_hero("guanyu"):
+			lines.append({
+				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+				"text": "这位红面长须、气度凛然的壮士，想必就是南阳传诵的河东关云长义士罢！老朽备了新炒的粗茶，请各位英杰随意歇脚！"
+			})
+		dialogue.start_dialogue(lines)
 
 func _talk_merchant_chen() -> void:
-	var p_chen := "res://assets/art/portraits/merchant_chen.svg"
+	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	if GameState.quest_stage >= 3:
 		dialogue.start_dialogue([
 			{"speaker": "游商陈货郎", "title": "药铺行商", "portrait": p_chen,
@@ -257,7 +303,7 @@ func _talk_merchant_chen() -> void:
 	])
 
 func _talk_refugee() -> void:
-	var p_ref := "res://assets/art/portraits/refugee_woman.svg"
+	var p_ref := "res://assets/art_han25d/portraits/refugee_woman.webp"
 	if GameState.quest_stage >= 3:
 		dialogue.start_dialogue([
 			{"speaker": "流民阿婆", "title": "获救乡民", "portrait": p_ref,
@@ -279,12 +325,23 @@ func _talk_refugee() -> void:
 		])
 
 func _talk_courier() -> void:
-	var p_cur := "res://assets/art/portraits/courier_ashun.svg"
+	var p_cur := "res://assets/art_han25d/portraits/courier_ashun.webp"
+	var xc_done := bool(GameState.world_flags.get("xuchang_case_resolved", false))
+	var ny_done := bool(GameState.world_flags.get("nanyang_guanyu_resolved", false))
+	var road_news := "眼下北去「许昌」、西南往「南阳宛城」两条官道皆已畅通！"
+	if xc_done and ny_done:
+		road_news += "听闻许昌囤粮案与南阳解良海捕案俱已平息，商旅们都在传诵{player_name}少侠的威名，下一程听闻东吴江口柴桑也渐渐起风声啦！"
+	elif xc_done:
+		road_news += "许昌假军令案既已破获，少侠不妨顺着西路去荆北「南阳宛城」打听河东义士的风闻！"
+	elif ny_done:
+		road_news += "南阳解良义士既已平安脱困，北边豫州核心大城「许昌」的囤粮疑案正缺少侠这样的明白人！"
+	else:
+		road_news += "北边「许昌」传出假军令封仓风波，西边「南阳宛城」贴出了河东解良海捕文书——少侠随时可出镇自由游历！"
 	dialogue.start_dialogue([
 		{"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
-		 "text": "这面木碑标着四方官道：北上百里通「许昌」、西行入「南阳」、渡江南下抵「长沙」与江东「建业」。"},
+		 "text": "这面木碑标着四方官道：北上通「许昌」、西南入「南阳」、渡江南下抵「柴桑」与江东「建业」。"},
 		{"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
-		 "text": "如今各地官道尚待重开（后续章节区域）。少侠先在槐荫镇站稳脚跟、结交许褚壮士，日后天下群英正待你一一寻访！"}
+		 "text": road_news}
 	])
 
 func _inspect_shrine() -> void:
@@ -309,6 +366,11 @@ func _inspect_shrine() -> void:
 
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
+		"zhou_give_counterfoil":
+			if GameState.claim_reward_once("huaiyin_runan_counterfoil", {"item": "runan_land_counterfoil", "benevolence": 3}):
+				AudioManager.play_sfx("fanfare")
+				_refresh_world_visuals()
+				hud.show_toast("自周伯处取得【汝南垦荒鱼鳞簿】（仁 +3）！速返许昌助荀彧对勘！")
 		"zhou_accept_benevolent":
 			GameState.quest_stage = 1
 			GameState.add_virtues(2, 6, 0)
@@ -323,7 +385,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.add_virtues(5, 0, 0)
 			_refresh_world_visuals()
 			dialogue.start_dialogue([{
-				"speaker": "游商陈货郎", "title": "药铺行商", "portrait": "res://assets/art/portraits/merchant_chen.svg",
+				"speaker": "游商陈货郎", "title": "药铺行商", "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
 				"text": "嘘——小声些！铁爪熊那伙匪徒私下勾结劣吏倒卖官盐，这份【盐铁密账】残页是我无意捡到的。若去古渡口与他们谈判对质，亮出此账定能叫外围喽啰军心大乱！"
 			}])
 		"chen_buy_balm":
@@ -343,3 +405,26 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"refugee_encourage":
 			GameState.claim_reward_once("comfort_refugee", {"benevolence": 2})
 			_refresh_world_visuals()
+		"buy_jinggang_sword":
+			if GameState.gold >= 150:
+				GameState.gold -= 150
+				GameState.add_item("jinggang_sword", 1)
+				hud.show_toast("购得【精钢游侠剑】×1（可在「队伍·技能」换装！）")
+			else:
+				hud.show_toast("银两不足（需 150 两）。")
+		"buy_cloth_robe":
+			if GameState.gold >= 80:
+				GameState.gold -= 80
+				GameState.add_item("cloth_ranger_robe", 1)
+				hud.show_toast("购得【青布护身侠衣】×1（可在「队伍·技能」穿戴！）")
+			else:
+				hud.show_toast("银两不足（需 80 两）。")
+		"town_gudu_solo":
+			GameState.route_choice = "assault"
+			EncounterSystem.snapshot_return_point("huaiyin_town", Vector2(1260, 815), GameState.player_dir)
+			SceneRouter.start_battle({
+				"mode": "story",
+				"is_story_battle": false,
+				"return_scene": "huaiyin_town",
+				"return_pos": Vector2(1260, 815)
+			})

@@ -1,0 +1,661 @@
+{
+  "banters": [
+    {
+      "id": "trio_xuchang_order_vs_righteousness",
+      "title": "许昌朱雀街 · 权变与春秋之辩",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
+      "required_heroes": ["xu_chu", "guojia", "guanyu"],
+      "priority": 100,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "云长兄方才瞧见许昌司仓与书肆的脉络了罢？乱世之病，不在一二恶霸，而在政令失纲、人人自私。欲止天下之乱，非得以霹雳权变先立秩序不可。"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "奉孝先生言之有理，却失于偏颇。若为求速定秩序而容许权谋践踏信义，即便筑起高台大城，不过又生一批河东贪吏。某读《春秋》，只信『义』字在前，政令方能服众！"
+        },
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "哎呀你们两位一个讲大势、一个讲春秋，听得俺脑瓜嗡嗡响！依俺许褚看，不管曹公还是仁主，谁肯给老百姓留口安稳饭吃、不叫奸人坑害庄稼汉，俺这双铜锤就替谁挡箭！"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "哈哈，仲康兄这一句话倒把咱俩都说住了！{player_name}兄既能携俺们三人同行，不若由你评评——乱世寻英，究竟先立权法，还是先守义气？",
+          "choices": [
+            {
+              "id": "banter_med_wisdom",
+              "label": "【智·兼听】奉孝看清大势，云长守住底线；无谋则义难成，无义则谋必倾！",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_benevolence",
+              "label": "【仁·归民】仲康说得最真——无论权变或春秋，落到百姓碗里的安稳才算真道。",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_courage",
+              "label": "【勇·同行】道不同不妨并肩破局！先平眼下乱纪，天下是非留待功成再论！",
+              "style": "crimson"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trio_huaiyin_wine_oath",
+      "title": "槐荫古槐下 · 乡野酒话",
+      "scenes": ["huaiyin_town", "zuiyue_tavern", "huaiyin_shop_interior"],
+      "required_heroes": ["xu_chu", "guojia", "guanyu"],
+      "priority": 95,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "嘿，关二哥、郭先生，这儿就是俺和{player_name}兄弟头一回并肩干架的地方！别看槐荫镇不大，醉月酒肆的米酒香得很，俺请客！"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "昔日仲康兄孤身护逃民入镇，不以市井微小而轻之，真豪杰也。{huaiyin_memory}某敬仲康与{player_name}兄一碗！"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "世家大族动辄设宴百桌，却抵不过槐荫镇口那一车实打实的救荒粮。能叫乡亲笑着开门迎客，这份民心比金印更重。"
+        }
+      ]
+    },
+    {
+      "id": "pair_guojia_guanyu_nanyang",
+      "title": "南阳宛城 · 侠义与法度之议",
+      "scenes": ["nanyang_main_street", "nanyang_west_post"],
+      "required_heroes": ["guojia", "guanyu"],
+      "priority": 90,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "云长兄在河东怒斩恶霸，固然大快人心；只是某忍不住直言一句——杀一吕姓豪强易，若郡县官吏仍旧贪腐，岂非斩之不绝、反令自己背上海捕？"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "先生身怀经纬之才，自然着眼庙堂法度。然当日解良孤寡悬颈于梁，官衙闭门不理——若连眼皮底下的血泪都要等朝廷清明再救，读圣贤书何用？"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "……说得好！{nanyang_memory}某生平不轻服人，但云长兄这股明知千难仍拔刀相向的孤勇，确非寻常策士所能及。你我志向虽殊，今日同行却不妨各尽其长！",
+          "choices": [
+            {
+              "id": "banter_med_wisdom",
+              "label": "【调和】一文一武、一权一义，正可互补短长，不必强求同路！",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_benevolence",
+              "label": "【赞许】济急救危与长治久安皆为苍生，两位皆是我最倚重之同袍。",
+              "style": "jade"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair_guojia_guanyu_xuchang",
+      "title": "许昌官署前 · 暗脉与中原大局",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
+      "required_heroes": ["guojia", "guanyu"],
+      "priority": 88,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "许昌城廓轩敞、官道四通，难怪中原群雄皆瞩目于此。只是方才听闻此地竟有人假借军令囤积救荒粮，可见朝纲早非昔比。"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "正因如此，{xuchang_memory}司天暗脉藏在乱世缝隙里煽风点火，若无强主收拾中原，百姓只会越陷越深。云长兄欲赴荆襄寻仁主，某欲择明主定中原——不妨先看{player_name}兄如何拨正这错乱时序！"
+        }
+      ]
+    },
+    {
+      "id": "pair_xuchu_guanyu_martial",
+      "title": "双雄论武 · 虎痴敬云长",
+      "scenes": ["nanyang_main_street", "nanyang_west_post", "huaiyin_town", "overworld_map"],
+      "required_heroes": ["xu_chu", "guanyu"],
+      "priority": 85,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "关二哥，俺一路瞧着你步子稳得跟山岳似的，手里那柄重刀起码几十斤罢？改天没外敌时，咱俩在演武坪空手过几招如何？"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "呵呵，仲康兄天性率真，毫无世家骄矜之气，关某甚喜！你双臂有开山之力，若在阵前并肩，足令宵小胆寒。待平息乱纪，某定当倾力切磋！"
+        },
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "一言为定！哈哈，{player_name}兄弟听见没？咱这前排有俺砸地、有云长哥横刀扫阵，谁敢拦路尽管放马过来！"
+        }
+      ]
+    },
+    {
+      "id": "pair_xuchu_guojia_xuchang",
+      "title": "许昌街市 · 锤与扇的默契",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard", "huaiyin_town"],
+      "required_heroes": ["xu_chu", "guojia"],
+      "priority": 82,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "郭先生，你那手「兵贵神速」真神了！每次俺刚抡完重锤喘口气，听你摇一下扇子，浑身劲儿又提上来了！"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "哈哈，仲康兄只管盯紧前锋破敌，至于哪张账册有假、哪路伏兵藏在暗巷，就交给在下与{player_name}兄操心吧。{xuchang_memory}"
+        }
+      ]
+    },
+    {
+      "id": "solo_guanyu_xuchang",
+      "title": "关羽观许昌 · 怀古思义",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
+      "required_heroes": ["guanyu"],
+      "priority": 60,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "许昌位居中原腹心，书肆林立却暗流涌动。{xuchang_memory}{player_name}兄处事不卑不亢，纵身处官府林立之地亦不改侠心，令关某钦佩。"
+        }
+      ]
+    },
+    {
+      "id": "solo_guanyu_huaiyin",
+      "title": "关羽访槐荫 · 安民为本",
+      "scenes": ["huaiyin_town", "zuiyue_tavern", "huaiyin_shop_interior"],
+      "required_heroes": ["guanyu"],
+      "priority": 58,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "槐荫一隅虽小，却有古槐成荫、商旅往来。{huaiyin_memory}乱世之中能守住一镇炊烟不绝，已胜过无数空谈清议之辈。"
+        }
+      ]
+    },
+    {
+      "id": "solo_guojia_nanyang",
+      "title": "郭嘉察南阳 · 荆北门户",
+      "scenes": ["nanyang_main_street", "nanyang_west_post"],
+      "required_heroes": ["guojia"],
+      "priority": 60,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "南阳宛城北控中原、南扼荆襄，乃兵家必争咽喉。{nanyang_memory}若再沿汉水东下，便是江东水路门户柴桑了——{player_name}兄的九州棋局正越铺越阔啊。"
+        }
+      ]
+    },
+    {
+      "id": "solo_guojia_huaiyin",
+      "title": "郭嘉访槐荫 · 市井察微",
+      "scenes": ["huaiyin_town", "zuiyue_tavern", "huaiyin_shop_interior"],
+      "required_heroes": ["guojia"],
+      "priority": 56,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "观一镇盐粮价目，便可知半个豫州冷暖。{huaiyin_memory}药铺与茶肆人声鼎沸，可见{player_name}兄最初起步便走得极稳。"
+        }
+      ]
+    },
+    {
+      "id": "solo_xuchu_nanyang",
+      "title": "许褚游南阳 · 怀乡话直肠",
+      "scenes": ["nanyang_main_street", "nanyang_west_post"],
+      "required_heroes": ["xu_chu"],
+      "priority": 56,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "南阳这边的茶喝着比咱豫州清亮些！{nanyang_memory}俺最看不惯拿官差名头欺负好人的混账，{player_name}兄弟以后遇上这种事只管招呼俺！"
+        }
+      ]
+    },
+    {
+      "id": "solo_xuchu_xuchang",
+      "title": "许褚入许昌 · 乡勇看大城",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
+      "required_heroes": ["xu_chu"],
+      "priority": 56,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "哇，许昌朱雀街比槐荫镇宽敞好几倍！就是书肆和官署规矩多，走着怪拘束的。{xuchang_memory}有啥硬仗直接喊俺上就行！"
+        }
+      ]
+    },
+    {
+      "id": "road_guanyu_oath",
+      "title": "驿道同行 · 云长话春秋",
+      "scenes": ["any"],
+      "required_heroes": ["guanyu"],
+      "priority": 30,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "行于汉末官道，处处可见流民颠沛。{player_name}兄身负重整时序之任，无论往北赴许昌还是南望荆吴，关某手中的青龙长刀必不负同袍之托。"
+        }
+      ]
+    },
+    {
+      "id": "road_guojia_strategy",
+      "title": "驿道同行 · 奉孝观星势",
+      "scenes": ["any"],
+      "required_heroes": ["guojia"],
+      "priority": 28,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "魏、蜀、吴三路英杰各散九州，并无先后铁律。{player_name}兄尽管按心意游历，若遇难缠对手，记得先查「队伍·技能」里各人的 JP 与装配格再动手。"
+        }
+      ]
+    },
+    {
+      "id": "trio_three_factions_chaisang",
+      "title": "柴桑江口 · 魏蜀吴三方论势",
+      "scenes": ["chaisang_main_street", "chaisang_dock_pier", "overworld_map"],
+      "required_heroes": ["guojia", "guanyu", "ganning"],
+      "priority": 105,
+      "lines": [
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "哈哈，瞧瞧这滚滚长江水！北边中原骑兵再凶，到了柴桑这片水坞浅滩也得听咱江东舟楫调遣！{chaisang_memory}"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "兴霸兄所言不虚，江东凭水而固、商航富庶，确非轻言可下之地。只是若只守一江天险而不图平定中原暗脉，乱纪终究会顺流南下。"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "中原、荆襄、江东本是一体汉土。你我三人虽分属魏蜀吴不同抱负，然司天暗脉在许昌囤粮、在柴桑走私火油，皆以黎民为刍狗——{player_name}兄，值此三方齐聚江口之际，你作何想？",
+          "choices": [
+            {
+              "id": "banter_med_wisdom",
+              "label": "【智·鼎足并行】三方各展所长：奉孝运筹、云长守义、兴霸破阵，先除暗脉再谈分合！",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_benevolence",
+              "label": "【仁·通商济民】只要官道与江口航路安稳，北粮南米互通，三地百姓皆能喘口气。",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_courage",
+              "label": "【勇·破浪争先】有魏蜀吴三路豪杰并肩，管他前方何等险关恶浪，直闯便是！",
+              "style": "crimson"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair_guanyu_ganning_chaisang",
+      "title": "江口论侠 · 关羽审视锦帆",
+      "scenes": ["chaisang_main_street", "chaisang_dock_pier", "nanyang_main_street"],
+      "required_heroes": ["guanyu", "ganning"],
+      "priority": 92,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "兴霸兄，某向来直言不讳——早年听闻你在江上系锦帆、悬铜铃，行事颇带江湖匪气，原本颇有几分戒心。"
+        },
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "哈哈，关将军真是个直脾气！年轻时咱确实爱耍威风，可谁欺负苦哈哈的船工老百姓，咱甘宁照样拎刀拼命！如今既随{player_name}兄拨乱反正，将军且看我往后阵前表现！"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "好！浪子回头、护民不避强权，方不负男儿血性。{chaisang_memory}日后沙场并肩，某信得过你的快刀！"
+        }
+      ]
+    },
+    {
+      "id": "pair_guojia_ganning_chaisang",
+      "title": "柴桑水势 · 奇佐与锦帆",
+      "scenes": ["chaisang_main_street", "chaisang_dock_pier", "xuchang_main_street"],
+      "required_heroes": ["guojia", "ganning"],
+      "priority": 89,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "兴霸兄那手「百骑劫营」实在妙极——一刀既推迟敌方出手，又把自己的行动顺位硬抢回来，正合兵法『兵贵神速』之髓！"
+        },
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "哈哈，郭先生过奖啦！你后头一摇扇子再给我拉一把顺位，咱一人能顶半支水师冲阵！"
+        }
+      ]
+    },
+    {
+      "id": "road_ganning_spirit",
+      "title": "江口同行 · 兴霸听铃",
+      "scenes": ["any"],
+      "required_heroes": ["ganning"],
+      "priority": 32,
+      "lines": [
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "叮铃铃——听见咱腰上铜铃响没？{chaisang_memory}{player_name}兄，往后不管去哪座城打硬仗，遇上火油桶或慢吞吞的重甲兵，先放咱上去窃他一波时序！"
+        }
+      ]
+    },
+    {
+      "id": "wei_trio_sima_yi_letter",
+      "title": "豫州三英齐聚 · 论河内司马仲达",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "huaiyin_town", "overworld_map"],
+      "required_heroes": ["xu_chu", "guojia", "xunyu"],
+      "priority": 112,
+      "lines": [
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "许褚、奉孝与在下三名豫州旧识竟同聚于{player_name}君麾下，难怪河内司马仲达会破例遣使传书。只是此人志大而善忍，藏锋于寒霜之下，绝非易与之辈。"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "哈哈，文若兄素来看人极准！仲达此番既指明陆衡残脉潜伏邺城与洛阳废墟，便说明他也在暗中布局观望。咱们且先养精蓄锐，待北道启程再看他究竟出什么牌！"
+        },
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "管他什么冢虎卧龙的，只要不害老百姓、不替暗脉递刀子，俺许褚都拿他当好汉！要是敢耍花招，先问问俺手里的熟铜锤答不答应！"
+        },
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "{player_name}君，豫州三英既已归位，司马氏之约不远。面对这般深沉谋主，君意欲何以待之？",
+          "choices": [
+            {
+              "id": "banter_med_wisdom",
+              "label": "【智·观其行】兼听其言而核其行：既借其力查清洛阳暗脉，亦以法度守住底线。",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_benevolence",
+              "label": "【仁·以民为尺】不管河内世家还是朝堂谋士，唯有护佑黎民者方能同道而行。",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_courage",
+              "label": "【勇·直面交锋】既来相约，便堂堂正正北上邺城与他当面论道！",
+              "style": "crimson"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair_xunyu_guojia_governance",
+      "title": "颖川双士 · 王佐法度与奇谋权变",
+      "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "huaiyin_town", "overworld_map"],
+      "required_heroes": ["xunyu", "guojia"],
+      "priority": 94,
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "文若兄啊，有时候我真佩服你这副稳如泰山的脾气——遇上崔家那种豪强，换作我早半夜设个反间计叫他们窝里反了，你倒非要跨城核鱼鳞簿、走官署正堂不可！"
+        },
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "奉孝，临阵破敌固然贵在奇谋神速；然治民安邦、行屯田之政，若失了明文法度与原册凭证，今日除一崔氏，明日便会生十个新豪强。{xunyu_memory}"
+        },
+        {
+          "speaker": "郭嘉",
+          "title": "颖川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
+          "text": "说得我竟无言以对！难怪连{player_name}兄也如此敬重文若兄——罢了罢了，往后战场上你稳军心、防暗算，我放离火、抢先机，咱颖川双士一守一攻岂不天衣无缝？"
+        }
+      ]
+    },
+    {
+      "id": "pair_xunyu_guanyu_han_loyalty",
+      "title": "汉臣相惜 · 荀文若与关云长",
+      "scenes": ["xuchang_main_street", "nanyang_main_street", "huaiyin_town", "overworld_map"],
+      "required_heroes": ["xunyu", "guanyu"],
+      "priority": 91,
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "荀尚书虽居许昌官署，却肯为四十户汝南流民与世家豪强据理力争、宁守汉法而不阿权贵——关某平生最敬重这般不改清节之士！"
+        },
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "云长兄过奖了。君读《春秋》重信义，身处亡命险境仍不忘庇护解良乡亲，乃乱世难得之国士。即便他日你我所事之主或有不同，这份护持黎民、重兴纲纪之心却无二致！"
+        }
+      ]
+    },
+    {
+      "id": "pair_xunyu_xuchu_register",
+      "title": "文武互补 · 鱼鳞册与熟铜锤",
+      "scenes": ["huaiyin_town", "xuchang_main_street", "overworld_map"],
+      "required_heroes": ["xunyu", "xu_chu"],
+      "priority": 86,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "荀先生，俺刚听槐荫镇周伯夸你保住了咱汝南老乡四十户田地！俺瞧那鱼鳞簿密密麻麻的小字就眼晕，多亏有先生坐镇官署，咱庄稼汉才不被奸人算计！"
+        },
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "哈哈，仲康兄何须自谦？若无你与{player_name}君在古渡口先替百姓杀退黑风悍匪，官署里写得再整齐的鱼鳞黄册也护不住一粒粟米。文武相济，方是安民之道。"
+        }
+      ]
+    },
+    {
+      "id": "road_xunyu_counsel",
+      "title": "驿道同行 · 文若清议",
+      "scenes": ["any"],
+      "required_heroes": ["xunyu"],
+      "priority": 31,
+      "lines": [
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "{xunyu_memory}{player_name}君，若战阵中遇上善施缓行、降攻之敌，不妨令荀彧上阵——「清议明辨」可稳固全军免受异常侵扰，「清议明心」更能一举回血回蓝加防！"
+        }
+      ]
+    },
+    {
+      "id": "trio_lusu_mediates_shu_wu",
+      "title": "江口和衷 · 鲁子敬调停荆吴",
+      "scenes": ["chaisang_main_street", "chaisang_dock_pier", "nanyang_main_street", "overworld_map"],
+      "required_heroes": ["lusu", "ganning", "guanyu"],
+      "priority": 108,
+      "lines": [
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "关将军，不是咱兴霸挑事儿——江东舟楫走惯了长江风浪，荆北水陆两路若不通江口商航，单靠陆路运粮能撑几天？"
+        },
+        {
+          "speaker": "关羽",
+          "title": "蜀汉名将",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "哼，荆襄乃汉土腹心，守土安民首重信义大节，岂可因区区航运之利便任江东轻视？"
+        },
+        {
+          "speaker": "鲁肃",
+          "title": "东吴名士",
+          "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+          "text": "哈哈，二位将军莫急！云长兄重荆襄仁义大节，兴霸兄忧江东舟楫民生，实则荆吴唇齿相依——若南北商船相通、彼此护持，岂非两全其美？{lusu_memory}{player_name}兄，你来评评这笔荆吴大账！",
+          "choices": [
+            {
+              "id": "banter_med_benevolence",
+              "label": "【仁·唇齿相依】子敬所言甚是：荆襄守义、江东通商，互为犄角方能护佑江南百姓！",
+              "style": "jade"
+            },
+            {
+              "id": "banter_med_wisdom",
+              "label": "【智·合纵抗暗】司天暗脉正伺机挑拨南北，荆吴唯先和衷联手方可破局。",
+              "style": "jade"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair_lusu_ganning_chaisang",
+      "title": "柴桑双英 · 指囷长者与锦帆水侠",
+      "scenes": ["chaisang_main_street", "chaisang_dock_pier", "overworld_map"],
+      "required_heroes": ["lusu", "ganning"],
+      "priority": 96,
+      "lines": [
+        {
+          "speaker": "甘宁",
+          "title": "东吴名将",
+          "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
+          "text": "子敬先生，往常俺打完仗老愁蓝不够用、口袋也空得快——自打先生随队，战中一招「指囷济军」把大伙儿血蓝全补满，连跑商卖银鱼都能多赚几两银子，真神啦！"
+        },
+        {
+          "speaker": "鲁肃",
+          "title": "东吴名士",
+          "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+          "text": "呵呵，兴霸兄在前头冲阵抢先手，粮秣补给与商路筹饷自然由在下与{player_name}兄周全。如今江东已有你我二人归位，再觅得一位江东俊杰，公瑾兄那边便有音讯了！"
+        }
+      ]
+    },
+    {
+      "id": "pair_lusu_xunyu_statesmen",
+      "title": "南北良佐 · 屯田法度与通商济民",
+      "scenes": ["chaisang_main_street", "xuchang_main_street", "huaiyin_town", "overworld_map"],
+      "required_heroes": ["lusu", "xunyu"],
+      "priority": 93,
+      "lines": [
+        {
+          "speaker": "荀彧",
+          "title": "颖川王佐",
+          "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
+          "text": "闻听子敬兄在柴桑以联营平粜破奸商挤兑、全未动用刀兵，荀彧深感佩服。中原屯田重在耕战法度，江东水乡则善用舟楫通商，殊途而同归于安民。"
+        },
+        {
+          "speaker": "鲁肃",
+          "title": "东吴名士",
+          "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+          "text": "文若先生过誉了！{xunyu_memory} 战阵之中先生以「清议明辨」护全队不受缓行暗算，鲁肃以「指囷济军」替同袍续满内力，有你我二人在后方坐镇，前锋诸将可谓高枕无忧！"
+        }
+      ]
+    },
+    {
+      "id": "road_lusu_logistics",
+      "title": "驿道同行 · 子敬算商路",
+      "scenes": ["any"],
+      "required_heroes": ["lusu"],
+      "priority": 33,
+      "lines": [
+        {
+          "speaker": "鲁肃",
+          "title": "东吴名士",
+          "portrait": "res://assets/art_han25d/portraits/yuji.webp",
+          "text": "{lusu_memory}{player_name}兄，只要鲁肃在队且装配「敦厚长者」，咱们野外遇敌胜后银两可多得两成半，跨城售卖外地商货每份还能多议出四两好价——行侠仗义也别忘了充实军资呀！"
+        }
+      ]
+    },
+    {
+      "id": "road_xuchu_spirit",
+      "title": "驿道同行 · 仲康整行囊",
+      "scenes": ["any"],
+      "required_heroes": ["xu_chu"],
+      "priority": 26,
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "哈哈，走官道可比闷在屋里痛快多啦！{player_name}兄弟，路上要是撞见劫道的匪徒，别客气，让俺打头阵！"
+        }
+      ]
+    }
+  ]
+}

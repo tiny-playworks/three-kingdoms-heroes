@@ -3,6 +3,10 @@ extends Control
 var _naming_modal: PanelContainer
 var _name_input: LineEdit
 var _name_err_lbl: Label
+var _save_modal: SaveSlotModal
+var _btn_cont: Button
+var _btn_load_slots: Button
+var _recent_lbl: Label
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -66,15 +70,15 @@ func _ready() -> void:
 
 	# Menu buttons
 	var btn_box := VBoxContainer.new()
-	btn_box.position = Vector2(108, 398)
-	btn_box.size = Vector2(340, 210)
-	btn_box.add_theme_constant_override("separation", 14)
+	btn_box.position = Vector2(96, 378)
+	btn_box.size = Vector2(468, 272)
+	btn_box.add_theme_constant_override("separation", 10)
 	add_child(btn_box)
 
 	var btn_new := Button.new()
 	btn_new.text = "启程入世（新开旅途）"
-	btn_new.custom_minimum_size = Vector2(0, 56)
-	btn_new.add_theme_font_size_override("font_size", 22)
+	btn_new.custom_minimum_size = Vector2(0, 50)
+	btn_new.add_theme_font_size_override("font_size", 20)
 	UITheme.style_crimson_button(btn_new)
 	btn_new.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -82,28 +86,43 @@ func _ready() -> void:
 	)
 	btn_box.add_child(btn_new)
 
-	var btn_cont := Button.new()
-	btn_cont.text = "再续前缘（读取纪要）" if GameState.has_save_file() else "再续前缘（暂无存档）"
-	btn_cont.custom_minimum_size = Vector2(0, 56)
-	btn_cont.add_theme_font_size_override("font_size", 22)
-	btn_cont.disabled = not GameState.has_save_file()
-	UITheme.style_jade_button(btn_cont)
-	btn_cont.pressed.connect(func():
+	_btn_cont = Button.new()
+	_btn_cont.custom_minimum_size = Vector2(0, 52)
+	_btn_cont.add_theme_font_size_override("font_size", 19)
+	UITheme.style_jade_button(_btn_cont)
+	_btn_cont.pressed.connect(func():
 		AudioManager.play_sfx("click")
-		SceneRouter.load_saved_scene()
+		SceneRouter.load_saved_scene(-1)
 	)
-	btn_box.add_child(btn_cont)
+	btn_box.add_child(_btn_cont)
+
+	_recent_lbl = Label.new()
+	_recent_lbl.add_theme_font_size_override("font_size", 14)
+	_recent_lbl.add_theme_color_override("font_color", Color(0.98, 0.93, 0.78))
+	_recent_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.09, 0.05, 0.94))
+	_recent_lbl.add_theme_constant_override("outline_size", 3)
+	btn_box.add_child(_recent_lbl)
+
+	_btn_load_slots = Button.new()
+	_btn_load_slots.text = "读取档位（自动档 / 手动档 一·二·三）"
+	_btn_load_slots.custom_minimum_size = Vector2(0, 46)
+	_btn_load_slots.add_theme_font_size_override("font_size", 17)
+	_btn_load_slots.pressed.connect(func():
+		AudioManager.play_sfx("click")
+		open_load_slots_modal()
+	)
+	btn_box.add_child(_btn_load_slots)
 
 	var btn_quit := Button.new()
 	btn_quit.text = "暂别江湖（退出游戏）"
-	btn_quit.custom_minimum_size = Vector2(0, 48)
-	btn_quit.add_theme_font_size_override("font_size", 19)
+	btn_quit.custom_minimum_size = Vector2(0, 44)
+	btn_quit.add_theme_font_size_override("font_size", 17)
 	btn_quit.pressed.connect(func(): get_tree().quit())
 	btn_box.add_child(btn_quit)
 
 	var footer := Label.new()
-	footer.text = "操作提示：左键点击行走/交互 · WASD/方向键移动 · E/空格交互 · Tab 队伍与技能槽 · J 见闻志"
-	footer.position = Vector2(88, 668)
+	footer.text = "操作提示：左键/WASD 移动 · E 交互 · T 同行闲谈 · Tab 队伍技能 · J 见闻志 · M 九州总图"
+	footer.position = Vector2(88, 672)
 	footer.add_theme_font_size_override("font_size", 15)
 	footer.add_theme_color_override("font_color", Color(0.97, 0.91, 0.78))
 	footer.add_theme_color_override("font_outline_color", Color(0.14, 0.09, 0.05, 0.92))
@@ -111,7 +130,34 @@ func _ready() -> void:
 	add_child(footer)
 
 	_build_naming_modal()
+	_save_modal = SaveSlotModal.new()
+	add_child(_save_modal)
+	refresh_save_buttons()
 	AudioManager.play_bgm("town_bgm")
+
+func refresh_save_buttons() -> void:
+	var recent: Dictionary = GameState.get_most_recent_slot()
+	var has_any := not recent.is_empty() or GameState.has_save_file()
+	_btn_cont.disabled = not has_any
+	_btn_load_slots.disabled = not has_any
+	if not recent.is_empty():
+		_btn_cont.text = "继续游历（%s · %s）" % [String(recent["player_name"]), String(recent["scene_title"])]
+		_recent_lbl.text = "最近纪要：%s ｜ %s ｜ %s" % [
+			String(recent["label"]),
+			String(recent.get("faction_summary", "")),
+			String(recent.get("saved_at", ""))
+		]
+	elif GameState.has_save_file():
+		_btn_cont.text = "继续游历（读取已有纪要）"
+		_recent_lbl.text = "检测到已有游历存档，点击继续。"
+	else:
+		_btn_cont.text = "继续游历（暂无存档）"
+		_recent_lbl.text = "尚未保存旅途；完成关键事件后自动档亦将独立记录。"
+
+func open_load_slots_modal() -> void:
+	_naming_modal.visible = false
+	if _save_modal:
+		_save_modal.open_modal("load")
 
 func _build_naming_modal() -> void:
 	_naming_modal = PanelContainer.new()
@@ -167,8 +213,7 @@ func _build_naming_modal() -> void:
 	btn_def.text = "默认名「林青云」"
 	btn_def.pressed.connect(func():
 		AudioManager.play_sfx("click")
-		_name_input.text = GameState.DEFAULT_PLAYER_NAME
-		_name_err_lbl.text = ""
+		set_name_text(GameState.DEFAULT_PLAYER_NAME)
 	)
 	row.add_child(btn_def)
 
@@ -183,9 +228,15 @@ func _build_naming_modal() -> void:
 	btn_cancel.text = "返回"
 	btn_cancel.pressed.connect(func():
 		AudioManager.play_sfx("click")
+		_name_err_lbl.text = ""
 		_naming_modal.visible = false
 	)
 	row.add_child(btn_cancel)
+
+func set_name_text(raw: String) -> void:
+	_name_input.text = raw
+	# Always clear stale validation error when text is set programmatically or via preset button
+	_name_err_lbl.text = ""
 
 func open_naming_modal() -> void:
 	_name_err_lbl.text = ""
@@ -193,12 +244,17 @@ func open_naming_modal() -> void:
 	_name_input.grab_focus()
 	_name_input.caret_column = _name_input.text.length()
 
-func confirm_start_new_game() -> bool:
+func confirm_start_new_game(go_direct_to_town: bool = false) -> bool:
 	var res := GameState.validate_player_name(_name_input.text)
 	if not bool(res["ok"]):
 		_name_err_lbl.text = String(res["error"])
 		return false
+	_name_err_lbl.text = ""
 	AudioManager.play_sfx("click")
-	GameState.reset_new_game(String(res["name"]))
-	SceneRouter.go_to("huaiyin_town", Vector2(930, 650))
+	if go_direct_to_town:
+		GameState.reset_new_game(String(res["name"]), false)
+		SceneRouter.go_to("huaiyin_town", Vector2(930, 650))
+	else:
+		GameState.reset_new_game(String(res["name"]), true)
+		SceneRouter.go_to("opening_sequence")
 	return true
