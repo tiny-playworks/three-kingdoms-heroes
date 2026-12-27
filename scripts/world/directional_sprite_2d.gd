@@ -109,7 +109,7 @@ func _update_shadow_size(lift_ratio: float = 0.0) -> void:
 	var shrink := 1.0 - clampf(lift_ratio, 0.0, 1.0) * 0.07
 	_shadow.scale = Vector2(base_w * shrink, base_h * shrink) / 64.0
 
-func setup_character(char_id: String, fallback_svg_path: String = "", scale_val: float = 0.50) -> void:
+func setup_character(char_id: String, fallback_svg_path: String = "", scale_val: float = 0.50, combat := false) -> void:
 	character_id = char_id
 	sprite_scale = scale_val
 	_idle_frames.clear()
@@ -127,6 +127,9 @@ func setup_character(char_id: String, fallback_svg_path: String = "", scale_val:
 		_missing_dirs = Array(meta.get("missing_idle_directions", meta.get("missing_directions", []))).duplicate()
 		_missing_states = Array(meta.get("missing_states", [])).duplicate()
 		_known_art_notes = String(meta.get("known_art_notes", ""))
+		if combat and lookup_id == char_id:
+			for state in ["attack", "hit"]:
+				_load_combat_frames(state, meta.get(state, {}))
 		var idle_dict: Dictionary = meta.get("idle", {})
 		for d in idle_dict.keys():
 			var f: Dictionary = idle_dict[d]
@@ -162,6 +165,34 @@ func setup_character(char_id: String, fallback_svg_path: String = "", scale_val:
 			_placeholder_tex = load(fallback_svg_path)
 		_update_shadow_size(0.0)
 
+	_apply_current_frame()
+
+func _load_combat_frames(state: String, directions: Dictionary) -> void:
+	# Never fill a missing beat from another direction or character.
+	_combat_frames[state] = {}
+	for dir in directions:
+		var frames: Array[Dictionary] = []
+		for f in directions[dir]:
+			var path := String(f["path"])
+			if not ResourceLoader.exists(path):
+				break
+			var tex := load(path) as Texture2D
+			if tex == null:
+				break
+			frames.append({"tex": tex, "foot_x": f["foot_x"], "foot_y": f["foot_y"]})
+		if frames.size() == 3:
+			_combat_frames[state][dir] = frames
+
+func has_combat_frames(state: String, dir: String) -> bool:
+	return _combat_frames.get(state, {}).has(dir)
+
+# Combat beats are driven by the battle's impact clock, never the walk loop.
+func show_combat_frame(state: String, beat: int) -> void:
+	assert(state in ["attack", "hit"] and beat >= 0 and beat < 3)
+	anim_state = state
+	_frame_idx = beat
+	_sprite.position = Vector2.ZERO
+	_update_shadow_size()
 	_apply_current_frame()
 
 static func vector_to_dir8(vec: Vector2) -> String:
@@ -228,6 +259,10 @@ func set_audit_manual_frame(enabled: bool, state: String = "idle", dir8: String 
 func resolve_available_direction(requested: String, available_dict: Dictionary) -> String:
 	if available_dict.has(requested):
 		return requested
+	# Two-view foes face left or right toward the opponent on the wide board.
+	if available_dict.size() == 2 and available_dict.has("SW") and available_dict.has("NE"):
+		if requested.ends_with("W"): return "SW"
+		if requested.ends_with("E"): return "NE"
 	# Deterministic nearest-real-direction mapping WITHOUT mirroring:
 	match requested:
 		"S":
@@ -271,6 +306,8 @@ func get_direction_audit() -> Dictionary:
 		"is_fallback_direction": logical_dir != rendered_dir,
 		"native_idle_count": _idle_frames.size(),
 		"uses_walk_frames": anim_state == "walk" and _walk_frames.has(rendered_dir),
+		"uses_combat_frames": has_combat_frames(anim_state, logical_dir),
+		"frame": _frame_idx,
 		"has_any_walk_frames": not _walk_frames.is_empty(),
 		"flip_h": _sprite.flip_h if _sprite != null else false,
 		"missing_directions": _missing_dirs,
@@ -279,7 +316,7 @@ func get_direction_audit() -> Dictionary:
 	}
 
 func _process(delta: float) -> void:
-	if _sprite == null or _audit_manual_mode:
+	if _sprite == null or _audit_manual_mode or anim_state in ["attack", "hit"]:
 		return
 	if asset_tier == "real_han25d":
 		_sprite.flip_h = false # Strictly forbid mirroring on real art!
@@ -318,7 +355,10 @@ func _apply_current_frame() -> void:
 		_sprite.flip_h = false
 		_sprite.scale = Vector2(sprite_scale, sprite_scale)
 		var frame_data: Dictionary = {}
-		if anim_state == "walk" and not _walk_frames.is_empty():
+		if has_combat_frames(anim_state, logical_dir):
+			rendered_dir = logical_dir
+			frame_data = _combat_frames[anim_state][logical_dir][_frame_idx]
+		elif anim_state == "walk" and not _walk_frames.is_empty():
 			rendered_dir = resolve_available_direction(logical_dir, _walk_frames)
 			var arr: Array = _walk_frames[rendered_dir]
 			frame_data = arr[_frame_idx % arr.size()]

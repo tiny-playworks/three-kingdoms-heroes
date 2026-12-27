@@ -146,7 +146,10 @@ func _run() -> void:
 			preview.blend_rect(show,Rect2i(Vector2i.ZERO,show.get_size()),Vector2i(ox,oy))
 			preview.fill_rect(Rect2i(cell_x+198,line*330+300,25,1),Color("#dfcb80"))
 			total += 1
-		meta["combat_resource_status"] = "R30 source frames cut and keyed; pending runtime timing, exact-direction/fallback and visual playtest. Missing states remain until verified."
+		var nw := " plus NW attack only" if cid == "xu_chu" else ""
+		meta["combat_resource_status"] = "R30 exact attack and hit: SE, SW, NE%s. Other directions retain idle." % nw
+		for state in ["attack", "hit"]:
+			meta["missing_states"].erase(state)
 		line += 1
 	if total != 39 or total_green > 0:
 		push_error("Resource batch incomplete or residual green: %d / %d" % [total,total_green])

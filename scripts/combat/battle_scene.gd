@@ -428,12 +428,13 @@ func _create_unit_visual(u: Dictionary) -> void:
 	var dsprite := DirectionalSprite2D.new()
 	dsprite.name = "DirSprite"
 	holder.add_child(dsprite)
-	dsprite.setup_character(String(u.get("char_id", "")), String(u["sprite"]), 0.42)
+	dsprite.setup_character(String(u.get("char_id", "")), String(u["sprite"]), 0.42, true)
 	dsprite.set_direction("SE" if String(u["team"]) == "ally" else "SW")
 
 	var is_ally := String(u["team"]) == "ally"
 	var bar_border := ColorRect.new()
 	bar_border.name = "HpBorder"
+	bar_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_border.position = Vector2(-30, 6)
 	bar_border.size = Vector2(60, 9)
 	bar_border.color = Color(0.95, 0.90, 0.72, 0.85) if is_ally else Color(0.98, 0.72, 0.62, 0.85)
@@ -441,6 +442,7 @@ func _create_unit_visual(u: Dictionary) -> void:
 
 	var bar_bg := ColorRect.new()
 	bar_bg.name = "HpBg"
+	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.position = Vector2(-29, 7)
 	bar_bg.size = Vector2(58, 7)
 	bar_bg.color = Color(0.11, 0.08, 0.05, 0.94)
@@ -448,6 +450,7 @@ func _create_unit_visual(u: Dictionary) -> void:
 
 	var bar_fg := ColorRect.new()
 	bar_fg.name = "HpFg"
+	bar_fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_fg.position = Vector2(-28, 8)
 	bar_fg.size = Vector2(56, 5)
 	bar_fg.color = Color(0.24, 0.84, 0.48) if is_ally else Color(0.92, 0.28, 0.22)
@@ -455,7 +458,9 @@ func _create_unit_visual(u: Dictionary) -> void:
 
 	var npill := PanelContainer.new()
 	npill.name = "NamePill"
-	npill.position = Vector2(-34, -104 if dsprite.asset_tier == "real_han25d" else -92)
+	npill.position = Vector2(-34, -116 if dsprite.asset_tier == "real_han25d" else -92)
+	if dsprite.character_id == "xu_chu":
+		npill.position.y = -138 # Clear the hammer even at the top of its arc.
 	npill.custom_minimum_size = Vector2(56, 19)
 	npill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p_border := Color(0.34, 0.84, 0.62, 0.90) if is_ally else Color(0.94, 0.36, 0.28, 0.92)
@@ -508,7 +513,7 @@ func _refresh_unit_visual(u: Dictionary) -> void:
 	if not unit_nodes.has(uid):
 		return
 	var holder: Node2D = unit_nodes[uid]
-	if not bool(u["alive"]):
+	if not bool(u["alive"]) and holder.get_node("DirSprite").anim_state != "hit":
 		holder.visible = false
 		return
 	holder.visible = true
@@ -1787,7 +1792,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# Battlefield Mouse Hover & Click in move_select / target_select
 	if event is InputEventMouseMotion:
-		var c := screen_to_cell(get_global_mouse_position())
+		var c := screen_to_cell(make_canvas_position_local(event.position))
 		if c != hovered_cell:
 			hovered_cell = c
 			if input_mode == "move_select" and reachable_cells.has(c) and c != current_unit["cell"]:
@@ -1797,7 +1802,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_hover_inspector(c)
 			_redraw_grid()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var c := screen_to_cell(get_global_mouse_position())
+		var c := screen_to_cell(make_canvas_position_local(event.position))
 		if c.x < 0:
 			return
 		if input_mode == "move_select":
@@ -1882,7 +1887,7 @@ func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
 	TimelineEngine.advance_clock(current_unit, moved_steps_this_turn, TimelineEngine.skill_delay(sk))
 	_tick_unit_buffs(current_unit)
 	_refresh_unit_visual(current_unit)
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.07 if sk.target_type in ["enemy", "self_aoe"] else 0.28).timeout
 	_advance_to_next_turn()
 
 func _run_enemy_turn() -> void:
@@ -1916,7 +1921,7 @@ func _run_enemy_turn() -> void:
 	TimelineEngine.advance_clock(current_unit, steps, TimelineEngine.skill_delay(sk))
 	_tick_unit_buffs(current_unit)
 	_refresh_unit_visual(current_unit)
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.07 if sk.target_type in ["enemy", "self_aoe"] else 0.28).timeout
 	_advance_to_next_turn()
 
 func _team_has_passive(team_name: String, passive_id: String, board: Array = units) -> bool:
@@ -2049,28 +2054,101 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 			_apply_ally_support_effect(attacker, sk, ally)
 		return
 
-	var a_node: Node2D = unit_nodes[String(attacker["uid"])]
-	var orig_pos: Vector2 = a_node.position
-	var target_pt := cell_to_screen(target_cell)
-	_face_unit_toward(attacker, target_pt)
-	var dir_vec := (target_pt - orig_pos).normalized() * 20.0
-	if dir_vec.length() < 1.0:
-		dir_vec = Vector2(0, -14)
-	var tw := create_tween()
-	tw.tween_property(a_node, "position", orig_pos + dir_vec, 0.10)
-	tw.tween_property(a_node, "position", orig_pos, 0.13)
-	AudioManager.play_sfx("hit")
-	await tw.finished
+	# A single clock owns pose changes and resolution. The holder, HP bar
+	# and grid cell never move during a strike, even for static art.
+	var origin := cell_to_screen(attacker.cell)
+	var aim := cell_to_screen(target_cell)
+	if ttype == "self_aoe" and not targets.is_empty():
+		aim = cell_to_screen(targets[0].cell)
+	_face_unit_toward(attacker, aim)
+	var actor: DirectionalSprite2D = unit_nodes[attacker.uid].get_node("DirSprite")
+	var reach := 4.0 if actor.has_combat_frames("attack", actor.logical_dir) else 14.0
+	var heavy := actor.character_id == "xu_chu"
+	var forward := origin.direction_to(aim)
+	_set_mode_prompt("【%s】" % sk_name, "%s 出招" % attacker.name)
+	_update_timeline_ui(0, 0, false)
+	_redraw_grid()
+	# Keep a foreground ally's nameplate out of the action in stacked rows.
+	var obscuring: Array[Node2D] = []
+	var labels: Array[Control] = []
+	for holder: Node2D in unit_nodes.values():
+		if not holder.visible:
+			continue
+		for focus: Vector2 in [origin, aim]:
+			var offset := holder.position - focus
+			if offset.x == 0 and offset.y > 0 and offset.y <= 120:
+				labels.append(holder.get_node("NamePill"))
+				labels.back().hide()
+				if holder.position != origin and holder.position != aim:
+					obscuring.append(holder)
+					holder.modulate.a = 0.38
+				break
+	actor.z_index = 2
+	actor.show_combat_frame("attack", 0)
+	var swing := create_tween()
+	swing.tween_property(actor, "position", -forward * 3.0, 0.16 if heavy else 0.10)
+	swing.tween_property(actor, "position", forward * reach, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await swing.finished
+
+	actor.show_combat_frame("attack", 1)
+	var reactions := {}
+	if not targets.is_empty() or fire_barrels.has(target_cell):
+		AudioManager.play_sfx("hit")
+	_resolve_strike(attacker, sk, target_cell, targets, reactions)
+	_refresh_status_strip()
+	_redraw_grid()
+	await get_tree().create_timer(0.11 if heavy else 0.09).timeout
+
+	actor.show_combat_frame("attack", 2)
+	var recover := create_tween().set_parallel()
+	recover.tween_property(actor, "position", Vector2.ZERO, 0.11)
+	for victim in reactions:
+		victim.show_combat_frame("hit", 1)
+		victim.modulate = Color.WHITE
+		recover.tween_property(victim, "position", Vector2.ZERO, 0.11)
+	await recover.finished
+	for victim in reactions:
+		victim.show_combat_frame("hit", 2)
+	await get_tree().create_timer(0.09).timeout
+	actor.set_anim_state("idle")
+	actor.z_index = 0
+	for holder in obscuring:
+		holder.modulate.a = 1.0
+	for label in labels:
+		label.show()
+	for victim in reactions:
+		victim.z_index = 0
+		victim.set_direction(reactions[victim].facing)
+		victim.set_anim_state("idle")
+		_refresh_unit_visual(reactions[victim].unit)
+
+func _start_reaction(u: Dictionary, source: Vector2, reactions: Dictionary) -> void:
+	var holder: Node2D = unit_nodes[u.uid]
+	var victim: DirectionalSprite2D = holder.get_node("DirSprite")
+	# Direct + splash damage on one beat produce just one recoil.
+	if reactions.has(victim):
+		return
+	reactions[victim] = {"unit": u, "facing": victim.logical_dir}
+	_face_unit_toward(u, source)
+	victim.z_index = 1
+	victim.show_combat_frame("hit", 0)
+	victim.modulate = Color(1.35, 0.84, 0.76)
+	victim.position = source.direction_to(holder.position) * 5.0
+
+func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i, targets: Array[Dictionary], reactions: Dictionary) -> void:
+	var sk_name := String(sk.get("name", "行动"))
+	var eff := String(sk.get("effect", "none"))
 
 	if targets.is_empty():
 		if fire_barrels.has(target_cell):
-			detonate_fire_barrel(target_cell, String(attacker["name"]))
+			detonate_fire_barrel(target_cell, String(attacker["name"]), reactions)
 		else:
 			_add_log("%s 施展「%s」，周围暂无敌军。" % [attacker["name"], sk_name])
 		return
 
 	var barrels_to_pop: Array[Vector2i] = []
 	for t in targets:
+		_start_reaction(t, cell_to_screen(attacker.cell), reactions)
 		var dmg := _estimate_skill_damage(attacker, sk, t, units)
 		var extra_msg := ""
 		var target_has_mingbian := _team_has_passive(String(t["team"]), "qingyi_mingbian", units)
@@ -2120,7 +2198,7 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 			_refresh_unit_visual(attacker)
 			extra_msg = "，士别三日全额破甲、推条+%d且净除自身异常！" % push
 
-		var pos: Vector2 = cell_to_screen(t["cell"]) - Vector2(0, 82)
+		var pos: Vector2 = cell_to_screen(t["cell"]) - Vector2(0, 169)
 		var tag_txt := " 九曜星落!" if eff == "star_reversal" else (" 士别三日!" if eff == "shibie_burst" else (" 白衣破甲!" if eff == "true_armor_ignore" else (" 策锋护阵!" if eff == "armor_break_and_ward" else (" 调停折锋!" if eff == "diplomatic_pacify" else (" 窃条!" if eff == "timeline_steal" else (" 震击!" if eff == "stagger_push" else (" 缓行!" if eff == "slow_and_push" else "")))))))
 		var float_col := Color(0.55, 0.96, 1.0) if eff == "star_reversal" else Color(1.0, 0.88, 0.35)
 		_spawn_floating_text(pos, "-%d%s" % [dmg, tag_txt], float_col)
@@ -2134,9 +2212,9 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		_collect_barrels(t["cell"], barrels_to_pop)
 
 	for bcell in barrels_to_pop:
-		detonate_fire_barrel(bcell, String(attacker["name"]))
+		detonate_fire_barrel(bcell, String(attacker["name"]), reactions)
 
-func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String) -> int:
+func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String, reactions = null) -> int:
 	if not fire_barrels.has(barrel_cell):
 		return 0
 	var holder: Node2D = fire_barrels[barrel_cell]
@@ -2145,11 +2223,14 @@ func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String) -> int:
 	astar.set_point_solid(barrel_cell, false)
 	if is_instance_valid(holder):
 		holder.queue_free()
-	AudioManager.play_sfx("hit")
+	if reactions == null:
+		AudioManager.play_sfx("hit")
 	_spawn_floating_text(cell_to_screen(barrel_cell) - Vector2(0, 56), "火油引爆! +38推条", Color(1.0, 0.48, 0.16))
 	var hit_cnt := 0
 	for u in units:
 		if _in_blast(u, barrel_cell):
+			if reactions != null:
+				_start_reaction(u, cell_to_screen(barrel_cell), reactions)
 			hit_cnt += 1
 			TimelineEngine.apply_barrel_hit(u)
 			_spawn_floating_text(cell_to_screen(u["cell"]) - Vector2(0, 102), "灼伤 -36", Color(1.0, 0.42, 0.16))
@@ -2161,20 +2242,14 @@ func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String) -> int:
 	return hit_cnt
 
 func _spawn_floating_text(pos: Vector2, txt: String, col: Color) -> void:
-	# Prune expired float boxes and resolve non-overlapping vertical/horizontal lanes
-	var now_ms := Time.get_ticks_msec()
-	var kept: Array[Dictionary] = []
-	for item in _active_float_rects:
-		if int(item["expire_ms"]) > now_ms:
-			kept.append(item)
-	_active_float_rects = kept
-
 	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var border_col := Color(col.r, col.g, col.b, 0.88)
 	pill.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.09, 0.06, 0.04, 0.90), border_col, 2, 6))
 	pill.z_index = 26
 
 	var l := Label.new()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.text = txt
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_override("font", UITheme.get_title_font())
@@ -2194,32 +2269,36 @@ func _spawn_floating_text(pos: Vector2, txt: String, col: Color) -> void:
 	pill.custom_minimum_size = Vector2(est_w, est_h)
 	pill.size = Vector2(est_w, est_h)
 
-	var place := Vector2(clampf(pos.x - est_w * 0.5, 220.0, 1060.0 - est_w), clampf(pos.y - 16.0, 86.0, 580.0))
-	var cand_rect := Rect2(place, Vector2(est_w + 6.0, est_h + 6.0))
-	for _attempt in range(12):
-		var hit := false
-		for item in _active_float_rects:
-			if cand_rect.intersects(Rect2(item["rect"])):
-				hit = true
-				break
-		if not hit:
-			break
-		# Prefer stacking cleanly upward first; if near slim 68px top timeline bar, fan laterally inside safe arena
-		if place.y - 32.0 >= 84.0:
-			place.y -= 32.0
-		else:
-			var nudge := est_w + 10.0 if (_attempt % 2 == 0) else -(est_w + 10.0)
-			place.x = clampf(place.x + nudge, 220.0, 1060.0 - est_w)
-			place.y = clampf(pos.y - 16.0 - float((_attempt / 2) * 30), 84.0, 580.0)
-		cand_rect = Rect2(place, Vector2(est_w + 6.0, est_h + 6.0))
-
+	# Reserve the entire upward sweep until the fade actually finishes.
+	# Wall time diverges from tween time on slow frames or fixed-FPS runs.
+	var lane := _float_lane(pos, pill.size)
+	var place := lane.position + Vector2(0, 24)
 	pill.position = place
-	_active_float_rects.append({"rect": cand_rect, "expire_ms": now_ms + 980})
+	var entry := {"rect": lane}
+	_active_float_rects.append(entry)
 
 	var tw := create_tween()
 	tw.tween_property(pill, "position:y", place.y - 24.0, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(pill, "modulate:a", 0.0, 0.36)
-	tw.tween_callback(pill.queue_free)
+	tw.tween_callback(func():
+		_active_float_rects.erase(entry)
+		pill.queue_free()
+	)
+
+func _float_lane(pos: Vector2, size: Vector2) -> Rect2:
+	var lane_size := size + Vector2(6, 30)
+	var base := Vector2(clampf(pos.x - size.x * 0.5, 120, 1160 - size.x), clampf(pos.y - 40, 84, 532))
+	var above := floori((base.y - 84) / lane_size.y)
+	for row in 10:
+		var offset := -row if row <= above else row - above
+		for col in [0, 1, -1, 2, -2, 3, -3, 4, -4]:
+			var pt := base + Vector2(col, offset) * lane_size
+			if pt.x < 80 or pt.x + size.x > 1200 or pt.y > 548:
+				continue
+			var rect := Rect2(pt, lane_size)
+			if not _active_float_rects.any(func(item): return rect.intersects(item.rect)):
+				return rect
+	return Rect2(base, lane_size)
 
 func _check_battle_end() -> bool:
 	if battle_phase in ["victory", "defeat", "recovering", "retreated"]:

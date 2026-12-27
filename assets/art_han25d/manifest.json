@@ -1043,7 +1043,7 @@
 					}
 				]
 			},
-			"combat_resource_status": "R30 source frames cut and keyed; pending runtime timing, exact-direction/fallback and visual playtest. Missing states remain until verified.",
+			"combat_resource_status": "R30 exact attack and hit: SE, SW, NE. Other directions retain idle.",
 			"hit": {
 				"NE": [
 					{
@@ -1186,9 +1186,7 @@
 			"missing_directions": [],
 			"missing_idle_directions": [],
 			"missing_states": [
-				"attack",
-				"skill",
-				"hit"
+				"skill"
 			],
 			"missing_walk_directions": [],
 			"native_directions": [
@@ -2363,7 +2361,7 @@
 					}
 				]
 			},
-			"combat_resource_status": "R30 source frames cut and keyed; pending runtime timing, exact-direction/fallback and visual playtest. Missing states remain until verified.",
+			"combat_resource_status": "R30 exact attack and hit: SE, SW, NE plus NW attack only. Other directions retain idle.",
 			"hit": {
 				"NE": [
 					{
@@ -2507,9 +2505,7 @@
 			"missing_idle_directions": [],
 			"missing_states": [
 				"walk(all_8_dirs)",
-				"attack",
-				"skill",
-				"hit"
+				"skill"
 			],
 			"missing_walk_directions": [
 				"S",
