@@ -58,7 +58,7 @@ func _build_scene() -> void:
 
 	# NPCs arranged cleanly in front of the new courier station steps, hitching shed & Bowang road
 	_npc_guanyu = add_npc("guanyu", "河东义士·关羽", "res://assets/art_han25d/chars/guanyu/idle_SE.webp", Vector2(615, 535), "", "SE", 0.50)
-	_npc_pursuer = add_npc("hedong_pursuer_cap", "河东追捕校尉", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(805, 550), "", "SW", 0.48)
+	_npc_pursuer = add_npc("hedong_pursuer_cap", "河东追捕校尉", "res://assets/art_han25d/chars/hedong_pursuer_cap/idle_SW.webp", Vector2(805, 550), "", "SW", 0.48)
 	_npc_innkeeper = add_npc("west_post_keeper", "古驿老掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1155, 515), "", "SW", 0.47)
 	_npc_zhaoyun = add_npc("zhaoyun", "常山侠士·赵云", "res://assets/art_han25d/chars/zhaoyun/idle_SE.webp", Vector2(375, 555), "", "SE", 0.48)
 	_npc_bowang_refugee = add_npc("bowang_refugee", "博望流民阿嫂", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(305, 615), "", "SE", 0.46)
@@ -157,7 +157,7 @@ func _talk_guanyu() -> void:
 	])
 
 func _talk_pursuer() -> void:
-	var p_p := "res://assets/art_han25d/portraits/tiezhua_xiong.webp"
+	var p_p := "res://assets/art_han25d/portraits/hedong_pursuer_cap.webp"
 	var choices: Array = [
 		{"id": "gy_path_fight", "label": "拔剑护住关羽，与河东追兵正面交锋！", "style": "crimson"}
 	]

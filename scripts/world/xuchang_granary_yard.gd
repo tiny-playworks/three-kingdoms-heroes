@@ -35,7 +35,7 @@ func _build_scene() -> void:
 	add_portal("exit_granary", Rect2(955, 650, 175, 95), "许昌朱雀大街")
 
 	# Masked Granary Captain blocking the central hoarded grain carts!
-	_npc_captain = add_npc("granary_captain", "官仓假校尉", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(790, 485), "", "SW", 0.49)
+	_npc_captain = add_npc("granary_captain", "官仓假校尉", "res://assets/art_han25d/chars/granary_captain/idle_SW.webp", Vector2(790, 485), "", "SW", 0.49)
 	_refresh_yard_visuals()
 
 func _refresh_yard_visuals() -> void:
@@ -77,7 +77,7 @@ func _inspect_secret_table() -> void:
 		}])
 
 func _talk_captain() -> void:
-	var p_cap := "res://assets/art_han25d/portraits/tiezhua_xiong.webp"
+	var p_cap := "res://assets/art_han25d/portraits/granary_captain.webp"
 	dialogue.start_dialogue([
 		{"speaker": "官仓假校尉", "title": "司天暗脉管事", "portrait": p_cap,
 		 "text": "什么人竟敢夜闯许昌西仓？！这些救荒粮奉洛阳大人之命绝不可外流——识相的立刻滚蛋，否则休怪我等私兵刀戟无眼！",

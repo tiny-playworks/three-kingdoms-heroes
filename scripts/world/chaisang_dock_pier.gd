@@ -94,7 +94,7 @@ func _build_scene() -> void:
 
 	# NPCs (Reused real B2 candidates, explicitly documented in ASSET_TRACKER.md)
 	_npc_ganning = add_npc("ganning", "锦帆水侠·甘宁", "res://assets/art_han25d/chars/ganning/idle_SW.webp", Vector2(665, 535), "", "SW", 0.49)
-	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督战", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
+	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督战", "res://assets/art_han25d/chars/smuggler_captain/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
 	_npc_quartermaster = add_npc("dock_quartermaster", "水坞船行掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1075, 485), "", "SW", 0.47)
 	_npc_lumeng = add_npc("lumeng", "江东少将·吕蒙", "res://assets/art_han25d/chars/lumeng/idle_SW.webp", Vector2(1195, 570), "", "SW", 0.48)
 
@@ -219,7 +219,7 @@ func _talk_ganning() -> void:
 	])
 
 func _talk_smuggler() -> void:
-	var p_s := "res://assets/art_han25d/portraits/tiezhua_xiong.webp"
+	var p_s := "res://assets/art_han25d/portraits/smuggler_captain.webp"
 	var choices: Array = [
 		{"id": "cs_path_raid", "label": "拔剑揭破伪商面目，与甘宁联手突袭柴桑水坞！", "style": "crimson"}
 	]

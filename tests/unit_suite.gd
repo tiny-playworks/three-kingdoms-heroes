@@ -593,10 +593,30 @@ func _run_all() -> void:
 
 	_test_round25()
 	_test_round28()
+	_test_round29()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
 	get_tree().quit(0 if failed == 0 else 1)
+
+func _test_round29() -> void:
+	DirectionalSprite2D.clear_manifest_cache()
+	var m29: Dictionary = DirectionalSprite2D.load_manifest()
+	var chars29: Dictionary = m29.get("characters", {})
+	var r29_ids := [
+		"granary_captain", "masked_halberdier", "masked_crossbowman",
+		"hedong_pursuer_cap", "hedong_spearman", "hedong_scout",
+		"smuggler_captain", "hook_sailor", "oil_thrower"
+	]
+	for eid in r29_ids:
+		var has_native := chars29.has(eid) and Dictionary(chars29[eid].get("idle", {})).has("SW") and Dictionary(chars29[eid].get("idle", {})).has("NE")
+		var no_alias := not DirectionalSprite2D.CANDIDATE_SPRITE_ALIAS.has(eid)
+		var tpl: Dictionary = DataRegistry.get_enemy_template(eid)
+		var has_port := String(tpl.get("portrait", "")).ends_with("/" + eid + ".webp") and ResourceLoader.exists(String(tpl.get("portrait", "")))
+		_check(has_native and no_alias and has_port, "R29 enemy independent SW/NE + portrait + zero alias: " + eid)
+	var sp_tpl: Dictionary = DataRegistry.get_enemy_template("hedong_spearman")
+	var sp_bs: Dictionary = sp_tpl.get("base_stats", {})
+	_check(String(sp_tpl.get("name", "")) == "河东长矛步卒" and int(sp_bs.get("max_hp", 0)) == 100 and int(sp_bs.get("move", 0)) == 3, "Nanyang foot spearman name aligned honestly (河东长矛步卒) with unchanged stats")
 
 func _test_round28() -> void:
 	var m28: Dictionary = DirectionalSprite2D.load_manifest()

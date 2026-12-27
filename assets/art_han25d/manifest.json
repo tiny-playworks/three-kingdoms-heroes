@@ -527,6 +527,52 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"granary_captain": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 90,
+					"foot_y": 237,
+					"height": 241,
+					"path": "res://assets/art_han25d/chars/granary_captain/idle_NE.webp",
+					"width": 220
+				},
+				"SW": {
+					"foot_x": 133,
+					"foot_y": 238,
+					"height": 242,
+					"path": "res://assets/art_han25d/chars/granary_captain/idle_SW.webp",
+					"width": 217
+				}
+			},
+			"known_art_notes": "R29 Xuchang masked granary captain (saber right hand, scabbard left, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"guanyu": {
 			"asset_tier": "real_han25d",
 			"idle": {
@@ -727,6 +773,190 @@
 				"NE",
 				"E",
 				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"hedong_pursuer_cap": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 93,
+					"foot_y": 238,
+					"height": 241,
+					"path": "res://assets/art_han25d/chars/hedong_pursuer_cap/idle_NE.webp",
+					"width": 227
+				},
+				"SW": {
+					"foot_x": 138,
+					"foot_y": 238,
+					"height": 241,
+					"path": "res://assets/art_han25d/chars/hedong_pursuer_cap/idle_SW.webp",
+					"width": 225
+				}
+			},
+			"known_art_notes": "R29 Nanyang Hedong pursuing captain (saber right hand, scabbard left, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"hedong_scout": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 52,
+					"foot_y": 218,
+					"height": 221,
+					"path": "res://assets/art_han25d/chars/hedong_scout/idle_NE.webp",
+					"width": 149
+				},
+				"SW": {
+					"foot_x": 92,
+					"foot_y": 218,
+					"height": 221,
+					"path": "res://assets/art_han25d/chars/hedong_scout/idle_SW.webp",
+					"width": 140
+				}
+			},
+			"known_art_notes": "R29 Nanyang Hedong scout (dagger right hand, bamboo tube left, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"hedong_spearman": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 53,
+					"foot_y": 243,
+					"height": 246,
+					"path": "res://assets/art_han25d/chars/hedong_spearman/idle_NE.webp",
+					"width": 130
+				},
+				"SW": {
+					"foot_x": 75,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/hedong_spearman/idle_SW.webp",
+					"width": 128
+				}
+			},
+			"known_art_notes": "R29 Nanyang Hedong foot spearman (unmounted; display name aligned to 河东长矛步卒; spear right hand, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"hook_sailor": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 53,
+					"foot_y": 226,
+					"height": 229,
+					"path": "res://assets/art_han25d/chars/hook_sailor/idle_NE.webp",
+					"width": 159
+				},
+				"SW": {
+					"foot_x": 105,
+					"foot_y": 230,
+					"height": 233,
+					"path": "res://assets/art_han25d/chars/hook_sailor/idle_SW.webp",
+					"width": 157
+				}
+			},
+			"known_art_notes": "R29 Chaisang hook-sickle sailor (polearm right hand, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
 			],
 			"native_walk_directions": [],
 			"walk": {}
@@ -1323,6 +1553,98 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"masked_crossbowman": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 57,
+					"foot_y": 218,
+					"height": 221,
+					"path": "res://assets/art_han25d/chars/masked_crossbowman/idle_NE.webp",
+					"width": 187
+				},
+				"SW": {
+					"foot_x": 125,
+					"foot_y": 218,
+					"height": 221,
+					"path": "res://assets/art_han25d/chars/masked_crossbowman/idle_SW.webp",
+					"width": 179
+				}
+			},
+			"known_art_notes": "R29 Xuchang masked repeating-crossbowman (crossbow right hand, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"masked_halberdier": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 56,
+					"foot_y": 256,
+					"height": 259,
+					"path": "res://assets/art_han25d/chars/masked_halberdier/idle_NE.webp",
+					"width": 156
+				},
+				"SW": {
+					"foot_x": 97,
+					"foot_y": 255,
+					"height": 258,
+					"path": "res://assets/art_han25d/chars/masked_halberdier/idle_SW.webp",
+					"width": 151
+				}
+			},
+			"known_art_notes": "R29 Xuchang masked halberdier (halberd right hand, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"merchant_chen": {
 			"asset_tier": "real_han25d",
 			"idle": {
@@ -1409,6 +1731,52 @@
 			],
 			"native_idle_directions": [
 				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"oil_thrower": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 52,
+					"foot_y": 220,
+					"height": 224,
+					"path": "res://assets/art_han25d/chars/oil_thrower/idle_NE.webp",
+					"width": 116
+				},
+				"SW": {
+					"foot_x": 62,
+					"foot_y": 219,
+					"height": 223,
+					"path": "res://assets/art_han25d/chars/oil_thrower/idle_SW.webp",
+					"width": 112
+				}
+			},
+			"known_art_notes": "R29 Chaisang fire-oil thrower (ceramic oil jar right arm, SW/NE, zero flip_h).",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
 			],
 			"native_walk_directions": [],
 			"walk": {}
@@ -1607,6 +1975,52 @@
 				}
 			},
 			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
+			"missing_idle_directions": [
+				"S",
+				"W",
+				"NW",
+				"N",
+				"E",
+				"SE"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"smuggler_captain": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 95,
+					"foot_y": 238,
+					"height": 241,
+					"path": "res://assets/art_han25d/chars/smuggler_captain/idle_NE.webp",
+					"width": 232
+				},
+				"SW": {
+					"foot_x": 141,
+					"foot_y": 238,
+					"height": 241,
+					"path": "res://assets/art_han25d/chars/smuggler_captain/idle_SW.webp",
+					"width": 229
+				}
+			},
+			"known_art_notes": "R29 Chaisang disguised smuggler captain (saber right hand, scabbard left, SW/NE, zero flip_h).",
 			"missing_idle_directions": [
 				"S",
 				"W",
