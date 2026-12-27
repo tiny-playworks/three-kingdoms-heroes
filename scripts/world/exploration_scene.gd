@@ -358,7 +358,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var world_pt := get_global_mouse_position()
+		var world_pt := make_canvas_position_local(event.position)
 		_click_ring_pos = world_pt
 		_click_ring_timer = 0.45
 		queue_redraw()

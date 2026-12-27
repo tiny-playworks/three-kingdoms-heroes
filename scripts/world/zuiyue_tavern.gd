@@ -47,6 +47,9 @@ func _build_scene() -> void:
 
 func _spawn_player() -> void:
 	super._spawn_player()
+	# Keep the cutaway centered even though the walkable floor is much smaller.
+	camera.limit_right = 1280
+	camera.limit_bottom = 720
 	if player and player.visual:
 		player.sprite_scale = 0.38
 		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
@@ -140,12 +143,14 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			AudioManager.play_sfx("fanfare")
 			_refresh_tavern_visuals()
 			if late:
+				GameState.save_story_checkpoint()
 				dialogue.start_dialogue(DataRegistry.huaiyin_lines("late_join"))
 				return
 			GameState.route_choice = choice_id.trim_prefix("route_")
 			GameState.quest_stage = 2
 			var delta := DataRegistry.huaiyin_virtues("xuchu_tavern_dual_route", choice_id)
 			GameState.add_virtues(delta.x, delta.y, delta.z)
+			GameState.save_story_checkpoint()
 			var reply := DataRegistry.huaiyin_lines("join_" + GameState.route_choice)
 			reply.append_array(DataRegistry.huaiyin_lines("join_hint"))
 			dialogue.start_dialogue(reply)

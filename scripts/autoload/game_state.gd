@@ -638,6 +638,8 @@ func get_quest_objective() -> String:
 			return "曹魏三英归位！速赴许昌驿亭查收河内司马氏密札（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
 		if u_cnt >= STRATEGIST_THRESHOLD and not bool(world_flags.get("zhou_yu_letter_received", false)):
 			return "东吴三英归位！速赴柴桑江口集市查收建业周瑜琴笺（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
+		if not has_hero("xu_chu") and current_scene in ["huaiyin_town", "zuiyue_tavern"]:
+			return "古渡事了，许褚仍在醉月酒肆等你。可邀他同行，也可先去别处游历。"
 		return "自由游历九州（魏%d/3 · 蜀%d/3 · 吴%d/3）：槐荫、许昌、南阳、柴桑常开，按 J 查见闻志。" % [w_cnt, s_cnt, u_cnt]
 	var stages: Dictionary = DataRegistry.quests.get("main_quest", {}).get("stages", {})
 	return String(stages.get(str(quest_stage), "自由游历九州。"))
@@ -940,6 +942,13 @@ func save_to_slot(slot_idx: int, override_path: String = "") -> bool:
 	f.close()
 	toast_requested.emit("已存盘至【%s】。" % get_slot_label(slot_idx))
 	return true
+
+func save_story_checkpoint() -> void:
+	# Legacy single-file tests have no isolated autosave slot.
+	if active_save_path != SAVE_PATH and save_dir_override.is_empty():
+		return
+	if not SceneRouter.is_in_battle and not save_autosave():
+		toast_requested.emit("自动存档未成功，请在系统菜单中手动存盘。")
 
 func save_autosave(override_path: String = "") -> bool:
 	var target := override_path if override_path != "" else resolve_slot_path(0)

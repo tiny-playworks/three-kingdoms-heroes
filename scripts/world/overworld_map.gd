@@ -16,7 +16,7 @@ var dialogue: DialogueBox
 var encounter_sys: EncounterSystem
 
 var move_speed: float = WorldRegistry.DEFAULT_WALK_SPEED
-var click_target: Vector2 = Vector2(-1, -1)
+var _walk_path := PackedVector2Array()
 var pending_node_id: String = ""
 var overview_mode: bool = false
 var logical_steps_walked: float = 0.0
@@ -36,6 +36,7 @@ var _terrain_panel: PanelContainer
 var _terrain_lbl: Label
 var _cam_tween: Tween
 var _obstacle_polygons: Array[PackedVector2Array] = []
+var _occlusion := ShaderMaterial.new()
 
 func _ready() -> void:
 	encounter_sys = EncounterSystem.new()
@@ -78,6 +79,7 @@ func _ready() -> void:
 	_overview_markers.visible = false
 	add_child(_overview_markers)
 
+	_occlusion.shader = preload("res://scripts/world/world_occlusion.gdshader")
 	_build_world_exteriors_and_overview()
 
 	player = CharacterActor.new()
@@ -93,6 +95,7 @@ func _ready() -> void:
 		sp = Vector2(6855, 3575)
 	SceneRouter.pending_spawn = Vector2(-1, -1)
 	player.position = _clamp_to_frontier(sp)
+	_occlusion.set_shader_parameter("traveller", player.position)
 	_ysort_world.add_child(player)
 	if player.name_lbl:
 		player.name_lbl.add_theme_font_size_override("font_size", 12)
@@ -138,10 +141,12 @@ func _ready() -> void:
 	add_child(dialogue)
 	dialogue.dialogue_opened.connect(func():
 		hud.set_toolbar_visible(false)
+		if _toggle_btn: _toggle_btn.hide()
 		if _terrain_panel: _terrain_panel.visible = false
 	)
 	dialogue.choice_selected.connect(func(cid: String):
-		hud.set_toolbar_visible(true)
+		hud.set_toolbar_visible(not overview_mode)
+		_toggle_btn.show()
 		if _terrain_panel: _terrain_panel.visible = not overview_mode
 		var mres: Dictionary = MentorSystem.handle_choice(GameState, cid)
 		if bool(mres.get("handled", false)):
@@ -157,12 +162,14 @@ func _ready() -> void:
 		_on_dialogue_choice(cid)
 	)
 	dialogue.dialogue_finished.connect(func():
-		hud.set_toolbar_visible(true)
+		hud.set_toolbar_visible(not overview_mode)
+		_toggle_btn.show()
 		if _terrain_panel: _terrain_panel.visible = not overview_mode
 	)
 
 	_build_map_hud_controls()
 	hud.modal_state_changed.connect(func(is_open: bool):
+		_toggle_btn.visible = not is_open and not dialogue.is_open()
 		if _terrain_panel:
 			_terrain_panel.visible = not is_open and not dialogue.is_open() and not overview_mode
 	)
@@ -208,6 +215,7 @@ func _build_world_exteriors_and_overview() -> void:
 				if bool(em.get("align_to_gate", false)):
 					sp.offset = -Vector2(float(em["gate_x"]), float(em["gate_y"])) + (gate_pos - sp.position) / sc
 				sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				sp.material = _occlusion
 				if n.has("exterior_tint"):
 					sp.modulate = Color(n["exterior_tint"])
 				_ysort_world.add_child(sp)
@@ -275,6 +283,7 @@ func _build_world_exteriors_and_overview() -> void:
 			tsp.scale = Vector2(scv, scv)
 			tsp.offset = Vector2(-180.0, -330.0)
 			tsp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tsp.material = _occlusion
 			_ysort_world.add_child(tsp)
 
 	# 2. M / Esc Zoomed-Out 13-Province & 18-City Overview Layer (EXACT SAME 10880x6120 coordinates!)
@@ -346,7 +355,8 @@ func _build_map_hud_controls() -> void:
 
 	_toggle_btn = Button.new()
 	_toggle_btn.text = "九州总图 [M]"
-	_toggle_btn.position = Vector2(1098, 16)
+	_toggle_btn.position = Vector2(1098, 94)
+	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.size = Vector2(164, 42)
 	_toggle_btn.add_theme_font_size_override("font_size", 16)
 	UITheme.style_jade_button(_toggle_btn)
@@ -372,6 +382,8 @@ func _build_map_hud_controls() -> void:
 
 func set_overview_mode(enable: bool, instant: bool = false) -> void:
 	overview_mode = enable
+	_terrain_panel.visible = not enable
+	hud.set_toolbar_visible(not enable)
 	_toggle_btn.text = "返回行走 [M]" if overview_mode else "九州总图 [M]"
 	_local_labels.visible = not overview_mode
 	if _overview_bg:
@@ -413,6 +425,49 @@ func _is_blocked(pt: Vector2) -> bool:
 			return true
 	return false
 
+func _clear_segment(a: Vector2, b: Vector2) -> bool:
+	for poly in _obstacle_polygons:
+		for i in poly.size():
+			if Geometry2D.segment_intersects_segment(a, b, poly[i - 1], poly[i]) != null:
+				return false
+	return true
+
+# The exterior footprints are convex diamonds. Only build a visibility
+# graph on a blocked click, using corners just outside the actual walls.
+func _path_to(dest: Vector2) -> PackedVector2Array:
+	var start := player.position
+	if _is_blocked(dest):
+		return PackedVector2Array()
+	if _clear_segment(start, dest):
+		return PackedVector2Array([dest])
+	var graph := AStar2D.new()
+	graph.add_point(0, start)
+	graph.add_point(1, dest)
+	for poly in _obstacle_polygons:
+		var center := (poly[0] + poly[2]) * 0.5
+		for corner in poly:
+			var point := corner + center.direction_to(corner) * 10.0
+			if point != _clamp_to_frontier(point) or _is_blocked(point):
+				continue
+			var id := graph.get_point_count()
+			graph.add_point(id, point)
+			for other in id:
+				if _clear_segment(point, graph.get_point_position(other)):
+					graph.connect_points(id, other)
+	return graph.get_point_path(0, 1).slice(1)
+
+func _walk_to(dest: Vector2, location := "") -> void:
+	_walk_path = _path_to(_clamp_to_frontier(dest))
+	pending_node_id = location if not _walk_path.is_empty() else ""
+	if _walk_path.is_empty():
+		player.set_moving(false)
+		hud.show_toast("此处无法落脚，请点选附近空地。")
+
+func _stop_walk() -> void:
+	_walk_path.clear()
+	pending_node_id = ""
+	player.set_moving(false)
+
 func _process(delta: float) -> void:
 	if _click_ring_timer > 0.0:
 		_click_ring_timer -= delta
@@ -433,20 +488,25 @@ func _process(delta: float) -> void:
 
 	var moved_dist := 0.0
 	if input_vec.length_squared() > 0.01:
-		click_target = Vector2(-1, -1)
-		pending_node_id = ""
+		if not _walk_path.is_empty():
+			_stop_walk()
 		moved_dist = _apply_step(input_vec.normalized() * eff_speed * delta)
-	elif click_target.x >= 0:
-		var diff := click_target - player.position
-		if diff.length() <= 14.0:
-			click_target = Vector2(-1, -1)
-			player.set_moving(false)
-			if pending_node_id != "":
-				var nid := pending_node_id
-				pending_node_id = ""
-				trigger_location(nid)
+	elif not _walk_path.is_empty():
+		var next := _walk_path[0]
+		var step := (next - player.position).limit_length(eff_speed * delta)
+		if step.length_squared() < 0.001:
+			_walk_path.remove_at(0)
+			if _walk_path.is_empty():
+				player.set_moving(false)
+				if pending_node_id != "":
+					trigger_location(pending_node_id)
+					return
 		else:
-			moved_dist = _apply_step(diff.normalized() * eff_speed * delta)
+			# Follow the tested segment without axis sliding at a corner.
+			player.set_facing_vec(step)
+			player.position += step
+			player.set_moving(true)
+			moved_dist = step.length()
 	else:
 		player.set_moving(false)
 
@@ -468,6 +528,7 @@ func _process(delta: float) -> void:
 		_terrain_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.36) if bool(th_lbl["is_danger"]) else Color(0.95, 0.90, 0.78))
 
 	if moved_dist > 0.0:
+		_occlusion.set_shader_parameter("traveller", player.position)
 		var steps_d := moved_dist / WorldRegistry.LOGICAL_STEP_PX
 		logical_steps_walked += steps_d
 		TradeSystem.on_world_travel_steps(GameState, steps_d)
@@ -490,9 +551,7 @@ func _apply_step(step: Vector2) -> float:
 	return moved
 
 func present_wild_encounter(enc: Dictionary) -> void:
-	click_target = Vector2(-1, -1)
-	pending_node_id = ""
-	player.set_moving(false)
+	_stop_walk()
 	_pending_encounter = enc.duplicate(true)
 
 	var region_id := String(enc.get("region_id", "plains_grassland"))
@@ -530,8 +589,7 @@ func present_wild_encounter(enc: Dictionary) -> void:
 	}])
 
 func launch_wild_encounter(enemy_ids: Array = ["blade_bandit", "shield_bandit"], region_id: String = "plains_grassland") -> void:
-	click_target = Vector2(-1, -1)
-	pending_node_id = ""
+	_stop_walk()
 	var cfg := EncounterSystem.get_region_config(region_id)
 	var biome := String(cfg.get("biome", "plains_grassland"))
 	var btitle := String(cfg.get("battle_title", "中原山野 · 野外暗雷遭遇战"))
@@ -578,7 +636,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var wp := get_global_mouse_position()
+		var wp := make_canvas_position_local(event.position)
 		if overview_mode:
 			for pc in WorldRegistry.PLANNED_CITIES:
 				if wp.distance_to(Vector2(pc["pos"])) <= 180.0:
@@ -597,27 +655,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			var gp: Vector2 = n["gate_pos"]
 			var bp: Vector2 = n["pos"]
 			if wp.distance_to(gp) <= 78.0 or wp.distance_to(bp - Vector2(0, 48)) <= 125.0:
-				if player.position.distance_to(gp) <= 96.0:
+				if player.position.distance_to(gp) <= 96.0 and _clear_segment(player.position, gp):
 					trigger_location(String(n["id"]))
 				else:
-					pending_node_id = String(n["id"])
-					click_target = gp
+					_walk_to(gp, String(n["id"]))
 				return
-		pending_node_id = ""
-		click_target = _clamp_to_frontier(wp)
+		_walk_to(wp)
 
 func _interact_nearest_gate() -> void:
 	var best_id := ""
 	var best_d := 118.0
 	for n in WorldRegistry.ACCESSIBLE_NODES:
 		var d := player.position.distance_to(Vector2(n["gate_pos"]))
-		if d < best_d:
+		if d < best_d and _clear_segment(player.position, n["gate_pos"]):
 			best_d = d
 			best_id = String(n["id"])
 	if best_id != "":
 		trigger_location(best_id)
 
 func trigger_location(node_id: String) -> void:
+	_stop_walk()
 	AudioManager.play_sfx("click")
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	match node_id:
@@ -650,7 +707,7 @@ func trigger_location(node_id: String) -> void:
 					]
 				}])
 			else:
-				EncounterSystem.snapshot_return_point("overworld_map", Vector2(7545, 3975), GameState.player_dir)
+				EncounterSystem.snapshot_return_point("overworld_map", player.position, GameState.player_dir)
 				SceneRouter.go_to("gudu_battle")
 		_:
 			for pc in WorldRegistry.PLANNED_CITIES:
@@ -684,12 +741,12 @@ func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
 		"gudu_enter_solo":
 			GameState.route_choice = "assault"
-			EncounterSystem.snapshot_return_point("overworld_map", Vector2(7545, 3975), GameState.player_dir)
+			EncounterSystem.snapshot_return_point("overworld_map", player.position, GameState.player_dir)
 			SceneRouter.start_battle({
 				"mode": "story",
 				"is_story_battle": false,
 				"return_scene": "overworld_map",
-				"return_pos": Vector2(7545, 3975)
+				"return_pos": player.position
 			})
 		"gudu_go_huaiyin":
 			SceneRouter.enter_subscene("huaiyin_town", Vector2(930, 650), "overworld_map", Vector2(6855, 3575), "SW", "huaiyin_gate")

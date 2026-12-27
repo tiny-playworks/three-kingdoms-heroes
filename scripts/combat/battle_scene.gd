@@ -1771,9 +1771,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cmd_buttons[_cmd_focus_idx].grab_focus()
 				get_viewport().set_input_as_handled()
 			elif event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
+				get_viewport().set_input_as_handled()
 				if not _cmd_buttons[_cmd_focus_idx].disabled:
 					_cmd_buttons[_cmd_focus_idx].pressed.emit()
-				get_viewport().set_input_as_handled()
 			return
 		elif (input_mode == "submenu_skill" or input_mode == "submenu_item") and not _submenu_buttons.is_empty():
 			if event.keycode == KEY_DOWN or event.keycode == KEY_S:
@@ -2611,6 +2611,7 @@ func _show_victory() -> void:
 	back_btn.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		SceneRouter.go_to("huaiyin_town", Vector2(1180, 770))
+		GameState.save_story_checkpoint()
 	)
 	_result_btn_box.add_child(back_btn)
 	_result_modal.visible = true

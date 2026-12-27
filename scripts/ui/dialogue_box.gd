@@ -253,7 +253,9 @@ func _input(event: InputEvent) -> void:
 				if _choices_scroll.get_v_scroll_bar().visible:
 					return
 				key = KEY_LEFT if event.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_RIGHT
-	var focus := get_viewport().gui_get_focus_owner()
+	# Confirming an encounter can detach this dialogue in the signal callback.
+	var viewport := get_viewport()
+	var focus := viewport.gui_get_focus_owner()
 	var index := focus.get_index() if focus != null and focus.get_parent() == _choices_box else _page * PAGE_SIZE
 	match key:
 		KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END:
@@ -271,7 +273,7 @@ func _input(event: InputEvent) -> void:
 			if _cancel_id != "":
 				_choose(_cancel_id)
 		_: return
-	get_viewport().set_input_as_handled()
+	viewport.set_input_as_handled()
 
 func advance() -> void:
 	if not _active or _waiting_choice:
@@ -298,5 +300,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and event.keycode == KEY_SPACE):
 		if not _waiting_choice:
-			advance()
 			get_viewport().set_input_as_handled()
+			advance()

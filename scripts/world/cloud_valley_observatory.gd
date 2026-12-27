@@ -331,7 +331,5 @@ func _on_portal_entered(portal_id: String) -> void:
 		if not GameState.claimed_rewards.has("cv_starter_kit"):
 			grant_starter_kit_once()
 		GameState.prologue_completed = true
-		# Write autosave ONLY in normal player mode (keep isolated test runs clean!)
-		if GameState.active_save_path == GameState.SAVE_PATH:
-			GameState.save_autosave()
 		SceneRouter.leave_subscene("overworld_map", Vector2(5790, 2935), "SE")
+		GameState.save_story_checkpoint()
