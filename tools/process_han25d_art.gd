@@ -613,6 +613,13 @@ func _run() -> void:
 		_frame_cutaway_interior(right_raw, OUT_DIR + "/scenes/shop_interior_han25d.webp")
 		print("[B3 INTERIORS] Sliced & framed tavern_interior_han25d.webp & shop_interior_han25d.webp!")
 
+	# Preserve independently imported heroes when regenerating the baseline art.
+	if FileAccess.file_exists(OUT_DIR + "/manifest.json"):
+		var prior = JSON.parse_string(FileAccess.get_file_as_string(OUT_DIR + "/manifest.json"))
+		if prior is Dictionary:
+			for id in prior.get("characters", {}):
+				if not manifest["characters"].has(id):
+					manifest["characters"][id] = prior["characters"][id]
 	# Write manifest.json
 	var mf := FileAccess.open(OUT_DIR + "/manifest.json", FileAccess.WRITE)
 	mf.store_string(JSON.stringify(manifest, "\t"))

@@ -55,10 +55,10 @@ func _build_scene() -> void:
 	add_plaque_label("➡ 往东入柴桑水坞栈桥（查验货箱 · 探望甘宁）", Vector2(1415, 675), 15, Color(0.99, 0.92, 0.62), ground_layer)
 
 	# NPCs (Reused real B1/B2 candidates, transparently listed in ASSET_TRACKER.md!)
-	_npc_lusu = add_npc("lusu_witness", "江东名士·鲁肃", "res://assets/art_han25d/chars/yuji/idle_SE.webp", Vector2(825, 545), "", "SE", 0.48)
+	_npc_lusu = add_npc("lusu_witness", "江东名士·鲁肃", "res://assets/art_han25d/chars/lusu/idle_SE.webp", Vector2(825, 545), "", "SE", 0.48)
 	_npc_boatman = add_npc("dock_boatman", "柴桑老船夫", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(735, 665), "", "SE", 0.47)
 	_npc_clerk = add_npc("dock_clerk", "水寨税吏", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1240, 600), "", "SW", 0.47)
-	_npc_lumeng_study = add_npc("lumeng_study", "勤学少将·吕蒙", "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp", Vector2(635, 575), "", "SE", 0.48)
+	_npc_lumeng_study = add_npc("lumeng_study", "勤学少将·吕蒙", "res://assets/art_han25d/chars/lumeng/idle_SE.webp", Vector2(635, 575), "", "SE", 0.48)
 	_npc_jianye_envoy = add_npc("jianye_envoy", "建业水师急使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1010, 560), "", "SW", 0.46)
 
 	# Multi-Scene City Portals (Return Stack!)
@@ -170,7 +170,7 @@ func _inspect_harbor_notice() -> void:
 	}])
 
 func _talk_lusu() -> void:
-	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var gn_resolved := bool(GameState.world_flags.get("chaisang_ganning_resolved", false))
 	var ls_resolved := bool(GameState.world_flags.get("chaisang_lusu_resolved", false))
@@ -279,8 +279,8 @@ func _complete_lusu_quest(method: String, delivered_good: String = "") -> void:
 	_recruit_lusu_sequence()
 
 func _recruit_lusu_sequence() -> void:
-	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
-	var p_gn := "res://assets/art_han25d/portraits/blade_bandit.webp"
+	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
+	var p_gn := "res://assets/art_han25d/portraits/ganning.webp"
 	var method := String(GameState.world_flags.get("chaisang_lusu_method", "trade"))
 	GameState.recruit_hero("lusu")
 	GameState.save_autosave()
@@ -368,7 +368,7 @@ func _inspect_star_pillar() -> void:
 	])
 
 func _talk_lumeng_study() -> void:
-	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
 	var done := _get_lumeng_delivered_books()
 	var cnt := done.size()
 	if cnt >= 3 and not GameState.has_hero("lumeng"):
@@ -412,7 +412,7 @@ func _talk_lumeng_study() -> void:
 	}])
 
 func _deliver_lumeng_book(book_id: String) -> void:
-	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
 	var done := _get_lumeng_delivered_books()
 	if done.has(book_id) or not GameState.has_item(book_id):
 		return
@@ -452,8 +452,8 @@ func _complete_lumeng_recruitment(last_reflection: String = "") -> void:
 	GameState.save_autosave()
 	_refresh_chaisang_visuals()
 
-	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
-	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
+	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
 	var lines: Array = []
 	if last_reflection != "":
 		lines.append({"speaker": "吕蒙", "title": "三卷贯通 · 刮目相看", "portrait": p_lm, "text": last_reflection})
@@ -525,7 +525,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		if GameState.gold < 160:
 			hud.show_toast("银两不足（需 160 两，亦可通商运货或签水运义约零花费破局）。")
 		else:
-			var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+			var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
 			dialogue.start_dialogue([{
 				"speaker": "鲁肃", "title": "仁厚与识势之问", "portrait": p_ls,
 				"text": "少侠愿与鲁肃同解私囊 160 两买断囤商期粮，这份豪情令人动容。然我有一问相询：若只凭你我二人反复自掏腰包填补米价，囤商明年卷土重来，又该如何令江口百姓长久安稳？",

@@ -48,10 +48,10 @@ func _build_scene() -> void:
 	add_portal("exit_to_chaisang", Rect2(210, 515, 120, 125), "柴桑江口集市")
 
 	# NPCs (Reused real B2 candidates, explicitly documented in ASSET_TRACKER.md)
-	_npc_ganning = add_npc("ganning", "锦帆水侠·甘宁", "res://assets/art_han25d/chars/blade_bandit/idle_SW.webp", Vector2(665, 535), "", "SW", 0.49)
+	_npc_ganning = add_npc("ganning", "锦帆水侠·甘宁", "res://assets/art_han25d/chars/ganning/idle_SW.webp", Vector2(665, 535), "", "SW", 0.49)
 	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督战", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
 	_npc_quartermaster = add_npc("dock_quartermaster", "水坞船行掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1075, 485), "", "SW", 0.47)
-	_npc_lumeng = add_npc("lumeng", "江东少将·吕蒙", "res://assets/art_han25d/chars/shield_bandit/idle_SW.webp", Vector2(1195, 570), "", "SW", 0.48)
+	_npc_lumeng = add_npc("lumeng", "江东少将·吕蒙", "res://assets/art_han25d/chars/lumeng/idle_SW.webp", Vector2(1195, 570), "", "SW", 0.48)
 
 	_refresh_pier_visuals()
 	call_deferred("_check_post_battle_oath")
@@ -133,7 +133,7 @@ func _inspect_oil_crates() -> void:
 		}])
 
 func _talk_ganning() -> void:
-	var p_gn := "res://assets/art_han25d/portraits/blade_bandit.webp"
+	var p_gn := "res://assets/art_han25d/portraits/ganning.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if bool(GameState.world_flags.get("chaisang_dock_cleared", false)) and not GameState.has_hero("ganning"):
 		_complete_ganning_oath("raid")
@@ -227,9 +227,9 @@ func _complete_ganning_oath(method: String) -> void:
 	GameState.save_autosave()
 	_refresh_pier_visuals()
 
-	var p_gn := "res://assets/art_han25d/portraits/blade_bandit.webp"
-	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
-	var p_gy := "res://assets/art_han25d/portraits/xu_chu.webp"
+	var p_gn := "res://assets/art_han25d/portraits/ganning.webp"
+	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
+	var p_gy := "res://assets/art_han25d/portraits/guanyu.webp"
 	var lines: Array = []
 	if method == "bail":
 		lines.append({
@@ -277,7 +277,7 @@ func _can_rescue_lumeng_by_channel() -> bool:
 	return GameState.has_hero("ganning") or GameState.has_hero("lusu") or GameState.has_item("jiangdong_pass_charm") or GameState.has_item("chaisang_freight_pact") or GameState.wisdom >= 18
 
 func _talk_lumeng_trapped() -> void:
-	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
+	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if bool(GameState.world_flags.get("chaisang_lumeng_battle_won", false)) and not bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)):
 		_complete_lumeng_rescue("fight")
@@ -311,8 +311,8 @@ func _complete_lumeng_rescue(method: String) -> void:
 	GameState.save_autosave()
 	_refresh_pier_visuals()
 
-	var p_lm := "res://assets/art_han25d/portraits/shield_bandit.webp"
-	var p_ls := "res://assets/art_han25d/portraits/yuji.webp"
+	var p_lm := "res://assets/art_han25d/portraits/lumeng.webp"
+	var p_ls := "res://assets/art_han25d/portraits/lusu.webp"
 	var lines: Array = []
 	if method == "channel":
 		lines.append({

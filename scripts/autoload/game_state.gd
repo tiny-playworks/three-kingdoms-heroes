@@ -782,6 +782,10 @@ func from_save_dict(d: Dictionary) -> bool:
 		if not m.has("armor"):
 			m["armor"] = ""
 		if not tpl.is_empty():
+			# Visual assets follow current templates; preserve all saved gameplay state.
+			for visual_key in ["portrait", "sprite"]:
+				if tpl.has(visual_key):
+					m[visual_key] = tpl[visual_key]
 			var ls: Array = Array(m.get("learnable_skills", []))
 			for tid in tpl.get("learnable_skills", []):
 				if not ls.has(tid):

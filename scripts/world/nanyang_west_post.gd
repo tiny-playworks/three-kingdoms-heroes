@@ -48,10 +48,10 @@ func _build_scene() -> void:
 	add_portal("exit_to_nanyang", Rect2(1005, 645, 175, 95), "南阳宛城")
 
 	# NPCs (Reused real @han_25d_town candidates, explicitly documented in ASSET_TRACKER.md)
-	_npc_guanyu = add_npc("guanyu", "河东义士·关羽", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(615, 535), "", "SE", 0.50)
+	_npc_guanyu = add_npc("guanyu", "河东义士·关羽", "res://assets/art_han25d/chars/guanyu/idle_SE.webp", Vector2(615, 535), "", "SE", 0.50)
 	_npc_pursuer = add_npc("hedong_pursuer_cap", "河东追捕校尉", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(820, 485), "", "SW", 0.48)
 	_npc_innkeeper = add_npc("west_post_keeper", "古驿老掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1045, 515), "", "SW", 0.47)
-	_npc_zhaoyun = add_npc("zhaoyun", "常山侠士·赵云", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(375, 555), "", "SE", 0.48)
+	_npc_zhaoyun = add_npc("zhaoyun", "常山侠士·赵云", "res://assets/art_han25d/chars/zhaoyun/idle_SE.webp", Vector2(375, 555), "", "SE", 0.48)
 	_npc_bowang_refugee = add_npc("bowang_refugee", "博望流民阿嫂", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(305, 615), "", "SE", 0.46)
 
 	_refresh_post_visuals()
@@ -120,7 +120,7 @@ func _can_resolve_by_petition() -> bool:
 	return GameState.has_item("xieliang_petition") and (GameState.benevolence >= 14 or GameState.wisdom >= 16)
 
 func _talk_guanyu() -> void:
-	var p_gy := "res://assets/art_han25d/portraits/xu_chu.webp"
+	var p_gy := "res://assets/art_han25d/portraits/guanyu.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if bool(GameState.world_flags.get("nanyang_pursuit_cleared", false)) and not GameState.has_hero("guanyu"):
 		_complete_guanyu_oath("fight")
@@ -209,7 +209,7 @@ func _talk_bowang_refugee() -> void:
 	}])
 
 func _talk_zhaoyun() -> void:
-	var p_zy := "res://assets/art_han25d/portraits/courier_ashun.webp"
+	var p_zy := "res://assets/art_han25d/portraits/zhaoyun.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	GameState.world_flags["nanyang_zhaoyun_started"] = true
 	if bool(GameState.world_flags.get("bowang_rescue_cleared", false)) and not GameState.has_hero("zhaoyun"):
@@ -277,8 +277,8 @@ func _complete_zhaoyun_oath(method: String) -> void:
 	GameState.save_autosave()
 	_refresh_post_visuals()
 
-	var p_zy := "res://assets/art_han25d/portraits/courier_ashun.webp"
-	var p_gy := "res://assets/art_han25d/portraits/xu_chu.webp"
+	var p_zy := "res://assets/art_han25d/portraits/zhaoyun.webp"
+	var p_gy := "res://assets/art_han25d/portraits/guanyu.webp"
 	var lines: Array = []
 	if method == "decoy":
 		lines.append({
@@ -331,8 +331,8 @@ func _complete_guanyu_oath(method: String) -> void:
 	GameState.save_autosave()
 	_refresh_post_visuals()
 
-	var p_gy := "res://assets/art_han25d/portraits/xu_chu.webp"
-	var p_gj := "res://assets/art_han25d/portraits/zuoci.webp"
+	var p_gy := "res://assets/art_han25d/portraits/guanyu.webp"
+	var p_gj := "res://assets/art_han25d/portraits/guojia.webp"
 	var lines: Array = []
 	if method == "petition":
 		lines.append({

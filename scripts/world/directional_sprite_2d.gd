@@ -40,7 +40,7 @@ const CANDIDATE_SPRITE_ALIAS := {
 	"xunyu": "nanhua",
 	"lusu": "yuji",
 	"cui_steward": "merchant_chen",
-	"lusu_witness": "yuji",
+	"lusu_witness": "lusu",
 	"granary_captain": "tiezhua_xiong",
 	"masked_halberdier": "shield_bandit",
 	"masked_crossbowman": "forest_archer",
@@ -59,6 +59,7 @@ const CANDIDATE_SPRITE_ALIAS := {
 	"bowang_spear_rider": "shield_bandit",
 	"bowang_archer_rider": "forest_archer",
 	"lumeng": "shield_bandit",
+	"lumeng_study": "lumeng",
 	"jianye_envoy": "courier_ashun",
 	"sandbar_leader": "tiezhua_xiong",
 	"sandbar_oarsman": "blade_bandit",
@@ -96,7 +97,7 @@ func setup_character(char_id: String, fallback_svg_path: String = "", scale_val:
 
 	var manifest := load_manifest()
 	var chars: Dictionary = manifest.get("characters", {})
-	var lookup_id: String = String(CANDIDATE_SPRITE_ALIAS.get(char_id, char_id))
+	var lookup_id: String = char_id if chars.has(char_id) else String(CANDIDATE_SPRITE_ALIAS.get(char_id, char_id))
 	if chars.has(lookup_id):
 		var meta: Dictionary = chars[lookup_id]
 		asset_tier = String(meta.get("asset_tier", "real_han25d"))

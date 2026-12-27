@@ -191,6 +191,312 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"ganning": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 70,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_E.webp",
+					"width": 114
+				},
+				"N": {
+					"foot_x": 69,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_N.webp",
+					"width": 130
+				},
+				"NE": {
+					"foot_x": 85,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_NE.webp",
+					"width": 141
+				},
+				"NW": {
+					"foot_x": 47,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_NW.webp",
+					"width": 99
+				},
+				"S": {
+					"foot_x": 56,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_S.webp",
+					"width": 120
+				},
+				"SE": {
+					"foot_x": 48,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_SE.webp",
+					"width": 104
+				},
+				"SW": {
+					"foot_x": 61,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_SW.webp",
+					"width": 136
+				},
+				"W": {
+					"foot_x": 48,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/ganning/idle_W.webp",
+					"width": 115
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"guanyu": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 48,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_E.webp",
+					"width": 100
+				},
+				"N": {
+					"foot_x": 60,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_N.webp",
+					"width": 125
+				},
+				"NE": {
+					"foot_x": 60,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_NE.webp",
+					"width": 125
+				},
+				"NW": {
+					"foot_x": 47,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_NW.webp",
+					"width": 98
+				},
+				"S": {
+					"foot_x": 63,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_S.webp",
+					"width": 125
+				},
+				"SE": {
+					"foot_x": 50,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_SE.webp",
+					"width": 106
+				},
+				"SW": {
+					"foot_x": 69,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_SW.webp",
+					"width": 127
+				},
+				"W": {
+					"foot_x": 54,
+					"foot_y": 245,
+					"height": 248,
+					"path": "res://assets/art_han25d/chars/guanyu/idle_W.webp",
+					"width": 97
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"guojia": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 42,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_E.webp",
+					"width": 117
+				},
+				"N": {
+					"foot_x": 69,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_N.webp",
+					"width": 152
+				},
+				"NE": {
+					"foot_x": 65,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_NE.webp",
+					"width": 146
+				},
+				"NW": {
+					"foot_x": 49,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_NW.webp",
+					"width": 106
+				},
+				"S": {
+					"foot_x": 82,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_S.webp",
+					"width": 150
+				},
+				"SE": {
+					"foot_x": 60,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_SE.webp",
+					"width": 116
+				},
+				"SW": {
+					"foot_x": 86,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_SW.webp",
+					"width": 148
+				},
+				"W": {
+					"foot_x": 72,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/guojia/idle_W.webp",
+					"width": 113
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"lin_qingyun": {
 			"asset_tier": "real_han25d",
 			"idle": {
@@ -579,6 +885,210 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"lumeng": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 70,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_E.webp",
+					"width": 114
+				},
+				"N": {
+					"foot_x": 69,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_N.webp",
+					"width": 129
+				},
+				"NE": {
+					"foot_x": 85,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_NE.webp",
+					"width": 141
+				},
+				"NW": {
+					"foot_x": 47,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_NW.webp",
+					"width": 100
+				},
+				"S": {
+					"foot_x": 56,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_S.webp",
+					"width": 122
+				},
+				"SE": {
+					"foot_x": 49,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_SE.webp",
+					"width": 104
+				},
+				"SW": {
+					"foot_x": 61,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_SW.webp",
+					"width": 137
+				},
+				"W": {
+					"foot_x": 48,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lumeng/idle_W.webp",
+					"width": 116
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"lusu": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 43,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_E.webp",
+					"width": 118
+				},
+				"N": {
+					"foot_x": 60,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_N.webp",
+					"width": 121
+				},
+				"NE": {
+					"foot_x": 54,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_NE.webp",
+					"width": 125
+				},
+				"NW": {
+					"foot_x": 70,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_NW.webp",
+					"width": 120
+				},
+				"S": {
+					"foot_x": 59,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_S.webp",
+					"width": 118
+				},
+				"SE": {
+					"foot_x": 49,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_SE.webp",
+					"width": 117
+				},
+				"SW": {
+					"foot_x": 70,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_SW.webp",
+					"width": 117
+				},
+				"W": {
+					"foot_x": 73,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/lusu/idle_W.webp",
+					"width": 115
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"merchant_chen": {
 			"asset_tier": "real_han25d",
 			"idle": {
@@ -900,6 +1410,108 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"xunyu": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 43,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_E.webp",
+					"width": 99
+				},
+				"N": {
+					"foot_x": 69,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_N.webp",
+					"width": 133
+				},
+				"NE": {
+					"foot_x": 66,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_NE.webp",
+					"width": 130
+				},
+				"NW": {
+					"foot_x": 50,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_NW.webp",
+					"width": 107
+				},
+				"S": {
+					"foot_x": 69,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_S.webp",
+					"width": 137
+				},
+				"SE": {
+					"foot_x": 59,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_SE.webp",
+					"width": 116
+				},
+				"SW": {
+					"foot_x": 70,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_SW.webp",
+					"width": 132
+				},
+				"W": {
+					"foot_x": 54,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xunyu/idle_W.webp",
+					"width": 96
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"yuji": {
 			"asset_tier": "real_han25d",
 			"idle": {
@@ -948,6 +1560,108 @@
 				"SE"
 			],
 			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"zhaoyun": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"E": {
+					"foot_x": 68,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_E.webp",
+					"width": 118
+				},
+				"N": {
+					"foot_x": 57,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_N.webp",
+					"width": 118
+				},
+				"NE": {
+					"foot_x": 80,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_NE.webp",
+					"width": 141
+				},
+				"NW": {
+					"foot_x": 45,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_NW.webp",
+					"width": 114
+				},
+				"S": {
+					"foot_x": 60,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_S.webp",
+					"width": 130
+				},
+				"SE": {
+					"foot_x": 63,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_SE.webp",
+					"width": 117
+				},
+				"SW": {
+					"foot_x": 68,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_SW.webp",
+					"width": 137
+				},
+				"W": {
+					"foot_x": 56,
+					"foot_y": 229,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/zhaoyun/idle_W.webp",
+					"width": 115
+				}
+			},
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"missing_directions": [],
+			"missing_idle_directions": [],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
+			],
+			"native_idle_directions": [
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
 				"SE"
 			],
 			"native_walk_directions": [],

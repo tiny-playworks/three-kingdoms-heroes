@@ -64,8 +64,8 @@ func _build_scene() -> void:
 	add_plaque_label("▼ 出许昌南门 · 返回中原大地图", Vector2(930, 935), 18, Color(1.0, 0.94, 0.70), ground_layer)
 
 	# --- NPCs (Reused real @han_25d_town candidates, tracked transparently in ASSET_TRACKER.md) ---
-	_npc_guojia = add_npc("guojia", "颖川谋士·郭嘉", "res://assets/art_han25d/chars/zuoci/idle_SE.webp", Vector2(825, 575), "", "SE", 0.48)
-	_npc_xunyu = add_npc("xunyu", "尚书郎·荀彧", "res://assets/art_han25d/chars/nanhua/idle_SE.webp", Vector2(985, 515), "", "SE", 0.48)
+	_npc_guojia = add_npc("guojia", "颖川谋士·郭嘉", "res://assets/art_han25d/chars/guojia/idle_SE.webp", Vector2(825, 575), "", "SE", 0.48)
+	_npc_xunyu = add_npc("xunyu", "尚书郎·荀彧", "res://assets/art_han25d/chars/xunyu/idle_SE.webp", Vector2(985, 515), "", "SE", 0.48)
 	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/merchant_chen/idle_SE.webp", Vector2(805, 695), "", "SE", 0.47)
 	_npc_clerk = add_npc("xuchang_clerk", "司仓吏王奎", "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp", Vector2(655, 515), "", "SW", 0.47)
 	_npc_refugee = add_npc("xuchang_refugee", "许昌灾民阿婶", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(620, 745), "", "SE", 0.47)
@@ -182,7 +182,7 @@ func _inspect_notice_board() -> void:
 	}])
 
 func _talk_guojia() -> void:
-	var p_gj := "res://assets/art_han25d/portraits/zuoci.webp"
+	var p_gj := "res://assets/art_han25d/portraits/guojia.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var granary_won := bool(GameState.world_flags.get("xuchang_granary_cleared", false))
 	var resolved := bool(GameState.world_flags.get("xuchang_case_resolved", false))
@@ -277,8 +277,8 @@ func _talk_refugee() -> void:
 
 func _talk_courier() -> void:
 	var p_cur := "res://assets/art_han25d/portraits/courier_ashun.webp"
-	var p_xy := "res://assets/art_han25d/portraits/nanhua.webp"
-	var p_gj := "res://assets/art_han25d/portraits/zuoci.webp"
+	var p_xy := "res://assets/art_han25d/portraits/xunyu.webp"
+	var p_gj := "res://assets/art_han25d/portraits/guojia.webp"
 	var sima_ready := GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD
 	if sima_ready and not bool(GameState.world_flags.get("sima_yi_note_received", false)):
 		GameState.world_flags["sima_yi_lead_unlocked"] = true
@@ -321,7 +321,7 @@ func _talk_courier() -> void:
 	}])
 
 func _talk_xunyu() -> void:
-	var p_xy := "res://assets/art_han25d/portraits/nanhua.webp"
+	var p_xy := "res://assets/art_han25d/portraits/xunyu.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var xy_resolved := bool(GameState.world_flags.get("xunyu_tuntian_resolved", false))
 	var xy_won := bool(GameState.world_flags.get("xuchang_tuntian_won", false))
@@ -426,8 +426,8 @@ func _complete_xunyu_tuntian(route: String) -> void:
 	_recruit_xunyu_sequence()
 
 func _recruit_xunyu_sequence() -> void:
-	var p_xy := "res://assets/art_han25d/portraits/nanhua.webp"
-	var p_gj := "res://assets/art_han25d/portraits/zuoci.webp"
+	var p_xy := "res://assets/art_han25d/portraits/xunyu.webp"
+	var p_gj := "res://assets/art_han25d/portraits/guojia.webp"
 	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
 	var route := String(GameState.world_flags.get("xunyu_route", "lawful_audit"))
 	var had_sima_before := bool(GameState.world_flags.get("sima_yi_lead_unlocked", false))
@@ -486,7 +486,7 @@ func _complete_xuchang_case(route: String) -> void:
 	_recruit_guojia_sequence()
 
 func _recruit_guojia_sequence() -> void:
-	var p_gj := "res://assets/art_han25d/portraits/zuoci.webp"
+	var p_gj := "res://assets/art_han25d/portraits/guojia.webp"
 	var p_xu := "res://assets/art_han25d/portraits/xu_chu.webp"
 	GameState.recruit_hero("guojia")
 	GameState.save_autosave()
@@ -570,7 +570,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"xy_resolve_lawful":
 			_complete_xunyu_tuntian("lawful_audit")
 		"xy_resolve_compromise_test":
-			var p_xy := "res://assets/art_han25d/portraits/nanhua.webp"
+			var p_xy := "res://assets/art_han25d/portraits/xunyu.webp"
 			dialogue.start_dialogue([{
 				"speaker": "荀彧", "title": "法度与权宜之问", "portrait": p_xy,
 				"text": "君肯自掏腰包保住流民七成屯田、免去动刀兵，仁心可嘉。但荀彧不得不问一句：今日权宜留给崔氏三成粮税代办之利，若来岁豪强借约蚕食公田、欺压佃户，君当如何处置？",
