@@ -29,3 +29,7 @@
 ## 槐荫借碗旧账（R35）
 
 `city_huaiyin.json` 的 `bowl_*` 事件由 DataRegistry 合入槐荫对白，流程见 [borrowed_bowl.gd](../../scripts/world/borrowed_bowl.gd)。`world_flags` 中的 `bowl_mill` 为先发现石碾时的提示，`bowl_mark` 为查看碗底，`bowl_open` 为已开匣，`bowl_route` 保存 pot / herbs / escort 三选一，`bowl_message` 为收到宛城口信。护送选项要求许褚在出战队伍，议定后由脚夫持续提供。返井时由 `claimed_rewards.bowl_return` 统一控制结案奖励与第二只碗。旧档缺少这些键时按未发现处理，和护粮调查的 `huaiyin_cart` 独立。
+
+## 许昌朱雀街旧灯签（R37）
+
+`city_xuchang.json` 的 `lamp_*` 事件由 DataRegistry 加载到 `xuchang_events`（`xuchang_lines()` 返回深拷贝），流程见 [xuchang_lamp.gd](../../scripts/world/xuchang_lamp.gd)。`world_flags` 中的 `lamp_lantern_seen` 为抽看东石灯竹签，`lamp_sack_seen` 为初见西仓红绳纸包，`lamp_parcel_open` 为核对后拆看《急就篇》抄卷，`lamp_ink_early` 为先访书肆石槽时的早线索，`lamp_truth` 为推明真相，`lamp_route` 保存 `bright_lamp` / `apprentice` / `xunyu_school` / `guojia_ledger` 四选一。`xunyu_school` 与 `guojia_ledger` 分别要求荀彧或郭嘉处于当前出战阵容（待命不介入）。向朱雀街城南许昌灾民阿婶报喜时由 `claimed_rewards.xuchang_lamp_thanks` 统一防重发奖（回气丸 ×1、全队基础 35 JP 与对应德行）。旧档缺键时按未发现处理，与假军令囤粮案、屯田错籍案及孙子兵书完全独立。
