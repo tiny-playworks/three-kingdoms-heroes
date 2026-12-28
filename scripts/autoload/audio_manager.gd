@@ -3,7 +3,7 @@ extends Node
 # Lyria 4 background music approved by player on 2026-12-28.
 # Short material sounds are Kenney CC0 recordings, not electronic UI beeps.
 const SFX_DIR := "res://assets/audio/foley/"
-const SFX_KEYS := ["click", "page", "door_open", "door_close", "loot", "item", "blade", "draw", "hit", "hit_alt", "heavy", "step_dirt_1", "step_dirt_2", "step_dirt_3", "step_wood_1", "step_wood_2", "step_wood_3", "step_grass_1", "step_grass_2", "step_grass_3"]
+const SFX_KEYS := ["click", "page", "door_open", "door_close", "loot", "item", "blade", "draw", "hit", "hit_alt", "heavy", "step_dirt_1", "step_dirt_2", "step_dirt_3", "step_wood_1", "step_wood_2", "step_wood_3", "step_grass_1", "step_grass_2", "step_grass_3", "hero_voice_1", "hero_voice_2", "hero_voice_3", "heavy_voice_1", "heavy_voice_2", "heavy_voice_3", "bow_release", "arrow_impact", "sword_swish", "spear_thrust", "saber_impact"]
 var _bgm_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _streams: Dictionary = {}
@@ -12,6 +12,7 @@ var _step_distance := 0.0
 var _last_step_motion_ms := -1000
 var _last_surface := ""
 var _last_step_variant := 0
+var _last_voice := {}  # actor -> previous take
 var current_bgm_key: String = ""
 
 func _ready() -> void:
@@ -80,6 +81,12 @@ func play_sfx(key: String) -> void:
 		gain = -9.0
 	elif key in ["door_open", "door_close"]:
 		gain = -15.0
+	elif key.contains("_voice_"):
+		gain = -10.0
+	elif key in ["sword_swish", "spear_thrust", "bow_release", "blade"]:
+		gain = -13.0
+	elif key in ["saber_impact", "arrow_impact"]:
+		gain = -10.0
 	elif key == "loot":
 		gain = -13.0
 	voice.stream = _streams[key]
@@ -106,3 +113,66 @@ func player_step(distance: float, stride: float, surface: String = "dirt") -> vo
 	_step_distance = fmod(_step_distance, spacing)
 	_last_step_variant = (_last_step_variant + 1 + randi_range(0, 1)) % 3
 	play_sfx("step_%s_%d" % [surface, _last_step_variant + 1])
+# Weapon audio category is independent of character voice and tactical stats.
+# Future equipment can set audio_family explicitly; current items retain IDs and values.
+func weapon_family(actor_id: String) -> String:
+	var weapon := String(GameState.party.get(actor_id, {}).get("weapon", ""))
+	var item := DataRegistry.get_item(weapon)
+	var configured := String(item.get("audio_family", ""))
+	if configured in ["sword", "saber", "spear", "hammer", "bow", "staff"]:
+		return configured
+	match weapon:
+		"qingfeng_blade", "jinggang_sword", "qingshuang_sword":
+			return "sword"
+		"qinglong_guandao", "jinfan_saber", "baiyi_scholar_blade":
+			return "saber"
+		"bronze_hammer":
+			return "hammer"
+		"changshan_silver_spear":
+			return "spear"
+		"yushan_bamboo_fan", "yuzhou_ivory_tablet", "linhuai_scroll_staff":
+			return "staff"
+	var probe := actor_id.to_lower()
+	if probe.contains("bow") or probe.contains("archer"):
+		return "bow"
+	if probe.contains("spear") or probe.contains("halberd"):
+		return "spear"
+	if probe.contains("hammer") or probe == "xu_chu":
+		return "hammer"
+	if probe.contains("saber") or probe.contains("blade"):
+		return "saber"
+	return "sword"
+
+# Call at initial windup, never during skill preview/selection.
+func play_attack_voice(actor_id: String) -> void:
+	var prefix := ""
+	if actor_id == "lin_qingyun":
+		prefix = "hero_voice"
+	elif actor_id == "xu_chu":
+		prefix = "heavy_voice"
+	else:
+		return
+	var last := int(_last_voice.get(actor_id, 0))
+	var take := 1 + ((last + randi_range(0, 1)) % 3)
+	if take == last:
+		take = (take % 3) + 1
+	_last_voice[actor_id] = take
+	play_sfx("%s_%d" % [prefix, take])
+
+# Call as the strike leaves the character or arrow releases.
+func play_weapon_release(family: String) -> void:
+	match family:
+		"bow": play_sfx("bow_release")
+		"spear": play_sfx("spear_thrust")
+		"saber": play_sfx("blade")
+		"hammer": play_sfx("spear_thrust")
+		"staff": play_sfx("spear_thrust")
+		_: play_sfx("sword_swish")
+
+# Call only at actual contact. No impact audio on missed/invalid targeting.
+func play_weapon_impact(family: String) -> void:
+	match family:
+		"bow": play_sfx("arrow_impact")
+		"hammer", "staff": play_sfx("heavy")
+		"saber": play_sfx("saber_impact")
+		_: play_sfx("hit")

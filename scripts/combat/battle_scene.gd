@@ -2105,8 +2105,8 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 
 	var targets := _skill_targets(units, attacker, sk, target_cell)
 	if ttype in ["ally", "ally_aoe"]:
-		if ttype == "ally_aoe":
-			AudioManager.play_sfx("click")
+		if not targets.is_empty():
+			AudioManager.play_sfx("item")
 		for ally in targets:
 			_apply_ally_support_effect(attacker, sk, ally)
 		return
@@ -2120,7 +2120,9 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 	_face_unit_toward(attacker, aim)
 	var actor: DirectionalSprite2D = unit_nodes[attacker.uid].get_node("DirSprite")
 	var reach := 4.0 if actor.has_combat_frames("attack", actor.logical_dir) else 14.0
-	var heavy := actor.character_id == "xu_chu"
+	var sound_family := AudioManager.weapon_family(actor.character_id)
+	var heavy := sound_family == "hammer"
+	var physical := float(sk.get("power_mult", 0.0)) > 0.0
 	var forward := origin.direction_to(aim)
 	_set_mode_prompt("【%s】" % sk_name, "%s 出招" % attacker.name)
 	_update_timeline_ui(0, 0, false)
@@ -2142,15 +2144,21 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 				break
 	actor.z_index = 2
 	actor.show_combat_frame("attack", 0)
+	AudioManager.play_attack_voice(actor.character_id)
 	var swing := create_tween()
-	swing.tween_property(actor, "position", -forward * 3.0, 0.16 if heavy else 0.10)
-	swing.tween_property(actor, "position", forward * reach, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	swing.tween_property(actor, "position", -forward * 3.0, 0.28 if heavy else 0.18)
+	if physical:
+		swing.tween_callback(func(): AudioManager.play_weapon_release(sound_family))
+	swing.tween_property(actor, "position", forward * reach, 0.16 if sound_family == "bow" else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await swing.finished
 
 	actor.show_combat_frame("attack", 1)
 	var reactions := {}
 	if not targets.is_empty() or fire_barrels.has(target_cell):
-		AudioManager.play_sfx("hit")
+		if physical:
+			AudioManager.play_weapon_impact(sound_family)
+		else:
+			AudioManager.play_sfx("item")
 	_resolve_strike(attacker, sk, target_cell, targets, reactions)
 	_refresh_status_strip()
 	_redraw_grid()

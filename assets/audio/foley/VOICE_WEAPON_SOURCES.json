@@ -1,0 +1,101 @@
+[
+  {
+    "file": "hero_voice_1.ogg",
+    "author": "BaggoNotes",
+    "source": "https://freesound.org/s/719511/",
+    "download": "https://sfxfree.com/sound/fs-719511-male-video-game-attack-grunts",
+    "license": "CC0-1.0",
+    "edit": "trim, mono 44.1kHz; 0 to 0.36 seconds",
+    "sha256": "c061e6eee37e59be41d4957771a6ac7215a3fbebd6a7ab1a6eb032fe6fc3cdb5"
+  },
+  {
+    "file": "hero_voice_2.ogg",
+    "author": "BaggoNotes",
+    "source": "https://freesound.org/s/719511/",
+    "download": "https://sfxfree.com/sound/fs-719511-male-video-game-attack-grunts",
+    "license": "CC0-1.0",
+    "edit": "trim, mono 44.1kHz; 0.68 to 1.04 seconds",
+    "sha256": "f74fe5f248f2d92fd85b993008def4c70e2e37d11a843772aaabcce8c373ac17"
+  },
+  {
+    "file": "hero_voice_3.ogg",
+    "author": "BaggoNotes",
+    "source": "https://freesound.org/s/719511/",
+    "download": "https://sfxfree.com/sound/fs-719511-male-video-game-attack-grunts",
+    "license": "CC0-1.0",
+    "edit": "trim, mono 44.1kHz; 5.71 to 6.11 seconds",
+    "sha256": "91e72a7f9bb33ff3a68dcc1020785a24852a0847824739ecbec32200f50243e1"
+  },
+  {
+    "file": "heavy_voice_1.ogg",
+    "author": "Nox_Sound",
+    "source": "https://freesound.org/s/474651/",
+    "download": "https://sfxfree.com/sound/fs-474651-male-attack-grunt",
+    "license": "CC0-1.0",
+    "edit": "trim, mono 44.1kHz; 0.08 to 0.62 seconds",
+    "sha256": "7f14fabfd251cb35466e9adffe47eebaa740a4452094ed438468680e4f3d600c"
+  },
+  {
+    "file": "heavy_voice_2.ogg",
+    "author": "Nox_Sound",
+    "source": "https://freesound.org/s/474651/",
+    "download": "https://sfxfree.com/sound/fs-474651-male-attack-grunt",
+    "license": "CC0-1.0",
+    "edit": "trim, mono 44.1kHz; 1.27 to 1.76 seconds",
+    "sha256": "df8bdc72510ff0fc55d1b147d7fc9d42cd109ffb3de83d03864413da24c2707d"
+  },
+  {
+    "file": "heavy_voice_3.ogg",
+    "author": "Nox_Sound",
+    "source": "https://freesound.org/s/474651/",
+    "download": "https://sfxfree.com/sound/fs-474651-male-attack-grunt",
+    "license": "CC0-1.0",
+    "edit": "trim, mono 44.1kHz; 2.38 to 2.78 seconds",
+    "sha256": "96ce86aab663a45105c54a8cfe9a72c3532a8b5360e24fee8079ac15c6128931"
+  },
+  {
+    "file": "bow_release.ogg",
+    "author": "Lydmakeren",
+    "source": "https://freesound.org/s/511490/",
+    "download": "https://sfxfree.com/sound/fs-511490-bow-string-arrow-release",
+    "license": "CC0-1.0",
+    "edit": "mono, highpass, duration capped at 0.8s",
+    "sha256": "35cb459b1a1e4930da32483b89af650d42c026e37c87f77d470708696256d31c"
+  },
+  {
+    "file": "sword_swish.ogg",
+    "author": "MissCellany",
+    "source": "https://freesound.org/s/240640/",
+    "download": "https://sfxfree.com/sound/fs-240640-rapid-blade-swish-whoosh",
+    "license": "CC0-1.0",
+    "edit": "mono, highpass, duration capped at 0.8s",
+    "sha256": "616058ad2f89ef51fa5ad2a3bd1c853dc0712392ced5c49c454c4c5bafb5a319"
+  },
+  {
+    "file": "spear_thrust.ogg",
+    "author": "dave.des",
+    "source": "https://freesound.org/s/127196/",
+    "download": "https://sfxfree.com/sound/fs-127196-low-fast-chop-whoosh",
+    "license": "CC0-1.0",
+    "edit": "mono, highpass, duration capped at 0.8s",
+    "sha256": "3bedc07e81a98ebd4103f28b5818aef88df2289ef3fe42fbfd0f2857ee9f1a9f"
+  },
+  {
+    "file": "saber_impact.ogg",
+    "author": "CogFireStudios",
+    "source": "https://freesound.org/s/547042/",
+    "download": "https://sfxfree.com/sound/fs-547042-heavy-sword-strike",
+    "license": "CC0-1.0",
+    "edit": "mono, highpass, duration capped at 0.8s",
+    "sha256": "0b4b5e435e9d27b551e295f93de915f1d9f62e5db6020c95e176624f51971574"
+  },
+  {
+    "file": "arrow_impact.ogg",
+    "author": "cyoung510",
+    "source": "https://freesound.org/s/521242/",
+    "download": "https://sfxfree.com/sound/fs-521242-arrow-thudding-into-target",
+    "license": "CC0-1.0",
+    "edit": "trim first target impact to 0.28s, mono",
+    "sha256": "7964f78c79a20a163ff2b8546291fa882ad56dca6aca108a083ea1f8e7ded174"
+  }
+]
