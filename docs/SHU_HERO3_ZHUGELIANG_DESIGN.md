@@ -11,7 +11,9 @@
 |---|---|---|
 | 三阵营归位逻辑（`scripts/autoload/game_state.gd`） | `STRATEGIST_THRESHOLD := 3`；魏线 `["xu_chu", "guojia", "xunyu"]`（3/3 触发司马懿密札）、吴线 `["ganning", "lusu", "lumeng"]`（3/3 触发周瑜琴笺）、蜀线 `["guanyu", "zhaoyun"]`（仅 2/3，暂缺第三人） | 将 `SHU_HERO_IDS` 补全为 `["guanyu", "zhaoyun", "zhangfei"]`，3/3 后自然触发诸葛亮【卧龙隆中竹札】，与魏吴完全对等 |
 | 角色矩阵与主线因果（`CHARACTER_ROSTER.md` / `STORY_AND_FACTIONS.md`） | 蜀线主轴为「新野残信与双义失散 → 博望两难 → 江夏救刘备」；星枢三「天玑·义信之铃」与星枢五「玉衡·渡江之誓」均明定需关羽、张飞重逢并赴江夏护主 | 第三英杰定为 **张飞（`zhangfei` · 燕人翼德）**，既补齐蜀线前排控场空缺，又直接承接救刘备的江夏因果 |
-| 大世界坐标（`scripts/world/world_registry.gd`） | `planned_xinye`（新野）位于 `Vector2(5680, 3760)`，已落在 `ACTIVE_FRONTIER_RECT` 内，距南阳宛城南门约 10.6 逻辑步，正居南阳→襄阳→江夏要道 | 新野作为张飞初遇与诸葛亮信使落点（待新野正式外立面与街市底图到位后开放，不铺空城） |
+| 大世界坐标（`scripts/world/world_registry.gd`） | `planned_xinye`（新野）位于 `Vector2(5680, 3760)`，已落在 `ACTIVE_FRONTIER_RECT` 内，距南阳宛城南门约 8.7 逻辑步（中心距 10.9 步），正居南阳→襄阳→江夏要道 | 新野作为张飞初遇与诸葛亮信使落点（待新野正式外立面与街市底图到位后开放，不铺空城） |
+
+> **大世界步距口径核查与待决项（R40 核实，不擅自挪城）**：已核对 `overworld_map.gd` 实际步行累计（`moved_dist / WorldRegistry.LOGICAL_STEP_PX`，`LOGICAL_STEP_PX = 32.0`）与 `WorldRegistry.measure_logical_steps` **完全同口径**。按现坐标，`nanyang_main_street`（中心 `5600, 3420` / 南门 `5600, 3495`）至 `planned_xinye`（中心 `5680, 3760`）中心距约 **10.9 逻辑步**、南阳南门至新野中心约 **8.7 逻辑步**（若设北门约仅 **6.7 步**），明显短于 `AGENTS.md` 普通相邻城镇 **30–50 逻辑步**（槐荫↔许昌 37.5、槐荫↔南阳 39.3）及近郊古渡 **25.0 步**。后续开放新野前须由制片人裁定：按历史近邻保留坐标并以汉水渡口/林道曲径拉开实际步行节奏，或在总图尺度专项中统一评估微调。
 
 ---
 
