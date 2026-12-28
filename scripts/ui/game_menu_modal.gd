@@ -2068,6 +2068,9 @@ func _build_journal_page() -> void:
 		var centry := preload("res://scripts/world/chaisang_ferry.gd").journal()
 		if centry != "":
 			cl.text += "\n・柴桑见闻 · " + centry
+		var nentry := preload("res://scripts/world/nanyang_scroll.gd").journal()
+		if nentry != "":
+			cl.text += "\n・南阳见闻 · " + nentry
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cl.add_theme_font_size_override("font_size", 15)
 		ccard.add_child(cl)

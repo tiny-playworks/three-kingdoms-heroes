@@ -5,6 +5,7 @@ extends ExplorationScene
 # Offers strategist equipment/supply shopping + Clue #1 (forged seal ink) + Clue #2 (imperial grain ledger)!
 
 const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
+const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
 const INKSTONE := Vector2(664, 529)
 
 var _npc_keeper: CharacterActor
@@ -105,11 +106,13 @@ func _talk_keeper() -> void:
 	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（%d两，回35内力）" % hq_p, "style": "jade"})
 	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（%d两，大地图脱身并避敌28步）" % sm_p, "style": "jade"})
 	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，回65气血）", "style": "jade"})
+	if NanyangScroll.can_ask_zhouwen():
+		choices.append({"id": "ny_scroll_ask_zhou", "label": "【宛西托付】出示宛西古驿残符，寻访韩老丈寄存的半卷《左氏》", "style": "jade"})
 	choices.append({"id": "leave", "label": "多谢掌柜，我再看看"})
 
 	dialogue.start_dialogue([
 		{"speaker": "书肆掌柜周文", "title": "许昌文渊书肆", "portrait": p_k,
-		 "text": "客官请进！许昌文渊书肆专营兵书印谱、名士佩饰与行旅伤药。郭奉孝先生平日最爱来小店借阅典籍。（当前银两：%d 两）" % GameState.gold,
+		 "text": "客官请进！许昌文渊书肆专营兵书印谱、名士佩饰与行旅伤药。郭奉孝先生平日最爱来小店借阅典籍。%s（当前银两：%d 两）" % [NanyangScroll.zhouwen_echo(), GameState.gold],
 		 "choices": choices}
 	])
 
@@ -132,6 +135,10 @@ func _inspect_ledger_desk() -> void:
 func _on_dialogue_choice(choice_id: String) -> void:
 	if choice_id.begins_with("lamp_"):
 		XuchangLamp.choose(self, choice_id)
+		_refresh_visuals()
+		return
+	if choice_id.begins_with("ny_scroll_"):
+		NanyangScroll.choose(self, choice_id)
 		_refresh_visuals()
 		return
 	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"

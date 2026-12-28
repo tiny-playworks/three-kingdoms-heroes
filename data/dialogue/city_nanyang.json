@@ -1,0 +1,355 @@
+{
+  "events": {
+    "zuo_desk": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "宛西古驿案几",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "案角压着半卷虫蛀的《左氏春秋》与半枚青铜驿符，书皮墨迹虽旧，夹页里的批注却工整有力。",
+          "choices": [
+            {
+              "id": "ny_scroll_open",
+              "label": "掀开夹页，细看留下的字条",
+              "style": "jade"
+            },
+            {
+              "id": "ny_scroll_leave",
+              "label": "原样压回案角"
+            }
+          ]
+        }
+      ]
+    },
+    "zuo_desk_found": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "半卷《左氏》与旧驿残符",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "字条是老驿卒仓促写就：「韩老丈托寄之后半卷与铜印，现存许昌文渊书肆周掌柜处。若有守信人过宛西，持残符前往合卷。」"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "半卷《左氏》与旧驿残符",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "页边除了兵法批注，还夹着三式退步护民的枪诀草图，笔锋苍劲。带着半枚残符去许昌文渊书肆问问周掌柜罢。"
+        }
+      ]
+    },
+    "zuo_desk_guanyu": {
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "咦……这眉批笔迹！当年我在解良夜出西门，便是河东老驿官韩老丈暗中开锁相送，还借了我半卷亲手批注的《左氏》！"
+        }
+      ]
+    },
+    "zuo_desk_zhaoyun": {
+      "lines": [
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "慢着！夹页那三式退步护民的枪诀，正是我年少在常山真定北道，一位姓韩的老驿官亲口指点给我的！"
+        }
+      ]
+    },
+    "zuo_desk_waiting": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "宛西古驿案几",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "前半卷《左氏》还稳稳压在案角，等从许昌文渊书肆周掌柜处取回后半卷与旧印，再回来合卷安顿。"
+        }
+      ]
+    },
+    "zuo_xuchang_both": {
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "周掌柜请看，此符与我在解良受赠之卷本出同门。韩老丈昔日放某出关，只叮嘱「读《左氏》者重信义，不欺弱小」。"
+        },
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "真没想到，解良关门那位韩老丈，与常山教我护民退枪竟是同一人！掌柜放心，我二人必替老丈把这卷书安稳送归宛西！"
+        },
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "竟是关、赵二位义士亲临！韩老丈生前常说「但遇读义者，不必多问」——这后半卷《左氏》与旧驿铜印，原封奉上！"
+        }
+      ]
+    },
+    "zuo_xuchang_guanyu": {
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "周掌柜，韩老丈昔日在解良西门开锁放关，曾与我约法：「读《左氏》者重信义，异日勿负故人所托。」某今日正为履约而来！"
+        },
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "原来是河东关云长当面！你一字不差背出了老丈原话，小店哪还敢多留——这后半卷《左氏》与义节铜印，请带回宛西古驿！"
+        }
+      ]
+    },
+    "zuo_xuchang_zhaoyun": {
+      "lines": [
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "周掌柜请验，那半卷上的三式护民枪诀乃常山真定北驿所传。韩老丈曾说「进易退难，护住身后者方称好枪」。"
+        },
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "常山北驿的信话竟一字不错！老丈若泉下有知，定为赵将军欣慰。这后半卷与旧印，烦请带回宛西古驿合卷罢！"
+        }
+      ]
+    },
+    "zuo_xuchang_quiz": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆 · 合符考信",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "残符倒是对上了！只是韩老丈嘱咐过，若无河东或常山旧识同行，须问一句《左氏》城濮旧事：晋文公当年「退避三舍」究竟所为何故？",
+          "choices": [
+            {
+              "id": "ny_scroll_quiz_wrong1",
+              "label": "兵力不济、胆怯溃逃罢了"
+            },
+            {
+              "id": "ny_scroll_quiz_wrong2",
+              "label": "借退兵诱楚军抢占粮仓"
+            },
+            {
+              "id": "ny_scroll_quiz_right",
+              "label": "践昔年受惠之诺，先礼后兵以正师义",
+              "style": "jade"
+            },
+            {
+              "id": "ny_scroll_leave",
+              "label": "容我再翻阅想想"
+            }
+          ]
+        }
+      ]
+    },
+    "zuo_xuchang_wrong1": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "若真是胆怯溃逃，何以还留出九十里整阵迎敌？再想想晋文公流亡楚国时的那句承诺。"
+        }
+      ]
+    },
+    "zuo_xuchang_wrong2": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "城濮之战自有诱敌之策，可韩老丈最重的是退兵背后的「守信」二字。少侠不妨再答。"
+        }
+      ]
+    },
+    "zuo_xuchang_quiz_pass": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "说得透彻！「退避三舍」正是先践旧诺、后正师义！这后半卷《左氏》与旧驿铜印便交予少侠，请带回宛西古驿合卷安顿。"
+        }
+      ]
+    },
+    "zuo_return_guanyu": {
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "全卷终于合璧……韩老丈眉批间常写「退非畏怯，乃蓄锋守诺」。若由我替他誊录留存，解良与宛西乡亲便都记得这份恩情。"
+        }
+      ]
+    },
+    "zuo_return_zhaoyun": {
+      "lines": [
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "把卷末的驿路避险图与枪诀挂出廊下，过往流民与信使便能照着寻生路——这正是韩老丈一辈子想护的人间。"
+        }
+      ]
+    },
+    "zuo_resolve_choose": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "合璧的《左氏春秋》",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "前后两半《左氏》与旧驿铜印已齐，书脊暗缝里还显出几行守义剑意。要怎样安顿韩老丈这份遗托？",
+          "choices": [
+            {
+              "id": "ny_scroll_end_guanyu",
+              "label": "【关羽】誊录义卷告慰解良乡亲（得春秋义节印 + 解锁三舍蓄锋斩）",
+              "style": "crimson"
+            },
+            {
+              "id": "ny_scroll_end_zhaoyun",
+              "label": "【赵云】悬卷廊下护北道流民（得常山信马符 + 解锁三舍蓄锋斩）",
+              "style": "jade"
+            },
+            {
+              "id": "ny_scroll_end_keeper",
+              "label": "托付古驿老掌柜代存待故人（得宛西旧驿结 + 秘技线索）",
+              "style": "jade"
+            },
+            {
+              "id": "ny_scroll_leave",
+              "label": "暂且收妥，容后再定"
+            }
+          ]
+        }
+      ]
+    },
+    "zuo_end_guanyu": {
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "好！某亲笔誊抄一份留驿、一份托解良乡亲转寄故里，从此无人敢忘韩老丈开锁救义之恩！"
+        },
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "这枚拭净的【春秋义节印】赠予兄台。另把老丈卷中「退避三舍、蓄锋后发」的要旨化入剑理，你已可研习【三舍蓄锋斩】！（全队基础 JP +40）"
+        }
+      ]
+    },
+    "zuo_end_zhaoyun": {
+      "lines": [
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "如此甚好！卷中北道驿图与避险口诀悬在廊前，往后南来北往的流民信使再不用摸黑走险路了。"
+        },
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "这枚【常山信马符】交予兄台随身护步。我再把韩老丈三式退枪合于你的剑法，你已可研习【三舍蓄锋斩】！（全队基础 JP +40）"
+        }
+      ]
+    },
+    "zuo_end_keeper": {
+      "lines": [
+        {
+          "speaker": "古驿老掌柜",
+          "title": "宛西古驿",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "哎呀，竟是韩老丈留下的全卷！少侠放心，小老儿拿油布妥妥包着供在驿案上，无论河东还是常山故人路过，定能看见！"
+        },
+        {
+          "speaker": "古驿老掌柜",
+          "title": "宛西古驿",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "这枚【宛西旧驿结】请少侠收好（全队基础 JP +40）。书末那几行剑意玄妙，日后若携关羽或赵云同访古驿，或许能帮你彻底悟透！"
+        }
+      ]
+    },
+    "zuo_after_guanyu": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "宛西古驿案几",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "案上摆着关羽亲手誊清的《左氏》抄本，墨色沉稳，页尾签着「河东义节永志」。"
+        }
+      ]
+    },
+    "zuo_after_zhaoyun": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "宛西古驿案几",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "案旁廊柱悬着赵云手绘的驿路避险图与韩老丈旧卷抄页，过路客商常在此抄录歇脚。"
+        }
+      ]
+    },
+    "zuo_after_keeper_hint": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "宛西古驿案几",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "合璧的《左氏》妥帖收在油布里。书末那几行「退避三舍」剑意仍差一层火候，日后携关羽或赵云同来看看罢。"
+        }
+      ]
+    },
+    "zuo_after_keeper_done": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "宛西古驿案几",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "油布裹着的《左氏》全卷静静置于案头，卷末「三舍蓄锋斩」的剑理你已彻底参透。"
+        }
+      ]
+    },
+    "zuo_revisit_enlighten_guanyu": {
+      "lines": [
+        {
+          "speaker": "关羽",
+          "title": "河东义士",
+          "portrait": "res://assets/art_han25d/portraits/guanyu.webp",
+          "text": "……这卷墨迹确是韩老丈亲笔！你已替他安顿得如此妥帖。来，老丈眉批那句「退避三舍、蓄锋正师」，我教你化进剑里！"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "秘技参悟",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "经关羽一点拨，卷末剑意豁然贯通！已解锁【三舍蓄锋斩】研习资格（可在「技能 → 技能研习」耗 105 JP 习得）。"
+        }
+      ]
+    },
+    "zuo_revisit_enlighten_zhaoyun": {
+      "lines": [
+        {
+          "speaker": "赵云",
+          "title": "常山游龙",
+          "portrait": "res://assets/art_han25d/portraits/zhaoyun.webp",
+          "text": "竟是当年常山北驿那位韩老丈的《左氏》全卷！多谢兄台先代为护存。卷末三式退步护民枪诀，今日便与你印证成剑！"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "秘技参悟",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "与赵云切磋印证后，卷末枪剑之理融会贯通！已解锁【三舍蓄锋斩】研习资格（可在「技能 → 技能研习」耗 105 JP 习得）。"
+        }
+      ]
+    }
+  }
+}

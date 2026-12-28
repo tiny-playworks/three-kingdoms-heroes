@@ -1,6 +1,7 @@
 extends ExplorationScene
 
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
 
 # Second Faction Direction (蜀汉线首城): Nanyang / Wan City (荆州 · 南阳宛城)
 # Historically positioned SW of Songshan/Xuchang/Runan along Guan Yu's southward flight from Hedong Xieliang (解良亡命).
@@ -126,13 +127,20 @@ func _talk_xieliang_elder() -> void:
 				"speaker": "解良苦主阿伯", "title": "河东流民", "portrait": p_el,
 				"text": "少侠身旁这位摇扇先生看着像许昌来的大才子！老汉不懂庙堂大事，只盼中原和荆州别再让贪官鱼肉百姓就好。"
 			})
+		var el_echo := NanyangScroll.elder_echo()
+		if el_echo != "":
+			lines.append({"speaker": "解良苦主阿伯", "title": "河东流民", "portrait": p_el, "text": el_echo})
 		dialogue.start_dialogue(lines)
 		return
 	if GameState.has_item("xieliang_petition"):
-		dialogue.start_dialogue([{
+		var p_lines: Array = [{
 			"speaker": "解良苦主阿伯", "title": "河东流民", "portrait": p_el,
 			"text": "那份【解良苦主冤状】已经交到少侠手里了。关云长壮士为人极重义气，绝不肯牵连无辜，听说此刻正在城西的「宛西古驿」独自候着追兵——求少侠快去帮他一把！"
-		}])
+		}]
+		var el_echo2 := NanyangScroll.elder_echo()
+		if el_echo2 != "":
+			p_lines.append({"speaker": "解良苦主阿伯", "title": "河东流民", "portrait": p_el, "text": el_echo2})
+		dialogue.start_dialogue(p_lines)
 		return
 
 	dialogue.start_dialogue([
@@ -169,6 +177,7 @@ func _talk_tea_host() -> void:
 		bowang_hint = " 另外听往来挑夫说，城西古驿再往博望坡道口那边，有位白袍银枪的常山青年正孤身挡着游骑护难民与密使，少侠顺路不妨也去搭把手！"
 	elif GameState.has_hero("zhaoyun"):
 		bowang_hint = " 博望坡道平安的消息已经传回城里啦，街坊们都夸少侠与赵子龙壮士仁勇兼备！"
+	var t_echo := NanyangScroll.tea_echo()
 	if bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
 		GameState.heal_party_full()
 		var extra := ""
@@ -178,13 +187,13 @@ func _talk_tea_host() -> void:
 			extra = "听许昌来的客商说郭先生破了大案，快坐下尝尝咱南阳新焙的毛尖！"
 		dialogue.start_dialogue([{
 			"speaker": "茶肆阿娘", "title": "宛城南街茶肆", "portrait": p_th,
-			"text": "河东那伙嚣张追兵总算撤出南阳了！少侠辛苦，快喝碗南阳毛尖歇息歇息（全队气血与内力已回满）。" + extra + bowang_hint,
+			"text": "河东那伙嚣张追兵总算撤出南阳了！少侠辛苦，快喝碗南阳毛尖歇息歇息（全队气血与内力已回满）。" + extra + bowang_hint + t_echo,
 			"choices": t_choices
 		}])
 	else:
 		dialogue.start_dialogue([{
 			"speaker": "茶肆阿娘", "title": "宛城南街茶肆", "portrait": p_th,
-			"text": "昨日有位红脸长须的魁梧大汉在西驿喝了两碗粗茶，特意多留了半串铜钱让驿卒别被官差牵连，真是个顶天立地的汉子……" + bowang_hint + "客官若顺道行商，咱南阳毛尖新茶正鲜着呢！",
+			"text": "昨日有位红脸长须的魁梧大汉在西驿喝了两碗粗茶，特意多留了半串铜钱让驿卒别被官差牵连，真是个顶天立地的汉子……" + bowang_hint + t_echo + "客官若顺道行商，咱南阳毛尖新茶正鲜着呢！",
 			"choices": t_choices
 		}])
 

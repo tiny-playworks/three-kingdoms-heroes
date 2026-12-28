@@ -9,6 +9,9 @@ extends ExplorationScene
 # Post-resolution: Guan Yu joins as Shu's first vanguard hero (without triggering Zhuge Liang senior stage!),
 # and West Post Innkeeper opens free rest + Shu-themed supply shop (selling 【春秋竹简】)!
 
+const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
+const SCROLL_DESK := Vector2(1255, 566)
+
 var _npc_guanyu: CharacterActor
 var _npc_pursuer: CharacterActor
 var _npc_innkeeper: CharacterActor
@@ -16,6 +19,7 @@ var _npc_zhaoyun: CharacterActor
 var _npc_bowang_refugee: CharacterActor
 var _bowang_sign_lbl: Label
 var _stele_label: Label
+var _scroll_hint: Label
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(965, 625)
@@ -45,6 +49,9 @@ func _build_scene() -> void:
 	add_iso_prop("ancient_locust_tree_upper", Vector2(465, 455), 0.74, PackedVector2Array(), fg_layer)
 	add_iso_prop("stone_lantern", Vector2(560, 395), 0.60, make_iso_diamond(Vector2(560, 387), 24.0, 24.0))
 	add_iso_prop("scroll_table", Vector2(1245, 550), 0.64, make_iso_diamond(Vector2(1245, 536), 52.0, 42.0))
+	add_spot_interactable("post_scroll_desk", SCROLL_DESK, 50.0)
+	_scroll_hint = add_plaque_label("", SCROLL_DESK + Vector2(0, 34), 14)
+	_scroll_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_iso_prop("stone_railing", Vector2(675, 385), 0.62, make_iso_diamond(Vector2(640, 365), 62.0, 24.0))
 	_stele_label = add_plaque_label("✦ 汉代天璇残碑（试锋/通铭）", Vector2(675, 290), 14, Color(1.0, 0.88, 0.44))
 	add_spot_interactable("nanyang_star_stele", Vector2(675, 415), 95.0)
@@ -66,6 +73,11 @@ func _build_scene() -> void:
 	_refresh_post_visuals()
 	call_deferred("_check_post_battle_oath")
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _scroll_hint and player:
+		_scroll_hint.visible = player.position.distance_to(SCROLL_DESK) < 135.0 and not dialogue.is_open() and not hud.is_modal_open()
+
 func _check_post_battle_oath() -> void:
 	if bool(GameState.world_flags.get("bowang_rescue_cleared", false)) and not bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)):
 		var intent := String(GameState.world_flags.get("bowang_assault_intent", "assault_benevolence"))
@@ -84,6 +96,8 @@ func _refresh_post_visuals() -> void:
 		_stele_label.text = "✓ 天璇残碑（已获拓片）" if GameState.has_star_trial(2) else "✦ 汉代天璇残碑（试锋/通铭）"
 	if _bowang_sign_lbl:
 		_bowang_sign_lbl.text = "✓ 博望坡道安稳（难民密使俱全）" if zy_resolved else "↖ 博望坡道 · 难民与密函之危"
+	if _scroll_hint:
+		_scroll_hint.text = NanyangScroll.desk_hint()
 	if _npc_guanyu:
 		_npc_guanyu.visible = not recruited
 		if _npc_guanyu.visible:
@@ -112,6 +126,9 @@ func _on_portal_entered(portal_id: String) -> void:
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
 	match id:
+		"post_scroll_desk":
+			dialogue.start_dialogue(NanyangScroll.desk())
+			_refresh_post_visuals()
 		"nanyang_star_stele":
 			_inspect_nanyang_stele()
 		"guanyu":
@@ -173,6 +190,7 @@ func _talk_pursuer() -> void:
 func _talk_innkeeper() -> void:
 	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	var need_smoke := not bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)) and not GameState.has_item("bowang_smoke_bundle")
+	var k_echo := NanyangScroll.keeper_echo()
 	if not bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
 		var pre_choices: Array = []
 		if need_smoke:
@@ -180,7 +198,7 @@ func _talk_innkeeper() -> void:
 		pre_choices.append({"id": "gy_leave", "label": "多谢掌柜提醒，我去瞧瞧"})
 		dialogue.start_dialogue([{
 			"speaker": "古驿老掌柜", "title": "宛西古驿", "portrait": p_k,
-			"text": "唉呀，东头有河东追兵围着关壮士，西北博望坡口又有黑衣游骑夹击流民和报信密使，亏得一位白袍银枪的常山青年挡在路口！小店柴房里倒存着防潮熏蚊的【干艾烟束】，若要施计引敌尽管拿去！",
+			"text": "唉呀，东头有河东追兵围着关壮士，西北博望坡口又有黑衣游骑夹击流民和报信密使，亏得一位白袍银枪的常山青年挡在路口！小店柴房里倒存着防潮熏蚊的【干艾烟束】，若要施计引敌尽管拿去！" + k_echo,
 			"choices": pre_choices
 		}])
 		return
@@ -193,7 +211,7 @@ func _talk_innkeeper() -> void:
 	choices.append({"id": "gy_leave", "label": "多谢掌柜，告辞"})
 	dialogue.start_dialogue([
 		{"speaker": "古驿老掌柜", "title": "宛西古驿", "portrait": p_k,
-		 "text": "关壮士平安脱险，古驿总算安稳一半！只是西北博望坡道仍有游骑流窜，少侠随时回来歇脚补给！（当前银两：%d 两）" % GameState.gold,
+		 "text": "关壮士平安脱险，古驿总算安稳一半！只是西北博望坡道仍有游骑流窜，少侠随时回来歇脚补给！%s（当前银两：%d 两）" % [k_echo, GameState.gold],
 		 "choices": choices}
 	])
 
@@ -207,10 +225,14 @@ func _talk_bowang_refugee() -> void:
 	if bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)):
 		var zm := String(GameState.world_flags.get("nanyang_zhaoyun_method", "decoy"))
 		var desc := "在东岭燃起艾草浓烟声东击西、一兵未伤便把咱老小和密使全带出来了" if zm == "decoy" else ("亲自断后护着咱老小先撤进古驿、再杀散了那些截道游骑" if zm == "assault_benevolence" else "跟着赵壮士单骑冲阵把黑衣游骑将打得落荒而逃")
-		dialogue.start_dialogue([{
+		var r_lines: Array = [{
 			"speaker": "博望流民阿嫂", "title": "博望逃难乡亲", "portrait": p_ref,
 			"text": "恩公{player_name}回来啦！大伙儿都念着您和赵子龙壮士当日%s的大恩——东岭那位受伤密使养好伤后也托咱转告，他已平安把博望军情送往新野方向啦！" % desc
-		}])
+		}]
+		var r_echo := NanyangScroll.refugee_echo()
+		if r_echo != "":
+			r_lines.append({"speaker": "博望流民阿嫂", "title": "博望逃难乡亲", "portrait": p_ref, "text": r_echo})
+		dialogue.start_dialogue(r_lines)
 		return
 	dialogue.start_dialogue([{
 		"speaker": "博望流民阿嫂", "title": "博望逃难乡亲", "portrait": p_ref,
@@ -408,6 +430,10 @@ func _grant_tianxuan_stele_reward(mode_tag: String) -> void:
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("ny_scroll_"):
+		NanyangScroll.choose(self, choice_id)
+		_refresh_post_visuals()
+		return
 	match choice_id:
 		"ny_stele_combat":
 			if GameState.has_star_trial(2):

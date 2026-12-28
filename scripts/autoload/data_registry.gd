@@ -8,6 +8,7 @@ var quests: Dictionary = {}
 var huaiyin_events: Dictionary = {}
 var xuchang_events: Dictionary = {}
 var chaisang_events: Dictionary = {}
+var nanyang_events: Dictionary = {}
 
 func _ready() -> void:
 	load_all()
@@ -23,12 +24,16 @@ func load_all() -> void:
 	huaiyin_events.merge(_read_json("res://data/dialogue/city_huaiyin.json").get("events", {}))
 	xuchang_events = _read_json("res://data/dialogue/city_xuchang.json").get("events", {})
 	chaisang_events = _read_json("res://data/dialogue/city_chaisang.json").get("events", {})
+	nanyang_events = _read_json("res://data/dialogue/city_nanyang.json").get("events", {})
 
 func xuchang_lines(event_id: String) -> Array:
 	return xuchang_events[event_id]["lines"].duplicate(true)
 
 func chaisang_lines(event_id: String) -> Array:
 	return chaisang_events[event_id]["lines"].duplicate(true)
+
+func nanyang_lines(event_id: String) -> Array:
+	return nanyang_events[event_id]["lines"].duplicate(true)
 
 func huaiyin_lines(event_id: String) -> Array:
 	var lines: Array = huaiyin_events[event_id]["lines"].duplicate(true)

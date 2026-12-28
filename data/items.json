@@ -474,6 +474,27 @@
       "slot": "quest",
       "bonuses": {},
       "description": "建业周瑜托急使送抵柴桑的焦尾琴笺，邀君他日顺江东赴建业水师大营，共议江东与残仪之局。"
+    },
+    "chunqiu_yijie_seal": {
+      "id": "chunqiu_yijie_seal",
+      "name": "春秋义节印",
+      "slot": "accessory",
+      "bonuses": { "atk": 7, "def": 6, "max_hp": 20 },
+      "description": "韩老丈遗留的青铜义节旧印，经关羽拭净相赠，沉稳刚正（攻击+7，防御+6，气血上限+20）。"
+    },
+    "changshan_xinma_fu": {
+      "id": "changshan_xinma_fu",
+      "name": "常山信马符",
+      "slot": "accessory",
+      "bonuses": { "spd": 10, "move": 1, "def": 4 },
+      "description": "常山旧驿相传的银纹信马铜符，赵云转赠同袍以护驰援之步（速度+10，移动+1，防御+4）。"
+    },
+    "wanxi_courier_knot": {
+      "id": "wanxi_courier_knot",
+      "name": "宛西旧驿结",
+      "slot": "accessory",
+      "bonuses": { "max_hp": 24, "max_mp": 16, "spd": 6 },
+      "description": "古驿老掌柜以旧驿红绦与铜牌编就的信物，承怀河东与常山故人之念（气血上限+24，内力上限+16，速度+6）。"
     }
   }
 }
