@@ -29,7 +29,7 @@ const REGION_TABLES := {
 		"danger_tier": 1,
 		"rec_lv_min": 1,
 		"rec_lv_max": 2,
-		"label": "中原草野官道（固定一阶 · 推荐 Lv.1–2）",
+		"label": "中原草野官道（推荐 Lv.1–2）",
 		"battle_title": "中原草野 · 流寇游哨遭遇战",
 		"step_px": 32.0,
 		"base_chance": 0.038,
@@ -48,7 +48,7 @@ const REGION_TABLES := {
 		"danger_tier": 1,
 		"rec_lv_min": 1,
 		"rec_lv_max": 2,
-		"label": "嵩山至汝南草道（固定一阶 · 推荐 Lv.1–2）",
+		"label": "嵩山至汝南草道（推荐 Lv.1–2）",
 		"battle_title": "汝南草道 · 游寇遭遇战",
 		"step_px": 32.0,
 		"base_chance": 0.036,
@@ -67,7 +67,7 @@ const REGION_TABLES := {
 		"danger_tier": 2,
 		"rec_lv_min": 2,
 		"rec_lv_max": 4,
-		"label": "嵩山山道 / 汝南荒林（固定二阶 · 推荐 Lv.2–4）",
+		"label": "嵩山山道 / 汝南荒林（推荐 Lv.2–4）",
 		"battle_title": "山道密林 · 伏兵拦路战",
 		"step_px": 32.0,
 		"base_chance": 0.056,
@@ -87,7 +87,7 @@ const REGION_TABLES := {
 		"danger_tier": 2,
 		"rec_lv_min": 2,
 		"rec_lv_max": 4,
-		"label": "汝南荒林密道（固定二阶 · 推荐 Lv.2–4）",
+		"label": "汝南荒林密道（推荐 Lv.2–4）",
 		"battle_title": "汝南荒林 · 暗雷伏击战",
 		"step_px": 32.0,
 		"base_chance": 0.062,
@@ -106,7 +106,7 @@ const REGION_TABLES := {
 		"danger_tier": 3,
 		"rec_lv_min": 4,
 		"rec_lv_max": 6,
-		"label": "淮江水岸芦苇滩（固定三阶强敌 · 推荐 Lv.4+）",
+		"label": "淮江水岸芦苇滩（强敌 · 推荐 Lv.4+）",
 		"battle_title": "淮江水岸 · 伪商水贼强敌战",
 		"step_px": 32.0,
 		"base_chance": 0.064,
@@ -209,10 +209,10 @@ static func assess_threat(gs: Node, region_id: String) -> Dictionary:
 	if level_gap >= 1.5 or (int(cfg.get("danger_tier", 1)) >= 3 and avg_lv < float(rec_min)):
 		level_tag = "strong_foe"
 		is_danger = true
-		warn_text = "【强敌预警】敌锋甚锐（推荐 Lv.%d+，当前均级 Lv.%.1f），建议避战或携满编同袍再战！" % [rec_min, avg_lv]
+		warn_text = "【强敌预警】敌锋甚锐（推荐 Lv.%d+，当前均级 Lv.%.1f），建议绕避或集结同袍再战！" % [rec_min, avg_lv]
 	elif avg_lv >= float(rec_max) + 2.0:
 		level_tag = "weak_zone"
-		warn_text = "敌势偏弱（固定低阶区不随等级膨胀，可轻松清剿或直接绕行）"
+		warn_text = "敌势偏弱，可轻松清剿或直接绕行。"
 	return {
 		"tag": level_tag,
 		"is_danger": is_danger,

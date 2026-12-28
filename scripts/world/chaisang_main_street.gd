@@ -251,13 +251,13 @@ func _talk_lusu(ask_crisis := false) -> void:
 			gn_note = "东面水坞甘宁壮士的货单已托付少侠，此外另有一桩关乎柴桑百姓生计的急难，不知少侠可愿一听？"
 		dialogue.start_dialogue([
 			{"speaker": "鲁肃", "title": "江东长者 · 指囷商困", "portrait": p_ls,
-			 "text": gn_note + " 实不相瞒，我此前效仿古风倾家『指囷济民』、开仓平价接济江口灾民与穷苦船夫，眼下自家粮仓将空；江口一伙囤积居奇的粮商却趁火打劫，联手抬高北来药材与平价糙米市价三倍，欲将我挤出柴桑、逼船夫签下高利债契！"},
+			 "text": gn_note + " 实不相瞒，我此前倾家「指囷济民」、平价接济江口灾民与船夫，眼下自家粮仓将空；囤粮奸商却趁机抬高北药与糙米市价三倍，逼船夫签下高利债契！"},
 			{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
-			 "text": "先生散尽家财济世，奸商反倒借机挤兑垄断！这桩商路困局靠打打杀杀未必能叫粮价回稳，不知子敬先生意下如何破局？"},
+			 "text": "先生散尽家财济世，奸商反倒趁火打劫！这桩商路困局靠刀剑未必能叫粮价回稳，子敬先生意下如何破局？"},
 			{"speaker": "鲁肃", "title": "江东长者 · 指囷商困", "portrait": p_ls,
-			 "text": "少侠真知我心！破商帮挤兑不靠血气之勇，而靠断其垄断之根——【通商破局】可自中原（槐荫/许昌/南阳）亲运一车北地稀缺商货（尤缺【汝南茯苓药材】）交予平粜棚，令囤商奇货可居的算盘立碎；【水运义约】可与集市「柴桑老船夫」及东栈桥「水坞船行掌柜」斡旋联营，签下【柴桑水运平粜义约】；抑或【慷慨解囊】共出 160 两平抑期粮。全凭少侠裁度！",
+			 "text": "破商帮挤兑，须断其垄断之根——【通商】可自北地运来稀缺商货（尤缺「汝南茯苓药材」）交平粜棚；【义约】可与老船夫及东栈桥船行掌柜商定联营；抑或【解囊】出资 160 两共稳期粮。全凭少侠裁度！",
 			 "choices": [
-				{"id": "ls_start_crisis", "label": "【应承相助】子敬先生宽心！商路平粜之事，{player_name}定助你打破囤商垄断！", "style": "jade"},
+				{"id": "ls_start_crisis", "label": "【应承相助】子敬先生宽心，这桩平粜商困我定帮你破局！", "style": "jade"},
 				{"id": "leave", "label": "容我先巡视集市与水坞商情"}
 			 ]}
 		])
@@ -271,18 +271,18 @@ func _talk_lusu(ask_crisis := false) -> void:
 		var fair_pay := TradeSystem.get_sell_price(GameState, "chaisang", north_gid)
 		choices.append({
 			"id": "ls_resolve_trade__" + north_gid,
-			"label": "【北药通商·破垄断】交付 1 份「%s」入平粜棚（平价回款 %d两，打破囤商垄断！）" % [gname, fair_pay],
+			"label": "【北药通商】交付 1 份「%s」平粜（回款 %d 两）" % [gname, fair_pay],
 			"style": "jade"
 		})
 	if GameState.has_item("chaisang_freight_pact"):
 		choices.append({
 			"id": "ls_resolve_pact",
-			"label": "【水运义约·公议平粜】呈上船夫与船行画押的【柴桑水运平粜义约】，共破粮商挤兑！",
+			"label": "【水运义约】呈上【柴桑水运平粜义约】共破垄断！",
 			"style": "jade"
 		})
 	choices.append({
 		"id": "ls_resolve_patron_test",
-		"label": "【指囷解囊·共稳米市】出资 160 两买断囤商期粮契约（当前银两 %d 两）" % GameState.gold,
+		"label": "【指囷解囊】出资 160 两买断囤商期粮（持 %d 两）" % GameState.gold,
 		"style": "crimson"
 	})
 	if needs_manifest:
@@ -349,13 +349,13 @@ func _recruit_lusu_sequence() -> void:
 	if GameState.has_hero("ganning"):
 		lines.append({
 			"speaker": "甘宁", "title": "东吴名将", "portrait": p_gn,
-			"text": "哈哈哈哈！太痛快了，子敬先生也肯出山同行啦！往后俺在前头连放「百骑劫营」耗光内力，全指望先生在后头一招「指囷济军」给俺续满蓝继续冲！"
+			"text": "哈哈哈哈！太痛快了，子敬先生也肯出山同行啦！往后俺在前头连放「百骑劫营」耗尽内力，全指望先生在后头一招「指囷济军」给俺续满气力继续冲！"
 		})
 	var wu_now := GameState.get_faction_hero_count("wu")
-	var wu_hint := "（当前东吴归位进度：%d/3；周瑜仍需 3 名东吴英杰归位方可触发，各阵营独立计数互不锁死。）" % wu_now
+	var wu_hint := "柴桑江口已现「建业水师急使」，似携周公瑾亲笔琴笺而来。" if wu_now >= GameState.STRATEGIST_THRESHOLD else "（当前东吴归位 %d/3）" % wu_now
 	lines.append({
-		"speaker": "旁白", "title": "东吴次将归位 · 柴桑常开", "portrait": p_ls,
-		"text": "【鲁肃】已加入队伍！（独立 JP 余额 110，专属被动「敦厚长者」生效：野外战银两 +25%、跨城售外地商货单价 +4两；可在「队伍·技能」随时调入四人出战阵容。）" + wu_hint
+		"speaker": "旁白", "title": "名将归位 · 柴桑常开", "portrait": p_ls,
+		"text": "【鲁肃】已加入队伍！（初始 110 JP，被动「敦厚长者」使战后银两 +25%、跨城售外地商货每份 +4 两；可在「队伍」页调整出战阵容。）" + wu_hint
 	})
 	dialogue.start_dialogue(lines)
 
@@ -517,10 +517,10 @@ func _complete_lumeng_recruitment(last_reflection: String = "") -> void:
 			"text": "哈哈哈哈！子明如今谈兵论势沉稳如渊，真乃『士别三日，即更刮目相待』！我江东得你这般文武兼修之将，何愁大事不成！"
 		})
 	var wu_cnt := GameState.get_faction_hero_count("wu")
-	var wu_extra := "【东吴三英归位 · 周瑜线索已自然开启！】柴桑江口已现「建业水师急使」，速去查收周公瑾亲笔琴笺（周瑜暂不自动入队，静候建业水师之约）！" if wu_cnt >= GameState.STRATEGIST_THRESHOLD else "当前东吴归位 %d/3，待集齐三名东吴英杰后将自然开启周瑜高阶线索。" % wu_cnt
+	var wu_extra := "\n\n★ 东吴三英并聚柴桑！江口集市已现「建业水师急使」，似携周公瑾亲笔琴笺而来。" if wu_cnt >= GameState.STRATEGIST_THRESHOLD else "（当前东吴归位 %d/3）" % wu_cnt
 	lines.append({
-		"speaker": "旁白", "title": "东吴名将归位 · 刮目相看", "portrait": p_lm,
-		"text": "【吕蒙】已加入队伍！（独立 JP 120，专精 2 格无视全额防御「白衣渡江」、攻守「吴下策锋」，且被动「刮目相看」每习得 1 门新技能永久提升全属性！）" + wu_extra
+		"speaker": "旁白", "title": "名将归位 · 刮目相看", "portrait": p_lm,
+		"text": "【吕蒙】已加入队伍！（初始 120 JP，擅「白衣渡江」无视防御，被动「刮目相看」随习得技能数成长属性。）" + wu_extra
 	})
 	dialogue.start_dialogue(lines)
 
@@ -543,8 +543,8 @@ func _talk_jianye_envoy() -> void:
 		 "text": "阁下便是名动荆吴的{player_name}少侠？奉建业周瑜周公瑾都督急令特来柴桑呈递【建业焦尾琴笺】！"},
 		{"speaker": "建业水师急使", "title": "周瑜亲笔琴笺", "portrait": p_ev,
 		 "text": "笺上墨迹清雅：『闻君于柴桑雪锦帆之冤、助子敬稳平粜、启子明折节通兵，东吴三英咸归心焉。江东潮信将变，司天残仪之影已近赤壁水寨；瑜方镇守建业未敢轻离，特备焦尾雅席静候君携三英东来，共论破局大策。』"},
-		{"speaker": "旁白", "title": "东吴高阶军师线索开启", "portrait": p_ev,
-		 "text": "已收妥【建业焦尾琴笺】！（周瑜作为东吴高阶军师暂未入队，待后续东进建业线正式相会；曹魏与蜀汉阵营进度均保持独立自由探索。）"}
+		{"speaker": "旁白", "title": "建业琴笺入手", "portrait": p_ev,
+		 "text": "已收妥【建业焦尾琴笺】！待他日水路东通建业，便可携江东同袍赴水师大营与周公瑾共商大局。"}
 	])
 
 func _on_dialogue_choice(choice_id: String) -> void:

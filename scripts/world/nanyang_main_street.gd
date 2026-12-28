@@ -159,7 +159,8 @@ func _talk_tea_host() -> void:
 		{"id": "open_trade_nanyang", "label": "【宛城茶市】买卖特产（南阳毛尖新茶 / 高价收许昌兵书）", "style": "crimson"}
 	]
 	if not GameState.claimed_rewards.has("collect_book_liutao"):
-		t_choices.append({"id": "ask_liutao_scroll", "label": "【寻访兵书】打听茶肆老卒寄存的《六韬奇正抄本》（赠予吕蒙）", "style": "jade"})
+		var lm_tag := "（赠予吕蒙）" if bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)) else ""
+		t_choices.append({"id": "ask_liutao_scroll", "label": "【寻访兵书】打听茶肆老卒寄存的《六韬奇正抄本》" + lm_tag, "style": "jade"})
 	if BorrowedBowl.can_ask():
 		t_choices.append({"id": "bowl_ask", "label": "打听槐荫井边那只豁口碗，您可听过「借一碗」？"})
 	t_choices.append({"id": "leave", "label": "多谢阿娘，改日再叙"})
@@ -210,10 +211,12 @@ func _on_dialogue_choice(choice_id: String) -> void:
 	if choice_id == "ask_liutao_scroll":
 		if GameState.claim_reward_once("collect_book_liutao", {"item": "book_liutao_notes", "wisdom": 2, "benevolence": 2}):
 			AudioManager.play_sfx("fanfare")
-			hud.show_toast("获赠【六韬奇正抄本】（智 +2 · 仁 +2）！可带回柴桑赠予吕蒙！")
+			var knows_lm := bool(GameState.world_flags.get("chaisang_lumeng_rescued", false))
+			hud.show_toast("获赠【六韬奇正抄本】（智 +2 · 仁 +2）！" + ("可带回柴桑赠予吕蒙。" if knows_lm else ""))
+			var tail := "听说柴桑有位吕少将正发奋苦读，少侠快替咱捎去吧！" if knows_lm else "少侠走南闯北，先替咱收着，日后遇着这样的有心人便转赠于他！"
 			dialogue.start_dialogue([{
 				"speaker": "茶肆阿娘", "title": "宛城南街茶肆 · 老卒遗卷", "portrait": p_th,
-				"text": "哎呀，少侠问得真巧！前月有位告老还乡的边军老校尉在这儿喝茶，把这捆亲手批注的【六韬奇正抄本】托付给我，说『若遇肯折节读书护民的年轻武将便免费转赠』。听说柴桑有位吕少将正发奋苦读，少侠快替咱捎去吧！"
+				"text": "哎呀，少侠问得真巧！前月有位告老边军校尉将这捆批注过的【六韬奇正抄本】托付给我，说「若遇肯折节读书护民的年轻武将便转赠」。" + tail
 			}])
 		return
 	if choice_id == "take_xieliang_petition":

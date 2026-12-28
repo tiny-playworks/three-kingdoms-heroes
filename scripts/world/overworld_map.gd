@@ -404,7 +404,7 @@ func set_overview_mode(enable: bool, instant: bool = false) -> void:
 		camera.limit_bottom = int(WorldRegistry.HD_TERRAIN_ORIGIN.y + WorldRegistry.HD_TERRAIN_SIZE.y)
 	if _overview_player_pin and player:
 		_overview_player_pin.position = player.position
-	hud.set_scene_title("东汉十三州 · 九州地理总图（同坐标系 · M/Esc关闭）" if overview_mode else "嵩山至汝南 · 中原山野")
+	hud.set_scene_title("东汉十三州 · 九州地理总图（按 M / Esc 关闭）" if overview_mode else "嵩山至汝南 · 中原山野")
 
 	var target_zoom := Vector2(0.118, 0.118) if overview_mode else Vector2(1.0, 1.0)
 	var target_pos := Vector2(5440.0, 3060.0) if overview_mode else player.position
@@ -567,16 +567,16 @@ func present_wild_encounter(enc: Dictionary) -> void:
 	var enemy_str := "、".join(enemy_names)
 
 	var choices: Array = [
-		{"id": "enc_fight", "label": "【迎战历练】正面接战（胜后获对应地貌银两/EXP/JP/掉落，战中亦可撤退）", "style": "crimson"}
+		{"id": "enc_fight", "label": "【迎战历练】正面接战（战中亦可撤退）", "style": "crimson"}
 	]
 	if GameState.has_item("smoke_bomb"):
-		choices.append({"id": "enc_smoke", "label": "【避敌烟雾弹】消耗 1 枚烟雾弹 100%% 安全脱身（附 28 步安全冷却 · 剩 %d）" % GameState.get_item_count("smoke_bomb"), "style": "jade"})
-	choices.append({"id": "enc_evade", "label": "【轻身绕行】凭身法/清心佩避战（成功率 %d%%，成功获 22 步冷却）" % evade_pct, "style": "jade"})
+		choices.append({"id": "enc_smoke", "label": "【避敌烟雾弹】掷弹脱身并避敌 28 步（剩 %d）" % GameState.get_item_count("smoke_bomb"), "style": "jade"})
+	choices.append({"id": "enc_evade", "label": "【轻身绕行】借身法避战（成功率 %d%%，避敌 22 步）" % evade_pct, "style": "jade"})
 	var can_intimidate := tier <= 2 and (GameState.courage >= 16 or GameState.is_in_battle_squad("xu_chu") or GameState.is_in_battle_squad("guanyu"))
 	if can_intimidate:
-		choices.append({"id": "enc_intimidate", "label": "【侠威喝退】亮出猛将威名不战慑退低中阶流寇（免费 · 20 步冷却）", "style": "jade"})
+		choices.append({"id": "enc_intimidate", "label": "【侠威喝退】亮出猛将威名慑退游寇（避敌 20 步）", "style": "jade"})
 	elif tier <= 2 and GameState.gold >= 25:
-		choices.append({"id": "enc_bribe", "label": "【留财免战】丢下 25 两买路钱绕行（当前 %d 两 · 20 步冷却）" % GameState.gold})
+		choices.append({"id": "enc_bribe", "label": "【留财免战】丢下 25 两买路钱绕行（避敌 20 步）"})
 
 	var title_str := "强敌预警 · %s" % String(enc.get("region_label", "中原山野")) if bool(threat["is_danger"]) else "暗雷遭遇 · %s" % String(enc.get("region_label", "中原山野"))
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -713,7 +713,7 @@ func trigger_location(node_id: String) -> void:
 			for pc in WorldRegistry.PLANNED_CITIES:
 				if String(pc["id"]) == node_id:
 					dialogue.start_dialogue([{
-						"speaker": "九州舆图", "title": "%s（%s）· 规划中" % [String(pc["name"]), String(pc["province"])], "portrait": p_lin,
+						"speaker": "九州舆图", "title": "%s（%s）· 远道尚阻" % [String(pc["name"]), String(pc["province"])], "portrait": p_lin,
 						"text": String(pc["desc"])
 					}])
 					return

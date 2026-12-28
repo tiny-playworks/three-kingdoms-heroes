@@ -229,7 +229,7 @@ func _talk_nanhua() -> void:
 		{"speaker": "南华道长", "title": "云谷隐士 · 守史派", "portrait": p,
 		 "text": "{player_name}，切记贫道所言：九曜星枢维系天下史脉。魏、蜀、吴三方各有错位名将散落九州，你既可先往近邻汝南槐荫镇察看，亦可待日后实力足备再远行四方。"},
 		{"speaker": "南华道长", "title": "云谷隐士 · 守史派", "portrait": p,
-		 "text": "青锋剑、行旅银钱与浑仪残盘先前已尽数交付（不再重复授物）。若觉气力未稳，先去西侧木桩试招；否则沿东南石阶出谷即可。"}
+		 "text": "青锋剑、盘缠与浑仪残盘先前已尽数交付。若觉气力未稳，先去西侧木桩试招；否则沿东南石阶出谷即可。"}
 	])
 
 func _talk_yuji() -> void:
@@ -248,13 +248,13 @@ func _talk_zuoci() -> void:
 	if not GameState.claimed_rewards.has("cv_starter_kit"):
 		grant_starter_kit_once()
 	var choices: Array = [
-		{"id": "cv_start_tutorial", "label": "【演武试招】立即与木桩演练时序战棋（约2分钟）", "style": "crimson"},
-		{"id": "cv_skip_tutorial", "label": "【跳过教学】我已熟知战棋，准备直接出谷", "style": "jade"},
+		{"id": "cv_start_tutorial", "label": "【演武试招】立即与木桩切磋练手（约2分钟）", "style": "crimson"},
+		{"id": "cv_skip_tutorial", "label": "【略过试招】我已熟知进退，准备直接出谷", "style": "jade"},
 		{"id": "cv_close", "label": "多谢道长指点，我再转转"}
 	]
 	dialogue.start_dialogue([
 		{"speaker": "左慈道长", "title": "云谷隐士 · 观变派", "portrait": p,
-		 "text": "哈哈，{player_name}可还习惯这身游侠青衣？出了山谷之后东南西北并无死锁，全凭你脚力与胆识。强敌盘踞之地若力有未逮，记住战棋里还有『撤退』一着保命！",
+		 "text": "哈哈，{player_name}可还习惯这身游侠青衣？出了山谷东南西北皆可自由行去。若遇强敌力有未逮，记住阵上还能「撤退」保命！",
 		 "choices": choices}
 	])
 
@@ -262,10 +262,10 @@ func _interact_dummy() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	dialogue.start_dialogue([
 		{"speaker": "{player_name}", "title": "西侧演武坪", "portrait": p_lin,
-		 "text": "这座结实的演武木桩正适合演练竖向战棋指令、移动步数耗时与顶部行动时序预览。要现在试两招吗？",
+		 "text": "这座结实的演武木桩正适合试招练手，摸清步数与招式先后的门道。要现在试两招吗？",
 		 "choices": [
-			{"id": "cv_start_tutorial", "label": "【演武试招】开始 1 对 1 教学战（随时可撤退）", "style": "crimson"},
-			{"id": "cv_skip_tutorial", "label": "【跳过教学】略过试招，直接下山出谷", "style": "jade"},
+			{"id": "cv_start_tutorial", "label": "【演武试招】开始试招切磋（随时可撤退）", "style": "crimson"},
+			{"id": "cv_skip_tutorial", "label": "【略过试招】直接准备下山出谷", "style": "jade"},
 			{"id": "cv_close", "label": "稍后再说"}
 		 ]}
 	])

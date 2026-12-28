@@ -260,7 +260,7 @@ func _inspect_weapon_shop() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	dialogue.start_dialogue([{
 		"speaker": "槐荫铁匠师傅", "title": "槐荫兵器铺", "portrait": p_lin,
-		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！换上称手兵器与护甲后，记得在「技能」里穿戴，战棋属性立刻生效！（当前银两：%d 两）" % GameState.gold,
+		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！购置后记得在「装备」页穿戴，临阵属性即刻生效！（当前银两：%d 两）" % GameState.gold,
 		"choices": [
 			{"id": "buy_jinggang_sword", "label": "购「精钢游侠剑」（150两，兵器：攻+9、速+5，主角用）", "style": "crimson"},
 			{"id": "buy_cloth_robe", "label": "购「青布护身侠衣」（80两，护甲：防+5、气血+18，通用）", "style": "jade"},
@@ -310,7 +310,7 @@ func _talk_elder_zhou() -> void:
 	else:
 		var lines: Array = [{
 			"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			"text": "这回五个人都坐在桌前，碗里盛的是干饭了。若今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！（谢礼先前已奉上，乡亲们永铭大恩。）"
+			"text": "这回五个人都坐在桌前，碗里盛的是干饭了。乡亲们永铭大恩，今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！"
 		}]
 		if GameState.has_hero("xunyu"):
 			var xr := String(GameState.world_flags.get("xunyu_route", "lawful_audit"))
@@ -322,7 +322,7 @@ func _talk_elder_zhou() -> void:
 		if GameState.has_hero("guojia"):
 			lines.append({
 				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-				"text": "哎呀，这位青衫摇扇的先生莫非是颖川闻名的郭奉孝先生？听过往商旅说许昌假军令案破得极漂亮，连小老儿这槐荫镇都沾光安稳不少！"
+				"text": "哎呀，这位青衫摇扇的先生莫非是颍川闻名的郭奉孝先生？听过往商旅说许昌假军令案破得极漂亮，连小老儿这槐荫镇都沾光安稳不少！"
 			})
 		if GameState.has_hero("guanyu"):
 			lines.append({
@@ -371,9 +371,12 @@ func _talk_courier() -> void:
 	var p_cur := "res://assets/art_han25d/portraits/courier_ashun.webp"
 	var xc_done := bool(GameState.world_flags.get("xuchang_case_resolved", false))
 	var ny_done := bool(GameState.world_flags.get("nanyang_guanyu_resolved", false))
-	var road_news := "眼下北去「许昌」、西南往「南阳宛城」两条官道皆已畅通！"
-	if xc_done and ny_done:
-		road_news += "听闻许昌囤粮案与南阳解良海捕案俱已平息，商旅们都在传诵{player_name}少侠的威名，下一程听闻东吴江口柴桑也渐渐起风声啦！"
+	var cs_done := bool(GameState.world_flags.get("chaisang_ganning_resolved", false))
+	var road_news := "眼下北去「许昌」、西南往「南阳宛城」、东南抵「柴桑江口」几条官道皆已畅通！"
+	if xc_done and ny_done and cs_done:
+		road_news += "听闻许昌、南阳与柴桑三地风波皆已平息，商旅们处处都在传诵{player_name}少侠的威名！"
+	elif xc_done and ny_done:
+		road_news += "听闻许昌囤粮案与南阳解良海捕案俱已平息，眼下东吴江口柴桑也渐渐起风声啦！"
 	elif xc_done:
 		road_news += "许昌假军令案既已破获，少侠不妨顺着西路去荆北「南阳宛城」打听河东义士的风闻！"
 	elif ny_done:
@@ -404,7 +407,7 @@ func _inspect_shrine() -> void:
 	_refresh_world_visuals()
 	dialogue.start_dialogue([{
 		"speaker": "{player_name}", "title": "隐藏发现", "portrait": p_lin,
-		"text": "咦，古槐根下的石龛缝里竟藏着一卷油纸包好的《疾行步要诀》！细细翻阅后，已习得主动技「疾风连刺」与被动技「疾风步」——快去「队伍·技能」界面将它们装配到技能格里试试吧！"
+		"text": "咦，古槐根下的石龛缝里竟藏着一卷油纸包好的《疾行步要诀》！细细翻阅后，已习得主动技「疾风连刺」与被动技「疾风步」——快去「技能」页装配试试吧！"
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
@@ -456,14 +459,14 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			if GameState.gold >= 150:
 				GameState.gold -= 150
 				GameState.add_item("jinggang_sword", 1)
-				hud.show_toast("购得【精钢游侠剑】×1（可在「队伍·技能」换装！）")
+				hud.show_toast("购得【精钢游侠剑】×1（可在「装备」页换装！）")
 			else:
 				hud.show_toast("银两不足（需 150 两）。")
 		"buy_cloth_robe":
 			if GameState.gold >= 80:
 				GameState.gold -= 80
 				GameState.add_item("cloth_ranger_robe", 1)
-				hud.show_toast("购得【青布护身侠衣】×1（可在「队伍·技能」穿戴！）")
+				hud.show_toast("购得【青布护身侠衣】×1（可在「装备」页穿戴！）")
 			else:
 				hud.show_toast("银两不足（需 80 两）。")
 		"town_gudu_solo":

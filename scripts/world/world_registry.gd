@@ -147,21 +147,21 @@ const ACCESSIBLE_NODES := [
 
 # All 18 historical named cities from WORLD_MAP_ART_BRIEF.md (PLANNED — shown cleanly on M overview!)
 const PLANNED_CITIES := [
-	{"id": "planned_wuwei", "name": "武威", "province": "凉州", "pos": Vector2(2000, 1380), "desc": "凉州河西重镇，长安西北（后续里程碑开放完整城池）。"},
-	{"id": "planned_changan", "name": "长安", "province": "司隶", "pos": Vector2(4340, 2820), "desc": "司隶关中故都，渭水之滨，东经潼关通洛阳（规划中，尚未开放）。"},
-	{"id": "planned_luoyang", "name": "洛阳", "province": "司隶", "pos": Vector2(5680, 2680), "desc": "司隶残都，嵩山之北、陆衡旧脉所居之城（规划中，尚未开放）。"},
-	{"id": "planned_jicheng", "name": "蓟城", "province": "幽州", "pos": Vector2(7220, 780), "desc": "幽州燕地边城，位于邺城之北（规划中，尚未开放）。"},
-	{"id": "planned_yecheng", "name": "邺城", "province": "冀州", "pos": Vector2(6560, 1880), "desc": "冀州重镇，黄河以北、洛阳东北（规划中，尚未开放）。"},
-	{"id": "planned_beihai", "name": "北海", "province": "青州", "pos": Vector2(7960, 1840), "desc": "青州海滨名城，邺城以东、下邳北方（规划中，尚未开放）。"},
-	{"id": "planned_chenliu", "name": "陈留", "province": "兖州", "pos": Vector2(7160, 2720), "desc": "兖州要冲，许昌东北、洛阳东侧（规划中，尚未开放）。"},
-	{"id": "planned_xiapi", "name": "下邳", "province": "徐州", "pos": Vector2(7940, 2960), "desc": "徐州淮水重镇，青州以南、许昌以东（规划中，尚未开放）。"},
-	{"id": "planned_xinye", "name": "新野", "province": "荆州", "pos": Vector2(5680, 3760), "desc": "南阳与襄阳之间的小城枢纽（规划中，尚未开放）。"},
-	{"id": "planned_xiangyang", "name": "襄阳", "province": "荆州", "pos": Vector2(5740, 4100), "desc": "汉水重镇，荆州治所（规划中，尚未开放）。"},
-	{"id": "planned_jiangxia", "name": "江夏", "province": "荆州", "pos": Vector2(6540, 4520), "desc": "襄阳东南、濒临长江的水陆大城（规划中，尚未开放）。"},
-	{"id": "planned_changsha", "name": "长沙", "province": "荆州", "pos": Vector2(6080, 5140), "desc": "江夏西南、湘水流域重镇（规划中，尚未开放）。"},
-	{"id": "planned_jianye", "name": "建业", "province": "扬州", "pos": Vector2(8300, 3720), "desc": "扬州秣陵/建业，长江下游南岸东吴大城（规划中，尚未开放）。"},
-	{"id": "planned_hanzhong", "name": "汉中", "province": "益州", "pos": Vector2(4140, 3460), "desc": "秦岭以南汉水重镇，栈道连关中与巴蜀（规划中，尚未开放）。"},
-	{"id": "planned_chengdu", "name": "成都", "province": "益州", "pos": Vector2(2500, 4260), "desc": "益州天府大城，位于汉中西南（规划中，尚未开放）。"}
+	{"id": "planned_wuwei", "name": "武威", "province": "凉州", "pos": Vector2(2000, 1380), "desc": "凉州河西重镇，地处长安西北，关道远阻，暂未能行。"},
+	{"id": "planned_changan", "name": "长安", "province": "司隶", "pos": Vector2(4340, 2820), "desc": "司隶关中故都，临渭水、东经潼关通洛阳，关隘封锁，暂未能行。"},
+	{"id": "planned_luoyang", "name": "洛阳", "province": "司隶", "pos": Vector2(5680, 2680), "desc": "司隶残都，嵩山之北、陆衡旧脉所居，兵燹未息，暂未能入。"},
+	{"id": "planned_jicheng", "name": "蓟城", "province": "幽州", "pos": Vector2(7220, 780), "desc": "幽州燕地边城，远在邺城之北，关山阻隔，暂未能行。"},
+	{"id": "planned_yecheng", "name": "邺城", "province": "冀州", "pos": Vector2(6560, 1880), "desc": "冀州重镇，黄河以北、洛阳东北，北道尚阻，暂未能行。"},
+	{"id": "planned_beihai", "name": "北海", "province": "青州", "pos": Vector2(7960, 1840), "desc": "青州海滨名城，邺城以东、下邳北方，驿路尚阻，暂未能行。"},
+	{"id": "planned_chenliu", "name": "陈留", "province": "兖州", "pos": Vector2(7160, 2720), "desc": "兖州要冲，许昌东北、洛阳东侧，战乱阻道，暂未能入。"},
+	{"id": "planned_xiapi", "name": "下邳", "province": "徐州", "pos": Vector2(7940, 2960), "desc": "徐州淮水重镇，青州以南、许昌以东，驿路尚阻，暂未能行。"},
+	{"id": "planned_xinye", "name": "新野", "province": "荆州", "pos": Vector2(5680, 3760), "desc": "南阳与襄阳之间的荆北小城，防务森严，暂未能入。"},
+	{"id": "planned_xiangyang", "name": "襄阳", "province": "荆州", "pos": Vector2(5740, 4100), "desc": "汉水重镇、荆州治所，城门戒严，暂未能入。"},
+	{"id": "planned_jiangxia", "name": "江夏", "province": "荆州", "pos": Vector2(6540, 4520), "desc": "襄阳东南、濒临长江的水陆大城，水寨封航，暂未能入。"},
+	{"id": "planned_changsha", "name": "长沙", "province": "荆州", "pos": Vector2(6080, 5140), "desc": "江夏西南、湘水流域重镇，水路远阻，暂未能行。"},
+	{"id": "planned_jianye", "name": "建业", "province": "扬州", "pos": Vector2(8300, 3720), "desc": "扬州秣陵建业，长江下游南岸东吴大城，水路待通。"},
+	{"id": "planned_hanzhong", "name": "汉中", "province": "益州", "pos": Vector2(4140, 3460), "desc": "秦岭以南汉水重镇，栈道连关中与巴蜀，山道尚阻，暂未能行。"},
+	{"id": "planned_chengdu", "name": "成都", "province": "益州", "pos": Vector2(2500, 4260), "desc": "益州天府大城，远在汉中西南，蜀道难通，暂未能行。"}
 ]
 
 # Organic curved footpaths embedded softly into the landscape (NOT bright yellow node connectors!)

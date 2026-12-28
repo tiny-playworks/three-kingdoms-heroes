@@ -94,7 +94,10 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 	var huaiyin_mem := ""
 	if gs.quest_stage >= 3:
 		if gs.route_choice == "diplomacy":
-			huaiyin_mem = "听闻当日古渡一战巧以盐铁密账瓦解伏兵、未令无辜流血，颇合兵法仁心。"
+			if gs.has_item("salt_ledger"):
+				huaiyin_mem = "听闻当日古渡一战巧以盐铁密账瓦解伏兵、未令无辜流血，颇合兵法仁心。"
+			else:
+				huaiyin_mem = "听闻当日古渡一战巧施智计惊散伏兵、护全乡亲，颇合兵法仁心。"
 		else:
 			huaiyin_mem = "听闻当日古渡一战直捣黑风匪巢、硬撼满编悍匪，好一番血性豪气！"
 	else:
@@ -148,7 +151,7 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 		if lsr == "trade":
 			lusu_mem = "柴桑平粜一役亲运北地商货当场击穿囤商垄断，令江东船工与商旅齐声叫好。"
 		elif lsr == "pact":
-			lusu_mem = "柴桑平粜一役居中撮合老船夫与水坞船行签下联营义约，不废刀兵便令米价回稳。"
+			lusu_mem = "柴桑平粜一役居中撮合老船夫与水坞船行签下联营义约，不费刀兵便令米价回稳。"
 		else:
 			lusu_mem = "柴桑平粜一役慷慨解囊稳住米市并立下通商长规，真有古之长者风度。"
 	else:

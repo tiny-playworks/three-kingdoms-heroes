@@ -136,14 +136,14 @@ func _talk_guanyu() -> void:
 		return
 
 	var choices: Array = [
-		{"id": "gy_path_fight", "label": "【义护破围】云长兄莫独扛！我与你并肩迎击河东追兵杀出重围！（关羽助阵新战棋）", "style": "crimson"}
+		{"id": "gy_path_fight", "label": "【义护破围】与关羽并肩迎击河东追兵杀出重围！（关羽助阵）", "style": "crimson"}
 	]
 	if _can_resolve_by_petition():
-		choices.append({"id": "gy_path_petition", "label": "【冤状昭雪】我携【解良苦主冤状】且愿以侠名担保，当众逼退追捕、免伤无辜！", "style": "jade"})
+		choices.append({"id": "gy_path_petition", "label": "【冤状昭雪】呈上【解良苦主冤状】逼退追捕、免伤无辜！", "style": "jade"})
 	elif GameState.has_item("xieliang_petition"):
-		choices.append({"id": "gy_need_virtue", "label": "（已持冤状，需仁≥14或智≥16方可服众退兵；可先选择义护破围或行侠积德）"})
+		choices.append({"id": "gy_need_virtue", "label": "（已持冤状，需仁 ≥14 或智 ≥16 方可服众退兵）"})
 	else:
-		choices.append({"id": "gy_hint_petition", "label": "先回南阳街市寻访解良苦主，弄清冤情再定夺"})
+		choices.append({"id": "gy_hint_petition", "label": "先回南阳街市寻访解良苦主再定夺"})
 	choices.append({"id": "gy_leave", "label": "容我先整备片刻"})
 
 	dialogue.start_dialogue([
@@ -228,25 +228,25 @@ func _talk_zhaoyun() -> void:
 
 	var choices: Array = []
 	if _can_resolve_bowang_decoy():
-		var src_tag := "干艾烟束/迷烟" if (GameState.has_item("bowang_smoke_bundle") or GameState.has_item("smoke_bomb")) else "智谋谋士协策"
+		var src_tag := "干艾烟束/烟雾弹" if (GameState.has_item("bowang_smoke_bundle") or GameState.has_item("smoke_bomb")) else "谋士协策"
 		choices.append({
 			"id": "zy_path_decoy",
-			"label": "【智·仁｜声东击西全救】借%s在东岭逆风举烟、假传大军号令调走游骑，无血救回难民与密函！" % src_tag,
+			"label": "【智·仁｜声东击西】借%s逆风举烟调走游骑，无血全救！" % src_tag,
 			"style": "jade"
 		})
 	else:
 		choices.append({
 			"id": "zy_hint_decoy",
-			"label": "（智计全救：向古驿老掌柜或茶肆讨取【干艾烟束】，或携迷烟弹/谋士/智≥16且仁≥14可启）"
+			"label": "（声东击西需干艾烟束 / 避敌烟雾弹 / 谋士 / 智≥16且仁≥14）"
 		})
 	choices.append({
 		"id": "zy_path_assault_ben",
-		"label": "【仁·勇｜分兵护民突围】你我双线并进，优先护住西谷老幼撤入古驿再回身破敌！（赵云助阵战棋）",
+		"label": "【仁·勇｜分兵护民】先护西谷老幼撤入古驿再回身破敌！（赵云助阵）",
 		"style": "jade"
 	})
 	choices.append({
 		"id": "zy_path_assault_cou",
-		"label": "【勇｜单骑直捣敌首】与其被动分防，不如随我迎头突阵直取博望游骑将、一战定局！（赵云助阵战棋）",
+		"label": "【勇｜单骑破阵】迎头直取博望游骑将、一战定局！（赵云助阵）",
 		"style": "crimson"
 	})
 	choices.append({"id": "gy_leave", "label": "容我先巡查古驿筹备片刻"})
@@ -315,8 +315,8 @@ func _complete_zhaoyun_oath(method: String) -> void:
 		})
 	var shu_cnt := GameState.get_faction_hero_count("shu")
 	lines.append({
-		"speaker": "旁白", "title": "蜀汉名将归位 · 阵营独立计数", "portrait": p_zy,
-		"text": "【赵云】已加入队伍！（独立余额 115 JP，高机动移动 5–6 格，专精低耗时 2 格长枪「七探盘蛇枪」「七进七出」与被动「浑身是胆」；当前蜀汉归位 %d/3，诸葛亮高阶军师线索仍需 3 名蜀汉英杰归位开启。）" % shu_cnt
+		"speaker": "旁白", "title": "名将归位 · 博望坡安", "portrait": p_zy,
+		"text": "【赵云】已加入队伍！（初始 115 JP，擅高机动长枪「七探盘蛇枪」「七进七出」与「浑身是胆」；当前蜀汉归位 %d/3，可在「纪事」查看各线进展。）" % shu_cnt
 	})
 	dialogue.start_dialogue(lines)
 
@@ -359,12 +359,12 @@ func _complete_guanyu_oath(method: String) -> void:
 	})
 	if GameState.has_hero("guojia"):
 		lines.append({
-			"speaker": "郭嘉", "title": "颖川奇佐", "portrait": p_gj,
-			"text": "呵呵，早闻河东关云长义烈无双，今日一见果然名不虚传。有云长兄在前锋横刀破阵、在下后排运策拉条，天下大势越发有意思了！"
+			"speaker": "郭嘉", "title": "颍川奇佐", "portrait": p_gj,
+			"text": "呵呵，早闻河东关云长义烈无双，今日一见果然名不虚传。有云长兄在前锋横刀破阵、在下后排运策调度，天下大势越发有意思了！"
 		})
 	lines.append({
-		"speaker": "旁白", "title": "蜀汉首将归位 · 阵营并行", "portrait": p_gy,
-		"text": "【关羽】已加入队伍！（独立余额 110 JP，专精「青龙横月斩」「单骑破阵」「义薄云天斩」；可在「见闻志」查看魏/蜀/吴三阵营独立进度，南阳宛城与宛西古驿永久开放回访。）"
+		"speaker": "旁白", "title": "蜀汉名将归位 · 宛城常开", "portrait": p_gy,
+		"text": "【关羽】已加入队伍！（初始 110 JP，擅「青龙横月斩」「单骑破阵」等刀法；可在「纪事」查看三阵营进展，南阳宛城与宛西古驿将永久开放回访。）"
 	})
 	dialogue.start_dialogue(lines)
 
@@ -404,7 +404,7 @@ func _grant_tianxuan_stele_reward(mode_tag: String) -> void:
 		var desc := "碑前试锋大胜！守碑老卒慨然赠出" if mode_tag == "combat" else "以「天璇」义铭叩动碑槽，暗匣应声而开！取出"
 		dialogue.start_dialogue([{
 			"speaker": "{player_name}", "title": "天璇义碑 · 试炼完成", "portrait": p_lin,
-			"text": desc + rubbing + "【青霜星纹剑】（攻+12、速+8、蓝+10，可在「装备」中换装！）与 30 JP！"
+			"text": desc + rubbing + "【青霜星纹剑】（攻+12、速+8、内力+10，可在「装备」页换装！）与 30 JP！"
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
@@ -469,7 +469,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"zy_path_decoy":
 			_complete_zhaoyun_oath("decoy")
 		"zy_hint_decoy":
-			hud.show_toast("提示：向古驿老掌柜讨取【干艾烟束】，或备齐迷烟弹 / 智≥16且仁≥14 / 携谋士同袍即可启声东击西之策！")
+			hud.show_toast("提示：向古驿老掌柜讨取【干艾烟束】，或备齐避敌烟雾弹 / 智≥16且仁≥14 / 携谋士同袍即可声东击西。")
 		"zy_path_assault_ben":
 			GameState.world_flags["bowang_assault_intent"] = "assault_benevolence"
 			EncounterSystem.snapshot_return_point("nanyang_west_post", Vector2(455, 560), "NW")

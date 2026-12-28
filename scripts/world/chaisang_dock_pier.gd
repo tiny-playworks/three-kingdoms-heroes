@@ -94,7 +94,7 @@ func _build_scene() -> void:
 
 	# NPCs (Reused real B2 candidates, explicitly documented in ASSET_TRACKER.md)
 	_npc_ganning = add_npc("ganning", "锦帆水侠·甘宁", "res://assets/art_han25d/chars/ganning/idle_SW.webp", Vector2(665, 535), "", "SW", 0.49)
-	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督战", "res://assets/art_han25d/chars/smuggler_captain/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
+	_npc_smuggler = add_npc("smuggler_captain", "伪商水贼督领", "res://assets/art_han25d/chars/smuggler_captain/idle_SW.webp", Vector2(885, 475), "", "SW", 0.48)
 	_npc_quartermaster = add_npc("dock_quartermaster", "水坞船行掌柜", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(1075, 485), "", "SW", 0.47)
 	_npc_lumeng = add_npc("lumeng", "江东少将·吕蒙", "res://assets/art_han25d/chars/lumeng/idle_SW.webp", Vector2(1195, 570), "", "SW", 0.48)
 
@@ -198,14 +198,14 @@ func _talk_ganning() -> void:
 		return
 
 	var choices: Array = [
-		{"id": "cs_path_raid", "label": "【水坞突袭】兴霸兄解开绳索！咱俩联手引爆栈桥火油桶，痛击伪商水贼！（甘宁助阵战棋）", "style": "crimson"}
+		{"id": "cs_path_raid", "label": "【水坞突袭】联手引爆火油桶，痛击伪商水贼！（甘宁助阵）", "style": "crimson"}
 	]
 	if _can_resolve_by_bail():
-		choices.append({"id": "cs_path_bail", "label": "【商契保释】已齐备「米船货单」与「火油货票」，请鲁子敬先生当面具保平反！", "style": "jade"})
+		choices.append({"id": "cs_path_bail", "label": "【商契保释】两证俱全，请鲁子敬先生当堂具保平反！", "style": "jade"})
 	elif GameState.has_item("lusu_cargo_manifest") or GameState.has_item("fake_oil_seal"):
-		choices.append({"id": "cs_need_docs", "label": "（商契保释需齐备鲁肃米船货单+火油货票且智/仁≥12；亦可直接水坞突袭）"})
+		choices.append({"id": "cs_need_docs", "label": "（商契保释需齐备货单与火油货票，且智/仁 ≥12）"})
 	else:
-		choices.append({"id": "cs_hint_docs", "label": "先查验东侧可疑火油货箱，或回集市向鲁肃取得米船货单"})
+		choices.append({"id": "cs_hint_docs", "label": "先查验火油货箱，或回集市向鲁肃取米船货单"})
 	choices.append({"id": "cs_leave", "label": "容我先巡查栈桥片刻"})
 
 	dialogue.start_dialogue([
@@ -227,7 +227,7 @@ func _talk_smuggler() -> void:
 		choices.append({"id": "cs_path_bail", "label": "【亮出米船货单与火油货票】唤鲁肃与水寨官兵当场扣押这伙暗脉走私贼！", "style": "jade"})
 	choices.append({"id": "cs_leave", "label": "暂且不动声色，继续勘查"})
 	dialogue.start_dialogue([
-		{"speaker": "伪商水贼督战", "title": "暗脉走私首领", "portrait": p_s,
+		{"speaker": "伪商水贼督领", "title": "暗脉走私首领", "portrait": p_s,
 		 "text": "滚开！这批货是奉上头密令连夜装船的，再敢多看一眼火油货箱，连你一块沉江喂鱼！",
 		 "choices": choices}
 	])
@@ -252,10 +252,10 @@ func _talk_quartermaster() -> void:
 	if ls_need_pact and bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
 		choices.append({"id": "qm_discuss_lusu_pact", "label": "【鲁肃平粜】携老船夫之诺，商议「柴桑水运平粜义约」打破粮商垄断！", "style": "jade"})
 	choices.append({"id": "open_trade_chaisang", "label": "【柴桑货栈】江口特产买卖（柴桑银鱼 / 高价收汝南药材）", "style": "crimson"})
-	choices.append({"id": "buy_bell", "label": "购「锦帆铜铃」（135两，饰品：速+10、JP获取+15%）", "style": "crimson"})
-	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，战中回35内力）", "style": "jade"})
-	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图100%避战+28步冷却）", "style": "jade"})
-	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"})
+	choices.append({"id": "buy_bell", "label": "购「锦帆铜铃」（135两，饰品：速+10、JP+15%）", "style": "crimson"})
+	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，回35内力）", "style": "jade"})
+	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图脱身并避敌28步）", "style": "jade"})
+	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，回65气血）", "style": "jade"})
 	choices.append({"id": "free_rest", "label": "【免费歇脚】在船行歇息整备（补满气血内力）", "style": "jade"})
 	choices.append({"id": "cs_leave", "label": "多谢掌柜，告辞"})
 	var greeting := "柴桑江口千帆重开，鲁子敬先生的平粜义仓与咱船行联营后生意红火极了！少侠随时来船行整备行商！（当前银两：%d 两）" % GameState.gold if bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) else "柴桑江口千帆重开！少侠与甘大侠往来荆吴水路，随时来船行歇脚补给！（当前银两：%d 两）" % GameState.gold
@@ -301,16 +301,18 @@ func _complete_ganning_oath(method: String) -> void:
 		})
 	lines.append({
 		"speaker": "甘宁", "title": "东吴名将", "portrait": p_gn,
-		"text": "鲁先生叮嘱我，东吴周公瑾尚待江东三将归位方启大计；在此之前，某愿先提着锦帆环首刀随{player_name}兄纵横九州，谁敢挡路我就替你抢他的先手！"
+		"text": "鲁先生说江东尚待群英齐聚再启水师大计；在此之前，某愿先提着锦帆环首刀随{player_name}兄纵横九州，谁敢挡路我就抢他先手！"
 	})
 	if GameState.has_hero("guanyu"):
 		lines.append({
 			"speaker": "关羽", "title": "蜀汉名将", "portrait": p_gy,
-			"text": "哼，早闻江东『锦帆』名号张扬，今日观兴霸兄为护穷苦船夫甘受委屈，倒非寻常浪荡之辈。日后阵前同袍，某愿拭目以待！"
+			"text": "哼，早闻江东「锦帆」名号张扬，今日观兴霸兄为护穷苦船夫甘受委屈，倒非寻常浪荡之辈。日后阵前同袍，某愿拭目以待！"
 		})
+	var wu_now := GameState.get_faction_hero_count("wu")
+	var wu_tail := "\n\n★ 东吴三英并聚柴桑！江口集市已现「建业水师急使」，似携周公瑾亲笔琴笺而来。" if wu_now >= GameState.STRATEGIST_THRESHOLD else "（可在「纪事」查看各线进展，柴桑江口永久开放回访。）"
 	lines.append({
-		"speaker": "旁白", "title": "东吴首将归位 · 三阵营齐启", "portrait": p_gn,
-		"text": "【甘宁】已加入队伍！（独立余额 105 JP，专精「百骑劫营」窃取敌方时序、「锦帆踏浪」「破浪斩舟」；魏/蜀/吴三阵营均已自由开启，可在「见闻志」追踪进度，柴桑江口永久开放回访。）"
+		"speaker": "旁白", "title": "东吴名将归位", "portrait": p_gn,
+		"text": "【甘宁】已加入队伍！（初始 105 JP，擅「百骑劫营」窃取敌方时序、「锦帆踏浪」等水侠绝技。）" + wu_tail
 	})
 	dialogue.start_dialogue(lines)
 
@@ -325,10 +327,12 @@ func _inspect_tide_marker() -> void:
 	if GameState.claim_reward_once("collect_book_river_tides", {"item": "book_river_tides", "wisdom": 3}):
 		AudioManager.play_sfx("fanfare")
 		_refresh_pier_visuals()
-		hud.show_toast("勘得兵书【江防潮信图志】（智 +3）！可赠予柴桑苦读的吕蒙！")
+		var knows_lm := bool(GameState.world_flags.get("chaisang_lumeng_rescued", false))
+		hud.show_toast("勘得兵书【江防潮信图志】（智 +3）！" + ("可带回柴桑集市赠予吕蒙。" if knows_lm else ""))
+		var tail := "，正合交给折节苦读的吕子明研习！" if knows_lm else "，实乃难得的江防水文孤本！"
 		dialogue.start_dialogue([{
-			"speaker": "{player_name}", "title": "水坞勘查 · 兵书卷二", "portrait": p_lin,
-			"text": "拨开潮信木桩底部的防潮油布，里头竟藏着江东老水候手绘的【江防潮信图志】（智 +3）！详载长江暗礁涨落与奇兵暗渡之法，正合交给折节苦读的吕子明研习！"
+			"speaker": "{player_name}", "title": "水坞勘查 · 潮信图志", "portrait": p_lin,
+			"text": "拨开潮信木桩底部的防潮油布，里面竟藏着江东老水候手绘的【江防潮信图志】（智 +3），详载长江暗礁涨落与奇兵暗渡之法" + tail
 		}])
 
 func _can_rescue_lumeng_by_channel() -> bool:
@@ -341,7 +345,7 @@ func _talk_lumeng_trapped() -> void:
 		_complete_lumeng_rescue("fight")
 		return
 	var choices: Array = [
-		{"id": "lm_rescue_fight", "label": "【破围解困】子明兄别硬扛！我与你并肩杀散沙洲水贼伏兵！（吕蒙助阵战棋）", "style": "crimson"}
+		{"id": "lm_rescue_fight", "label": "【破围解困】与吕蒙并肩杀散沙洲水贼伏兵！（吕蒙助阵）", "style": "crimson"}
 	]
 	if _can_rescue_lumeng_by_channel():
 		var by_who := "甘兴霸/鲁子敬熟识的水道暗潮" if (GameState.has_hero("ganning") or GameState.has_hero("lusu")) else "水路信符与涨潮规律"
@@ -365,7 +369,7 @@ func _complete_lumeng_rescue(method: String) -> void:
 	var rw := {"benevolence": 4, "wisdom": 4, "jp": 45} if method == "channel" else {"courage": 5, "benevolence": 3, "jp": 45}
 	if GameState.claim_reward_once("chaisang_lumeng_rescue_reward", rw):
 		AudioManager.play_sfx("fanfare")
-		hud.show_toast("【吕蒙沙洲脱险】少将折节立志苦读兵书！请赴柴桑江口集市与他细谈（尚未入队，需助其寻齐三卷兵书）！")
+		hud.show_toast("【吕蒙沙洲脱险】少将立志折节苦读兵书，请赴柴桑江口集市与他细谈！")
 	GameState.save_autosave()
 	_refresh_pier_visuals()
 
@@ -389,7 +393,11 @@ func _complete_lumeng_rescue(method: String) -> void:
 		})
 	lines.append({
 		"speaker": "吕蒙", "title": "立志苦读 · 暂留柴桑集市", "portrait": p_lm,
-		"text": "{player_name}兄，我如今还不够格随你纵横九州——我先回「柴桑江口集市」茶寮旁安下书案苦读！听闻【孙子十三篇残卷】（许昌文渊书肆）、【江防潮信图志】（柴桑水坞潮信木桩）与【六韬奇正抄本】（南阳宛城茶肆）三卷兵书散落诸城，若兄台游历四方时能替我寻来，我每读一卷皆有心得相赠，待三卷尽通之日必执刀归心同行！"
+		"text": "{player_name}兄，我如今还不够格随你纵横九州——我先回「柴桑江口集市」茶寮旁安下书案苦读！"
+	})
+	lines.append({
+		"speaker": "吕蒙", "title": "立志苦读 · 三卷兵书", "portrait": p_lm,
+		"text": "听闻《孙子十三篇残卷》（许昌书肆）、《江防潮信图志》（柴桑潮信木桩）与《六韬奇正抄本》（南阳茶肆）散落诸城。兄台若愿替我寻来，待三卷读通，吕蒙必执刀随行！"
 	})
 	dialogue.start_dialogue(lines)
 
@@ -440,7 +448,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				"return_scene": "chaisang_dock_pier",
 				"return_pos": Vector2(720, 560),
 				"title": "柴桑水坞 · 甘宁助阵火油夜袭",
-				"subtitle": "击打火油桶邻格或直击可引爆范围火伤+推条（允许撤退）"
+				"subtitle": "击打火油桶或波及邻格可引爆范围火伤并推后时序（允许撤退）"
 			})
 		"cs_path_bail":
 			_complete_ganning_oath("bail")

@@ -77,12 +77,13 @@ func _talk_keeper() -> void:
 	if not GameState.has_star_trial(1):
 		choices.append({"id": "start_tianshu_trial", "label": "【星碑考证】鉴校洛阳流散的汉代《天枢星历》残碑", "style": "jade"})
 	if not GameState.claimed_rewards.has("collect_book_sunzi"):
-		choices.append({"id": "ask_sunzi_scroll", "label": "【寻访兵书】请教镇店精注《孙子十三篇残卷》（赠予柴桑吕蒙）", "style": "jade"})
+		var lm_tag := "（赠予柴桑吕蒙）" if bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)) else ""
+		choices.append({"id": "ask_sunzi_scroll", "label": "【寻访兵书】请教镇店精注《孙子十三篇残卷》" + lm_tag, "style": "jade"})
 	choices.append({"id": "open_trade_xuchang", "label": "【南北行商】许昌书茶货栈（许昌兵书 / 高价收南阳毛尖）", "style": "crimson"})
 	choices.append({"id": "buy_fan_badge", "label": "购「羽扇竹佩」（140两，内力+14、速+5、JP+20%）", "style": "crimson"})
-	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，战中回35内力）", "style": "jade"})
-	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图100%避战+28步冷却）", "style": "jade"})
-	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"})
+	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，回35内力）", "style": "jade"})
+	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图脱身并避敌28步）", "style": "jade"})
+	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，回65气血）", "style": "jade"})
 	choices.append({"id": "leave", "label": "多谢掌柜，我再看看"})
 
 	dialogue.start_dialogue([
@@ -182,10 +183,12 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"sunzi_ans_correct":
 			if GameState.claim_reward_once("collect_book_sunzi", {"item": "book_sunzi_scroll", "wisdom": 3}):
 				AudioManager.play_sfx("fanfare")
-				hud.show_toast("雅答获赠【孙子十三篇残卷】（智 +3）！可带回柴桑赠予吕蒙！")
+				var knows_lm := bool(GameState.world_flags.get("chaisang_lumeng_rescued", false))
+				hud.show_toast("雅答获赠【孙子十三篇残卷】（智 +3）！" + ("可带回柴桑赠予吕蒙。" if knows_lm else ""))
+				var gift_tail := "望江东那位立志苦读的少将早日通晓兵略！" if knows_lm else "日后若遇潜心学兵的同道，不妨将此卷转赠一读！"
 				dialogue.start_dialogue([{
 					"speaker": "书肆掌柜周文", "title": "兵书赠知音", "portrait": p_k,
-					"text": "说得好！『不战而屈人之兵，善之善者也』！这部【孙子十三篇残卷】赠予懂书之人，望江东那位立志苦读的少将早日通晓兵略！"
+					"text": "说得好！『不战而屈人之兵，善之善者也』！这部【孙子十三篇残卷】赠予懂书之人，" + gift_tail
 				}])
 		"sunzi_buy_copy":
 			if GameState.gold < 60:
@@ -193,7 +196,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			elif GameState.claim_reward_once("collect_book_sunzi", {"item": "book_sunzi_scroll", "wisdom": 2}):
 				GameState.gold -= 60
 				AudioManager.play_sfx("fanfare")
-				hud.show_toast("购得【孙子十三篇残卷】（银两 -60 · 智 +2）！可带回柴桑赠予吕蒙！")
+				var knows_lm2 := bool(GameState.world_flags.get("chaisang_lumeng_rescued", false))
+				hud.show_toast("购得【孙子十三篇残卷】（银两 -60 · 智 +2）！" + ("可带回柴桑赠予吕蒙。" if knows_lm2 else ""))
 		"sunzi_ans_wrong":
 			hud.show_toast("周文笑着摇头：「只凭血气猛冲可不是孙武本意，再想想『不战而屈人之兵』罢！」")
 		"buy_huiqi":

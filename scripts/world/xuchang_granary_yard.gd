@@ -97,5 +97,5 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			"return_scene": "xuchang_granary_yard",
 			"return_pos": Vector2(780, 620),
 			"title": "许昌城西官仓 · 暗脉私兵突袭战",
-			"subtitle": "全新独立官仓战棋：击破假校尉起获屯粮与真账（允许撤退，胜后结算 EXP/JP）"
+			"subtitle": "击破假校尉起获屯粮与密函（允许撤退）"
 		})
