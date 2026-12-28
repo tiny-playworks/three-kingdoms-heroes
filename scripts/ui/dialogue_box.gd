@@ -21,6 +21,10 @@ var _page_label: Label
 var _page := 0
 var _cancel_id := ""
 var _continue_hint: Label
+var speaker_position: Callable
+var _bubble := false
+var _dimmer: ColorRect
+var _tail: Polygon2D
 
 var _lines: Array = []
 var _index: int = 0
@@ -36,11 +40,16 @@ func _ready() -> void:
 	add_child(_root)
 
 	var dimmer := ColorRect.new()
+	_dimmer = dimmer
 	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dimmer.color = Color(0.06, 0.04, 0.02, 0.28)
 	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	dimmer.gui_input.connect(_on_backdrop_input)
 	_root.add_child(dimmer)
+	_tail = Polygon2D.new()
+	_tail.color = Color("253640")
+	_tail.hide()
+	_root.add_child(_tail)
 
 	# Bottom classical scroll dialogue frame
 	_panel = PanelContainer.new()
@@ -160,6 +169,15 @@ func start_dialogue(lines: Array) -> void:
 
 func _layout_entry() -> void:
 	var body := _text_label.get_parsed_text()
+	if speaker_position.is_valid():
+		_set_bubble(body.length() <= 90 and body.count("\n") < 3 and not _pager.visible)
+		if _bubble:
+			var width := clampf(80 + body.length() * 14, 318, 438)
+			var lines := ceili(body.length() / floorf((width - 32) / 18)) + body.count("\n")
+			_panel.size = Vector2(width, 94 + maxi(1, lines) * 27)
+			_choices_scroll.size = Vector2(width, minf(256, _choices_box.get_child_count() * 47))
+			_place_bubble()
+			return
 	var width := clampf(550 + body.length() * 3, 660, 880)
 	var height := clampf(112 + ceili(body.length() / floorf((width - 192) / 18)) * 26, 164, 274)
 	_panel.size = Vector2(width, height)
@@ -173,6 +191,53 @@ func _layout_entry() -> void:
 	var edge := _pager.position.y if _pager.visible else _panel.position.y
 	_choices_scroll.size = Vector2(w, minf(312, edge - 76))
 	_choices_scroll.position = Vector2(_panel.position.x + width - w, edge - _choices_scroll.size.y - 8)
+
+func _set_bubble(enabled: bool) -> void:
+	_bubble = enabled
+	_tail.visible = enabled
+	_portrait.get_parent().visible = not enabled and _portrait.visible
+	_dimmer.color.a = 0.05 if enabled else 0.28
+	if not enabled:
+		_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.96, 0.91, 0.80, 0.98), Color(0.42, 0.25, 0.12), 4, 8))
+		_text_label.add_theme_color_override("default_color", Color("332114"))
+		_title_label.add_theme_color_override("font_color", Color("7a522e"))
+		_continue_hint.add_theme_color_override("font_color", Color("8c5229"))
+		return
+	var paper := UITheme.make_wood_panel(Color("1d303bfa"), Color("c8b589"), 2)
+	paper.set_corner_radius_all(10)
+	_panel.add_theme_stylebox_override("panel", paper)
+	_text_label.add_theme_color_override("default_color", Color("fff2d8"))
+	_title_label.add_theme_color_override("font_color", Color("d4c5a6"))
+	_continue_hint.add_theme_color_override("font_color", Color("a6ccc8"))
+	_continue_hint.text = "空格 / 点击  ▸" if not _waiting_choice else "↑↓ 选择　回车确认" + ("　Esc 返回" if _cancel_id != "" else "")
+	for btn in _choices_box.get_children():
+		btn.add_theme_stylebox_override("normal", UITheme.make_wood_panel(Color("21333af7"), Color("988862"), 1))
+		btn.add_theme_stylebox_override("hover", UITheme.make_wood_panel(Color("315350"), Color("ffda8a"), 2))
+		btn.add_theme_color_override("font_color", Color("fff2d8"))
+		btn.add_theme_color_override("font_hover_color", Color("ffeaab"))
+		btn.add_theme_color_override("font_focus_color", Color("ffeaab"))
+
+func _process(_delta: float) -> void:
+	if _active and _bubble:
+		_place_bubble()
+
+func _place_bubble() -> void:
+	var head: Vector2 = speaker_position.call(_name_label.text)
+	var hero: Vector2 = speaker_position.call(GameState.get_protagonist_name())
+	var extent := _panel.size
+	if _waiting_choice:
+		extent.y += _choices_scroll.size.y + 5
+	var partner: Vector2 = speaker_position.call("") if head == hero else hero
+	var right := head.x >= partner.x
+	if head.x + extent.x + 78 > 1280:
+		right = false
+	elif head.x - extent.x - 78 < 0:
+		right = true
+	var x := head.x + 59 if right else head.x - 59 - extent.x
+	_panel.position = Vector2(x, head.y - 32).clamp(Vector2(14, 14), Vector2(1266, 706) - extent)
+	_choices_scroll.position = _panel.position + Vector2(0, _panel.size.y + 5)
+	var base := _panel.position + Vector2(2 if right else _panel.size.x - 2, clampf(head.y + 15 - _panel.position.y, 19, _panel.size.y - 19))
+	_tail.polygon = PackedVector2Array([base - Vector2(0, 10), base + Vector2(-22 if right else 22, 4), base + Vector2(0, 9)])
 
 static func player_line(words: String) -> Dictionary:
 	return {"speaker": "{player_name}", "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp", "text": words}
@@ -241,7 +306,7 @@ func _show_current() -> void:
 func _fit_text() -> void:
 	# Keep long event lines readable even when a formatted name wraps.
 	if _active and _text_label.get_content_height() > _text_label.size.y:
-		var extra := minf(298 - _panel.size.y, _text_label.get_content_height() - _text_label.size.y + 8)
+		var extra := minf((350 if _bubble else 298) - _panel.size.y, _text_label.get_content_height() - _text_label.size.y + 8)
 		if extra > 0:
 			_panel.position.y -= extra
 			_panel.size.y += extra

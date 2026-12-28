@@ -69,6 +69,7 @@ var _cmd_focus_idx: int = 0
 
 var _submenu_panel: PanelContainer
 var _submenu_title: Label
+var _target_step: Label
 var _submenu_vbox: VBoxContainer
 var _submenu_desc_lbl: Label
 var _submenu_buttons: Array[Button] = []
@@ -556,6 +557,11 @@ func _build_ui() -> void:
 	var mid_hint_box := VBoxContainer.new()
 	mid_hint_box.add_theme_constant_override("separation", 2)
 	_inspector.add_child(mid_hint_box)
+	_target_step = Label.new()
+	_target_step.add_theme_font_size_override("font_size", 15)
+	_target_step.add_theme_color_override("font_color", Color("24544b"))
+	_target_step.hide()
+	mid_hint_box.add_child(_target_step)
 
 	# TOP-RIGHT SLIM 8-SLOT TIMELINE RIBBON (Kept visible — classical lacquer styling)
 	var tl_panel := PanelContainer.new()
@@ -842,9 +848,10 @@ func focus_cell_from_minimap(c: Vector2i) -> void:
 	if c.x < 0 or c.y < 0 or c.x >= GRID_W or c.y >= GRID_H:
 		return
 	minimap_focus_cell = c
-	hovered_cell = c
 	if input_mode == "target_select" and battle_phase == "player_input":
-		_preview_skill(DataRegistry.get_skill(selected_skill_id), c)
+		_point_at_cell(c)
+		return
+	hovered_cell = c
 	AudioManager.play_sfx("click")
 	var u := _get_unit_at_cell(c)
 	if not u.is_empty():
@@ -1276,7 +1283,7 @@ func _open_main_menu() -> void:
 
 	# 2. 攻击 / 技能 ▸
 	var b_atk := Button.new()
-	b_atk.text = "2. 攻击 / 技能 ▸"
+	b_atk.text = "2. 攻击 · 选招式 ▸"
 	b_atk.custom_minimum_size = Vector2(162, 32)
 	b_atk.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_atk.add_theme_font_size_override("font_size", 14)
@@ -1430,7 +1437,7 @@ func _open_skill_submenu() -> void:
 	_hover_path_cells.clear()
 	input_mode = "submenu_skill"
 	_cmd_menu_panel.visible = false
-	_submenu_title.text = "攻击 / 技能"
+	_submenu_title.text = "① 选招式 → ② 选目标"
 	for c in _submenu_vbox.get_children():
 		_submenu_vbox.remove_child(c)
 		c.queue_free()
@@ -1558,6 +1565,7 @@ func _enter_target_select(skill_id: String) -> void:
 	selected_skill_id = skill_id
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
+	_target_step.text = "② 选目标 · %s　右键/Esc 换招" % sk.get("name", "攻击")
 	hovered_cell = Vector2i(-1, -1)
 	_point_at_cell(current_unit.cell if sk.get("target_type") in ["self_aoe", "ally_aoe"] else Vector2i(-1, -1))
 	_redraw_grid()
@@ -1831,13 +1839,7 @@ func _input(event: InputEvent) -> void:
 		if accept:
 			_confirm_cell(hovered_cell)
 		elif input_mode == "target_select":
-			var choices: Array[Vector2i] = []
-			for u in units:
-				if u.alive and _can_target(u.cell):
-					choices.append(u.cell)
-			for cell in fire_barrels:
-				if _can_target(cell):
-					choices.append(cell)
+			var choices := _legal_targets()
 			if choices.is_empty():
 				_set_mode_prompt("【暂无目标】", "射程内没有可选目标，按 Esc 返回招式单。")
 				return
@@ -1890,8 +1892,13 @@ func _point_at_cell(c: Vector2i) -> void:
 		var in_rng := BattleAI.manhattan(current_unit.cell, c) <= int(sk.get("range", 1))
 		var valid_u := not u.is_empty() and in_rng and ((ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally"))
 		var valid_barrel := ttype == "enemy" and fire_barrels.has(c) and in_rng
-		_inspector.visible = is_aoe or valid_u or valid_barrel
-		_actor_panel.visible = (not _inspector.visible) and (not u.is_empty())
+		_inspector.show()
+		_actor_panel.hide()
+		if _legal_targets().is_empty():
+			_set_mode_prompt("当前没有可选目标", "换用其他招式，或返回后调整站位。")
+		elif not (is_aoe or valid_u or valid_barrel):
+			var who := "友军" if ttype == "ally" else "敌方"
+			_set_mode_prompt("点击带瞄准标记的%s目标" % who, "方向键切换目标，回车确认。")
 	elif input_mode in ["move_select", "idle"]:
 		if not u.is_empty():
 			_actor_panel.visible = true
@@ -1917,6 +1924,16 @@ func _point_at_cell(c: Vector2i) -> void:
 	if _actor_panel.visible:
 		_actor_panel.reset_size()
 	_redraw_grid()
+
+func _legal_targets() -> Array[Vector2i]:
+	var choices: Array[Vector2i] = []
+	for u in units:
+		if u.alive and _can_target(u.cell):
+			choices.append(u.cell)
+	for cell in fire_barrels:
+		if _can_target(cell):
+			choices.append(cell)
+	return choices
 
 func _can_target(c: Vector2i) -> bool:
 	var sk := DataRegistry.get_skill(selected_skill_id)
@@ -2778,6 +2795,8 @@ func _recover_defeat(retry: bool) -> void:
 	SceneRouter.recover_defeat(retry)
 
 func _redraw_grid() -> void:
+	if _target_step:
+		_target_step.visible = input_mode == "target_select" and battle_phase == "player_input"
 	# Stacked diamonds share a screen column. A front nameplate above
 	# the weapon would otherwise sit across the rear unit's face.
 	for u in units:

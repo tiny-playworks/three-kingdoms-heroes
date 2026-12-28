@@ -1,11 +1,18 @@
 extends ExplorationScene
 
-# Shared by the three Huaiyin rooms only. Work in the painted floor coordinates.
+# Only the Huaiyin street and its three rooms use this layout.
 var _grid := AStarGrid2D.new()
 var _route := PackedVector2Array()
 var _locals: Dictionary = {}
 var _street := false
 var _dye: Shader
+const DistrictMap := preload("res://scripts/world/huaiyin_map.gd")
+var _map: DistrictMap
+var _speaker: CharacterActor
+var _feet: Array[Rect2] = []
+
+func _zoom() -> float:
+	return 1.55 if _street else 2.32
 
 func _spawn_player() -> void:
 	super._spawn_player()
@@ -16,7 +23,10 @@ func _spawn_player() -> void:
 		if it.node != null:
 			it.node.name_lbl.hide()
 			it.node.bubble_lbl.hide()
-	camera.zoom = Vector2.ONE * (1.55 if _street else 2.32)
+	camera.zoom = Vector2.ONE * _zoom()
+	dialogue.speaker_position = _speaker_position
+	_map = DistrictMap.new(self, _street)
+	hud.add_child(_map)
 	interaction_range = 114 if _street else 72
 	approach_distance = 68 if _street else 46
 	arrival_tolerance = 3.5
@@ -34,11 +44,90 @@ func _spawn_player() -> void:
 			it.radius = minf(it.radius, 43)
 			if it.node:
 				it.radius = 40.0
-	_prepare_paths()
+	_refresh_footprints()
 	if _is_blocked(player.position):
 		player.position = _grid.get_point_position(_nearest_cell(player.position))
 	GameState.player_pos = player.position
 	camera.reset_smoothing()
+
+func _refresh_footprints() -> void:
+	_feet.clear()
+	for it in interactables:
+		if is_instance_valid(it.node) and it.node.visible:
+			var radius := Vector2(32, 16) if _street else Vector2(19, 10)
+			_feet.append(Rect2(Vector2(it.pos) - radius, radius * 2))
+	_prepare_paths()
+
+func _is_blocked(pt: Vector2) -> bool:
+	if super._is_blocked(pt):
+		return true
+	for foot in _feet:
+		if foot.has_point(pt):
+			return true
+	return false
+
+func _speaker_position(speaker: String) -> Vector2:
+	var actor := player
+	if speaker != player.display_name and is_instance_valid(_speaker) and _speaker.visible:
+		if speaker.is_empty() or speaker.contains(_speaker.display_name) or _speaker.display_name.contains(speaker):
+			actor = _speaker
+	return get_canvas_transform() * (actor.position - Vector2(0, actor.sprite_scale * 219))
+
+func _interact_nearest() -> void:
+	_speaker = null
+	var id: String = _nearby_action().get("id", "")
+	for it in interactables:
+		if it.id == id:
+			_speaker = it.node
+			if _speaker:
+				player.set_facing_vec(_speaker.position - player.position)
+				_speaker.set_facing_vec(player.position - _speaker.position)
+			break
+	super._interact_nearest()
+
+func _mark_threshold(door: Dictionary, words: String, offset: Vector2) -> void:
+	var center: Vector2 = door.landing + offset
+	var sign := add_plaque_label(words, center, 13 if _street else 10)
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign.size = Vector2(90, 20)
+	sign.position = center - sign.size * 0.5
+	sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	door.sign = sign
+	door.anchor = center + Vector2(0, 15.0 / _zoom())
+
+func _street_exit(id: String, bg: Sprite2D) -> void:
+	# All three cutaways share the same sill. Join the main floor to the door.
+	walkable_polygons.append(PackedVector2Array([Vector2(499,481), Vector2(567,505), Vector2(526,594), Vector2(485,572)]))
+	var at := Vector2(508, 574)
+	add_portal(id, Rect2(at - Vector2(33, 30), Vector2(66, 60)), "返回镇街")
+	var door: Dictionary = portals.back()
+	door.landing = at
+	door.hit = Rect2(434, 494, 118, 148)
+	_mark_threshold(door, "↙ 出口", Vector2(-19, 37))
+	# Foreground jamb only, so the lintel never covers a face on the threshold.
+	if id != "exit_to_town":
+		_foreground(bg, 622, PackedVector2Array([Vector2(532,508),Vector2(543,514),Vector2(543,615),Vector2(532,621)]))
+	_light_room(bg)
+
+func _light_room(bg: Sprite2D) -> void:
+	# Warm light from the doorway and counter, falling off into the cutaway walls.
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec2 p = UV * vec2(1280.0, 720.0);
+	float edge = smoothstep(0.50, 1.0, length((p-vec2(638.0,414.0))/vec2(296.0,279.0)));
+	float sun = 1.0 - smoothstep(0.0, 1.0, length((p-vec2(518.0,549.0))/vec2(138.0,126.0)));
+	float lamp = 1.0 - smoothstep(0.0, 1.0, length((p-vec2(719.0,382.0))/vec2(141.0,111.0)));
+	COLOR.rgb *= vec3(1.02,0.99,0.94) - edge * vec3(0.34,0.35,0.31) + (sun+lamp)*vec3(0.21,0.14,0.05);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	bg.material = mat
+	for node in ysort_world.get_children():
+		if node is Polygon2D and node.texture == bg.texture:
+			node.material = mat
 
 # Lift only painted furniture faces in front of feet that actually pass
 # behind them. Original room pixels stay in the same coordinates.
@@ -114,6 +203,10 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
+		_map.enabled = not _map.enabled
+		get_viewport().set_input_as_handled()
+		return
 	super._unhandled_input(event)
 	if not is_inside_tree() or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -148,12 +241,17 @@ func _process(delta: float) -> void:
 			_route.clear()
 		elif not _route.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance:
 			_next_corner()
-		_tick_neighbors(delta)
 	super._process(delta)
+	var exploring := not dialogue.is_open() and not hud.is_modal_open()
+	for door in portals:
+		if door.has("sign"):
+			var nearby := _portal_grace_timer <= 0 and Rect2(door.rect).grow(5).has_point(player.position)
+			door.sign.visible = exploring and not nearby
 
-func _resident(id: String, title: String, skin: String, at: Vector2, dir: String, tint: Color, question: String, reply: String, after := "", walk := Vector2.ZERO) -> void:
+func _resident(id: String, title: String, skin: String, at: Vector2, dir: String, tint: Color, question: String, reply: String, after := "") -> void:
 	var path := "res://assets/art_han25d/chars/%s/idle_%s.webp" % [skin, dir]
-	var scale_v := (0.45 if _street else 0.31) + (float(_locals.size() % 3) - 1.0) * 0.015
+	var build := float({"hedong_spearman": 1.08, "sandbar_oarsman": 1.05, "refugee_woman": 0.91, "courier_ashun": 0.92}.get(skin, 1.0))
+	var scale_v := (0.45 if _street else 0.31) * build
 	var actor := add_npc(skin, title, path, at, "", dir, scale_v)
 	actor.actor_id = id
 	var record: Dictionary = interactables.back()
@@ -177,46 +275,13 @@ void fragment() {
 	dye.shader = _dye
 	dye.set_shader_parameter("cloth", tint)
 	actor.visual._sprite.material = dye
-	_locals[id] = {"record": record, "question": question, "reply": reply, "after": after,
-		"from": at, "to": at + walk, "wait": 0.6 + _locals.size() * 0.73}
-
-func _tick_neighbors(delta: float) -> void:
-	for local in _locals.values():
-		if local.from == local.to:
-			continue
-		var it: Dictionary = local.record
-		var actor: CharacterActor = it.node
-		if player.position.distance_to(actor.position) < 105 or pending_interact_id == it.id:
-			actor.set_moving(false)
-			continue
-		local.wait -= delta
-		if local.wait > 0:
-			continue
-		var step := actor.position.move_toward(local.to, 40.0 * delta)
-		actor.set_facing_vec(step - actor.position)
-		if actor.visual.get_walk_frame_count(actor.visual.logical_dir) < 2:
-			actor.set_moving(false)
-			local.to = local.from
-			continue
-		if actor.position == local.to or _is_blocked(step):
-			var old: Vector2 = local.from
-			local.from = actor.position
-			local.to = old
-			local.wait = 3.5
-			actor.set_moving(false)
-			continue
-		actor.set_facing_vec(step - actor.position)
-		actor.set_moving(true)
-		actor.position = step
-		it.pos = step
+	_locals[id] = {"record": record, "question": question, "reply": reply, "after": after}
 
 func _talk_neighbor(id: String) -> bool:
 	if not _locals.has(id):
 		return false
 	var local: Dictionary = _locals[id]
 	var actor: CharacterActor = local.record.node
-	actor.set_facing_vec(player.position - actor.position)
-	player.set_facing_vec(actor.position - player.position)
 	var answer: String = local.after if GameState.quest_stage >= 3 and local.after != "" else local.reply
 	dialogue.start_dialogue([DialogueBox.player_line(local.question), {"speaker": actor.display_name, "text": answer}])
 	return true

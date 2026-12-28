@@ -251,12 +251,6 @@ func add_spot_interactable(id: String, pos: Vector2, radius: float = 84.0) -> vo
 
 # The stair painting extends beyond the walkable floor. Both the sign and
 # the steps lead to the same walkable landing, and only E crosses the door.
-func add_interior_exit(id: String, steps: Rect2, destination: String) -> void:
-	var landing := Vector2(524, 506)
-	var sign := add_plaque_label("↙ 出口", Vector2(501, 567), 11)
-	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portals.append({"id": id, "rect": steps, "label": destination, "landing": landing, "sign": sign})
-
 func add_portal(id: String, rect: Rect2, label_text: String) -> void:
 	portals.append({"id": id, "rect": rect, "label": label_text})
 
@@ -393,7 +387,7 @@ func _nearby_action() -> Dictionary:
 		for portal in portals:
 			var at_landing: bool = portal.has("landing") and player.position.distance_to(portal.landing) < 22.0
 			if at_landing or Rect2(portal.rect).grow(5).has_point(player.position):
-				return {"id": portal.id, "hint": portal.label, "door": true, "anchor": Rect2(portal.rect).get_center() - Vector2(0, 25)}
+				return {"id": portal.id, "hint": portal.label, "door": true, "anchor": portal.get("anchor", Rect2(portal.rect).get_center() - Vector2(0, 25))}
 	var best := {}
 	var best_dist := interaction_range
 	for it in interactables:

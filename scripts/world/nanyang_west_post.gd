@@ -121,7 +121,7 @@ func _refresh_post_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_nanyang":
 		AudioManager.play_sfx("click")
-		SceneRouter.leave_subscene("nanyang_main_street", Vector2(360, 415), "SE")
+		SceneRouter.leave_subscene("nanyang_main_street", preload("res://scripts/world/nanyang_main_street.gd").WEST_GATE_RETURN, "SE")
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")

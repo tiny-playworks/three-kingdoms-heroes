@@ -16,6 +16,16 @@ var _npc_bailiff: CharacterActor
 var _npc_tea_host: CharacterActor
 var _bounty_label: Label
 
+const WEST_GATE_RETURN := Vector2(323, 490)
+
+func _spawn_player() -> void:
+	# Old street saves and return stacks from the post put the feet inside the tea house.
+	var old := SceneRouter.pending_spawn
+	if old.distance_to(Vector2(360, 415)) < 64 and _is_blocked(old):
+		SceneRouter.pending_spawn = WEST_GATE_RETURN
+	super._spawn_player()
+	GameState.player_pos = player.position
+
 func _get_default_spawn() -> Vector2:
 	return Vector2(930, 825)
 
@@ -84,7 +94,7 @@ func _refresh_nanyang_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	AudioManager.play_sfx("click")
 	if portal_id == "enter_west_post":
-		SceneRouter.enter_subscene("nanyang_west_post", Vector2(965, 625), "nanyang_main_street", Vector2(360, 415), "SE", "nanyang_west_gate")
+		SceneRouter.enter_subscene("nanyang_west_post", Vector2(965, 625), "nanyang_main_street", WEST_GATE_RETURN, "SE", "nanyang_west_gate")
 	elif portal_id == "exit_south_gate":
 		SceneRouter.leave_subscene("overworld_map", WorldRegistry.gate_return("nanyang_main_street"), "S")
 

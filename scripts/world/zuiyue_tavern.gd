@@ -13,7 +13,8 @@ func _get_default_spawn() -> Vector2:
 	return Vector2(565, 490)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(445, 305, 405, 275)
+	map_bounds = Rect2(445, 305, 405, 295)
+	walkable_polygons.append(_room_floor_poly)
 	hud.set_scene_title("醉月酒肆 · 室内")
 
 	var bg := Sprite2D.new()
@@ -48,17 +49,13 @@ func _build_scene() -> void:
 	_resident("brewer", "酿酒人 · 顾翁", "elder_zhou", Vector2(586, 365), "SE", Color("515878"),
 		"坛口为什么封着两层泥？", "里头是酒，外头这一层是防我那馋嘴的小徒弟。你瞧，指头印还在。")
 
-	add_interior_exit("exit_to_town", Rect2(472, 496, 66, 56), "槐荫镇")
+	_street_exit("exit_to_town", bg)
 
 	_refresh_tavern_visuals()
 	AudioManager.play_bgm.call_deferred("tavern_bgm")
 
-func _is_blocked(pt: Vector2) -> bool:
-	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
-		return true
-	return super._is_blocked(pt)
-
 func _refresh_tavern_visuals() -> void:
+	var was_visible := _npc_xuchu.visible
 	if GameState.quest_stage >= 3:
 		_npc_liu.set_bubble("免费歇息")
 		_npc_xuchu.visible = not GameState.has_hero("xu_chu")
@@ -70,6 +67,8 @@ func _refresh_tavern_visuals() -> void:
 		_npc_liu.set_bubble("？打探消息" if not GameState.collected_spots.has("liu_herbal_wine") else "")
 		_npc_xuchu.visible = true
 		_npc_xuchu.set_bubble("！义士筹策")
+	if is_node_ready() and was_visible != _npc_xuchu.visible:
+		_refresh_footprints()
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_town":

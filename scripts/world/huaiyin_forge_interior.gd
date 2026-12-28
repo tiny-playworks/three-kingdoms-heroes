@@ -24,12 +24,11 @@ func _build_scene() -> void:
 	_resident("forge_helper", "磨刀人 · 阿木", "courier_ashun", Vector2(571, 482), "SE", Color("856a45"), "这石上为何洒水？", "磨刀得慢，火性下去了才耐用。俺师父手艺好，烂刃也舍不得扔。")
 	add_spot_interactable("forge_anvil", Vector2(612, 451), 50.0)
 	interactables.back()["hint"] = "铁砧"
-	add_portal("exit_forge", Rect2(478, 548, 58, 45), "槐荫街巷")
-	portals.back()["landing"] = Vector2(511, 554)
+	_street_exit("exit_forge", bg)
 
 func _on_portal_entered(id: String) -> void:
 	if id == "exit_forge":
-		SceneRouter.leave_subscene("huaiyin_town", preload("res://scripts/world/huaiyin_paving.gd").point(2195, 440), "SW")
+		SceneRouter.leave_subscene("huaiyin_town", preload("res://scripts/world/huaiyin_paving.gd").point(1850, 727), "SW")
 
 func _trigger_interact(id: String) -> void:
 	if _talk_neighbor(id):

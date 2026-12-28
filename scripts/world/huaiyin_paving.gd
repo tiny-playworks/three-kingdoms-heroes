@@ -34,8 +34,11 @@ func _draw() -> void:
 	# joins the herb counter to the well. The main road runs through both.
 	for j in range(-15, 91):
 		var v := j * 22.0
-		for i in range(-8, 52):
-			var u := i * 50.0 + posmod(j, 2) * 25.0
+		var edge := rng.randf_range(-427, -378)
+		while edge < 2550:
+			var span := rng.randf_range(36, 70)
+			var u := edge + span * 0.5
+			edge += span
 			var main := absf(v - 800) <= 100
 			var lane := absf(u - 450) <= 81 or absf(u - 1425) <= 81
 			var yard := (absf(v - 1640) <= 49 and u > 375 and u < 1990) or (absf(v + 76) <= 40 and u > 180 and u < 1530)
@@ -43,18 +46,23 @@ func _draw() -> void:
 				continue
 			var side := main and absf(v - 800) > 78 and not lane
 			var c := point(u, v)
-			var a := Vector2(24.4, 12.2)
+			var wear := (sin(u * 0.014 + v * 0.024) + 1.0) * 0.5
+			if (side or yard) and rng.randf() < 0.06 + wear * 0.21:
+				continue
+			var a := Vector2(1, 0.5) * (span * 0.5 - rng.randf_range(0.5, 1.6))
 			var b := Vector2(-10.6, 5.3)
 			var poly := PackedVector2Array([c-a-b, c+a-b, c+a+b, c-a+b])
+			for corner in poly.size():
+				poly[corner] += Vector2(rng.randf_range(-1.6,1.6), rng.randf_range(-0.9,0.9))
 			var hue := rng.randf_range(0.93, 1.06)
 			var stone := Color("bdab8b") if side or yard else Color("d1c3a7")
-			stone = Color(stone.r * hue, stone.g * hue, stone.b * hue, 0.93)
+			stone = Color(stone.r * hue, stone.g * hue, stone.b * hue, 0.91 - wear * (0.5 if side or yard else 0.23))
 			draw_colored_polygon(poly, stone)
 			var uv := PackedVector2Array()
 			for pt in poly:
 				uv.append(pt / 290.0)
 			draw_colored_polygon(poly, Color(1,1,1,0.17), uv, STONE)
-			draw_line(poly[3], poly[0], Color(1,0.96,0.8,0.45), 0.85)
-			draw_line(poly[2], poly[1], Color(0.28,0.20,0.14,0.48), 1.3)
+			draw_line(poly[3], poly[0], Color(1,0.96,0.8,0.28), 0.85)
+			draw_line(poly[2], poly[1], Color(0.28,0.20,0.14,0.31), 1.1)
 			if rng.randf() < 0.13:
 				draw_line(poly[0], c + Vector2(2, -4), Color(0.41,0.35,0.27,0.32), 0.9)

@@ -16,7 +16,8 @@ func _get_default_spawn() -> Vector2:
 	return Vector2(548, 502)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(440, 325, 395, 255)
+	map_bounds = Rect2(440, 325, 395, 275)
+	walkable_polygons.append(_room_floor_poly)
 	hud.set_scene_title("槐荫镇 · 百工药肆（室内）")
 
 	var bg := Sprite2D.new()
@@ -42,13 +43,8 @@ func _build_scene() -> void:
 	_npc_shopkeeper = add_npc("merchant_chen", "百工掌柜陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "买卖整备", "SW", 0.32)
 
 	# Exit portal aligned to painted SW wooden doorway!
-	add_interior_exit("exit_shop", Rect2(472, 492, 68, 56), "槐荫街市")
+	_street_exit("exit_shop", bg)
 	_refresh_shop_visuals()
-
-func _is_blocked(pt: Vector2) -> bool:
-	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
-		return true
-	return super._is_blocked(pt)
 
 func _refresh_shop_visuals() -> void:
 	_desk.hint = "古卷 · 已拓" if GameState.claimed_rewards.has("collect_star_rubbing_2") else "查看古卷"

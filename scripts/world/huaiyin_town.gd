@@ -23,6 +23,8 @@ func _spawn_player() -> void:
 	# R42 street saves and old return-stack entries use x <= 1780. The new
 	# street occupies a disjoint range, so an updated position never remaps.
 	var old := SceneRouter.pending_spawn
+	if old == _p(2195, 440):
+		SceneRouter.pending_spawn = _p(1850, 727)
 	if old.x >= 0 and old.x < 1900:
 		var anchors := {
 			Vector2(930, 650): _get_default_spawn(), Vector2(905, 575): _p(396, 338),
@@ -53,8 +55,8 @@ func _build_scene() -> void:
 	_neighbors()
 
 	_door("enter_tavern", "醉月酒肆", _p(328, 318), Vector2(136, 76))
-	_door("enter_shop", "百工药肆", _p(1300, 267), Vector2(150, 74))
-	_door("enter_forge", "鲁记铁铺", _p(2100, 424), Vector2(136, 76))
+	_door("enter_shop", "百工药肆", _p(1278, 274), Vector2(156, 82))
+	_door("enter_forge", "鲁记铁铺", _p(1850, 638), Vector2(148, 88))
 	_door("exit_to_overworld", "出镇上官道", _p(-256, 800), Vector2(154, 100))
 	_door("go_gudu_battle", "南郊古渡", _p(2400, 800), Vector2(154, 106))
 	_refresh_world_visuals()
@@ -64,6 +66,15 @@ func _door(id: String, title: String, at: Vector2, extent: Vector2) -> void:
 	var door: Dictionary = portals.back()
 	door.landing = at
 	door.hit = Rect2(door.rect).expand(at - Vector2(0, 114))
+	if id in ["exit_to_overworld", "go_gudu_battle"]:
+		# Include the adjacent timber guidepost in the mouse approach area only.
+		door.hit = Rect2(door.hit).expand(at + Vector2(90, -193))
+	var caption := title
+	if id == "exit_to_overworld":
+		caption = "↖ 官道"
+	elif id == "go_gudu_battle":
+		caption = "古渡 ↘"
+	_mark_threshold(door, caption, Vector2(0, 35))
 
 # Pivot at the footprint centre. Source pixels for the footprint are
 # independent of the roof height and the buildings' different art anchors.
@@ -81,7 +92,7 @@ func _build_blocks() -> void:
 	# through to the apothecary. The forge opens directly on the old road.
 	_house("tea_tavern", 75, 315, 1.38, Vector2(260, 345), 174, 213)
 	_house("apothecary", 1050, 280, 1.36, Vector2(265, 400), 183, 218)
-	_house("weapon_shop", 1870, 430, 1.34, Vector2(270, 364), 182, 203)
+	_house("weapon_shop", 1870, 430, 1.34, Vector2(270, 364), 182, 175)
 	_house("residence", 80, 1230, 1.27, Vector2(279, 394), 168, 205)
 	_house("nanyang_residence", 1000, 1210, 1.28, Vector2(280, 301), 190, 178)
 	_house("chaisang_residence", 1940, 1200, 1.24, Vector2(196, 406), 139, 139)
@@ -156,14 +167,10 @@ func _build_yards() -> void:
 	_object("scroll_table", 645, 982, 0.66, 58, 40)
 	_object("training_dummy", 2090, 450, 0.72, 27, 34)
 	_object("stone_lantern", 298, 520, 0.54, 22, 24)
-	_object("stone_lantern", 1244, 442, 0.52, 24, 22)
-	for u in [-225, 2350]:
-		for v in [642, 955]:
-			_object("stone_lantern", u, v, 0.73, 30, 28)
-		_object("courier_signpost", u + 100, 645, 0.87, 22, 22)
-		var words := "↖ 官道" if u < 0 else "古渡 ↘"
-		var plaque := add_plaque_label(words, _p(u + 100, 645) - Vector2(0, 162), 12)
-		plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_object("stone_lantern", 1324, 646, 0.52, 24, 22)
+	for u in [-256, 2400]:
+		_object("stone_lantern", u, 930, 0.73, 30, 28)
+		_object("courier_signpost", u - 30, 707, 0.72, 22, 22)
 	for u in [822, 961, 1100]:
 		_object("stone_railing", u, 1510, 0.55, 70, 15)
 
@@ -177,36 +184,35 @@ func _people() -> void:
 			it.radius = 60.0
 
 func _neighbors() -> void:
-	# Two wardens follow the lane in opposite shifts. No dialogue or rewards
-	# are launched by crossing their paths.
+	# Use the available idle poses at work stations. Keep the road and steps clear.
 	_resident("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"),
 		"进镇可有歇脚的地方？", "顺着这条石板路，见五只碗就往右上手看。挑着茶旗、挂两盏灯的，便是醉月酒肆。", "那五个孩子都回来了。周伯还留着一排碗，谁路过都能讨口热的。")
-	_resident("basket", "送菜的阿绫", "courier_ashun", _p(424, 578), "SE", Color("6e925e"),
+	_resident("basket", "送菜的阿绫", "courier_ashun", _p(359, 491), "SE", Color("6e925e"),
 		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。")
 	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(308, 1224), "SE", Color("9b633b"),
 		"那五只碗，是你烧的？", "底下有个歪月牙的才是我的。井边那只缺口的，可比我这窑还老。", "五只碗都盛上饭了！这回该我添几只大的。")
 	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(493, 1492), "SW", Color("465d91"),
 		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。绕过车棚那道矮栏就是我家。")
-	_resident("axle", "修车的阎五", "sandbar_oarsman", _p(784, 1399), "SW", Color("a55b36"),
+	_resident("axle", "修车的阎五", "sandbar_oarsman", _p(728, 1498), "NE", Color("a55b36"),
 		"这根木料要做什么？", "车辕。去古渡那辆旧的裂了道缝，等它回来，正好换上。", "你瞧，新辕上这五道浅印，是他们一人凿了一刀。")
 	_resident("mill", "粮行伙计 · 满斗", "merchant_chen", _p(567, 647), "SE", Color("b59342"),
 		"你在袋口数什么？", "绳结。单扣是粟，双扣是黍。井边的粥得两样掺着，才香。", "今儿不用数了，先搬去周伯那儿，灶上正缺米。")
 	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),
 		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。")
-	_resident("writer", "代笔人 · 赵翁", "elder_zhou", _p(604, 948), "SE", Color("364d63"),
+	_resident("writer", "代笔人 · 赵翁", "elder_zhou", _p(630, 907), "SW", Color("364d63"),
 		"写封家书收多少？", "平安两字，不收。要是开了头又舍不得搁笔，替我研一砚墨就成。", "今早一连写了五封报平安的信。手都酸了，还想再写。")
 	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1165, 636), "SE", Color("86713a"),
 		"这小包是药种？", "紫苏。上头晒药的铺子也收。循着檐下那串干叶子去找。")
-	_resident("apprentice", "采药人 · 陶青", "courier_ashun", _p(818, 130), "SE", Color("337167"),
+	_resident("apprentice", "采药人 · 陶青", "merchant_chen", _p(932, -23), "SE", Color("337167"),
 		"篮底怎么尽是碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
-	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1100, -74), "SW", Color("834c47"),
+	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1040, -42), "SW", Color("834c47"),
 		"这秤杆上为何拴块布？", "孙儿做的记号。阴天眼神不好，摸一摸也不会短人家的斤两。")
-	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(1860, 689), "SW", Color("663b2f"),
+	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(2048, 675), "SE", Color("663b2f"),
 		"这铁铺可修兵刃？", "师傅在屋里守炉呢。沿这条巷子进门就成，别碰门旁的炭篓。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
-		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。", Vector2(290, -145))
-	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1820, 1520), "NE", Color("525b7c"),
-		"这批货是往哪儿送？", "柴桑。扁担一头挑盐鱼，另一头可得离药材远些。", "", Vector2(122, -61))
+		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。")
+	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1938, 1570), "NE", Color("525b7c"),
+		"这批货是往哪儿送？", "柴桑。扁担一头挑盐鱼，另一头可得离药材远些。")
 	_resident("wash", "浣衣人 · 杏儿", "liu_erniang", _p(1490, 1454), "SE", Color("418477"),
 		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
 	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2295, 1154), "SW", Color("6f5248"),
@@ -220,7 +226,7 @@ func _process(delta: float) -> void:
 	# foreground painted area is involved, never its transparent padding.
 	var targets: Array[Vector2] = [player.position]
 	for it in interactables:
-		if it.node != null and player.position.distance_squared_to(it.pos) < 235.0 * 235.0:
+		if it.node != null and player.position.distance_squared_to(it.pos) < interaction_range * interaction_range:
 			targets.append(it.pos)
 	for facade in _facades:
 		if not facade:
@@ -233,7 +239,7 @@ func _process(delta: float) -> void:
 			if facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest):
 				fade = true
 				break
-		facade.self_modulate.a = move_toward(facade.self_modulate.a, 0.21 if fade else 1.0, delta * 5.0)
+		facade.self_modulate.a = move_toward(facade.self_modulate.a, 0.36 if fade else 1.0, delta * 4.0)
 
 func _refresh_well() -> void:
 	var returned := GameState.claimed_rewards.has("bowl_return")
@@ -262,7 +268,7 @@ func _on_portal_entered(portal_id: String) -> void:
 	elif portal_id == "enter_tavern":
 		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", _p(422, 336), "SE", "tavern_door")
 	elif portal_id == "enter_forge":
-		SceneRouter.enter_subscene("huaiyin_forge_interior", Vector2(524, 536), "huaiyin_town", _p(2195, 440), "SW", "forge_door")
+		SceneRouter.enter_subscene("huaiyin_forge_interior", Vector2(543, 520), "huaiyin_town", _p(1850, 727), "SW", "forge_door")
 	elif portal_id == "enter_shop":
 		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", _p(1404, 280), "SW", "shop_door")
 	elif portal_id == "go_gudu_battle":
