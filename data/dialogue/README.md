@@ -33,3 +33,7 @@
 ## 许昌朱雀街旧灯签（R37）
 
 `city_xuchang.json` 的 `lamp_*` 事件由 DataRegistry 加载到 `xuchang_events`（`xuchang_lines()` 返回深拷贝），流程见 [xuchang_lamp.gd](../../scripts/world/xuchang_lamp.gd)。`world_flags` 中的 `lamp_lantern_seen` 为抽看东石灯竹签，`lamp_sack_seen` 为初见西仓红绳纸包，`lamp_parcel_open` 为核对后拆看《急就篇》抄卷，`lamp_ink_early` 为先访书肆石槽时的早线索，`lamp_truth` 为推明真相，`lamp_route` 保存 `bright_lamp` / `apprentice` / `xunyu_school` / `guojia_ledger` 四选一。`xunyu_school` 与 `guojia_ledger` 分别要求荀彧或郭嘉处于当前出战阵容（待命不介入）。向朱雀街城南许昌灾民阿婶报喜时由 `claimed_rewards.xuchang_lamp_thanks` 统一防重发奖（回气丸 ×1、全队基础 35 JP 与对应德行）。旧档缺键时按未发现处理，与假军令囤粮案、屯田错籍案及孙子兵书完全独立。
+
+## 柴桑渡的半块船牌（R38）
+
+`city_chaisang.json` 的 `ferry_*` 事件由 DataRegistry 加载到 `chaisang_events`（`chaisang_lines()` 返回深拷贝），流程见 [chaisang_ferry.gd](../../scripts/world/chaisang_ferry.gd)。`world_flags` 中的 `ferry_shed_seen` 为抽看平粜粮棚北檐半块船牌，`ferry_railing_seen` 为查看东栈桥北石栏断索半块木牌，`ferry_matched` 为两半合拢，`ferry_cart_early` 为未合符先查旧粮车底匣时的早线索，`ferry_truth` 为推明清欠收条与暗礁草图来由，`ferry_route` 保存 `shoal_beacon` / `rope_coop` / `ganning_bells` / `lusu_fund` 四选一。`ganning_bells` 与 `lusu_fund` 分别要求甘宁或鲁肃处于当前出战阵容（待命不介入）。向集市柴桑老船夫交付船牌与清欠票时由 `claimed_rewards.chaisang_ferry_thanks` 统一防重发奖（金疮药 ×1、全队基础 35 JP 与对应德行）。旧档缺键时按未发现处理，与甘宁失米案、鲁肃平粜案及吕蒙三卷兵书完全独立。
