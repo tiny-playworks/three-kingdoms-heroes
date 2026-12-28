@@ -9,7 +9,7 @@
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "云长兄方才瞧见许昌司仓与书肆的脉络了罢？乱世之病，不在一二恶霸，而在政令失纲、人人自私。欲止天下之乱，非得以霹雳权变先立秩序不可。"
         },
@@ -27,7 +27,7 @@
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "哈哈，仲康兄这一句话倒把咱俩都说住了！{player_name}兄既能携俺们三人同行，不若由你评评——乱世寻英，究竟先立权法，还是先守义气？",
           "choices": [
@@ -71,7 +71,7 @@
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "世家大族动辄设宴百桌，却抵不过槐荫镇口那一车实打实的救荒粮。能叫乡亲笑着开门迎客，这份民心比金印更重。"
         }
@@ -86,7 +86,7 @@
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "云长兄在河东怒斩恶霸，固然大快人心；只是某忍不住直言一句——杀一吕姓豪强易，若郡县官吏仍旧贪腐，岂非斩之不绝、反令自己背上海捕？"
         },
@@ -98,7 +98,7 @@
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "……说得好！{nanyang_memory}某生平不轻服人，但云长兄这股明知千难仍拔刀相向的孤勇，确非寻常策士所能及。你我志向虽殊，今日同行却不妨各尽其长！",
           "choices": [
@@ -131,7 +131,7 @@
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "正因如此，{xuchang_memory}司天暗脉藏在乱世缝隙里煽风点火，若无强主收拾中原，百姓只会越陷越深。云长兄欲赴荆襄寻仁主，某欲择明主定中原——不妨先看{player_name}兄如何拨正这错乱时序！"
         }
@@ -179,7 +179,7 @@
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "哈哈，仲康兄只管盯紧前锋破敌，至于哪张账册有假、哪路伏兵藏在暗巷，就交给在下与{player_name}兄操心吧。{xuchang_memory}"
         }
@@ -224,7 +224,7 @@
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "南阳宛城北控中原、南扼荆襄，乃兵家必争咽喉。{nanyang_memory}若再沿汉水东下，便是江东水路门户柴桑了——{player_name}兄的九州棋局正越铺越阔啊。"
         }
@@ -239,7 +239,7 @@
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "观一镇盐粮价目，便可知半个豫州冷暖。{huaiyin_memory}药铺与茶肆人声鼎沸，可见{player_name}兄最初起步便走得极稳。"
         }
@@ -299,9 +299,9 @@
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
-          "text": "魏、蜀、吴三路英杰各散九州，并无先后铁律。{player_name}兄尽管按心意游历，若遇难缠对手，记得先查「队伍·技能」里各人的 JP 与装配格再动手。"
+          "text": "魏、蜀、吴三路英杰各散九州，并无先后定规。{player_name}兄尽管按心意游历，若遇难缠对手，记得先查点「技能」装配再动身。"
         }
       ]
     },
@@ -320,7 +320,7 @@
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "兴霸兄所言不虚，江东凭水而固、商航富庶，确非轻言可下之地。只是若只守一江天险而不图平定中原暗脉，乱纪终究会顺流南下。"
         },
@@ -385,7 +385,7 @@
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "兴霸兄那手「百骑劫营」实在妙极——一刀既推迟敌方出手，又把自己的行动顺位硬抢回来，正合兵法『兵贵神速』之髓！"
         },
@@ -408,7 +408,7 @@
           "speaker": "甘宁",
           "title": "东吴名将",
           "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
-          "text": "叮铃铃——听见咱腰上铜铃响没？{chaisang_memory}{player_name}兄，往后不管去哪座城打硬仗，遇上火油桶或慢吞吞的重甲兵，先放咱上去窃他一波时序！"
+          "text": "叮铃铃——听见咱腰上铜铃响没？{chaisang_memory}{player_name}兄，往后遇上火油桶或笨重的铁甲兵，先放咱上去打乱他们阵脚、抢占先机！"
         }
       ]
     },
@@ -421,13 +421,13 @@
       "lines": [
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
           "text": "许褚、奉孝与在下三名豫州旧识竟同聚于{player_name}君麾下，难怪河内司马仲达会破例遣使传书。只是此人志大而善忍，藏锋于寒霜之下，绝非易与之辈。"
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "哈哈，文若兄素来看人极准！仲达此番既指明陆衡残脉潜伏邺城与洛阳废墟，便说明他也在暗中布局观望。咱们且先养精蓄锐，待北道启程再看他究竟出什么牌！"
         },
@@ -439,7 +439,7 @@
         },
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
           "text": "{player_name}君，豫州三英既已归位，司马氏之约不远。面对这般深沉谋主，君意欲何以待之？",
           "choices": [
@@ -464,28 +464,28 @@
     },
     {
       "id": "pair_xunyu_guojia_governance",
-      "title": "颖川双士 · 王佐法度与奇谋权变",
+      "title": "颍川双士 · 王佐法度与奇谋权变",
       "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "huaiyin_town", "overworld_map"],
       "required_heroes": ["xunyu", "guojia"],
       "priority": 94,
       "lines": [
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
           "text": "文若兄啊，有时候我真佩服你这副稳如泰山的脾气——遇上崔家那种豪强，换作我早半夜设个反间计叫他们窝里反了，你倒非要跨城核鱼鳞簿、走官署正堂不可！"
         },
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
           "text": "奉孝，临阵破敌固然贵在奇谋神速；然治民安邦、行屯田之政，若失了明文法度与原册凭证，今日除一崔氏，明日便会生十个新豪强。{xunyu_memory}"
         },
         {
           "speaker": "郭嘉",
-          "title": "颖川奇佐",
+          "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
-          "text": "说得我竟无言以对！难怪连{player_name}兄也如此敬重文若兄——罢了罢了，往后战场上你稳军心、防暗算，我放离火、抢先机，咱颖川双士一守一攻岂不天衣无缝？"
+          "text": "说得我竟无言以对！难怪连{player_name}兄也如此敬重文若兄——罢了罢了，往后战场上你稳军心、防暗算，我放离火、抢先机，咱颍川双士一守一攻岂不天衣无缝？"
         }
       ]
     },
@@ -504,7 +504,7 @@
         },
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
           "text": "云长兄过奖了。君读《春秋》重信义，身处亡命险境仍不忘庇护解良乡亲，乃乱世难得之国士。即便他日你我所事之主或有不同，这份护持黎民、重兴纲纪之心却无二致！"
         }
@@ -525,7 +525,7 @@
         },
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
           "text": "哈哈，仲康兄何须自谦？若无你与{player_name}君在古渡口先替百姓杀退黑风悍匪，官署里写得再整齐的鱼鳞黄册也护不住一粒粟米。文武相济，方是安民之道。"
         }
@@ -540,9 +540,9 @@
       "lines": [
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
-          "text": "{xunyu_memory}{player_name}君，若战阵中遇上善施缓行、降攻之敌，不妨令荀彧上阵——「清议明辨」可稳固全军免受异常侵扰，「清议明心」更能一举回血回蓝加防！"
+          "text": "{xunyu_memory}{player_name}君，若战阵中遇上善施缓行、折锋之敌，不妨令荀彧上阵——「清议明辨」可护全军免受侵扰，「清议明心」更能稳固阵脚、回气护身。"
         }
       ]
     },
@@ -596,7 +596,7 @@
           "speaker": "甘宁",
           "title": "东吴名将",
           "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
-          "text": "子敬先生，往常俺打完仗老愁蓝不够用、口袋也空得快——自打先生随队，战中一招「指囷济军」把大伙儿血蓝全补满，连跑商卖银鱼都能多赚几两银子，真神啦！"
+          "text": "子敬先生，往常俺打完仗老愁气力接不上、荷包也空得快——自打先生随队，阵中一招「指囷济军」把大伙儿气血内力全补足，连跑商卖银鱼都能多赚几两，真神啦！"
         },
         {
           "speaker": "鲁肃",
@@ -615,7 +615,7 @@
       "lines": [
         {
           "speaker": "荀彧",
-          "title": "颖川王佐",
+          "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
           "text": "闻听子敬兄在柴桑以联营平粜破奸商挤兑、全未动用刀兵，荀彧深感佩服。中原屯田重在耕战法度，江东水乡则善用舟楫通商，殊途而同归于安民。"
         },
@@ -638,7 +638,7 @@
           "speaker": "鲁肃",
           "title": "东吴名士",
           "portrait": "res://assets/art_han25d/portraits/yuji.webp",
-          "text": "{lusu_memory}{player_name}兄，只要鲁肃在队且装配「敦厚长者」，咱们野外遇敌胜后银两可多得两成半，跨城售卖外地商货每份还能多议出四两好价——行侠仗义也别忘了充实军资呀！"
+          "text": "{lusu_memory}{player_name}兄，只要鲁肃随行并运起「敦厚长者」之道，野外战后银两可多添两成半，跨城售货每份也能多议出四两好价——行侠仗义也别忘了充实军资呀！"
         }
       ]
     },
@@ -689,7 +689,7 @@
           "speaker": "鲁肃",
           "title": "东吴名士",
           "portrait": "res://assets/art_han25d/portraits/yuji.webp",
-          "text": "子龙将军博望护民之义，连江东商旅都传为美谈！{zhaoyun_memory} 战场之上将军孤身穿插抢攻若耗了气力，鲁肃这记「指囷济军」随时替你续满血蓝！"
+          "text": "子龙将军博望护民之义，连江东商旅都传为美谈！{zhaoyun_memory} 战场之上将军孤身穿插抢攻若耗了气力，鲁肃这记「指囷济军」随时替你补足气血内力！"
         },
         {
           "speaker": "赵云",
@@ -710,7 +710,7 @@
           "speaker": "赵云",
           "title": "蜀汉名将",
           "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp",
-          "text": "{zhaoyun_memory} {player_name}兄，战棋交锋时不妨多用我的「七探盘蛇枪」与「七进七出」——耗时短、射程两格，配合高移动占位能反复抢占敌军前方的行动顺位！"
+          "text": "{zhaoyun_memory} {player_name}兄，临阵交锋时不妨多用我的「七探盘蛇枪」与「七进七出」——出枪迅捷、能隔步突刺，配合轻步腾挪总能抢在敌军之前出手！"
         }
       ]
     },
@@ -731,7 +731,7 @@
           "speaker": "甘宁",
           "title": "东吴名将",
           "portrait": "res://assets/art_han25d/portraits/blade_bandit.webp",
-          "text": "哈哈，子明小子现在说话一套套的兵法词儿，跟从前那个闷头冲沙洲的愣头青判若两人！往后战场上我负责抢条扰阵、你拿「白衣渡江」专劈重盾，子敬先生在后头给咱续蓝，绝配！"
+          "text": "哈哈，子明小子现在说话一套套的兵法词儿，跟从前那个闷头冲沙洲的愣头青判若两人！往后战场上我负责突袭抢先、你拿「白衣渡江」专破重盾，子敬先生在后头给咱调气补给，绝配！"
         },
         {
           "speaker": "吕蒙",
@@ -752,7 +752,7 @@
           "speaker": "吕蒙",
           "title": "白衣学将",
           "portrait": "res://assets/art_han25d/portraits/shield_bandit.webp",
-          "text": "{lumeng_memory} {player_name}兄，只要我在「技能研习」里多耗 JP 参悟新招，专属被动「刮目相看」便会让我的攻防速血随学识一同水涨船高；遇上重甲厚盾敌将，交给我的「白衣渡江」破防便是！"
+          "text": "{lumeng_memory} {player_name}兄，我每多研习一门新招，专属心法「刮目相看」便会让一身功底再进一分；若遇重甲厚盾敌将，交给我的「白衣渡江」破防便是！"
         }
       ]
     }

@@ -57,7 +57,7 @@
       "power_mult": 1.18,
       "target_type": "enemy",
       "effect": "none",
-      "description": "轻灵迅疾的一剑，出手耗时极短（Delay 74），利于抢占下次先机。"
+      "description": "轻灵迅疾的一剑，出手耗时极短（耗时 74），利于抢占下次先机。"
     },
     "chuanyun_sword_2": {
       "id": "chuanyun_sword_2",
@@ -77,7 +77,7 @@
       "power_mult": 1.32,
       "target_type": "enemy",
       "effect": "none",
-      "description": "【升阶】进一步收束出剑收招耗时至 64，显著提前下次行动顺位，习得后自动替换同系 I 阶装配。"
+      "description": "【升阶】进一步收束出剑耗时至 64，提前下次行动顺位，习得后自动替换 I 阶。"
     },
     "chuanyun_sword_3": {
       "id": "chuanyun_sword_3",
@@ -174,7 +174,7 @@
       "armor_pierce": 8,
       "effect_value": 54,
       "steal_pull": 18,
-      "description": "【主角专属秘技】集齐三枚汉代星碑拓片解锁！引九曜星轨隔空破防重斩（射程 2 · 无视 8 防），震退敌方时序 +54 并回拉自身顺位 -18。"
+      "description": "【主角专属秘技】集齐三枚星碑拓片解锁。引九曜星轨隔空破防重斩（射程 2 格 · 无视 8 点防御），震退敌方时序 +54 并回拉自身顺位 -18。"
     },
     "huichun_heal": {
       "id": "huichun_heal",
@@ -234,7 +234,7 @@
       "target_type": "enemy",
       "effect": "stagger_push",
       "effect_value": 84,
-      "description": "【许褚专精升阶】耗时略减至 136，震击推条增至 84，重锤破阵更胜一筹。"
+      "description": "【许褚升阶】耗时减至 136，震退敌方时序增至 84，重锤破阵更胜一筹。"
     },
     "zhenshan_roar": {
       "id": "zhenshan_roar",
@@ -429,7 +429,7 @@
       "target_type": "enemy",
       "effect": "slow_and_push",
       "effect_value": 54,
-      "description": "【郭嘉合流高阶策】需「离火奇策 I」+「兵贵神速」。远程重创敌将并推条 54 + 缓行 2 回合。"
+      "description": "【郭嘉合流技】需「离火奇策 I」+「兵贵神速」。远程重创敌将，推后其时序 54 并缓行 2 次行动。"
     },
     "passive_yisheng": {
       "id": "passive_yisheng",
@@ -656,7 +656,7 @@
       "target_type": "enemy",
       "effect": "stagger_push",
       "effect_value": 38,
-      "description": "【许褚师承传技】化铜锤沉势入剑脊，重击目标并震退时序 +38（保留许褚「虎痴裂地」独门专精）。"
+      "description": "【许褚师承技】化铜锤沉势入剑脊，重击目标并震退其时序 +38。"
     },
     "mentor_guojia_tempo": {
       "id": "mentor_guojia_tempo",
@@ -679,7 +679,7 @@
       "effect": "haste_pull",
       "effect_value": 28,
       "heal_value": 0,
-      "description": "【郭嘉师承传技】借奇门方位调度一名友方顺位提前 -28 时序，助重甲猛将抢先手（保留郭嘉「兵贵神速」高额拉条回血专精）。"
+      "description": "【郭嘉师承技】借奇门方位调度一名友方顺位提前 -28 时序，助重甲猛将抢先手。"
     },
     "mentor_guanyu_blade": {
       "id": "mentor_guanyu_blade",
@@ -701,7 +701,7 @@
       "target_type": "enemy",
       "effect": "weaken_atk",
       "effect_value": 6,
-      "description": "【关羽师承传技】凝春秋正气挥出沉稳凛剑，重创敌手并威慑降攻 -6（保留关羽「青龙横月斩」高破防专精）。"
+      "description": "【关羽师承技】凝春秋正气挥出凛剑，重创敌手并威慑降攻 -6。"
     },
     "mentor_ganning_raider": {
       "id": "mentor_ganning_raider",
@@ -724,7 +724,7 @@
       "effect": "timeline_steal",
       "effect_value": 28,
       "steal_pull": 16,
-      "description": "【甘宁师承传技】借江东水侠轻捷步法快斩窃条（敌+28 / 己-16，保留甘宁「百骑劫营」极速高窃条专精）。"
+      "description": "【甘宁师承技】借江东水侠轻捷步法快斩窃取时序（敌 +28 / 己 -16）。"
     },
     "wangzuo_ce": {
       "id": "wangzuo_ce",
@@ -866,7 +866,7 @@
       "effect_value": 32,
       "mp_restore": 10,
       "def_bonus": 5,
-      "description": "【荀彧师承传技】净除一名友军异常，恢复 32 气血与 10 内力并赋予防御 +5（保留荀彧群体清议与全队免疫光环专精）。"
+      "description": "【荀彧师承技】净除一名友军异常，恢复 32 点气血与 10 点内力并赋予防御 +5。"
     },
     "enemy_shackle_blow": {
       "id": "enemy_shackle_blow",
@@ -969,7 +969,7 @@
       "pull_value": 38,
       "atk_bonus": 6,
       "def_bonus": 6,
-      "description": "【鲁肃合流高阶技】需「指囷济军 I」+「和衷调停」。倾囊相助一名友军：恢复 55 血/35 蓝、顺位提前 -38 并赋予攻防各 +6！"
+      "description": "【鲁肃合流技】需「指囷济军 I」+「和衷调停」。倾囊相助一名友军，恢复 55 气血与 35 内力、顺位提前 -38 并赋予攻防各 +6。"
     },
     "dunhou_zhangzhe": {
       "id": "dunhou_zhangzhe",
@@ -981,7 +981,7 @@
       "jp_cost": 0,
       "prereqs": [],
       "bonuses": { "max_hp": 20, "max_mp": 22, "silver_bonus_pct": 25 },
-      "description": "【鲁肃专属经济/续航被动】气血 +20、内力 +22；只要鲁肃在队且装配此被动，野外战后银两 +25%，跨城售出外地商货每份额外多赚 +4 两！"
+      "description": "【鲁肃专属被动】气血 +20、内力 +22；只要鲁肃在队且装配此被动，野外战后银两 +25%，跨城售卖外地商货每份额外多赚 4 两。"
     },
     "mentor_lusu_supply": {
       "id": "mentor_lusu_supply",
@@ -1005,7 +1005,7 @@
       "effect_value": 45,
       "mp_restore": 24,
       "pull_value": 0,
-      "description": "【鲁肃师承传技】为一名友军恢复 45 气血与 24 内力，支撑高频战技续航（保留鲁肃周身 3 格群体续航与战后/行商增收专精）。"
+      "description": "【鲁肃师承技】为一名友军恢复 45 点气血与 24 点内力，维系高频出招。"
     },
     "qitan_spear": {
       "id": "qitan_spear",
@@ -1099,7 +1099,7 @@
       "effect": "timeline_steal",
       "effect_value": 36,
       "steal_pull": 20,
-      "description": "【赵云合流绝技】需「七探盘蛇枪 I」+「七进七出」。仅耗 84 时序横扫周身 2 格敌群，推条 +36 并回拉自身顺位 -20！"
+      "description": "【赵云合流技】需「七探盘蛇枪 I」+「七进七出」。仅耗 84 时序横扫周身 2 格敌群，推后敌方时序 +36 并回拉自身顺位 -20。"
     },
     "yishen_shidan": {
       "id": "yishen_shidan",
@@ -1133,7 +1133,7 @@
       "target_type": "enemy",
       "effect": "armor_pierce",
       "effect_value": 7,
-      "description": "【赵云师承传技】化长枪直刺入轻剑！射程 2 格、极低耗时 74、无视 7 点防御（保留赵云「七进七出」与「浑身是胆」专精）。"
+      "description": "【赵云师承技】化长枪直刺入轻剑，射程 2 格、低耗时 74、无视 7 点防御。"
     },
     "enemy_spear_rush": {
       "id": "enemy_spear_rush",
@@ -1228,7 +1228,7 @@
       "target_type": "enemy",
       "effect": "shibie_burst",
       "effect_value": 42,
-      "description": "【吕蒙合流绝技】需「白衣渡江 I」+「吴下策锋」。2 格全额无视防御重创敌将、推条 +42，并瞬间净除自身一切缓行/降攻异常！"
+      "description": "【吕蒙合流技】需「白衣渡江 I」+「吴下策锋」。2 格全额无视防御重创敌将、推后敌方时序 +42，并净除自身缓行与降攻异常。"
     },
     "guamu_xiangkan": {
       "id": "guamu_xiangkan",
@@ -1240,7 +1240,7 @@
       "jp_cost": 0,
       "prereqs": [],
       "bonuses": { "atk": 4, "def": 4, "max_mp": 10 },
-      "description": "【吕蒙专属成长被动】基础攻+4、防+4、蓝+10；每用 JP 额外习得 1 门新技能（上限 6 层），永久额外增加 攻+2 · 防+2 · 速+4 · 血+8，越勤学越强！"
+      "description": "【吕蒙专属被动】基础攻击 +4、防御 +4、内力 +10；每用 JP 额外习得 1 门新技能（上限 6 层），永久额外增加攻 +2、防 +2、速 +4、气血 +8。"
     },
     "mentor_lumeng_blade": {
       "id": "mentor_lumeng_blade",
@@ -1262,7 +1262,7 @@
       "target_type": "enemy",
       "effect": "true_armor_ignore",
       "effect_value": 100,
-      "description": "【吕蒙师承传技】以奇兵破甲之理入剑！近身 1 格完全无视目标全额防御（保留吕蒙 2 格「白衣渡江」与「刮目相看」成长专精）。"
+      "description": "【吕蒙师承技】以奇兵破甲之理入剑，近身 1 格完全无视目标全额防御。"
     }
   }
 }

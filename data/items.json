@@ -63,7 +63,7 @@
       "name": "金疮药",
       "slot": "consumable",
       "heal_hp": 65,
-      "description": "上好外伤良药，战中或战后恢复 65 点气血。"
+      "description": "上好外伤良药，战中或平素皆可服用，恢复 65 点气血。"
     },
     "armillary_shard": {
       "id": "armillary_shard",
@@ -77,7 +77,7 @@
       "name": "云谷草药散",
       "slot": "consumable",
       "heal_hp": 45,
-      "description": "于吉道长亲配的行旅草药散，战中可恢复 45 点气血。"
+      "description": "于吉道长亲配的行旅草药散，服用可恢复 45 点气血。"
     },
     "wuxue_jade_slip": {
       "id": "wuxue_jade_slip",
@@ -85,7 +85,7 @@
       "slot": "accessory",
       "price": 120,
       "bonuses": { "spd": 4, "jp_bonus_pct": 25 },
-      "description": "槐荫百工药肆珍藏的练武玉简，佩戴后战后所获技能经验 JP +25%，速度 +4。"
+      "description": "槐荫百工药肆珍藏的练武玉简，佩戴后战后所获 JP +25%，速度 +4。"
     },
     "iron_guard_charm": {
       "id": "iron_guard_charm",
@@ -100,21 +100,21 @@
       "name": "星碑拓片·天枢",
       "slot": "collection",
       "set_id": "tri_star_rubbings",
-      "description": "完成豫州许昌文渊书肆「星历校勘之试」（或云谷观星台星碑考证）所得汉代拓片（1/3）。集齐三片可解锁主角秘技「九曜星落斩」。"
+      "description": "汉代「天枢」星碑残拓（1/3）。集齐天枢、天璇、天玑三片，可解锁主角秘技「九曜星落斩」。"
     },
     "star_rubbing_2": {
       "id": "star_rubbing_2",
       "name": "星碑拓片·天璇",
       "slot": "collection",
       "set_id": "tri_star_rubbings",
-      "description": "完成荆北南阳宛西古驿「义碑试锋/通铭之试」（或槐荫百工药肆古匣解谜）所得拓片（2/3）。集齐三片可解锁主角秘技「九曜星落斩」。"
+      "description": "汉代「天璇」星碑残拓（2/3）。集齐天枢、天璇、天玑三片，可解锁主角秘技「九曜星落斩」。"
     },
     "star_rubbing_3": {
       "id": "star_rubbing_3",
       "name": "星碑拓片·天玑",
       "slot": "collection",
       "set_id": "tri_star_rubbings",
-      "description": "完成扬州柴桑江口「江潮星位之试」（或汝南荒林残碑拓印）所得拓片（3/3）。集齐三片可解锁主角秘技「九曜星落斩」。"
+      "description": "汉代「天玑」星碑残拓（3/3）。集齐天枢、天璇、天玑三片，可解锁主角秘技「九曜星落斩」。"
     },
     "yushan_bamboo_fan": {
       "id": "yushan_bamboo_fan",
@@ -134,10 +134,10 @@
     },
     "yingchuan_satchel": {
       "id": "yingchuan_satchel",
-      "name": "颖川策囊",
+      "name": "颍川策囊",
       "slot": "accessory",
       "bonuses": { "max_mp": 20, "spd": 8 },
-      "description": "智破许昌假军令案所得谋士锦囊（内力+20，速度+8）。"
+      "description": "智破许昌假军令案所得谋士锦囊（内力 +20，速度 +8）。"
     },
     "jishi_pouch": {
       "id": "jishi_pouch",
@@ -286,14 +286,14 @@
       "slot": "consumable",
       "price": 45,
       "heal_mp": 35,
-      "description": "精炼行气药丸，战中经「道具」菜单服用可恢复 35 点内力，支撑高耗秘技连发。"
+      "description": "精炼行气药丸，服用可恢复 35 点内力，助连发高耗招式。"
     },
     "smoke_bomb": {
       "id": "smoke_bomb",
       "name": "避敌烟雾弹",
       "slot": "consumable",
       "price": 35,
-      "description": "大地图遭遇暗雷时投掷可 100% 安全脱身，并附带 28 步安全冷却，便于穿越强敌区。"
+      "description": "大地图遭遇暗雷时投掷可稳妥脱身，并附 28 步避敌冷却，便于穿越险地。"
     },
     "qingxin_pendant": {
       "id": "qingxin_pendant",
@@ -301,7 +301,7 @@
       "slot": "accessory",
       "price": 145,
       "bonuses": { "spd": 6, "encounter_reduce_pct": 50 },
-      "description": "云谷古方炼制的安神玉佩，佩戴后速度+6，大地图野外暗雷触发率减半且低中危区可稳妥绕行。"
+      "description": "云谷古方炼制的安神玉佩，佩戴后速度 +6，大地图暗雷遇敌率减半，并易于绕避低中阶游寇。"
     },
     "trade_runan_herbs": {
       "id": "trade_runan_herbs",
@@ -351,7 +351,7 @@
       "name": "崔氏私契勘伪笺",
       "slot": "quest",
       "bonuses": {},
-      "description": "当面查勘崔氏家宰所谓『十年前祖契』所得破绽记录——契文竟误用黄巾乱后方改置的许县新界名，坐实伪造。"
+      "description": "当面查勘崔氏家宰所谓「十年前祖契」所得破绽记录——契文竟误用黄巾乱后方改置的许县新界名，坐实伪造。"
     },
     "wangzuo_tablet": {
       "id": "wangzuo_tablet",
@@ -372,7 +372,7 @@
       "name": "河内司马氏封缄密札",
       "slot": "quest",
       "bonuses": {},
-      "description": "曹魏三英（许褚·郭嘉·荀彧）归位后，河内司马懿托许昌驿使送来的黑漆封缄密信，邀约北道启程后于邺城/洛阳废墟深谈司天暗脉。"
+      "description": "河内司马懿托许昌驿使送来的黑漆封缄密札，约于他日北道贯通后，在邺城或洛阳废墟共议司天暗脉之局。"
     },
     "linhuai_scroll_staff": {
       "id": "linhuai_scroll_staff",
@@ -445,21 +445,21 @@
       "name": "孙子十三篇残卷",
       "slot": "quest",
       "bonuses": {},
-      "description": "自许昌文渊书肆考证所得的精注兵书卷一，详论『知彼知己、以谋代力』之理，宜赠予在柴桑苦读的吕蒙。"
+      "description": "许昌文渊书肆精注的《孙子》兵书残卷，详论「知彼知己、以谋代力」之理，最合潜心习兵之将研读。"
     },
     "book_river_tides": {
       "id": "book_river_tides",
       "name": "江防潮信图志",
       "slot": "quest",
       "bonuses": {},
-      "description": "自柴桑水坞潮信木桩暗匣勘得的江东水文图卷，详录长江暗礁涨落与奇兵暗渡时机，宜赠予吕蒙研读。"
+      "description": "自柴桑水坞潮信木桩暗匣勘得的江东水文图卷，详录长江暗礁涨落与奇兵暗渡时机，最合习水战者研读。"
     },
     "book_liutao_notes": {
       "id": "book_liutao_notes",
       "name": "六韬奇正抄本",
       "slot": "quest",
       "bonuses": {},
-      "description": "自南阳宛城茶肆老卒遗匣所得的边军批注兵抄，论奇正相生与守阵节度，宜赠予吕蒙集齐三卷兵书。"
+      "description": "自南阳宛城茶肆老卒遗匣所得的边军批注兵抄，论奇正相生与守阵节度，最合潜心习兵之将研读。"
     },
     "baiyi_tactics_manual": {
       "id": "baiyi_tactics_manual",
@@ -473,7 +473,7 @@
       "name": "建业焦尾琴笺",
       "slot": "quest",
       "bonuses": {},
-      "description": "东吴三英（甘宁·鲁肃·吕蒙）归位后，建业周瑜托急使送抵柴桑江口的雅致琴笺，邀君于建业水师大营共议江东与残仪之局。"
+      "description": "建业周瑜托急使送抵柴桑的焦尾琴笺，邀君他日顺江东赴建业水师大营，共议江东与残仪之局。"
     }
   }
 }
