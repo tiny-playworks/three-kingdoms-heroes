@@ -41,6 +41,7 @@ var battle_phase: String = "intro"
 # idle | main_menu | submenu_skill | submenu_item | move_select | target_select
 var input_mode := "idle"
 var _menu_anchor := Vector2.ZERO
+var _inspected_uid := ""
 var _inspector: PanelContainer
 var _actor_panel: PanelContainer
 var _history: Array[String] = []
@@ -547,19 +548,20 @@ func _build_ui() -> void:
 
 	_inspector = PanelContainer.new()
 	_inspector.position = Vector2(12, 8)
-	_inspector.custom_minimum_size.x = 296
-	_inspector.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.97, 0.92, 0.82), Color(0.45, 0.25, 0.12), 2, 6))
+	_inspector.custom_minimum_size = Vector2(296, 0)
+	_inspector.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(10, 7))
 	_inspector.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_inspector.hide()
 	root.add_child(_inspector)
 	var mid_hint_box := VBoxContainer.new()
+	mid_hint_box.add_theme_constant_override("separation", 2)
 	_inspector.add_child(mid_hint_box)
 
-	# TOP-RIGHT SLIM 8-SLOT TIMELINE RIBBON (68px tall — 38% thinner than R19!)
+	# TOP-RIGHT SLIM 8-SLOT TIMELINE RIBBON (Kept visible — classical lacquer styling)
 	var tl_panel := PanelContainer.new()
 	tl_panel.position = Vector2(320, 8)
 	tl_panel.size = Vector2(948, 68)
-	tl_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.16, 0.11, 0.07, 0.92), Color(0.88, 0.70, 0.38), 2, 6))
+	tl_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.16, 0.11, 0.07, 0.94), Color(0.84, 0.67, 0.36), 2, 2))
 	root.add_child(tl_panel)
 
 	var tl_v := VBoxContainer.new()
@@ -590,11 +592,11 @@ func _build_ui() -> void:
 	_timeline_row.add_theme_constant_override("separation", 5)
 	tl_v.add_child(_timeline_row)
 
-	# IN-SCENE FLOATING VERTICAL MAIN COMMAND MENU (Tight auto-height, zero bottom void!)
+	# IN-SCENE FLOATING VERTICAL MAIN COMMAND MENU (Appears nearby on right-click!)
 	_cmd_menu_panel = PanelContainer.new()
-	_cmd_menu_panel.custom_minimum_size = Vector2(184, 0)
-	_cmd_menu_panel.size = Vector2(184, 242)
-	_cmd_menu_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08, 0.94), Color(0.90, 0.73, 0.40), 2, 7))
+	_cmd_menu_panel.custom_minimum_size = Vector2(174, 0)
+	_cmd_menu_panel.size = Vector2(174, 228)
+	_cmd_menu_panel.add_theme_stylebox_override("panel", UITheme.make_lacquer_folio(8, 7))
 	_cmd_menu_panel.visible = false
 	root.add_child(_cmd_menu_panel)
 
@@ -602,11 +604,11 @@ func _build_ui() -> void:
 	_cmd_menu_vbox.add_theme_constant_override("separation", 4)
 	_cmd_menu_panel.add_child(_cmd_menu_vbox)
 
-	# IN-PLACE SECONDARY VERTICAL SUBMENU (Steps into same side rail — zero card stacking!)
+	# IN-PLACE SECONDARY VERTICAL SUBMENU (Steps into same local anchor — zero card stacking!)
 	_submenu_panel = PanelContainer.new()
-	_submenu_panel.custom_minimum_size = Vector2(276, 0)
-	_submenu_panel.size = Vector2(276, 260)
-	_submenu_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.97), Color(0.45, 0.25, 0.12), 3, 7))
+	_submenu_panel.custom_minimum_size = Vector2(268, 0)
+	_submenu_panel.size = Vector2(268, 248)
+	_submenu_panel.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(9, 8))
 	_submenu_panel.visible = false
 	root.add_child(_submenu_panel)
 
@@ -649,30 +651,32 @@ func _build_ui() -> void:
 	_submenu_desc_lbl.add_theme_font_size_override("font_size", 12)
 	_submenu_desc_lbl.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
 	desc_box.add_child(_submenu_desc_lbl)
+	# ON-DEMAND UNIT STATUS CARD (Top-left 12,8 — hidden by default, appears only when inspecting a unit!)
 	_actor_panel = PanelContainer.new()
-	_actor_panel.position = Vector2(12, 92)
+	_actor_panel.position = Vector2(12, 8)
+	_actor_panel.custom_minimum_size = Vector2(296, 0)
 	_actor_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-	_actor_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79), Color(0.42, 0.25, 0.12), 2, 7))
+	_actor_panel.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(8, 6))
 	_actor_panel.hide()
 	root.add_child(_actor_panel)
 
 	var dh := HBoxContainer.new()
-	dh.add_theme_constant_override("separation", 12)
+	dh.add_theme_constant_override("separation", 8)
 	_actor_panel.add_child(dh)
 
 	var p_frame := PanelContainer.new()
-	p_frame.custom_minimum_size = Vector2(56, 56)
-	p_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08), Color(0.84, 0.66, 0.36), 2, 4))
+	p_frame.custom_minimum_size = Vector2(52, 52)
+	p_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08), Color(0.82, 0.65, 0.35), 2, 2))
 	dh.add_child(p_frame)
 
 	_actor_portrait = TextureRect.new()
-	_actor_portrait.custom_minimum_size = Vector2(50, 50)
+	_actor_portrait.custom_minimum_size = Vector2(44, 44)
 	_actor_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_actor_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	p_frame.add_child(_actor_portrait)
 
 	var stat_vb := VBoxContainer.new()
-	stat_vb.custom_minimum_size = Vector2(360, 0)
+	stat_vb.custom_minimum_size = Vector2(220, 0)
 	stat_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	stat_vb.add_theme_constant_override("separation", 3)
 	dh.add_child(stat_vb)
@@ -681,20 +685,20 @@ func _build_ui() -> void:
 	_actor_name_lbl.clip_text = true
 	_actor_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_actor_name_lbl.add_theme_font_override("font", UITheme.get_title_font())
-	_actor_name_lbl.add_theme_font_size_override("font_size", 15)
+	_actor_name_lbl.add_theme_font_size_override("font_size", 14)
 	_actor_name_lbl.add_theme_color_override("font_color", Color(0.28, 0.13, 0.06))
 	stat_vb.add_child(_actor_name_lbl)
 
 	var bars_hb := HBoxContainer.new()
-	bars_hb.add_theme_constant_override("separation", 8)
+	bars_hb.add_theme_constant_override("separation", 6)
 	stat_vb.add_child(bars_hb)
 
-	var hp_pair := _make_slim_bar(170, Color(0.20, 0.68, 0.38))
+	var hp_pair := _make_slim_bar(108, Color(0.20, 0.66, 0.36))
 	_actor_hp_bar = hp_pair["bar"]
 	_actor_hp_lbl = hp_pair["lbl"]
 	bars_hb.add_child(hp_pair["box"])
 
-	var mp_pair := _make_slim_bar(154, Color(0.20, 0.50, 0.82))
+	var mp_pair := _make_slim_bar(104, Color(0.20, 0.48, 0.78))
 	_actor_mp_bar = mp_pair["bar"]
 	_actor_mp_lbl = mp_pair["lbl"]
 	bars_hb.add_child(mp_pair["box"])
@@ -844,15 +848,13 @@ func focus_cell_from_minimap(c: Vector2i) -> void:
 	AudioManager.play_sfx("click")
 	var u := _get_unit_at_cell(c)
 	if not u.is_empty():
-		var team_str := "我方" if String(u["team"]) == "ally" else "敌军"
-		_mode_hint_lbl.text = "【小图定位 (%d,%d)】%s %s — 气血 %d/%d · 攻 %d · 防 %d · 速 %d" % [
-			c.x, c.y, team_str, String(u["name"]), int(u["hp"]), int(u["max_hp"]),
-			int(u["atk"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u)))
-		]
-	elif obstacles.has(c):
-		_mode_hint_lbl.text = "【小图定位 (%d,%d)】地形障碍（不可通行）。" % [c.x, c.y]
+		_inspected_uid = String(u["uid"])
+		_refresh_status_strip(u)
+		_actor_panel.show()
+		_inspector.hide()
 	else:
-		_mode_hint_lbl.text = "【小图定位 (%d,%d)】平地空位。" % [c.x, c.y]
+		_inspected_uid = ""
+		_actor_panel.hide()
 	_redraw_grid()
 
 func _add_log(msg: String) -> void:
@@ -951,17 +953,17 @@ func _advance_to_next_turn() -> void:
 
 	if String(current_unit["team"]) == "ally":
 		battle_phase = "player_input"
+		_inspected_uid = ""
 		_compute_reachable_cells(current_unit)
-		_refresh_status_strip()
-		_idle_board()
+		_enter_move_ready()
 		_add_log("轮到【%s】行动（速 %d）。" % [current_unit["name"], int(round(TimelineEngine.get_effective_speed(current_unit)))])
 		_redraw_grid()
 	else:
 		battle_phase = "enemy_turn"
+		_inspected_uid = ""
 		reachable_cells.clear()
 		_hover_path_cells.clear()
-		_refresh_status_strip()
-		_set_mode_prompt("【敌军行动】", "%s 正在调度阵势……" % String(current_unit["name"]))
+		_hide_action_menus()
 		_update_timeline_ui(0, 95, false)
 		_redraw_grid()
 		_run_enemy_turn()
@@ -991,38 +993,48 @@ func _compute_reachable_cells(actor: Dictionary) -> void:
 				reachable_cells[nxt] = d + 1
 				frontier.append(nxt)
 
-func _refresh_status_strip() -> void:
-	if current_unit.is_empty():
+func _refresh_status_strip(u: Dictionary = {}) -> void:
+	var target: Dictionary = u if not u.is_empty() else current_unit
+	if target.is_empty():
 		return
-	if ResourceLoader.exists(String(current_unit["portrait"])):
-		_actor_portrait.texture = load(String(current_unit["portrait"]))
-	var eff_spd := int(round(TimelineEngine.get_effective_speed(current_unit)))
-	var pass_name := "无"
-	if String(current_unit.get("equipped_passive", "")) != "":
-		pass_name = String(DataRegistry.get_skill(String(current_unit["equipped_passive"])).get("name", "无"))
+	if ResourceLoader.exists(String(target.get("portrait", ""))):
+		_actor_portrait.texture = load(String(target["portrait"]))
+	var eff_spd := int(round(TimelineEngine.get_effective_speed(target)))
+	var pass_name := ""
+	if String(target.get("equipped_passive", "")) != "":
+		pass_name = String(DataRegistry.get_skill(String(target["equipped_passive"])).get("name", ""))
 	var tags: Array[String] = []
-	if int(current_unit.get("slow_turns", 0)) > 0:
-		tags.append("缓行(%d)" % int(current_unit["slow_turns"]))
-	if int(current_unit.get("atk_debuff", 0)) > 0:
-		tags.append("降攻-%d" % int(current_unit["atk_debuff"]))
-	if int(current_unit.get("atk_buff_turns", 0)) > 0 and int(current_unit.get("atk_buff", 0)) > 0:
-		tags.append("鼓舞+%d" % int(current_unit["atk_buff"]))
-	if int(current_unit.get("def_buff_turns", 0)) > 0 and int(current_unit.get("def_buff", 0)) > 0:
-		tags.append("护阵+%d" % int(current_unit["def_buff"]))
-	var status_str := "·".join(tags) if not tags.is_empty() else "正常"
-	var disp_atk := int(current_unit["atk"]) + int(current_unit.get("atk_buff", 0)) - int(current_unit.get("atk_debuff", 0))
-	var disp_def := int(current_unit["def"]) + int(current_unit.get("def_buff", 0))
+	if bool(target.get("shaken", false)):
+		tags.append("惊")
+	if int(target.get("slow_turns", 0)) > 0:
+		tags.append("缓%d" % int(target["slow_turns"]))
+	if int(target.get("atk_debuff", 0)) > 0:
+		tags.append("弱-%d" % int(target["atk_debuff"]))
+	if int(target.get("atk_buff_turns", 0)) > 0 and int(target.get("atk_buff", 0)) > 0:
+		tags.append("鼓+%d" % int(target["atk_buff"]))
+	if int(target.get("def_buff_turns", 0)) > 0 and int(target.get("def_buff", 0)) > 0:
+		tags.append("护+%d" % int(target["def_buff"]))
+	var side := "我方" if String(target.get("team", "ally")) == "ally" else "敌军"
+	var tag_suffix := (" [%s]" % "·".join(tags)) if not tags.is_empty() else ""
+	var disp_atk := int(target["atk"]) + int(target.get("atk_buff", 0)) - int(target.get("atk_debuff", 0))
+	var disp_def := int(target["def"]) + int(target.get("def_buff", 0))
 	if _actor_name_lbl:
-		_actor_name_lbl.text = "%s   [%s]   被动：%s" % [current_unit["name"], status_str, pass_name]
+		_actor_name_lbl.text = "%s · %s%s" % [side, String(target["name"]), tag_suffix]
+		_actor_name_lbl.add_theme_color_override("font_color", Color(0.16, 0.38, 0.24) if side == "我方" else Color(0.56, 0.14, 0.10))
 	if _actor_hp_bar:
-		_actor_hp_bar.max_value = maxf(1.0, float(current_unit["max_hp"]))
-		_actor_hp_bar.value = float(current_unit["hp"])
-		_actor_hp_lbl.text = "气血 %d / %d" % [int(current_unit["hp"]), int(current_unit["max_hp"])]
+		_actor_hp_bar.max_value = maxf(1.0, float(target["max_hp"]))
+		_actor_hp_bar.value = float(target["hp"])
+		_actor_hp_lbl.text = "血 %d/%d" % [int(target["hp"]), int(target["max_hp"])]
 	if _actor_mp_bar:
-		_actor_mp_bar.max_value = maxf(1.0, float(current_unit["max_mp"]))
-		_actor_mp_bar.value = float(current_unit["mp"])
-		_actor_mp_lbl.text = "内力 %d / %d" % [int(current_unit["mp"]), int(current_unit["max_mp"])]
-	_actor_stats_lbl.text = "攻 %d  ·  防 %d  ·  速 %d  ·  移 %d 格" % [disp_atk, disp_def, eff_spd, int(current_unit["move"])]
+		var max_mp := int(target.get("max_mp", 0))
+		_actor_mp_bar.get_parent().visible = max_mp > 0
+		if max_mp > 0:
+			_actor_mp_bar.max_value = maxf(1.0, float(max_mp))
+			_actor_mp_bar.value = float(target.get("mp", 0))
+			_actor_mp_lbl.text = "蓝 %d/%d" % [int(target.get("mp", 0)), max_mp]
+	var p_tail := ("  ·  " + pass_name) if pass_name != "" else ""
+	_actor_stats_lbl.text = "攻%d 防%d 速%d 移%d%s" % [disp_atk, disp_def, eff_spd, int(target["move"]), p_tail]
+	_actor_panel.reset_size()
 
 func _set_mode_prompt(badge: String, hint: String) -> void:
 	if _mode_badge_lbl:
@@ -1101,10 +1113,13 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		if reachable_cells.has(c) and c != current_unit["cell"] and u.is_empty():
 			var steps := int(reachable_cells[c])
 			_preview_basic_attack(steps)
-			_set_mode_prompt("【移动预览 · %d 格】" % steps, "移动耗时 +%d" % (steps * TimelineEngine.MOVE_STEP_COST))
-			return
-		_preview_basic_attack(0)
-		_set_mode_prompt("【移动选格】", "↑右上 ↓左下 ←左上 →右下。回车或左键确认青绿格，Esc 返回。")
+		else:
+			_update_timeline_ui(0, 0, false)
+			_preview_lbl.text = "轮到 %s" % String(current_unit["name"])
+		if not u.is_empty():
+			_refresh_status_strip(u)
+		elif fire_barrels.has(c):
+			_set_mode_prompt("【火油桶】", "引爆波及周 1 格：灼伤 36 · 时序 +38")
 		return
 	if input_mode == "target_select":
 		var sk := DataRegistry.get_skill(selected_skill_id)
@@ -1114,7 +1129,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		var ttype := String(sk.get("target_type", "enemy"))
 		if ttype in ["self_aoe", "ally_aoe"]:
 			var count := _skill_targets(units, current_unit, sk, current_unit.cell).size()
-			_set_mode_prompt("【%s · 波及 %d 人】" % [sk_name, count], "点击自身施放 · " + String(sk.get("description", "")) if count > 0 else "范围内无目标，请返回重选。")
+			_set_mode_prompt("【%s · 波及 %d 人】" % [sk_name, count], "点击自身施放" if count > 0 else "范围内无目标")
 			return
 		var d := BattleAI.manhattan(current_unit["cell"], c)
 		if not u.is_empty():
@@ -1122,33 +1137,34 @@ func _update_hover_inspector(c: Vector2i) -> void:
 			if valid_team and d <= rng:
 				if ttype == "enemy":
 					var est := _estimate_skill_damage(current_unit, sk, u, units)
-					var lethal := " ★可击破！" if est >= int(u["hp"]) else ""
-					_set_mode_prompt("【锁定目标 · %s】" % String(u["name"]), "血 %d/%d · 防 %d · 速 %d  ｜  预计伤害 ≈ %d（%s）%s" % [
-						int(u["hp"]), int(u["max_hp"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), est, sk_name, lethal
+					var lethal := " ★可击破" if est >= int(u["hp"]) else ""
+					_set_mode_prompt("【%s · 预计伤害 %d%s】" % [String(u["name"]), est, lethal], "血 %d/%d · 防 %d · 速 %d" % [
+						int(u["hp"]), int(u["max_hp"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u)))
 					])
 				else:
-					_set_mode_prompt("【援护目标 · %s】" % String(u["name"]), "血 %d/%d · 蓝 %d/%d　%s" % [
-						int(u["hp"]), int(u["max_hp"]), int(u["mp"]), int(u["max_mp"]), String(sk.get("description", sk_name))
+					_set_mode_prompt("【援护 · %s】" % String(u["name"]), "血 %d/%d · 蓝 %d/%d" % [
+						int(u["hp"]), int(u["max_hp"]), int(u["mp"]), int(u["max_mp"])
 					])
 				return
-			else:
-				_set_mode_prompt("【查看目标 · %s】" % String(u["name"]), "血 %d/%d · 攻 %d · 防 %d · 速 %d（当前超出射程 %d 或阵营不符）" % [
-					int(u["hp"]), int(u["max_hp"]), int(u["atk"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), rng
-				])
-				return
-		elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
-			_set_mode_prompt("【战术物件 · 火油桶】", "左键引爆！波及周 1 格全部敌军（灼伤 36 · 时序推后 +38）并打通路径！")
+			_refresh_status_strip(u)
 			return
-		_set_mode_prompt("【%s · 射程 %d】" % [sk_name, rng], String(sk.get("description", "")))
+		elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
+			_set_mode_prompt("【引爆火油桶】", "周 1 格敌军灼伤 36 · 时序 +38")
+			return
 		return
-	# Default hover unit peek in main_menu / submenus
 	if not u.is_empty():
-		var side := "我方" if String(u["team"]) == "ally" else "敌军"
-		_set_mode_prompt("【%s · %s】" % [side, String(u["name"])], "气血 %d/%d · 攻 %d · 防 %d · 速 %d · 移 %d" % [
-			int(u["hp"]), int(u["max_hp"]), int(u["atk"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), int(u["move"])
-		])
+		_refresh_status_strip(u)
 	elif fire_barrels.has(c):
-		_set_mode_prompt("【战术物件 · 火油桶】", "攻击此格或波及其邻格敌军可引爆：周 1 格敌军受 36 灼伤、时序推后 +38。")
+		_set_mode_prompt("【火油桶】", "引爆波及周 1 格：灼伤 36 · 时序 +38")
+
+func _enter_move_ready() -> void:
+	input_mode = "move_select"
+	_hide_action_menus()
+	_hover_path_cells.clear()
+	hovered_cell = Vector2i(-1, -1)
+	_update_timeline_ui(0, 0, false)
+	_preview_lbl.text = "轮到 %s" % String(current_unit.get("name", ""))
+	_redraw_grid()
 
 func _idle_board() -> void:
 	input_mode = "idle"
@@ -1156,7 +1172,7 @@ func _idle_board() -> void:
 	_hover_path_cells.clear()
 	hovered_cell = Vector2i(-1, -1)
 	_update_timeline_ui(0, 0, false)
-	_preview_lbl.text = "轮到 %s" % current_unit.name
+	_preview_lbl.text = "轮到 %s" % String(current_unit.get("name", ""))
 	_redraw_grid()
 
 func _hide_action_menus() -> void:
@@ -1183,20 +1199,17 @@ func _place_command(panel: PanelContainer) -> void:
 	panel.reset_size()
 	var sz := panel.size
 	var best := INF
-	var bounds := Rect2(Vector2(8, 88), Vector2(1264, 624))
-	# Prefer the cursor, but step outwards if a fighter or a landing tile is underneath.
-	for gap in [48.0, 112.0, 176.0, 240.0, 304.0]:
+	var bounds := Rect2(Vector2(8, 84), Vector2(1264, 628))
+	var anchor := _menu_anchor if _menu_anchor != Vector2.ZERO else cell_to_screen(current_unit.get("cell", Vector2i(2, 2)))
+	# Place right beside the cursor / active hero without teleporting across the arena
+	for gap in [14.0, 38.0, 76.0, 128.0]:
 		for side in [1, -1]:
-			var x: float = _menu_anchor.x + gap if side == 1 else _menu_anchor.x - sz.x - gap
-			var pos := Vector2(x, _menu_anchor.y - sz.y * 0.36).clamp(bounds.position, bounds.end - sz)
+			var x: float = anchor.x + gap if side == 1 else anchor.x - sz.x - gap
+			var pos := Vector2(x, anchor.y - sz.y * 0.30).clamp(bounds.position, bounds.end - sz)
 			var rect := Rect2(pos, sz)
-			var score := rect.get_center().distance_to(_menu_anchor) + get_rect_unit_overlap_count(rect) * 480.0
-			if input_mode == "move_select":
-				for tile in reachable_cells:
-					if rect.grow(16).has_point(cell_to_screen(tile)):
-						score += 180.0
-			if rect.has_point(_menu_anchor) or rect.intersects(_minimap_panel.get_global_rect()):
-				score += 4000
+			var score := rect.get_center().distance_to(anchor) + get_rect_unit_overlap_count(rect) * 180.0
+			if rect.has_point(anchor) or (_minimap_panel != null and rect.intersects(_minimap_panel.get_global_rect())):
+				score += 4000.0
 			if score < best:
 				panel.position = pos
 				best = score
@@ -1346,7 +1359,6 @@ func _open_main_menu() -> void:
 	_cmd_menu_panel.visible = true
 	_cmd_focus_idx = 0
 	_preview_basic_attack(moved_steps_this_turn)
-	_set_mode_prompt("【主指令 · %s】" % String(current_unit["name"]), "↑↓/鼠标选指令，左键/回车确认；移动后自动回主菜单继续出招。")
 	_redraw_grid()
 
 func _position_submenu() -> void:
@@ -1475,7 +1487,6 @@ func _open_skill_submenu() -> void:
 	_submenu_focus_idx = 0
 	if not _submenu_buttons.is_empty():
 		_submenu_buttons[0].grab_focus()
-	_set_mode_prompt("【招式列表】", "悬停实时预览范围与顶部顺位；左键选定目标，Esc/右键返回主菜单。")
 	_redraw_grid()
 
 func _open_item_submenu() -> void:
@@ -1528,19 +1539,18 @@ func _open_item_submenu() -> void:
 	_submenu_focus_idx = 0
 	if not _submenu_buttons.is_empty():
 		_submenu_buttons[0].grab_focus()
-	_set_mode_prompt("【战中道具】", "点击直接对当前行动角色服用；Esc/右键返回主指令。")
 	_redraw_grid()
 
 func _enter_move_select(with_commands := false) -> void:
 	input_mode = "move_select"
 	hovered_cell = Vector2i(-1, -1)
-	_preview_basic_attack(0)
 	_hover_path_cells.clear()
 	if with_commands:
 		_place_command(_cmd_menu_panel)
 	else:
 		_hide_action_menus()
-	_set_mode_prompt("【移动选格】", "↑右上 ↓左下 ←左上 →右下。回车或左键确认，Esc 返回。")
+	_update_timeline_ui(0, 0, false)
+	_preview_lbl.text = "轮到 %s" % String(current_unit.get("name", ""))
 	_redraw_grid()
 
 func _enter_target_select(skill_id: String) -> void:
@@ -1557,7 +1567,7 @@ func _undo_move() -> void:
 	unit_nodes[current_unit["uid"]].position = cell_to_screen(turn_start_cell)
 	unit_nodes[current_unit.uid].get_node("DirSprite").set_direction(_turn_start_dir)
 	moved_steps_this_turn = 0
-	_open_main_menu()
+	_enter_move_ready()
 
 func _execute_retreat() -> void:
 	if is_story_battle:
@@ -1718,22 +1728,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		var c := _pointer_cell(event.position)
 		if input_mode == "target_select":
 			_confirm_cell(c)
+		elif moved_steps_this_turn == 0 and input_mode in ["move_select", "main_menu"] and reachable_cells.has(c) and c != current_unit.cell and _get_unit_at_cell(c).is_empty():
+			# Immediate click-to-move on any highlighted reachable tile!
+			_inspected_uid = ""
+			input_mode = "move_select"
+			_confirm_cell(c)
 		elif c == current_unit.cell:
+			_inspected_uid = ""
 			_menu_anchor = event.position
 			_open_main_menu()
-			if moved_steps_this_turn == 0:
-				_enter_move_select(true)
-		elif input_mode == "move_select" and reachable_cells.has(c):
-			_confirm_cell(c)
 		else:
-			_idle_board()
-			_point_at_cell(c)
+			var clicked_u := _get_unit_at_cell(c)
+			if not clicked_u.is_empty():
+				_hide_action_menus()
+				input_mode = "move_select" if moved_steps_this_turn == 0 else "idle"
+				_inspected_uid = String(clicked_u["uid"])
+				_refresh_status_strip(clicked_u)
+				_actor_panel.show()
+				_redraw_grid()
+			else:
+				_inspected_uid = ""
+				if moved_steps_this_turn == 0:
+					_enter_move_ready()
+				else:
+					_idle_board()
+				_point_at_cell(c)
 		get_viewport().set_input_as_handled()
 
 func _pointer_cell(point: Vector2) -> Vector2i:
 	var pt := make_canvas_position_local(point)
 	var tile := screen_to_cell(pt)
-	if input_mode == "move_select" and reachable_cells.has(tile):
+	if input_mode == "move_select" and moved_steps_this_turn == 0 and reachable_cells.has(tile) and _get_unit_at_cell(tile).is_empty():
 		return tile
 	if not _get_unit_at_cell(tile).is_empty() or fire_barrels.has(tile):
 		return tile
@@ -1752,26 +1777,36 @@ func _pointer_cell(point: Vector2) -> Vector2i:
 func _back_or_open(at: Vector2, right_click: bool) -> void:
 	match input_mode:
 		"target_select":
+			AudioManager.play_sfx("click")
 			_open_skill_submenu()
 		"submenu_skill", "submenu_item":
+			AudioManager.play_sfx("click")
 			_open_main_menu()
-		"move_select":
-			if _cmd_menu_panel.visible:
-				_idle_board()
-			else:
-				_open_main_menu()
 		"main_menu":
-			_idle_board()
-		"idle":
+			AudioManager.play_sfx("click")
+			if moved_steps_this_turn == 0:
+				_enter_move_ready()
+			else:
+				_idle_board()
+		"move_select", "idle":
 			if right_click:
+				AudioManager.play_sfx("click")
+				_inspected_uid = ""
 				_menu_anchor = at
+				_open_main_menu()
+			elif _inspected_uid != "":
+				_inspected_uid = ""
+				_actor_panel.hide()
+			else:
+				AudioManager.play_sfx("click")
+				_menu_anchor = cell_to_screen(current_unit.cell)
 				_open_main_menu()
 
 
 # Handle keys before Control focus navigation can consume an arrow or
 # activate the last focused button instead of the highlighted command.
 func _input(event: InputEvent) -> void:
-	if battle_phase == "player_input" and not _dialogue.is_open():
+	if battle_phase == "player_input" and not _dialogue.is_open() and not _result_modal.visible:
 		var right: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
 		if right or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
 			_back_or_open(event.position if right else Vector2.ZERO, right)
@@ -1842,14 +1877,45 @@ func _input(event: InputEvent) -> void:
 
 func _point_at_cell(c: Vector2i) -> void:
 	hovered_cell = c
-	if input_mode == "move_select" and reachable_cells.has(c) and c != current_unit.cell:
+	if input_mode == "move_select" and moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit.cell and _get_unit_at_cell(c).is_empty():
 		_hover_path_cells = _compute_move_path(current_unit.cell, c)
 	else:
 		_hover_path_cells.clear()
-	_actor_panel.visible = c == current_unit.cell and input_mode == "idle"
-	_inspector.visible = input_mode == "target_select" or (input_mode == "move_select" and not _hover_path_cells.is_empty()) or (input_mode == "idle" and not _actor_panel.visible and (fire_barrels.has(c) or not _get_unit_at_cell(c).is_empty()))
 	_update_hover_inspector(c)
-	_inspector.reset_size()
+	var u := _get_unit_at_cell(c)
+	if input_mode == "target_select":
+		var sk := DataRegistry.get_skill(selected_skill_id)
+		var ttype := String(sk.get("target_type", "enemy"))
+		var is_aoe := ttype in ["self_aoe", "ally_aoe"]
+		var in_rng := BattleAI.manhattan(current_unit.cell, c) <= int(sk.get("range", 1))
+		var valid_u := not u.is_empty() and in_rng and ((ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally"))
+		var valid_barrel := ttype == "enemy" and fire_barrels.has(c) and in_rng
+		_inspector.visible = is_aoe or valid_u or valid_barrel
+		_actor_panel.visible = (not _inspector.visible) and (not u.is_empty())
+	elif input_mode in ["move_select", "idle"]:
+		if not u.is_empty():
+			_actor_panel.visible = true
+			_inspector.visible = false
+		elif _inspected_uid != "":
+			for pu in units:
+				if bool(pu.get("alive", false)) and String(pu.get("uid", "")) == _inspected_uid:
+					_refresh_status_strip(pu)
+					break
+			_actor_panel.visible = true
+			_inspector.visible = false
+		elif fire_barrels.has(c):
+			_actor_panel.visible = false
+			_inspector.visible = true
+		else:
+			_actor_panel.visible = false
+			_inspector.visible = false
+	else:
+		_actor_panel.visible = false
+		_inspector.visible = false
+	if _inspector.visible:
+		_inspector.reset_size()
+	if _actor_panel.visible:
+		_actor_panel.reset_size()
 	_redraw_grid()
 
 func _can_target(c: Vector2i) -> bool:
@@ -2760,7 +2826,7 @@ func _draw_tactical_grid() -> void:
 				fill_col = Color(0.20, 0.16, 0.12, 0.24)
 			elif is_player_turn:
 				var dist_from_cur := BattleAI.manhattan(current_unit["cell"], c)
-				if input_mode == "move_select" and moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit["cell"]:
+				if input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit["cell"]:
 					fill_col = Color(0.14, 0.68, 0.58, 0.36)
 					line_col = Color(0.68, 1.0, 0.92, 0.88)
 					line_w = 2.0
@@ -2788,7 +2854,7 @@ func _draw_tactical_grid() -> void:
 
 			if is_player_turn and input_mode in ["target_select", "submenu_skill"]:
 				is_valid_target_cell = _can_target(c)
-			elif input_mode != "move_select" and not fire_barrels.has(c) and c != current_unit.get("cell") and c != minimap_focus_cell:
+			elif not (is_player_turn and input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0 and reachable_cells.has(c)) and not fire_barrels.has(c) and c != current_unit.get("cell") and c != minimap_focus_cell:
 				continue
 			_grid_overlay.draw_colored_polygon(poly, fill_col)
 			var closed := poly.duplicate()
