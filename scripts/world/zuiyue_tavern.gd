@@ -19,6 +19,7 @@ func _build_scene() -> void:
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/art_han25d/scenes/tavern_interior_han25d.webp")
 	bg.centered = false
+	_use_hd(bg, "tavern_interior_han25d")
 	ground_layer.add_child(bg)
 	# Cover the painted rice bowl on the upper table and follow its long edge.
 	var bowl := add_prop("res://assets/art_han25d/props/xuchu_bowl.webp", Vector2(614, 391), 30, 0.19, ground_layer)
@@ -50,7 +51,7 @@ func _build_scene() -> void:
 	add_interior_exit("exit_to_town", Rect2(472, 496, 66, 56), "槐荫镇")
 
 	_refresh_tavern_visuals()
-	AudioManager.play_bgm("valley_bgm")
+	AudioManager.play_bgm.call_deferred("tavern_bgm")
 
 func _is_blocked(pt: Vector2) -> bool:
 	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):

@@ -42,10 +42,27 @@ func _spawn_player() -> void:
 
 # Lift only painted furniture faces in front of feet that actually pass
 # behind them. Original room pixels stay in the same coordinates.
+# Swap in 2x source pixels only; the original world geometry and anchor stay fixed.
+func _use_hd(sp: Sprite2D, asset_id: String) -> void:
+	if sp == null or sp.texture == null:
+		return
+	var path := "res://assets/art_han25d/huaiyin_hd/%s.webp" % asset_id
+	if not ResourceLoader.exists(path):
+		return
+	var hd := load(path) as Texture2D
+	if hd == null or hd.get_size() != sp.texture.get_size() * 2.0:
+		return
+	sp.texture = hd
+	sp.scale *= 0.5
+	sp.offset *= 2.0
+
 func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> void:
 	var face := Polygon2D.new()
 	face.position.y = depth
-	face.uv = corners
+	var uv_points := PackedVector2Array()
+	for p in corners:
+		uv_points.append(p / bg.scale)
+	face.uv = uv_points
 	var shape := PackedVector2Array()
 	for p in corners:
 		shape.append(p - face.position)
@@ -176,6 +193,11 @@ func _tick_neighbors(delta: float) -> void:
 		if local.wait > 0:
 			continue
 		var step := actor.position.move_toward(local.to, 40.0 * delta)
+		actor.set_facing_vec(step - actor.position)
+		if actor.visual.get_walk_frame_count(actor.visual.logical_dir) < 2:
+			actor.set_moving(false)
+			local.to = local.from
+			continue
 		if actor.position == local.to or _is_blocked(step):
 			var old: Vector2 = local.from
 			local.from = actor.position

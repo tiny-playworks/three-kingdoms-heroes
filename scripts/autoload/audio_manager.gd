@@ -2,7 +2,7 @@ extends Node
 
 # AudioManager — Per producer decision, BOTH candidate tracks (town_huaiyin_morning_market.mp3 with vocals,
 # town_moon_over_pavilion.mp3 & old town_bgm.wav judged eerie) are held as unassigned candidates.
-# Daily BGM stays cleanly silent until a verified warm pure-instrumental track arrives; UI/combat SFX remain active.
+# Replaced with new original Lyria 4 candidates for street, tavern and battle; audition pending.
 
 var _bgm_player: AudioStreamPlayer
 var _sfx_player: AudioStreamPlayer
@@ -18,7 +18,10 @@ func _ready() -> void:
 	_sfx_player.volume_db = -6.0
 	add_child(_sfx_player)
 
-	# Keep SFX active; daily BGM intentionally unassigned until verified warm pure-instrumental BGM arrives
+	# Original Lyria 4 instrumentals. Loop seam crossfaded; player listening approval pending.
+	_load_stream("town_bgm", "res://assets/audio/huaiyin_street.ogg", true)
+	_load_stream("tavern_bgm", "res://assets/audio/huaiyin_tavern.ogg", true)
+	_load_stream("battle_bgm", "res://assets/audio/huaiyin_battle.ogg", true)
 	_load_stream("click", "res://assets/audio/ui_click.wav", false)
 	_load_stream("hit", "res://assets/audio/combat_hit.wav", false)
 	_load_stream("fanfare", "res://assets/audio/fanfare.wav", false)
@@ -26,7 +29,9 @@ func _ready() -> void:
 func _load_stream(key: String, path: String, loop: bool) -> void:
 	if ResourceLoader.exists(path):
 		var s = load(path)
-		if s is AudioStreamMP3 and loop:
+		if s is AudioStreamOggVorbis and loop:
+			s.loop = true
+		elif s is AudioStreamMP3 and loop:
 			s.loop = true
 		elif s is AudioStreamWAV and loop:
 			s.loop_mode = AudioStreamWAV.LOOP_FORWARD

@@ -109,7 +109,7 @@ func _ready() -> void:
 	add_child(_dialogue)
 	_dialogue.dialogue_finished.connect(_on_intro_finished)
 
-	AudioManager.play_bgm("town_bgm")
+	AudioManager.play_bgm("battle_bgm")
 	_play_route_intro()
 
 func _setup_background_and_layers() -> void:

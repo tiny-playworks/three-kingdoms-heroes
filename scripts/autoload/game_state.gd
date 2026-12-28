@@ -978,6 +978,7 @@ static func get_scene_display_name(scene_id: String) -> String:
 		"huaiyin_town": return "汝南 · 槐荫镇"
 		"zuiyue_tavern": return "槐荫 · 醉月酒肆"
 		"huaiyin_shop_interior": return "槐荫 · 百工药肆"
+		"huaiyin_forge_interior": return "槐荫 · 鲁记铁铺"
 		"xuchang_main_street": return "豫州 · 许昌朱雀大街"
 		"xuchang_bookshop_interior": return "许昌 · 文渊书肆"
 		"xuchang_granary_yard": return "许昌 · 城西官仓暗院"

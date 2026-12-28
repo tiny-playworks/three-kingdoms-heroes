@@ -54,6 +54,7 @@ func _build_scene() -> void:
 
 	_door("enter_tavern", "醉月酒肆", _p(328, 318), Vector2(136, 76))
 	_door("enter_shop", "百工药肆", _p(1300, 267), Vector2(150, 74))
+	_door("enter_forge", "鲁记铁铺", _p(2100, 424), Vector2(136, 76))
 	_door("exit_to_overworld", "出镇上官道", _p(-256, 800), Vector2(154, 100))
 	_door("go_gudu_battle", "南郊古渡", _p(2400, 800), Vector2(154, 106))
 	_refresh_world_visuals()
@@ -72,6 +73,7 @@ func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int
 	var offset := Vector2(meta.anchor_x, meta.anchor_y) - centre
 	var footprint := make_iso_diamond(origin, a, b)
 	var facade := add_iso_building(key, origin, scale_v, footprint, offset)
+	_use_hd(facade, key)
 	_facades.append(facade)
 
 func _build_blocks() -> void:
@@ -108,6 +110,7 @@ func _tree(at: Vector2) -> void:
 	var scale_v := 1.02 + sin(at.x) * 0.17
 	var tree := add_iso_prop("ancient_locust_tree", at, scale_v, make_iso_diamond(at - Vector2(0, 23), 42, 44))
 	tree.modulate = Color(0.92 + 0.07 * sin(at.y), 0.97, 0.89)
+	_use_hd(tree, "ancient_locust_tree")
 	_facades.append(tree)
 
 func _object(key: String, u: int, v: int, factor: float, a: int, b: int) -> Sprite2D:
@@ -198,8 +201,8 @@ func _neighbors() -> void:
 		"篮底怎么尽是碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
 	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1100, -74), "SW", Color("834c47"),
 		"这秤杆上为何拴块布？", "孙儿做的记号。阴天眼神不好，摸一摸也不会短人家的斤两。")
-	_resident("smith", "铁匠 · 鲁师傅", "sandbar_oarsman", _p(1860, 689), "SW", Color("663b2f"),
-		"炉边这些兵甲可卖？", "尽管挑。")
+	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(1860, 689), "SW", Color("663b2f"),
+		"这铁铺可修兵刃？", "师傅在屋里守炉呢。沿这条巷子进门就成，别碰门旁的炭篓。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
 		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。", Vector2(290, -145))
 	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1820, 1520), "NE", Color("525b7c"),
@@ -260,6 +263,9 @@ func _on_portal_entered(portal_id: String) -> void:
 	elif portal_id == "enter_tavern":
 		AudioManager.play_sfx("click")
 		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", _p(422, 336), "SE", "tavern_door")
+	elif portal_id == "enter_forge":
+		AudioManager.play_sfx("click")
+		SceneRouter.enter_subscene("huaiyin_forge_interior", Vector2(524, 536), "huaiyin_town", _p(2195, 440), "SW", "forge_door")
 	elif portal_id == "enter_shop":
 		AudioManager.play_sfx("click")
 		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", _p(1404, 280), "SW", "shop_door")
@@ -290,7 +296,7 @@ func _on_portal_entered(portal_id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
-	if id != "smith" and _talk_neighbor(id):
+	if _talk_neighbor(id):
 		return
 	match id:
 		"well_bowl":

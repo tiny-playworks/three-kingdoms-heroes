@@ -22,6 +22,7 @@ func _build_scene() -> void:
 	var bg := Sprite2D.new()
 	bg.texture = load("res://assets/art_han25d/scenes/shop_interior_han25d.webp")
 	bg.centered = false
+	_use_hd(bg, "shop_interior_han25d")
 	ground_layer.add_child(bg)
 
 	# Exact isometric collision diamonds matched to painted medicine grinder & scroll counter!
