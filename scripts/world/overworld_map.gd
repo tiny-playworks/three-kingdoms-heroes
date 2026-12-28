@@ -560,7 +560,7 @@ func _process(delta: float) -> void:
 		GameState.player_dir = player.visual.logical_dir
 
 	var gate := _nearby_gate()
-	hud.show_interaction("进入 " + String(gate.get("name", "城门")) if not gate.is_empty() else "", player.get_global_transform_with_canvas().origin)
+	hud.show_interaction("进城" if not gate.is_empty() else "", get_canvas_transform() * Vector2(gate.get("gate_pos", Vector2.ZERO)))
 	var terrain := WorldRegistry.get_terrain_at(player.position)
 	if _terrain_lbl:
 		var region_id_lbl := String(terrain.get("encounter_region", "cloud_valley_road"))

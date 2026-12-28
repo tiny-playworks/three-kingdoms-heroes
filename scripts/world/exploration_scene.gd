@@ -19,6 +19,9 @@ var camera: Camera2D
 var hud: HudOverlay
 var dialogue: DialogueBox
 
+var interaction_range := 140.0
+var approach_distance := 62.0
+var arrival_tolerance := 14.0
 var move_speed: float = 250.0
 var click_target: Vector2 = Vector2(-1, -1)
 var pending_interact_id: String = ""
@@ -249,8 +252,8 @@ func add_spot_interactable(id: String, pos: Vector2, radius: float = 84.0) -> vo
 # The stair painting extends beyond the walkable floor. Both the sign and
 # the steps lead to the same walkable landing, and only E crosses the door.
 func add_interior_exit(id: String, steps: Rect2, destination: String) -> void:
-	var landing := Vector2(523, 493)
-	var sign := add_plaque_label("↖ 出口 · 回槐荫镇", Vector2(480, 563), 16)
+	var landing := Vector2(524, 506)
+	var sign := add_plaque_label("↙ 出口", Vector2(501, 567), 11)
 	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portals.append({"id": id, "rect": steps, "label": destination, "landing": landing, "sign": sign})
 
@@ -299,11 +302,11 @@ func _process(delta: float) -> void:
 		_move_player(input_vec.normalized() * move_speed * delta, use_dir)
 	elif click_target.x >= 0:
 		var diff := click_target - player.position
-		if diff.length() <= 14.0:
+		if diff.length() <= arrival_tolerance:
 			click_target = Vector2(-1, -1)
 			player.set_moving(false)
 		else:
-			_move_player(diff.normalized() * move_speed * delta)
+			_move_player(diff.limit_length(move_speed * delta))
 	else:
 		_cardinal_hold_timer = 0.0
 		player.set_moving(false)
@@ -313,7 +316,7 @@ func _process(delta: float) -> void:
 		GameState.player_dir = player.visual.logical_dir
 
 	var nearby := _nearby_action()
-	hud.show_interaction(nearby.get("hint", ""), player.get_global_transform_with_canvas().origin)
+	hud.show_interaction(nearby.get("hint", ""), get_canvas_transform() * Vector2(nearby.get("anchor", Vector2.ZERO)))
 
 func _move_player(step: Vector2, forced_dir: String = "") -> void:
 	if forced_dir != "":
@@ -364,7 +367,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pending_interact_id = ""
 		click_target = world_pt
 		for portal in portals:
-			if Rect2(portal.rect).has_point(world_pt) or (portal.has("sign") and portal.sign.get_rect().has_point(world_pt)):
+			if Rect2(portal.get("hit", portal.rect)).has_point(world_pt) or (portal.has("sign") and portal.sign.get_rect().has_point(world_pt)):
 				click_target = portal.get("landing", Rect2(portal.rect).get_center())
 				return
 		var closest := INF
@@ -377,7 +380,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if distance <= float(it.radius) and distance < closest:
 				closest = distance
 				pending_interact_id = String(it.id)
-				click_target = p + (player.position - p).normalized() * 62.0
+				click_target = p + (player.position - p).normalized() * approach_distance
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
 			get_viewport().set_input_as_handled()
@@ -388,17 +391,24 @@ func _nearby_action() -> Dictionary:
 		for portal in portals:
 			var at_landing: bool = portal.has("landing") and player.position.distance_to(portal.landing) < 22.0
 			if at_landing or Rect2(portal.rect).grow(5).has_point(player.position):
-				return {"id": portal.id, "hint": "前往 " + String(portal.label), "door": true}
+				return {"id": portal.id, "hint": portal.label, "door": true, "anchor": Rect2(portal.rect).get_center() - Vector2(0, 25)}
 	var best := {}
-	var best_dist := 140.0
+	var best_dist := interaction_range
 	for it in interactables:
 		if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
 			continue
 		var d := player.position.distance_to(Vector2(it.pos))
-		var preferred: bool = it.id == pending_interact_id and d < 140.0
+		var preferred: bool = it.id == pending_interact_id and d < interaction_range
 		if d < best_dist or preferred:
 			best_dist = d
-			best = {"id": it.id, "hint": "调查" if it.node == null else "交谈 · " + String(it.node.display_name)}
+			var anchor := Vector2(it.pos) - Vector2(0, 28)
+			var hint := String(it.get("hint", "调查"))
+			if it.node != null:
+				hint = it.node.display_name
+				anchor = Vector2(it.pos) - Vector2(0, it.node.sprite_scale * 234.0)
+				if it.node.name_lbl.visible:
+					anchor.y = it.pos.y - (152 if it.node.bubble_lbl.text != "" else 128)
+			best = {"id": it.id, "hint": hint, "anchor": anchor}
 			if preferred:
 				break
 	return best

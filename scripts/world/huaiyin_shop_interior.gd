@@ -1,16 +1,10 @@
-extends ExplorationScene
+extends "res://scripts/world/huaiyin_scene.gd"
 
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const MILL := Vector2(664, 529)
-var _mill_hint: Label
-
-# New Walkable City Sub-Scene: Huaiyin Apothecary & Smithy Interior (槐荫百工药肆 · 室内)
-# Demonstrates multi-scene city network (Town -> Interior Shop -> Back to Town doorway via return stack),
-# real shopping/supply loop (including JP-bonus accessory "悟武玉简"), and non-combat lore puzzle
-# rewarding Star Stone Rubbing #2 ("星碑拓片·天璇") toward protagonist's secret art "九曜星落斩"!
 
 var _npc_shopkeeper: CharacterActor
-var _curio_label: Label
+var _desk: Dictionary
 var _room_floor_poly := PackedVector2Array([
 	Vector2(616, 336),
 	Vector2(820, 446),
@@ -34,33 +28,21 @@ func _build_scene() -> void:
 	obstacle_polygons.append(make_iso_diamond(Vector2(656, 508), 44.0, 26.0)) # Stone medicine grinder
 	obstacle_polygons.append(make_iso_diamond(Vector2(692, 386), 78.0, 24.0)) # Apothecary scroll counter
 	add_spot_interactable("bowl_mill", MILL, 46.0)
-	_mill_hint = add_plaque_label("碾座上有刻痕", MILL + Vector2(30, 53), 14)
-	_mill_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	interactables.back()["hint"] = "药碾刻痕"
 
 	# Interactive Curio Scroll Desk right on the painted bamboo scrolls on the counter!
-	_curio_label = add_plaque_label("✦ 汉碑古卷案（探查）", Vector2(672, 330), 14, Color(1.0, 0.90, 0.44))
-	add_spot_interactable("curio_desk", Vector2(665, 412), 88.0)
+	add_spot_interactable("curio_desk", Vector2(665, 411), 40.0)
+	_desk = interactables.back()
+	_foreground(bg, 510, PackedVector2Array([Vector2(618, 511), Vector2(660, 473), Vector2(710, 474), Vector2(720, 492), Vector2(661, 554), Vector2(620, 528)]))
+	_resident("herbalist", "拣药人 · 兰姑", "liu_erniang", Vector2(536, 429), "SE", Color("58825a"),
+		"怎么把碎末单挑出来？", "碾过的茯苓，留一撮在牙缝里就能串了下一味药。你看碾座下头，年年都有人刻记号。")
 
 	# Real B2 Merchant Chen standing beside the apothecary counter!
-	_npc_shopkeeper = add_npc("merchant_chen", "百工掌柜陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "买卖整备", "SW", 0.38)
+	_npc_shopkeeper = add_npc("merchant_chen", "百工掌柜陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "买卖整备", "SW", 0.32)
 
 	# Exit portal aligned to painted SW wooden doorway!
 	add_interior_exit("exit_shop", Rect2(472, 492, 68, 56), "槐荫街市")
 	_refresh_shop_visuals()
-
-func _process(delta: float) -> void:
-	super._process(delta)
-	_mill_hint.visible = player.position.distance_to(MILL) < 126 and not dialogue.is_open() and not hud.is_modal_open()
-
-func _spawn_player() -> void:
-	super._spawn_player()
-	# The painted room fills the viewport, the floor polygon only limits walking.
-	camera.limit_right = 1280
-	camera.limit_bottom = 720
-	if player and player.visual:
-		player.sprite_scale = 0.38
-		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
-		player.visual.set_direction(GameState.player_dir)
 
 func _is_blocked(pt: Vector2) -> bool:
 	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
@@ -68,8 +50,7 @@ func _is_blocked(pt: Vector2) -> bool:
 	return super._is_blocked(pt)
 
 func _refresh_shop_visuals() -> void:
-	if _curio_label:
-		_curio_label.text = "✓ 汉碑古卷案（已拓天璇）" if GameState.claimed_rewards.has("collect_star_rubbing_2") else "✦ 汉碑古卷案（探查）"
+	_desk.hint = "古卷 · 已拓" if GameState.claimed_rewards.has("collect_star_rubbing_2") else "查看古卷"
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_shop":
@@ -78,6 +59,8 @@ func _on_portal_entered(portal_id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
+	if _talk_neighbor(id):
+		return
 	match id:
 		"bowl_mill":
 			dialogue.start_dialogue(BorrowedBowl.mill())

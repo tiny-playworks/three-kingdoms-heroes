@@ -1,4 +1,4 @@
-extends ExplorationScene
+extends "res://scripts/world/huaiyin_scene.gd"
 
 var _npc_liu: CharacterActor
 var _npc_xuchu: CharacterActor
@@ -34,24 +34,23 @@ func _build_scene() -> void:
 	obstacle_polygons.append(make_iso_diamond(Vector2(795, 395), 54.0, 26.0)) # NE bar counter
 
 	# Real B2 @han_25d_town Liu Erniang + Real 8-dir Xu Chu proportioned cleanly to cutaway room!
-	_npc_liu = add_npc("liu_erniang", "掌柜柳二娘", "res://assets/art_han25d/chars/liu_erniang/idle_SW.webp", Vector2(745, 424), "", "SW", 0.38)
-	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(552, 434), "", "SE", 0.40)
+	_npc_liu = add_npc("liu_erniang", "掌柜柳二娘", "res://assets/art_han25d/chars/liu_erniang/idle_SW.webp", Vector2(730, 417), "", "SW", 0.31)
+	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(558, 431), "", "SE", 0.33)
 
-	# Exit Portal aligned directly to the painted SW stone entrance steps (strictly clear of spawn 565,490!)
+	# South aisle between the bench, tables and street door.
+	obstacle_polygons.append(make_iso_diamond(Vector2(498, 467), 36, 39))
+	_foreground(bg, 400, PackedVector2Array([Vector2(552, 390), Vector2(646, 348), Vector2(683, 373), Vector2(693, 406), Vector2(634, 448), Vector2(554, 410)]))
+	_foreground(bg, 490, PackedVector2Array([Vector2(714, 498), Vector2(785, 444), Vector2(855, 476), Vector2(775, 542)]))
+	_foreground(bg, 551, PackedVector2Array([Vector2(604, 566), Vector2(661, 509), Vector2(745, 549), Vector2(672, 599)]))
+	_resident("tea_runner", "跑堂 · 喜子", "courier_ashun", Vector2(687, 478), "SE", Color("8d5331"),
+		"怎么这桌没人，还摆了碗筷？", "留给赶车的。许壮士拿筷子在桌上摆来摆去，连汤都凉了。", "赶车的那桌一开席，二娘把压箱的好酒也拿出来了。")
+	_resident("brewer", "酿酒人 · 顾翁", "elder_zhou", Vector2(586, 365), "SE", Color("515878"),
+		"坛口为什么封着两层泥？", "里头是酒，外头这一层是防我那馋嘴的小徒弟。你瞧，指头印还在。")
+
 	add_interior_exit("exit_to_town", Rect2(472, 496, 66, 56), "槐荫镇")
 
 	_refresh_tavern_visuals()
 	AudioManager.play_bgm("valley_bgm")
-
-func _spawn_player() -> void:
-	super._spawn_player()
-	# Keep the cutaway centered even though the walkable floor is much smaller.
-	camera.limit_right = 1280
-	camera.limit_bottom = 720
-	if player and player.visual:
-		player.sprite_scale = 0.38
-		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
-		player.visual.set_direction(GameState.player_dir)
 
 func _is_blocked(pt: Vector2) -> bool:
 	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
@@ -78,6 +77,8 @@ func _on_portal_entered(portal_id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
+	if _talk_neighbor(id):
+		return
 	match id:
 		"liu_erniang":
 			_talk_liu()

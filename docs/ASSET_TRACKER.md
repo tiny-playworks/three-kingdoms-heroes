@@ -255,3 +255,7 @@ Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_s
 
 - 已接入并实机查看 [野地](screenshots/155_r41_field.webp)、[城外行走](screenshots/157_r41_travel.webp)和[总图](screenshots/160_r41_atlas.webp)。沿用六张地表砖、原有城池外立面、槐树、粮车、路牌、石龛和石灯。无新增外部生成图。相同树形重复可见，留待玩家复查。
 - 已导入的项目副本执行 `godot --headless --audio-driver Dummy -s res://tools/build_hd_local_terrain.gd` 可重建 4308×3580 的 `songshan_runan_hd_terrain.webp`（5,517,914 字节），随后重新导入。水岸共用 WorldRegistry 数据。许昌、南阳门址和碰撞以 R41 为准，实机三城入口贴图偏差均为 0。新野仍未接入。
+
+### R43 槐荫镇
+
+[槐荫样板说明](R43_HUAIYIN.md)列明取景、人物复用与缺口。沿用槐荫酒肆、药铺、民居、铁铺及现有院墙民居、木楼、粮棚、生活道具、三种地表纹理。室内继续用酒肆和药肆各自的图。居民服色变化及已有朝向降级已接入，尚无专用劳作动作或完整行走帧。所有新组合均待玩家视觉验收，没有新增外部生成图。
