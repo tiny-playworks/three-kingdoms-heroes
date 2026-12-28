@@ -10,7 +10,7 @@ func _run() -> void:
 	GameState.active_save_path = GameState.resolve_slot_path(1)
 	print("R39 output ", ProjectSettings.globalize_path(GameState.save_dir_override))
 	GameState.reset_new_game("陆遥")
-	SceneRouter.go_to("overworld_map", Vector2(5600, 3515))
+	SceneRouter.go_to("overworld_map", WorldRegistry.gate_return("nanyang_main_street"))
 	await _wait()
 	await _stage1_discover()
 	if not failures:

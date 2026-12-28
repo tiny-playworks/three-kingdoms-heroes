@@ -1,159 +1,102 @@
 extends SceneTree
 
-# Builds crisp 1:1 local exploration HD terrain (2480 x 1780 covering WorldRegistry.ACTIVE_FRONTIER_RECT
-# Rect2(5480, 2560, 2480, 1780)) from the 6 real seamless world_terrain_tilesheet.webp materials!
-# Eliminates blurry 4x stretched overview map & blurry pre-drawn city blobs during local walking,
-# while sharing the EXACT SAME unified 10880x6120 coordinate system as the M Overview Map!
-
-const ORIGIN := Vector2(4420.0, 1740.0)
-const OUT_W := 4308
-const OUT_H := 3580
+# Offline 1:1 ground bake. These worn patches have no navigation or gameplay role.
+const ORIGIN := WorldRegistry.HD_TERRAIN_ORIGIN
+const SIZE := Vector2i(WorldRegistry.HD_TERRAIN_SIZE)
 const OUT_PATH := "res://assets/art_han25d/scenes/songshan_runan_hd_terrain.webp"
+const TRACKS := [
+	[Vector2(6630, 2520), Vector2(6620, 2620), Vector2(6540, 2690), Vector2(6360, 2730), Vector2(6260, 2810), Vector2(6190, 2830)],
+	[Vector2(6620, 2620), Vector2(6720, 2700), Vector2(6820, 2730), Vector2(6920, 2830)],
+	[Vector2(5780, 2910), Vector2(5750, 2980), Vector2(5790, 3040), Vector2(5920, 3090), Vector2(5980, 3180), Vector2(6080, 3270), Vector2(6250, 3310)],
+	[Vector2(5510, 3360), Vector2(5550, 3450), Vector2(5650, 3490), Vector2(5820, 3480), Vector2(5960, 3400), Vector2(6080, 3270)],
+	[Vector2(5550, 3450), Vector2(5470, 3550), Vector2(5460, 3650), Vector2(5520, 3810)],
+	[Vector2(6410, 3320), Vector2(6570, 3400), Vector2(6630, 3510), Vector2(6740, 3570), Vector2(6900, 3560), Vector2(7080, 3620), Vector2(7180, 3750), Vector2(7350, 3790)],
+	[Vector2(6840, 3560), Vector2(6860, 3690), Vector2(6810, 3780), Vector2(6700, 3840), Vector2(6560, 4020)],
+	[Vector2(7550, 3960), Vector2(7470, 4010), Vector2(7340, 3990), Vector2(7230, 4060), Vector2(7160, 4250)],
+	[Vector2(7300, 4560), Vector2(7110, 4550), Vector2(7020, 4480), Vector2(6960, 4310)]
+]
+
+func _load_tile(id: String) -> Image:
+	return Image.load_from_file(ProjectSettings.globalize_path("res://assets/art_han25d/terrain/%s.webp" % id))
+
+# Rasterise only inside a narrow strip around each shore/path segment.
+func _distances(lines: Array, closed: bool, radius: int) -> PackedFloat32Array:
+	var field := PackedFloat32Array()
+	field.resize(SIZE.x * SIZE.y)
+	field.fill(radius)
+	for line in lines:
+		for i in range(0 if closed else 1, line.size()):
+			var a: Vector2 = line[i - 1] - ORIGIN
+			var b: Vector2 = line[i] - ORIGIN
+			var rect := Rect2i(Vector2i(a), Vector2i(b - a)).abs().grow(radius).intersection(Rect2i(Vector2i.ZERO, SIZE))
+			for y in range(rect.position.y, rect.end.y):
+				for x in range(rect.position.x, rect.end.x):
+					var pt := Vector2(x, y)
+					var d := pt.distance_to(Geometry2D.get_closest_point_to_segment(pt, a, b))
+					var k := y * SIZE.x + x
+					field[k] = minf(field[k], d)
+		if closed:
+			# Scanline fill gives negative depth on the water side.
+			for y in SIZE.y:
+				var crossings: Array[float] = []
+				for i in line.size():
+					var a: Vector2 = line[i - 1] - ORIGIN
+					var b: Vector2 = line[i] - ORIGIN
+					if (a.y > y) != (b.y > y):
+						crossings.append(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y))
+				crossings.sort()
+				for j in range(0, crossings.size(), 2):
+					for x in range(maxi(0, ceili(crossings[j])), mini(SIZE.x, ceili(crossings[j+1]))):
+						field[y * SIZE.x + x] *= -1.0
+	return field
 
 func _init() -> void:
-	call_deferred("_run")
-
-func _load_tile(name: String) -> Image:
-	var img := Image.new()
-	img.load("res://assets/art_han25d/terrain/%s.webp" % name)
-	img.convert(Image.FORMAT_RGBA8)
-	return img
-
-func _smoothstep(e0: float, e1: float, x: float) -> float:
-	var t := clampf((x - e0) / maxf(0.0001, e1 - e0), 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t)
-
-func _dist_to_seg(pt: Vector2, a: Vector2, b: Vector2) -> float:
-	var ab := b - a
-	var l2 := ab.length_squared()
-	if l2 < 0.001:
-		return pt.distance_to(a)
-	var t := clampf((pt - a).dot(ab) / l2, 0.0, 1.0)
-	return pt.distance_to(a + ab * t)
-
-func _run() -> void:
-	var t_grass := _load_tile("grass")
-	var t_dirt := _load_tile("loess_dirt")
-	var t_mix := _load_tile("grass_dirt")
-	var t_gravel := _load_tile("gravel")
-	var t_wood := _load_tile("woodland_litter")
-	var t_mud := _load_tile("river_mud")
-	if t_grass.get_width() == 0 or t_dirt.get_width() == 0:
-		push_error("Missing terrain tiles; run process_han25d_art.gd first!")
-		quit(1)
-		return
-
+	var grass := _load_tile("grass")
+	var dirt := _load_tile("loess_dirt")
+	var mix := _load_tile("grass_dirt")
+	var gravel := _load_tile("gravel")
+	var wood := _load_tile("woodland_litter")
+	var mud := _load_tile("river_mud")
 	var noise := FastNoiseLite.new()
 	noise.seed = 2026
 	noise.frequency = 0.0042
 	noise.fractal_octaves = 3
-
-	var noise_fine := FastNoiseLite.new()
-	noise_fine.seed = 777
-	noise_fine.frequency = 0.014
-
-	# Natural organic curved footpaths matching WorldRegistry.NATURAL_TRAIL_POLYLINES (incl. Xuchang & Nanyang!)
-	var trails := [
-		[Vector2(5790, 2915), Vector2(5960, 3045), Vector2(6190, 3165), Vector2(6450, 3315), Vector2(6660, 3445), Vector2(6855, 3555)],
-		[Vector2(6855, 3555), Vector2(6740, 3260), Vector2(6590, 2980), Vector2(6460, 2740), Vector2(6340, 2515)],
-		[Vector2(5790, 2915), Vector2(6015, 2765), Vector2(6195, 2635), Vector2(6340, 2515)],
-		[Vector2(5790, 2915), Vector2(5710, 3115), Vector2(5645, 3310), Vector2(5600, 3495)],
-		[Vector2(6855, 3555), Vector2(6520, 3540), Vector2(6180, 3520), Vector2(5860, 3505), Vector2(5600, 3495)],
-		[Vector2(6855, 3555), Vector2(7060, 3685), Vector2(7285, 3810), Vector2(7450, 3905), Vector2(7545, 3960)],
-		[Vector2(6855, 3555), Vector2(6710, 3725), Vector2(6590, 3860), Vector2(6490, 3995)],
-		[Vector2(6855, 3555), Vector2(6970, 3820), Vector2(7115, 4085), Vector2(7235, 4315), Vector2(7340, 4530)],
-		[Vector2(7545, 3960), Vector2(7470, 4170), Vector2(7405, 4360), Vector2(7340, 4530)]
-	]
-
-	# Winding Han/Yangtze waterway curving cleanly under Gudu Ford dock and sweeping past Chaisang's southern riverfront!
-	var river_pts := [
-		Vector2(8680, 2720), Vector2(8320, 3080), Vector2(7980, 3420),
-		Vector2(7860, 3620), Vector2(7735, 3825), Vector2(7695, 3955),
-		Vector2(7710, 4240), Vector2(7685, 4510), Vector2(7560, 4715),
-		Vector2(7280, 4790), Vector2(6860, 4860), Vector2(6320, 4950)
-	]
-
-	# Render at crisp 1:1 pixel density (step 2px interpolation? No — direct 1:1 is fast in ~6s!)
-	var out := Image.create(OUT_W, OUT_H, false, Image.FORMAT_RGBA8)
-
-	for ly in range(OUT_H):
-		var wy := ORIGIN.y + float(ly)
-		var ty := ly & 511
-		for lx in range(OUT_W):
-			var wx := ORIGIN.x + float(lx)
-			var tx := lx & 511
-			var wp := Vector2(wx, wy)
-
-			var n1 := noise.get_noise_2d(wx, wy) # -1..1
-			var n2 := noise_fine.get_noise_2d(wx, wy)
-
-			var c_grass := t_grass.get_pixel(tx, ty)
-			var c_mix := t_mix.get_pixel(tx, ty)
-			var c_dirt := t_dirt.get_pixel(tx, ty)
-			var c_gravel := t_gravel.get_pixel(tx, ty)
-			var c_wood := t_wood.get_pixel(tx, ty)
-			var c_mud := t_mud.get_pixel(tx, ty)
-
-			# 1. Base biome: Central Plains grass <-> grass-dirt meadow variation
-			var col := c_grass.lerp(c_mix, _smoothstep(-0.25, 0.45, n1 + n2 * 0.25) * 0.65)
-
-			# 2. Songshan Northern Foothills rocky gravel around Cloud Valley (5880, 2860)
-			var hill_d := wp.distance_to(Vector2(5860.0, 2820.0)) + n1 * 180.0
-			var w_hill := 1.0 - _smoothstep(240.0, 620.0, hill_d)
-			if w_hill > 0.01:
-				col = col.lerp(c_gravel, w_hill * 0.80)
-
-			# 3. Runan Southern Woodland leaf-litter around Star Stele (6490, 3965)
-			var wood_d := wp.distance_to(Vector2(6460.0, 3960.0)) + n1 * 170.0
-			var w_wood := 1.0 - _smoothstep(220.0, 560.0, wood_d)
-			if w_wood > 0.01:
-				col = col.lerp(c_wood, w_wood * 0.86)
-
-			# 4. Natural organic dirt footpaths blended seamlessly into terrain!
-			var min_td := 9999.0
-			for poly in trails:
-				for i in range(poly.size() - 1):
-					min_td = minf(min_td, _dist_to_seg(wp, poly[i], poly[i + 1]))
-			min_td += n2 * 16.0
-			if min_td < 72.0:
-				var w_edge := 1.0 - _smoothstep(24.0, 72.0, min_td)
-				var w_core := 1.0 - _smoothstep(12.0, 38.0, min_td)
-				col = col.lerp(c_mix, w_edge * 0.72)
-				col = col.lerp(c_dirt, w_core * 0.82)
-
-			# 5. Subtle warm earth aprons right beneath Cloud Valley, Huaiyin Town, Xuchang & Gudu Ford
-			var hy_d := wp.distance_to(Vector2(6920.0, 3490.0)) + n2 * 24.0
-			if hy_d < 220.0:
-				col = col.lerp(c_mix, (1.0 - _smoothstep(120.0, 220.0, hy_d)) * 0.55)
-			var xc_d := wp.distance_to(Vector2(6340.0, 2440.0)) + n2 * 28.0
-			if xc_d < 260.0:
-				col = col.lerp(c_mix, (1.0 - _smoothstep(140.0, 260.0, xc_d)) * 0.62)
-			var ny_d := wp.distance_to(Vector2(5600.0, 3420.0)) + n2 * 28.0
-			if ny_d < 250.0:
-				col = col.lerp(c_mix, (1.0 - _smoothstep(130.0, 250.0, ny_d)) * 0.58)
-			var cs_d := wp.distance_to(Vector2(7340.0, 4460.0)) + n2 * 28.0
-			if cs_d < 250.0:
-				col = col.lerp(c_mix, (1.0 - _smoothstep(130.0, 250.0, cs_d)) * 0.60)
-
-			# 6. Riverbank wet mud & painterly blue-teal Han river curving right under Gudu Ford dock!
-			var min_rd := 9999.0
-			for i in range(river_pts.size() - 1):
-				min_rd = minf(min_rd, _dist_to_seg(wp, river_pts[i], river_pts[i + 1]))
-			min_rd += n1 * 34.0 + n2 * 10.0
-			if min_rd < 168.0:
-				var w_mud := 1.0 - _smoothstep(74.0, 168.0, min_rd)
-				col = col.lerp(c_mud, w_mud * 0.86)
-			if min_rd < 78.0:
-				var w_water := 1.0 - _smoothstep(48.0, 78.0, min_rd)
-				var deep := 1.0 - _smoothstep(0.0, 48.0, min_rd)
-				var ripple := sin(wx * 0.045 + wy * 0.03 + n1 * 4.0) * 0.025
-				var water_c := Color(0.32 + ripple, 0.48 + ripple, 0.51 + ripple, 1.0).lerp(
-					Color(0.22 + ripple, 0.36 + ripple, 0.41 + ripple, 1.0), deep * 0.75
-				)
-				col = col.lerp(water_c, w_water * 0.94)
-
-			out.set_pixel(lx, ly, col)
-
-	out.save_webp(OUT_PATH, false, 0.90)
-	print("[HD LOCAL TERRAIN] Saved 1:1 tiled Songshan-Runan ground: ", OUT_PATH, " (%dx%d)" % [OUT_W, OUT_H])
-	quit(0)
+	var detail := FastNoiseLite.new()
+	detail.seed = 777
+	detail.frequency = 0.018
+	var shore := _distances(WorldRegistry.water_polygons(), true, 140)
+	var tracks := _distances(TRACKS, false, 108)
+	var out := Image.create(SIZE.x, SIZE.y, false, Image.FORMAT_RGB8)
+	for y in SIZE.y:
+		var ty := y & 511
+		for x in SIZE.x:
+			var tx := x & 511
+			var p := ORIGIN + Vector2(x, y)
+			var k := y * SIZE.x + x
+			var n := noise.get_noise_2d(x, y)
+			var f := detail.get_noise_2d(x, y)
+			var turf := mix.get_pixel(tx, ty)
+			var col := grass.get_pixel(tx, ty).lerp(turf, smoothstep(-0.3, 0.5, n + f * 0.25) * 0.72)
+			var hill := p.distance_to(Vector2(5700, 2660)) + n * 160.0
+			var forest := p.distance_to(Vector2(6460, 3960)) + n * 160.0
+			if hill < 635:
+				col = col.lerp(gravel.get_pixel(tx, ty), (1.0 - smoothstep(270, 635, hill)) * 0.8)
+			if forest < 580:
+				col = col.lerp(wood.get_pixel(tx, ty), (1.0 - smoothstep(205, 580, forest)) * 0.88)
+			# Broken verges and worn earth, fading out into the meadow.
+			var road := tracks[k] + f * 23.0 + n * 15.0
+			if road < 84:
+				col = col.lerp(turf, (1.0 - smoothstep(20, 84, road)) * 0.7)
+				col = col.lerp(dirt.get_pixel(tx, ty), (1.0 - smoothstep(6, 48, road)) * (0.61 + n * 0.32))
+			var bank := shore[k] + f * 10.0 + n * 6.0
+			if bank < 95:
+				col = col.lerp(mud.get_pixel(tx, ty), (1.0 - smoothstep(3, 88, bank)) * 0.86)
+			if bank < 8:
+				var ripple := detail.get_noise_2d(x * 0.5, y * 4.2)
+				var water := Color("74a89a").lerp(Color("346878"), smoothstep(0, 72, -bank + n * 32))
+				water = water.lightened(maxf(0, ripple - 0.24) * 0.55 + 0.16 * exp(-absf(bank + 5) * 0.22))
+				col = col.lerp(water, (1.0 - smoothstep(-8, 6, bank)) * 0.97)
+			out.set_pixel(x, y, col)
+	var error := out.save_webp(OUT_PATH, true, 0.92)
+	print("Terrain ", SIZE, " ", error_string(error))
+	quit(error)

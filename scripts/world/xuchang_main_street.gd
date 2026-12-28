@@ -194,7 +194,7 @@ func _on_portal_entered(portal_id: String) -> void:
 		"enter_granary_yard":
 			SceneRouter.enter_subscene("xuchang_granary_yard", Vector2(780, 620), "xuchang_main_street", Vector2(360, 415), "SE", "xuchang_west_alley")
 		"exit_south_gate":
-			SceneRouter.leave_subscene("overworld_map", Vector2(6340, 2535), "S")
+			SceneRouter.leave_subscene("overworld_map", WorldRegistry.gate_return("xuchang_main_street"), "S")
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")

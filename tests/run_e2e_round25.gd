@@ -170,7 +170,7 @@ func _defeat() -> void:
 	GameState.reset_new_game()
 	GameState.party[GameState.PROTAGONIST_ID].hp -= 23
 	var hp := int(GameState.party[GameState.PROTAGONIST_ID].hp)
-	SceneRouter.go_to("overworld_map", Vector2(5600, 3515))
+	SceneRouter.go_to("overworld_map", WorldRegistry.gate_return("nanyang_main_street"))
 	var world = await _wait()
 	world.trigger_location("nanyang_main_street")
 	var city = await _wait()
@@ -201,7 +201,7 @@ func _defeat() -> void:
 	city = await _wait()
 	city._on_portal_entered("exit_south_gate")
 	world = await _wait()
-	_check(GameState.scene_return_stack.is_empty() and world.player.position == Vector2(5600, 3515), "Leave post and city at original world gate")
+	_check(GameState.scene_return_stack.is_empty() and world.player.position == WorldRegistry.gate_return("nanyang_main_street"), "Leave post and city at original world gate")
 	SceneRouter.start_battle({"mode": "wild", "enemies": ["shield_bandit"]})
 	b = await _wait()
 	await _lose(b)

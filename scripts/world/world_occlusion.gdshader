@@ -12,6 +12,6 @@ void vertex() {
 }
 
 void fragment() {
-	float radius = length((delta + vec2(0.0, 35.0)) / vec2(33.0, 58.0));
+	float radius = length((delta + vec2(0.0, 51.0)) / vec2(42.0, 76.0));
 	COLOR.a *= 1.0 - in_front * 0.88 * (1.0 - smoothstep(0.64, 1.55, radius));
 }

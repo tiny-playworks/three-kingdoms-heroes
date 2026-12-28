@@ -248,3 +248,8 @@ Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_s
 
 - 详案已沉淀至 [SHU_HERO3_ZHUGELIANG_DESIGN.md](SHU_HERO3_ZHUGELIANG_DESIGN.md)，本轮仅做设计筹备，未改动游戏运行时代码、未提前塞入占位角色或空城。
 - **当前阻塞资产**：`zhangfei` 独立 8 向静立与头像、`xinye_exterior` 大世界外立面及新野街市底图/建筑（均未生成，已记入 `MISSING_ART_SPEC.md` 第五节）；隆中青衣童子初期可透明复用既有正式 NPC，诸葛亮本人 8 向资产留待隆中/襄阳开放轮次。
+
+### R41 许昌至南阳局部地形
+
+- 已接入并实机查看 [野地](screenshots/155_r41_field.webp)、[城外行走](screenshots/157_r41_travel.webp)和[总图](screenshots/160_r41_atlas.webp)。沿用六张地表砖、原有城池外立面、槐树、粮车、路牌、石龛和石灯。无新增外部生成图。相同树形重复可见，留待玩家复查。
+- 已导入的项目副本执行 `godot --headless --audio-driver Dummy -s res://tools/build_hd_local_terrain.gd` 可重建 4308×3580 的 `songshan_runan_hd_terrain.webp`（5,517,914 字节），随后重新导入。水岸共用 WorldRegistry 数据。许昌、南阳门址和碰撞以 R41 为准，实机三城入口贴图偏差均为 0。新野仍未接入。

@@ -86,7 +86,7 @@ func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "enter_west_post":
 		SceneRouter.enter_subscene("nanyang_west_post", Vector2(965, 625), "nanyang_main_street", Vector2(360, 415), "SE", "nanyang_west_gate")
 	elif portal_id == "exit_south_gate":
-		SceneRouter.leave_subscene("overworld_map", Vector2(5600, 3515), "S")
+		SceneRouter.leave_subscene("overworld_map", WorldRegistry.gate_return("nanyang_main_street"), "S")
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")

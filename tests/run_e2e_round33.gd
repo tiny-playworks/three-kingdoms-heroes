@@ -169,7 +169,7 @@ func _wei_note() -> void:
 	GameState.reset_new_game()
 	for id in GameState.WEI_HERO_IDS:
 		GameState.recruit_hero(id)
-	SceneRouter.go_to("overworld_map", Vector2(6340, 2535))
+	SceneRouter.go_to("overworld_map", WorldRegistry.gate_return("xuchang_main_street"))
 	await _wait()
 	var town = await _gate("xuchang_main_street")
 	_check("许昌驿使" in town.hud._objective_lbl.text, "Wei envoy with seeded Wei trio")

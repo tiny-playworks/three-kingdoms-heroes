@@ -1,15 +1,8 @@
 class_name WorldRegistry
 extends RefCounted
 
-# Authoritative Unified World Coordinate Registry (AGENTS.md 01:52 & WORLD_MAP_ART_BRIEF.md)
-# Single 10880 x 6120 Eastern Han 13-Province coordinate space (4x of 2720x1530 terrain canvas)
-# shared identically by BOTH zoomed-in real exploration AND M/Esc 13-Province Overview!
-# - NO permanent yellow inter-city lines, NO node-routing UI, NO visible encounter boxes.
-# - Real entrance-to-entrance walking distance:
-#     * Cloud Valley Gate <-> Huaiyin Town Gate: ~38.8 logical steps (30-50 step target!)
-#     * Huaiyin Town Gate <-> Gudu Ford Entrance: ~25.0 logical steps (near outskirts)
-#     * Huaiyin Town Gate <-> Planned Xuchang: ~37.5 logical steps (adjacent ordinary city)
-
+# One world space for travel, the atlas, terrain baking and save migration.
+const LAYOUT_VERSION := 2
 const TERRAIN_SCALE := 4.0
 const WORLD_SIZE := Vector2(10880.0, 6120.0)
 const LOGICAL_STEP_PX := 32.0
@@ -21,19 +14,19 @@ const HD_TERRAIN_ORIGIN := Vector2(4420.0, 1740.0)
 const HD_TERRAIN_SIZE := Vector2(4308.0, 3580.0)
 
 const PROVINCES := [
-	{"id": "liangzhou", "name": "凉州", "pos": Vector2(2240, 1540)},
+	{"id": "liangzhou", "name": "凉州", "pos": Vector2(2470, 1380)},
 	{"id": "sili", "name": "司隶", "pos": Vector2(5040, 2580)},
 	{"id": "bingzhou", "name": "并州", "pos": Vector2(5660, 1720)},
-	{"id": "youzhou", "name": "幽州", "pos": Vector2(7340, 1000)},
+	{"id": "youzhou", "name": "幽州", "pos": Vector2(7580, 1110)},
 	{"id": "jizhou", "name": "冀州", "pos": Vector2(6640, 1660)},
-	{"id": "qingzhou", "name": "青州", "pos": Vector2(8160, 1980)},
-	{"id": "yanzhou", "name": "兖州", "pos": Vector2(7080, 2540)},
-	{"id": "yuzhou", "name": "豫州", "pos": Vector2(6540, 3260)},
-	{"id": "xuzhou", "name": "徐州", "pos": Vector2(8100, 2880)},
-	{"id": "jingzhou", "name": "荆州", "pos": Vector2(5940, 4440)},
-	{"id": "yangzhou", "name": "扬州", "pos": Vector2(7940, 4260)},
+	{"id": "qingzhou", "name": "青州", "pos": Vector2(8430, 1960)},
+	{"id": "yanzhou", "name": "兖州", "pos": Vector2(7050, 2110)},
+	{"id": "yuzhou", "name": "豫州", "pos": Vector2(6980, 3070)},
+	{"id": "xuzhou", "name": "徐州", "pos": Vector2(8280, 2780)},
+	{"id": "jingzhou", "name": "荆州", "pos": Vector2(6090, 4320)},
+	{"id": "yangzhou", "name": "扬州", "pos": Vector2(8170, 4190)},
 	{"id": "yizhou", "name": "益州", "pos": Vector2(3280, 4060)},
-	{"id": "jiaozhou", "name": "交州", "pos": Vector2(5760, 5740)}
+	{"id": "jiaozhou", "name": "交州", "pos": Vector2(5430, 5750)}
 ]
 
 # Accessible locations with real oblique exterior sprites, solid footprint & actual gate/dock entrance anchors!
@@ -46,10 +39,10 @@ const ACCESSIBLE_NODES := [
 		"name": "豫州 · 许昌（许县）",
 		"short": "许昌城",
 		"tag": "豫州核心大城",
-		"pos": Vector2(6340, 2440),
-		"gate_pos": Vector2(6340, 2515),
-		"spawn": Vector2(930, 825),
-		"collision_half": Vector2(142, 114),
+		"pos": Vector2(6630, 2465),
+		"gate_pos": Vector2(6630, 2540),
+		"spawn": Vector2(930, 835),
+		"collision_half": Vector2(188, 100),
 		"safe_radius": 220.0,
 		"color": Color(0.76, 0.34, 0.24)
 	},
@@ -61,10 +54,10 @@ const ACCESSIBLE_NODES := [
 		"name": "荆州 · 南阳（宛城）",
 		"short": "南阳宛城",
 		"tag": "荆北要郡",
-		"pos": Vector2(5600, 3420),
-		"gate_pos": Vector2(5600, 3495),
-		"spawn": Vector2(930, 825),
-		"collision_half": Vector2(138, 110),
+		"pos": Vector2(5510, 3295),
+		"gate_pos": Vector2(5510, 3370),
+		"spawn": Vector2(930, 835),
+		"collision_half": Vector2(168, 95),
 		"safe_radius": 215.0,
 		"color": Color(0.24, 0.66, 0.42)
 	},
@@ -149,33 +142,52 @@ const ACCESSIBLE_NODES := [
 const PLANNED_CITIES := [
 	{"id": "planned_wuwei", "name": "武威", "province": "凉州", "pos": Vector2(2000, 1380), "desc": "凉州河西重镇，地处长安西北，关道远阻，暂未能行。"},
 	{"id": "planned_changan", "name": "长安", "province": "司隶", "pos": Vector2(4340, 2820), "desc": "司隶关中故都，临渭水、东经潼关通洛阳，关隘封锁，暂未能行。"},
-	{"id": "planned_luoyang", "name": "洛阳", "province": "司隶", "pos": Vector2(5680, 2680), "desc": "司隶残都，嵩山之北、陆衡旧脉所居，兵燹未息，暂未能入。"},
+	{"id": "planned_luoyang", "name": "洛阳", "province": "司隶", "pos": Vector2(5500, 2180), "desc": "司隶残都，嵩山之北、陆衡旧脉所居，兵燹未息，暂未能入。"},
 	{"id": "planned_jicheng", "name": "蓟城", "province": "幽州", "pos": Vector2(7220, 780), "desc": "幽州燕地边城，远在邺城之北，关山阻隔，暂未能行。"},
 	{"id": "planned_yecheng", "name": "邺城", "province": "冀州", "pos": Vector2(6560, 1880), "desc": "冀州重镇，黄河以北、洛阳东北，北道尚阻，暂未能行。"},
 	{"id": "planned_beihai", "name": "北海", "province": "青州", "pos": Vector2(7960, 1840), "desc": "青州海滨名城，邺城以东、下邳北方，驿路尚阻，暂未能行。"},
-	{"id": "planned_chenliu", "name": "陈留", "province": "兖州", "pos": Vector2(7160, 2720), "desc": "兖州要冲，许昌东北、洛阳东侧，战乱阻道，暂未能入。"},
+	{"id": "planned_chenliu", "name": "陈留", "province": "兖州", "pos": Vector2(7440, 2370), "desc": "兖州要冲，许昌东北、洛阳东侧，战乱阻道，暂未能入。"},
 	{"id": "planned_xiapi", "name": "下邳", "province": "徐州", "pos": Vector2(7940, 2960), "desc": "徐州淮水重镇，青州以南、许昌以东，驿路尚阻，暂未能行。"},
-	{"id": "planned_xinye", "name": "新野", "province": "荆州", "pos": Vector2(5680, 3760), "desc": "南阳与襄阳之间的荆北小城，防务森严，暂未能入。"},
-	{"id": "planned_xiangyang", "name": "襄阳", "province": "荆州", "pos": Vector2(5740, 4100), "desc": "汉水重镇、荆州治所，城门戒严，暂未能入。"},
-	{"id": "planned_jiangxia", "name": "江夏", "province": "荆州", "pos": Vector2(6540, 4520), "desc": "襄阳东南、濒临长江的水陆大城，水寨封航，暂未能入。"},
-	{"id": "planned_changsha", "name": "长沙", "province": "荆州", "pos": Vector2(6080, 5140), "desc": "江夏西南、湘水流域重镇，水路远阻，暂未能行。"},
+	{"id": "planned_xinye", "name": "新野", "province": "荆州", "pos": Vector2(5650, 4510), "desc": "南阳与襄阳之间的荆北小城，防务森严，暂未能入。"},
+	{"id": "planned_xiangyang", "name": "襄阳", "province": "荆州", "pos": Vector2(5730, 4930), "desc": "汉水重镇、荆州治所，城门戒严，暂未能入。"},
+	{"id": "planned_jiangxia", "name": "江夏", "province": "荆州", "pos": Vector2(6610, 5010), "desc": "襄阳东南、濒临长江的水陆大城，水寨封航，暂未能入。"},
+	{"id": "planned_changsha", "name": "长沙", "province": "荆州", "pos": Vector2(6060, 5550), "desc": "江夏西南、湘水流域重镇，水路远阻，暂未能行。"},
 	{"id": "planned_jianye", "name": "建业", "province": "扬州", "pos": Vector2(8300, 3720), "desc": "扬州秣陵建业，长江下游南岸东吴大城，水路待通。"},
 	{"id": "planned_hanzhong", "name": "汉中", "province": "益州", "pos": Vector2(4140, 3460), "desc": "秦岭以南汉水重镇，栈道连关中与巴蜀，山道尚阻，暂未能行。"},
 	{"id": "planned_chengdu", "name": "成都", "province": "益州", "pos": Vector2(2500, 4260), "desc": "益州天府大城，远在汉中西南，蜀道难通，暂未能行。"}
 ]
 
-# Organic curved footpaths embedded softly into the landscape (NOT bright yellow node connectors!)
-const NATURAL_TRAIL_POLYLINES := [
-	[Vector2(5790, 2915), Vector2(6040, 3090), Vector2(6340, 3260), Vector2(6620, 3435), Vector2(6855, 3555)],
-	[Vector2(6855, 3555), Vector2(6740, 3260), Vector2(6590, 2980), Vector2(6460, 2740), Vector2(6340, 2515)],
-	[Vector2(5790, 2915), Vector2(6015, 2765), Vector2(6195, 2635), Vector2(6340, 2515)],
-	[Vector2(5790, 2915), Vector2(5710, 3115), Vector2(5645, 3310), Vector2(5600, 3495)],
-	[Vector2(6855, 3555), Vector2(6520, 3540), Vector2(6180, 3520), Vector2(5860, 3505), Vector2(5600, 3495)],
-	[Vector2(6855, 3555), Vector2(7090, 3700), Vector2(7325, 3845), Vector2(7545, 3960)],
-	[Vector2(6855, 3555), Vector2(6685, 3740), Vector2(6490, 3995)],
-	[Vector2(6855, 3555), Vector2(6970, 3820), Vector2(7115, 4085), Vector2(7235, 4315), Vector2(7340, 4530)],
-	[Vector2(7545, 3960), Vector2(7470, 4170), Vector2(7405, 4360), Vector2(7340, 4530)]
+# Shorelines in world pixels. The bake and foot collision use the same outlines.
+# The eastern river continues past the playable bounds. The meadow pool can
+# be passed on either bank, clear of the direct Xuchang–Nanyang crossing.
+const BANKS := [
+	[Vector2(6110, 3145), Vector2(6170, 3090), Vector2(6270, 3074),
+	 Vector2(6330, 3025), Vector2(6410, 3038), Vector2(6468, 3090),
+	 Vector2(6420, 3140), Vector2(6335, 3160), Vector2(6290, 3218),
+	 Vector2(6190, 3210), Vector2(6160, 3174)],
+	[Vector2(8800, 2310), Vector2(8170, 3000), Vector2(7980, 3170),
+	 Vector2(7810, 3350), Vector2(7780, 3470), Vector2(7660, 3670),
+	 Vector2(7630, 3850), Vector2(7660, 4040), Vector2(7620, 4180),
+	 Vector2(7630, 4320), Vector2(7540, 4450), Vector2(7530, 4550),
+	 Vector2(7370, 4650), Vector2(7180, 4660), Vector2(6950, 4750),
+	 Vector2(6730, 4780), Vector2(6290, 4960), Vector2(6080, 5340),
+	 Vector2(6400, 5340), Vector2(6830, 5070), Vector2(7370, 4970),
+	 Vector2(7760, 4850), Vector2(8110, 4390), Vector2(8040, 3980),
+	 Vector2(8130, 3540), Vector2(8800, 2820)]
 ]
+
+# Cut the sharp corners of each shore equally for terrain and collision.
+static func water_polygons() -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	for bank in BANKS:
+		var outline := PackedVector2Array()
+		for i in bank.size():
+			var a: Vector2 = bank[i - 1]
+			var b: Vector2 = bank[i]
+			outline.append(a.lerp(b, 0.22))
+			outline.append(a.lerp(b, 0.78))
+		result.append(outline)
+	return result
 
 static func measure_logical_steps(a: Vector2, b: Vector2) -> float:
 	return a.distance_to(b) / LOGICAL_STEP_PX
@@ -186,13 +198,21 @@ static func get_accessible_node(node_id: String) -> Dictionary:
 			return n
 	return {}
 
-static func _dist_to_segment(pt: Vector2, a: Vector2, b: Vector2) -> float:
-	var ab := b - a
-	var len_sq := ab.length_squared()
-	if len_sq < 0.001:
-		return pt.distance_to(a)
-	var t := clampf((pt - a).dot(ab) / len_sq, 0.0, 1.0)
-	return pt.distance_to(a + ab * t)
+static func gate_return(node_id: String) -> Vector2:
+	return Vector2(get_accessible_node(node_id)["gate_pos"]) + Vector2(0, 20)
+
+# Only move old positions in the immediate vicinity of a relocated gate.
+# Ordinary field saves stay in place. The scene handles newly solid terrain.
+static func migrate_gate_position(pos: Vector2) -> Vector2:
+	const OLD_GATES := {
+		"xuchang_main_street": Vector2(6340, 2515),
+		"nanyang_main_street": Vector2(5600, 3495)
+	}
+	for id in OLD_GATES:
+		var offset := pos - Vector2(OLD_GATES[id])
+		if offset.length() <= 118.0:
+			return Vector2(get_accessible_node(id)["gate_pos"]) + offset
+	return pos
 
 static func get_terrain_at(pos: Vector2) -> Dictionary:
 	# 1. Safe town/observatory aprons (zero hidden encounters right outside gates!)
@@ -219,24 +239,11 @@ static func get_terrain_at(pos: Vector2) -> Dictionary:
 			"rec_lv_max": 6,
 			"danger_tier": 3
 		}
-	# 3. Natural dirt trail between settlements (Fixed Tier 1: Mild Plains/Grassland Road, Rec Lv.1-2!)
-	var min_trail_d := 99999.0
-	for poly in NATURAL_TRAIL_POLYLINES:
-		for i in range(poly.size() - 1):
-			min_trail_d = minf(min_trail_d, _dist_to_segment(pos, poly[i], poly[i + 1]))
-	if min_trail_d <= 46.0:
-		return {
-			"kind": "road",
-			"label": "中原草野官道（推荐 Lv.1–2）",
-			"speed_mult": 1.0,
-			"encounter_region": "plains_grassland",
-			"rec_lv_min": 1,
-			"rec_lv_max": 2,
-			"danger_tier": 1
-		}
-	# 4. Songshan Mountain Ridge OR Runan Southern Woodland (Fixed Tier 2: Mountain/Woodland Ambush, Rec Lv.2-4!)
-	if pos.y <= 3060.0 or (pos.y >= 3640.0 and pos.x < 7200.0):
-		var m_lbl := "嵩山北麓山道（推荐 Lv.2–4）" if pos.y <= 3060.0 else "汝南荒林密道（推荐 Lv.2–4）"
+	# Footpaths are paint only. Regional danger never depends on following a line.
+	var foothills := pos.distance_to(Vector2(5700, 2660)) < 490.0
+	var woods := pos.distance_to(Vector2(6460, 3960)) < 420.0
+	if foothills or woods:
+		var m_lbl := "嵩山南麓（推荐 Lv.2–4）" if foothills else "汝南荒林（推荐 Lv.2–4）"
 		return {
 			"kind": "mountain_woodland",
 			"label": m_lbl,
@@ -246,11 +253,11 @@ static func get_terrain_at(pos: Vector2) -> Dictionary:
 			"rec_lv_max": 4,
 			"danger_tier": 2
 		}
-	# 5. Open Central Plains Grassland (Fixed Tier 1: Weak Beginner Zone, Rec Lv.1-2 — NEVER rubber-band scales!)
+	# Open grassland
 	return {
 		"kind": "grassland",
-		"label": "豫州草野平川（推荐 Lv.1–2）",
-		"speed_mult": 0.96,
+		"label": "中原草野（推荐 Lv.1–2）",
+		"speed_mult": 1.0,
 		"encounter_region": "plains_grassland",
 		"rec_lv_min": 1,
 		"rec_lv_max": 2,

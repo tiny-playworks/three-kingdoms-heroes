@@ -837,6 +837,7 @@ func to_save_dict() -> Dictionary:
 		"player_pos": [player_pos.x, player_pos.y],
 		"player_dir": player_dir,
 		"overworld_pos": [overworld_pos.x, overworld_pos.y],
+		"world_layout": WorldRegistry.LAYOUT_VERSION,
 		"encounter_cooldown": encounter_cooldown,
 		"pre_battle_snapshot": pre_battle_snapshot.duplicate(true),
 		"scene_return_stack": scene_return_stack.duplicate(true),
@@ -875,6 +876,14 @@ func from_save_dict(d: Dictionary) -> bool:
 	encounter_cooldown = int(d.get("encounter_cooldown", 0))
 	pre_battle_snapshot = Dictionary(d.get("pre_battle_snapshot", {})).duplicate(true)
 	scene_return_stack = Array(d.get("scene_return_stack", [])).duplicate(true)
+	if int(d.get("world_layout", 1)) < 2:
+		overworld_pos = WorldRegistry.migrate_gate_position(overworld_pos)
+		for point in scene_return_stack + [pre_battle_snapshot]:
+			if point is Dictionary and point.get("scene") == "overworld_map":
+				var coords = point.get("pos")
+				if coords is Array and coords.size() >= 2:
+					var moved := WorldRegistry.migrate_gate_position(Vector2(coords[0], coords[1]))
+					point["pos"] = [moved.x, moved.y]
 	# Legacy v1/v2 saves started directly in huaiyin_town -> treat prologue as already passed
 	prologue_completed = bool(d.get("prologue_completed", current_scene != "cloud_valley_observatory"))
 	tutorial_completed = bool(d.get("tutorial_completed", false))

@@ -33,6 +33,7 @@ const REGION_TABLES := {
 		"battle_title": "中原草野 · 流寇游哨遭遇战",
 		"step_px": 32.0,
 		"base_chance": 0.038,
+		"ramp_after": 30,
 		"cooldown_steps": 22,
 		"silver_base": 38,
 		"drop_pool": ["cloud_valley_herbs"],
@@ -71,6 +72,7 @@ const REGION_TABLES := {
 		"battle_title": "山道密林 · 伏兵拦路战",
 		"step_px": 32.0,
 		"base_chance": 0.056,
+		"ramp_after": 30,
 		"cooldown_steps": 18,
 		"silver_base": 58,
 		"drop_pool": ["jinchuang_balm", "smoke_bomb"],
@@ -301,8 +303,9 @@ func tick_movement(region_id: String, distance_px: float) -> Dictionary:
 			_post_cd_steps = 0
 			continue
 		_post_cd_steps += 1
-		# Gentle post-cooldown probability ramp: preserves full cooldown floor while avoiding extreme 40+ step droughts
-		var ramp_bonus := float(maxi(0, _post_cd_steps - 6)) * 0.008
+		# Ordinary crossings can stay quiet. Raise the chance only on longer
+		# stretches outside safe aprons. The dangerous river keeps its early ramp.
+		var ramp_bonus := float(maxi(0, _post_cd_steps - int(cfg.get("ramp_after", 6)))) * 0.008
 		var eff_chance := minf(0.30, float(cfg.get("base_chance", 0.05)) + ramp_bonus) * rate_mult
 		var roll := _rng.randf()
 		if roll < eff_chance:
