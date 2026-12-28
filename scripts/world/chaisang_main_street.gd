@@ -8,6 +8,9 @@ extends ExplorationScene
 #   - Dock Clerk blocks the harbor until confronted with verified cargo proof or defeated
 #   - Proceed east to chaisang_dock_pier to inspect suspicious oil crates & meet detained Gan Ning!
 
+const ChaisangFerry := preload("res://scripts/world/chaisang_ferry.gd")
+const SHED_SPOT := Vector2(785, 730)
+
 var _npc_lusu: CharacterActor
 var _npc_boatman: CharacterActor
 var _npc_clerk: CharacterActor
@@ -15,6 +18,7 @@ var _npc_lumeng_study: CharacterActor
 var _npc_jianye_envoy: CharacterActor
 var _harbor_label: Label
 var _pillar_label: Label
+var _ferry_shed_hint: Label
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(930, 320)
@@ -66,6 +70,9 @@ func _build_scene() -> void:
 	add_iso_prop("ancient_locust_tree_upper", Vector2(1070, 500), 0.68, PackedVector2Array(), fg_layer)
 	# R28 Formal Chaisang Charity Grain Shed (replaces placeholder grain_cart for Lu Su's flat-price grain trade!)
 	add_iso_prop("chaisang_grain_shed", Vector2(785, 865), 0.68, make_iso_diamond(Vector2(785, 808), 86.0, 58.0))
+	add_spot_interactable("ferry_shed", SHED_SPOT, 52.0)
+	_ferry_shed_hint = add_plaque_label("", SHED_SPOT + Vector2(0, 38), 14)
+	_ferry_shed_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_plaque_label("平粜义仓粮棚", Vector2(785, 622), 14, Color(0.99, 0.92, 0.60))
 	add_iso_prop("stone_lantern", Vector2(855, 330), 0.56, make_iso_diamond(Vector2(855, 322), 22.0, 22.0))
 	add_iso_prop("stone_lantern", Vector2(1015, 330), 0.56, make_iso_diamond(Vector2(1015, 322), 22.0, 22.0))
@@ -99,6 +106,11 @@ func _build_scene() -> void:
 	add_portal("enter_dock_pier", Rect2(1445, 545, 165, 130), "柴桑水坞栈桥")
 
 	_refresh_chaisang_visuals()
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _ferry_shed_hint and player:
+		_ferry_shed_hint.visible = player.position.distance_to(SHED_SPOT) < 140.0 and not dialogue.is_open() and not hud.is_modal_open()
 
 func _add_water_mooring_ripples(center: Vector2, radii: Vector2) -> void:
 	var n := Node2D.new()
@@ -135,12 +147,16 @@ func _refresh_chaisang_visuals() -> void:
 			else:
 				_npc_lusu.set_bubble("！米船失货")
 	if _npc_boatman:
-		if ls_started and not ls_resolved and not bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
+		if ChaisangFerry.can_tell_boatman():
+			_npc_boatman.set_bubble("！半块船牌")
+		elif ls_started and not ls_resolved and not bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
 			_npc_boatman.set_bubble("！商议水运约")
 		elif ls_resolved and resolved:
 			_npc_boatman.set_bubble("米足航安啦")
 		else:
 			_npc_boatman.set_bubble("商船通航啦" if resolved else "甘侠被冤")
+	if _ferry_shed_hint:
+		_ferry_shed_hint.text = ChaisangFerry.shed_hint()
 	if _npc_clerk:
 		_npc_clerk.visible = not resolved
 		if _npc_clerk.visible:
@@ -185,6 +201,9 @@ func _trigger_interact(id: String) -> void:
 	match id:
 		"harbor_notice":
 			_inspect_harbor_notice()
+		"ferry_shed":
+			dialogue.start_dialogue(ChaisangFerry.shed())
+			_refresh_chaisang_visuals()
 		"chaisang_star_pillar":
 			_inspect_star_pillar()
 		"lusu_witness":
@@ -366,33 +385,54 @@ func _talk_boatman() -> void:
 	var ls_done := bool(GameState.world_flags.get("chaisang_lusu_resolved", false))
 
 	if ls_started and not ls_done and not bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
-		dialogue.start_dialogue([
+		var b_choices: Array = [
+			{"id": "boatman_pledge_pact", "label": "【应允传话】一言为定！我这便去东栈桥找水坞船行掌柜商议联营义约！", "style": "jade"}
+		]
+		if ChaisangFerry.can_tell_boatman():
+			b_choices.append({"id": "ferry_tell_boatman", "label": "递上合拢的杉木船牌与阿远寄回的清欠票", "style": "jade"})
+		b_choices.append({"id": "leave", "label": "我先记下船工们的难处"})
+		var b_lines: Array = [
 			{"speaker": "柴桑老船夫", "title": "江口船工", "portrait": p_b,
 			 "text": "少侠是为鲁大善人被粮行囤商挤兑的事来的？哼，那帮奸商把米价抬到天上，还逼咱船工签卖身契！鲁先生平素待咱仁至义尽——只要东边「水坞船行掌柜」肯保咱船工足额工钱、把银鱼北运的盈余拨一成补贴平粜米船，俺和弟兄们愿半价替义仓跑船！",
-			 "choices": [
-				{"id": "boatman_pledge_pact", "label": "【应允传话】一言为定！我这便去东栈桥找水坞船行掌柜商议联营义约！", "style": "jade"},
-				{"id": "leave", "label": "我先记下船工们的难处"}
-			 ]}
-		])
+			 "choices": b_choices}
+		]
+		dialogue.start_dialogue(b_lines)
 		return
 
 	if ls_done:
 		GameState.heal_party_full()
-		dialogue.start_dialogue([{
+		var lines_ls: Array = [{
 			"speaker": "柴桑老船夫", "title": "江口船工", "portrait": p_b,
 			"text": "托{player_name}少侠和鲁先生的福，奸商挤兑彻底泡汤，江口米价稳下来、北运银鱼的活计也红火得很！快喝碗热姜茶歇歇脚！（全队气血与内力已回满）"
-		}])
+		}]
+		_append_ferry_boatman_hook(lines_ls, p_b)
+		dialogue.start_dialogue(lines_ls)
 	elif gn_done:
 		GameState.heal_party_full()
-		dialogue.start_dialogue([{
+		var lines_gn: Array = [{
 			"speaker": "柴桑老船夫", "title": "江口船工", "portrait": p_b,
 			"text": "甘大侠和兄弟们都放出来啦！多谢{player_name}少侠替咱水乡撑腰，快喝碗热姜茶驱驱江风！对了，鲁先生这几日正被江口囤粮奸商刁难，少侠有空不妨去问问。（全队气血与内力已回满）"
-		}])
+		}]
+		_append_ferry_boatman_hook(lines_gn, p_b)
+		dialogue.start_dialogue(lines_gn)
 	else:
-		dialogue.start_dialogue([{
+		var lines_base: Array = [{
 			"speaker": "柴桑老船夫", "title": "江口船工", "portrait": p_b,
 			"text": "甘宁大侠前阵子才帮咱穷船工赶跑强收过江钱的恶霸，怎么可能偷鲁大善人的救荒米！俺亲眼看见东栈桥那帮外乡伪商半夜抬了好多闻着刺鼻的『火油桶』上岸，少侠快去瞧瞧！"
-		}])
+		}]
+		_append_ferry_boatman_hook(lines_base, p_b)
+		dialogue.start_dialogue(lines_base)
+
+func _append_ferry_boatman_hook(lines: Array, p_b: String) -> void:
+	if GameState.claimed_rewards.has("chaisang_ferry_thanks"):
+		var rline := ChaisangFerry.boatman_revisit_line()
+		if rline != "":
+			lines.append({"speaker": "柴桑老船夫", "title": "江口船工", "portrait": p_b, "text": rline})
+	if ChaisangFerry.can_tell_boatman():
+		lines[lines.size() - 1]["choices"] = [
+			{"id": "ferry_tell_boatman", "label": "递上合拢的杉木船牌与阿远寄回的清欠票", "style": "jade"},
+			{"id": "leave", "label": "暂且告辞"}
+		]
 
 func _talk_clerk() -> void:
 	var p_c := "res://assets/art_han25d/portraits/merchant_chen.webp"
@@ -548,6 +588,10 @@ func _talk_jianye_envoy() -> void:
 	])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("ferry_"):
+		ChaisangFerry.choose(self, choice_id)
+		_refresh_chaisang_visuals()
+		return
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if choice_id == "take_lusu_manifest":
 		if GameState.claim_reward_once("collect_lusu_manifest", {"item": "lusu_cargo_manifest", "wisdom": 3}):

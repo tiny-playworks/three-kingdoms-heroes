@@ -1,0 +1,431 @@
+{
+  "events": {
+    "ferry_shed": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "粮棚北檐木缝里卡着半块杉木船牌，断口呈锯齿状，牌面烙着模糊的「柴」字与三道水波刻痕。",
+          "choices": [
+            {
+              "id": "ferry_look_shed",
+              "label": "抽出来，看清牌背刻字",
+              "style": "jade"
+            },
+            {
+              "id": "ferry_leave",
+              "label": "原样塞回木缝里"
+            }
+          ]
+        }
+      ]
+    },
+    "ferry_shed_read": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "牌背小字被桐油浸过：「白浪矶折缆失货，另一半留东栈桥石栏麻索下，待清欠日合符。」往东栈桥北石栏瞧瞧罢。"
+        }
+      ]
+    },
+    "ferry_shed_matched": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "合拢的杉木船牌",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "把粮棚这半块与栈桥石栏那半块严丝合缝一拼，背字连成一句：「白浪矶失货三担，清欠凭符开栈桥旧粮车底匣。」"
+        }
+      ]
+    },
+    "ferry_shed_again": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "北檐木缝里的半块船牌已记清刻字：「另一半留东栈桥石栏麻索下」。"
+        }
+      ]
+    },
+    "ferry_railing_early": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "东栈桥北石栏",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "石栏铁环缠着一截断麻索，结里藏着半块锯齿杉木牌。背刻「桑」字半边与一行小字：「另一半寄集市平粜粮棚檐下。」"
+        }
+      ]
+    },
+    "ferry_railing_matched": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "合拢的杉木船牌",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "两块杉木断口恰恰咬合！背刻「柴桑」二字与一句暗记：「白浪矶失货三担，清欠凭符开栈桥旧粮车底匣。」"
+        }
+      ]
+    },
+    "ferry_railing_again": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "东栈桥北石栏",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "石栏麻索结里的半块杉木船牌已与粮棚那半块对上，快去瞧瞧栈桥旧粮车的底匣罢。"
+        }
+      ]
+    },
+    "ferry_cart_early": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "栈桥旧粮车底匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "旧粮车轴下藏着一只桐油木匣，锁口刻着双浪暗扣，单靠蛮力撬不开，得寻齐两半柴桑船牌合符方能启匣。"
+        }
+      ]
+    },
+    "ferry_deduce": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "打开的旧粮车底匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "合拢杉木船牌，底匣弹开！里头是一张盖印的「茶盐三担清欠收条」、一张白浪矶暗礁草图，还有几卷新麻绳的货签。",
+          "choices": [
+            {
+              "id": "ferry_guess_debt",
+              "label": "阿远怕债主上门，藏起票据装作仍未还清"
+            },
+            {
+              "id": "ferry_guess_sell",
+              "label": "有人把这批草图留在车底，等着转卖给外乡水匪"
+            },
+            {
+              "id": "ferry_guess_shoal",
+              "label": "阿远已还清旧欠，故意拆牌分藏暗记、只想替白浪矶留个避险灯标",
+              "style": "jade"
+            },
+            {
+              "id": "ferry_leave",
+              "label": "先合上木匣，容我再想想"
+            }
+          ]
+        }
+      ]
+    },
+    "ferry_guess_wrong_debt": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "打开的旧粮车底匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "收条上墨迹干爽，早盖了北地行商的清讫朱印。再看随票夹着的那张白浪矶暗礁草图，不像是逃债之举。"
+        }
+      ]
+    },
+    "ferry_guess_wrong_sell": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "打开的旧粮车底匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "草图标的都是暗礁浅水与夜航停泊避险位，绝非水匪劫船路线。再想想两半船牌为何特意分开收着。"
+        }
+      ]
+    },
+    "ferry_truth_reveal": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "白浪矶清欠收条",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "收条背面写着：「兄长：三担茶盐前岁已连本带利还讫。白浪矶秋雾恶，弟绘礁图留麻绳，望咱渡口再无断缆之人。弟阿远。」"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "白浪矶清欠收条",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "原来集市那位老船夫念叨了半辈子的旧债早已了结！趁还没去告诉他，先想好这笔清账与礁图怎么用最妥帖。"
+        }
+      ]
+    },
+    "ferry_ganning": {
+      "lines": [
+        {
+          "speaker": "甘宁",
+          "title": "锦帆水侠",
+          "portrait": "res://assets/art_han25d/portraits/ganning.webp",
+          "text": "哼，白浪矶那道暗礁我也吃过亏！光点盏破油灯雾大照样看不清，把咱锦帆船上备用的响铜铃挂上礁标，夜航听声绕礁最管用！"
+        }
+      ]
+    },
+    "ferry_lusu": {
+      "lines": [
+        {
+          "speaker": "鲁肃",
+          "title": "江东长者",
+          "portrait": "res://assets/art_han25d/portraits/lusu.webp",
+          "text": "好个知恩图报的阿远！若将修缆、换灯与平粜义仓并作「江渡义修仓」，南北行商过柴桑心里踏实，每份外地货也肯多出些脚利！"
+        }
+      ]
+    },
+    "ferry_choose": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "处置旧债礁图",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "收条与暗礁草图皆在手中，要怎样替阿远和柴桑渡口的船工们办妥这桩心事？",
+          "choices": [
+            {
+              "id": "ferry_shoal_beacon",
+              "label": "出 40 两在白浪矶立起雾夜引航灯（石栏引航可避敌 16 步）",
+              "style": "jade"
+            },
+            {
+              "id": "ferry_rope_coop",
+              "label": "将新麻绳并入船行修缆箱（船行金疮药 35 两、烟雾弹 25 两）"
+            },
+            {
+              "id": "ferry_ganning_bells",
+              "label": "【甘宁】悬锦帆铜铃与引航灯（避敌 24 步 + 金疮药 40 两）",
+              "style": "crimson"
+            },
+            {
+              "id": "ferry_lusu_fund",
+              "label": "【鲁肃】立江渡义修仓（柴桑售外地商货每份多赚 6 两）",
+              "style": "jade"
+            },
+            {
+              "id": "ferry_leave",
+              "label": "容我再斟酌片刻"
+            }
+          ]
+        }
+      ]
+    },
+    "ferry_pick_shoal_beacon": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "白浪矶雾夜引航灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "请码头工匠照阿远草图在白浪矶支起防风灯架，四十两银子购足冬春桐油。栈桥北石栏也挂起对照灯笼，引航时可避敌 16 步。去告诉老船夫罢！"
+        }
+      ]
+    },
+    "ferry_pick_rope_coop": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "船行修缆互助箱",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "把底匣货签和新麻绳交予水坞船行，辟作船工公用修缆药箱。掌柜感念这番义举，今后金疮药只收 35 两、避敌烟雾弹只收 25 两。去告知老船夫罢！"
+        }
+      ]
+    },
+    "ferry_pick_ganning_bells": {
+      "lines": [
+        {
+          "speaker": "甘宁",
+          "title": "锦帆水侠",
+          "portrait": "res://assets/art_han25d/portraits/ganning.webp",
+          "text": "痛快！我亲手把三串锦帆响铃挂上北石栏与白浪矶！风一吹铃声透十里江雾，走夜路稳得很——避敌能保 24 步，船行金疮药也给你算 40 两。快去报信！"
+        }
+      ]
+    },
+    "ferry_pick_lusu_fund": {
+      "lines": [
+        {
+          "speaker": "鲁肃",
+          "title": "江东长者",
+          "portrait": "res://assets/art_han25d/portraits/lusu.webp",
+          "text": "此事办得厚道！我已托人把阿远的礁图挂入义仓，立成「江渡义修仓」。今后你运外地商货来柴桑，每份都能多赚 6 两。快拿船牌去见老船夫罢！"
+        }
+      ]
+    },
+    "ferry_boatman_shoal_beacon": {
+      "lines": [
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "这、这真是咱兄弟俩当年劈开的杉木牌！阿远那傻小子，竟早把三担茶盐还清了……少侠还掏钱在白浪矶立了雾夜引航灯，老汉替全渡口谢过你！"
+        },
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "这瓶金疮药是咱跑江备着的压舱物，请少侠收下！往后离港前尽管去东栈桥北石栏照灯认道，能安生走上 16 步呢。"
+        }
+      ]
+    },
+    "ferry_boatman_rope_coop": {
+      "lines": [
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "阿远早把旧债还清了，还给渡口留了新麻绳！少侠又帮弟兄们在船行搭起修缆互助箱，往后谁也不怕断缆没药医啦。"
+        },
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "这瓶金疮药请少侠务必收下！船行掌柜说了，往后你的金疮药只收 35 两、避敌烟雾弹只收 25 两，算是众船工的一点心意。"
+        }
+      ]
+    },
+    "ferry_boatman_ganning_bells": {
+      "lines": [
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "老天开眼！阿远那小子早清了旧欠，甘大侠还把自家锦帆响铃挂上白浪矶！风起铃响，船工们夜里闭着眼也晓得哪儿是暗礁！"
+        },
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "这瓶金疮药请少侠带在身上！离港前去北石栏听铃引航能避敌 24 步，船行的金疮药也给少侠留着 40 两熟客价。"
+        }
+      ]
+    },
+    "ferry_boatman_lusu_fund": {
+      "lines": [
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "两块船牌合拢了，阿远的欠条也清了，连鲁大善人都肯替咱渡口立「江渡义修仓」……老汉这辈子总算能睡个安稳觉啦！"
+        },
+        {
+          "speaker": "柴桑老船夫",
+          "title": "江口船工",
+          "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
+          "text": "这瓶金疮药少侠一定收着！今后你运外地商货来柴桑，过货的弟兄们都记着你的恩情，每份多帮你卖上 6 两！"
+        }
+      ]
+    },
+    "ferry_railing_beacon_shoal": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "北石栏引航灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "北石栏上的防风灯盏照亮江面，远处白浪矶一点琥珀灯火稳稳浮在雾里，正好照着船队避开暗礁。",
+          "choices": [
+            {
+              "id": "ferry_beacon",
+              "label": "记下灯标安全水道（避敌步数补至 16 步）",
+              "style": "jade"
+            },
+            {
+              "id": "ferry_leave",
+              "label": "暂且留步观江"
+            }
+          ]
+        }
+      ]
+    },
+    "ferry_railing_beacon_ganning": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "北石栏锦帆铃灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "琥珀灯笼旁挂着甘宁留下的锦帆响铜铃，江风过处清越作响，夜航船只皆可听声辨礁、稳避伏险。",
+          "choices": [
+            {
+              "id": "ferry_beacon",
+              "label": "听铃认清暗礁航路（避敌步数补至 24 步）",
+              "style": "jade"
+            },
+            {
+              "id": "ferry_leave",
+              "label": "暂且留步听风"
+            }
+          ]
+        }
+      ]
+    },
+    "ferry_railing_after_rope_coop": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "东栈桥北石栏",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "石栏铁环换上了崭新粗麻索，旁侧挂着块小木牌：「修缆备药在船行，老船夫弟兄共守」。"
+        }
+      ]
+    },
+    "ferry_railing_after_lusu_fund": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "东栈桥北石栏",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "石栏新缚的缆索齐整结实，靠柱贴着「江渡义修仓」的水道牌记，南北商船来往井然。"
+        }
+      ]
+    },
+    "ferry_shed_after_shoal_beacon": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "粮棚檐下新挂了一盏小油灯，合拢的船牌刻在柱旁：「白浪矶灯长明，平安归渡」。"
+        }
+      ]
+    },
+    "ferry_shed_after_rope_coop": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "粮棚北檐挂着两卷备用好麻绳，合拢的船牌留作渡口公记，提醒过往船工勤换旧索。"
+        }
+      ]
+    },
+    "ferry_shed_after_ganning_bells": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "北檐系着一枚小小铜铃作记，船牌合拢后静静悬在下面，随江风轻响。"
+        }
+      ]
+    },
+    "ferry_shed_after_lusu_fund": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "平粜义仓粮棚",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "棚柱钉着鲁肃新立的「江渡义修仓」木签，阿远绘的暗礁草图已誊清供商船免费阅看。"
+        }
+      ]
+    },
+    "ferry_cart_after": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "空了的旧粮车底匣",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "底匣已空，里头只留一张折叠新纸：「三担旧债清讫，弟阿远再拜。愿江口顺风。」"
+        }
+      ]
+    }
+  }
+}

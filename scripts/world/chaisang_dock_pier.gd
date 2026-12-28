@@ -11,12 +11,19 @@ extends ExplorationScene
 #   3. Post-resolution: Gan Ning joins as Wu's 1st hero (`wu: 1/3`, NO premature Zhou Yu senior trigger!),
 #      key-node Autosave fires cleanly, and Dock Quartermaster opens 【锦帆铜铃】 shop + free rest!
 
+const ChaisangFerry := preload("res://scripts/world/chaisang_ferry.gd")
+const RAILING_SPOT := Vector2(760, 416)
+const CART_SPOT := Vector2(545, 488)
+
 var _npc_ganning: CharacterActor
 var _npc_smuggler: CharacterActor
 var _npc_quartermaster: CharacterActor
 var _npc_lumeng: CharacterActor
 var _crate_label: Label
 var _tide_label: Label
+var _ferry_railing_hint: Label
+var _ferry_cart_hint: Label
+var _beacon_glow: Sprite2D
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(360, 560)
@@ -32,6 +39,7 @@ func _build_scene() -> void:
 	water_bg.position = Vector2(0, 0)
 	water_bg.size = Vector2(1800, 1180)
 	water_bg.color = Color(0.208, 0.342, 0.398, 1.0)
+	water_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ground_layer.add_child(water_bg)
 
 	var bg := Sprite2D.new()
@@ -74,7 +82,14 @@ func _build_scene() -> void:
 
 	# Modular Riverside Dock Props (grain carts, stone railings, lanterns, suspicious oil crates)
 	add_iso_prop("grain_cart", Vector2(540, 445), 0.66, make_iso_diamond(Vector2(540, 428), 64.0, 38.0))
+	add_spot_interactable("ferry_cart", CART_SPOT, 52.0)
+	_ferry_cart_hint = add_plaque_label("", CART_SPOT + Vector2(0, 36), 14)
+	_ferry_cart_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_iso_prop("stone_railing", Vector2(760, 385), 0.62, make_iso_diamond(Vector2(730, 368), 62.0, 24.0))
+	add_spot_interactable("ferry_railing", RAILING_SPOT, 50.0)
+	_ferry_railing_hint = add_plaque_label("", RAILING_SPOT + Vector2(0, 36), 14)
+	_ferry_railing_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beacon_glow = _make_beacon_glow(Vector2(760, 365))
 	add_iso_prop("stone_lantern", Vector2(465, 625), 0.60, make_iso_diamond(Vector2(465, 616), 24.0, 24.0))
 	add_iso_prop("dock_cargo", Vector2(985, 625), 0.48, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
 	_crate_label = add_plaque_label("？可疑火油货箱", Vector2(985, 495), 14, Color(1.0, 0.72, 0.34))
@@ -100,6 +115,33 @@ func _build_scene() -> void:
 
 	_refresh_pier_visuals()
 	call_deferred("_check_post_battle_oath")
+
+func _make_beacon_glow(pos: Vector2) -> Sprite2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	g.colors = PackedColorArray([Color(1.0, 0.88, 0.46, 0.64), Color(0.98, 0.68, 0.24, 0.26), Color(0.98, 0.60, 0.18, 0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 96
+	tex.height = 96
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var sp := Sprite2D.new()
+	sp.texture = tex
+	sp.position = pos
+	sp.visible = false
+	fg_layer.add_child(sp)
+	return sp
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if player:
+		var free_ui := not dialogue.is_open() and not hud.is_modal_open()
+		if _ferry_railing_hint:
+			_ferry_railing_hint.visible = player.position.distance_to(RAILING_SPOT) < 135.0 and free_ui
+		if _ferry_cart_hint:
+			_ferry_cart_hint.visible = player.position.distance_to(CART_SPOT) < 135.0 and free_ui
 
 func _add_water_mooring_ripples(center: Vector2, radii: Vector2) -> void:
 	var n := Node2D.new()
@@ -128,6 +170,12 @@ func _refresh_pier_visuals() -> void:
 		_crate_label.text = "✓ 伪商赃物已查封" if (resolved or GameState.has_item("fake_oil_seal")) else "？可疑火油货箱"
 	if _tide_label:
 		_tide_label.text = "✓ 潮信木桩（已得图志）" if GameState.claimed_rewards.has("collect_book_river_tides") else "✦ 柴桑潮信木桩（勘水志）"
+	if _ferry_railing_hint:
+		_ferry_railing_hint.text = ChaisangFerry.railing_hint()
+	if _ferry_cart_hint:
+		_ferry_cart_hint.text = ChaisangFerry.cart_hint()
+	if _beacon_glow:
+		_beacon_glow.visible = ChaisangFerry.has_beacon_glow()
 	if _npc_ganning:
 		_npc_ganning.visible = not recruited
 		if _npc_ganning.visible:
@@ -157,6 +205,12 @@ func _on_portal_entered(portal_id: String) -> void:
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
 	match id:
+		"ferry_railing":
+			dialogue.start_dialogue(ChaisangFerry.railing())
+			_refresh_pier_visuals()
+		"ferry_cart":
+			dialogue.start_dialogue(ChaisangFerry.cart())
+			_refresh_pier_visuals()
 		"oil_crate_spot":
 			_inspect_oil_crates()
 		"ganning":
@@ -235,12 +289,18 @@ func _talk_smuggler() -> void:
 func _talk_quartermaster() -> void:
 	var p_q := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	var ls_need_pact := bool(GameState.world_flags.get("chaisang_lusu_started", false)) and not bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) and not GameState.has_item("chaisang_freight_pact")
+	var balm_p := ChaisangFerry.balm_price()
+	var smoke_p := ChaisangFerry.smoke_price()
 	if not bool(GameState.world_flags.get("chaisang_ganning_resolved", false)):
 		var pre_choices: Array = [
 			{"id": "open_trade_chaisang", "label": "【柴桑货栈】买卖特产（柴桑银鱼 / 高价收汝南药材）", "style": "crimson"}
 		]
 		if ls_need_pact and bool(GameState.world_flags.get("chaisang_boatman_pledged", false)):
 			pre_choices.append({"id": "qm_discuss_lusu_pact", "label": "【鲁肃平粜】携老船夫之诺，商议「柴桑水运平粜义约」打破粮商垄断！", "style": "jade"})
+		if ChaisangFerry.has_supply_discount():
+			pre_choices.append({"id": "buy_balm", "label": "购「金疮药」（%d两，回65气血）" % balm_p, "style": "jade"})
+			if ChaisangFerry.route() == "rope_coop":
+				pre_choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（%d两，大地图脱身并避敌28步）" % smoke_p, "style": "jade"})
 		pre_choices.append({"id": "cs_leave", "label": "我先去帮甘大侠查清失米冤案"})
 		dialogue.start_dialogue([{
 			"speaker": "水坞船行掌柜", "title": "柴桑船行", "portrait": p_q,
@@ -254,8 +314,8 @@ func _talk_quartermaster() -> void:
 	choices.append({"id": "open_trade_chaisang", "label": "【柴桑货栈】江口特产买卖（柴桑银鱼 / 高价收汝南药材）", "style": "crimson"})
 	choices.append({"id": "buy_bell", "label": "购「锦帆铜铃」（135两，饰品：速+10、JP+15%）", "style": "crimson"})
 	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，回35内力）", "style": "jade"})
-	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图脱身并避敌28步）", "style": "jade"})
-	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，回65气血）", "style": "jade"})
+	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（%d两，大地图脱身并避敌28步）" % smoke_p, "style": "jade"})
+	choices.append({"id": "buy_balm", "label": "购「金疮药」（%d两，回65气血）" % balm_p, "style": "jade"})
 	choices.append({"id": "free_rest", "label": "【免费歇脚】在船行歇息整备（补满气血内力）", "style": "jade"})
 	choices.append({"id": "cs_leave", "label": "多谢掌柜，告辞"})
 	var greeting := "柴桑江口千帆重开，鲁子敬先生的平粜义仓与咱船行联营后生意红火极了！少侠随时来船行整备行商！（当前银两：%d 两）" % GameState.gold if bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) else "柴桑江口千帆重开！少侠与甘大侠往来荆吴水路，随时来船行歇脚补给！（当前银两：%d 两）" % GameState.gold
@@ -402,11 +462,16 @@ func _complete_lumeng_rescue(method: String) -> void:
 	dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("ferry_"):
+		ChaisangFerry.choose(self, choice_id)
+		_refresh_pier_visuals()
+		return
 	var p_q := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	if choice_id == "open_trade_chaisang":
+		var fund_note := " 有义修仓护航，外地商货每份再多算 6 两！" if ChaisangFerry.has_trade_bonus() else ""
 		dialogue.start_dialogue([{
 			"speaker": "水坞船行掌柜", "title": "柴桑江口货栈", "portrait": p_q,
-			"text": "江口风干【柴桑江干银鱼】（58两/筐）北上槐荫或许昌可卖近百两！眼下江风湿冷，船工急缺北方干药——若有【汝南茯苓药材】，小号立出高价全收！（当前银两：%d 两）" % GameState.gold,
+			"text": "江口风干【柴桑江干银鱼】（58两/筐）北上槐荫或许昌可卖近百两！眼下江风湿冷，船工急缺北方干药——若有【汝南茯苓药材】，小号立出高价全收！%s（当前银两：%d 两）" % [fund_note, GameState.gold],
 			"choices": TradeSystem.build_trade_choices(GameState, "chaisang")
 		}])
 		return
@@ -471,19 +536,21 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			else:
 				hud.show_toast("银两不足（需 45 两）。")
 		"buy_smoke":
-			if GameState.gold >= 35:
-				GameState.gold -= 35
+			var sm_p := ChaisangFerry.smoke_price()
+			if GameState.gold >= sm_p:
+				GameState.gold -= sm_p
 				GameState.add_item("smoke_bomb", 1)
-				hud.show_toast("购得「避敌烟雾弹」×1（银两 -35）")
+				hud.show_toast("购得「避敌烟雾弹」×1（银两 -%d）" % sm_p)
 			else:
-				hud.show_toast("银两不足（需 35 两）。")
+				hud.show_toast("银两不足（需 %d 两）。" % sm_p)
 		"buy_balm":
-			if GameState.gold >= 50:
-				GameState.gold -= 50
+			var bm_p := ChaisangFerry.balm_price()
+			if GameState.gold >= bm_p:
+				GameState.gold -= bm_p
 				GameState.add_item("jinchuang_balm", 1)
-				hud.show_toast("购得「金疮药」×1（银两 -50）")
+				hud.show_toast("购得「金疮药」×1（银两 -%d）" % bm_p)
 			else:
-				hud.show_toast("银两不足（需 50 两）。")
+				hud.show_toast("银两不足（需 %d 两）。" % bm_p)
 		"free_rest":
 			GameState.heal_party_full()
 			hud.show_toast("在柴桑水坞船行休整片刻，全队气血与内力已回满！")
