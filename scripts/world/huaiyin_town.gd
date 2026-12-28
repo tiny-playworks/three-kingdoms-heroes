@@ -1,167 +1,236 @@
-extends ExplorationScene
+extends "res://scripts/world/huaiyin_scene.gd"
 
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
-const WELL := Vector2(1092, 760)
-var _well_hint: Label
-var _well_bowls: Array[Sprite2D] = []
-var _well_footprint: PackedVector2Array
-const SHOP_DOOR := Rect2(1196, 695, 92, 60)
+const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 
 var _facades: Array[Sprite2D] = []
 var _npc_zhou: CharacterActor
 var _npc_chen: CharacterActor
 var _npc_refugee: CharacterActor
 var _npc_courier: CharacterActor
-var _shrine_sparkle: Label
 var _grain_cart_prop: Sprite2D
 var _cart_bowls: Array[Sprite2D] = []
+var _well_bowls: Array[Sprite2D] = []
+var _well_record: Dictionary
+
+func _p(u: float, v: float) -> Vector2:
+	return Paving.point(u, v)
 
 func _get_default_spawn() -> Vector2:
-	return Vector2(930, 650)
+	return _p(120, 800)
+
+func _spawn_player() -> void:
+	# R42 street saves and old return-stack entries use x <= 1780. The new
+	# street occupies a disjoint range, so an updated position never remaps.
+	var old := SceneRouter.pending_spawn
+	if old.x >= 0 and old.x < 1900:
+		var anchors := {
+			Vector2(930, 650): _get_default_spawn(), Vector2(905, 575): _p(396, 338),
+			Vector2(1175, 760): _p(1370, 274), Vector2(1215, 748): _p(1370, 274),
+			Vector2(1180, 770): _p(1980, 805), Vector2(1260, 815): _p(2185, 805),
+			Vector2(585, 725): _p(445, 919), Vector2(1035, 675): _p(1430, 1050),
+			Vector2(1092, 760): _p(1420, 1220), Vector2(675, 922): _p(1530, 1285),
+			Vector2(1445, 505): _p(1480, 60), Vector2(1175, 442): _p(1360, 480),
+			Vector2(225, 298): _p(-166, 800), Vector2(1460, 930): _p(2270, 800)
+		}
+		var nearest := INF
+		for before: Vector2 in anchors:
+			var d := old.distance_squared_to(before)
+			if d < nearest:
+				nearest = d
+				SceneRouter.pending_spawn = anchors[before]
+	super._spawn_player()
 
 func _build_scene() -> void:
-	map_bounds = Rect2(140, 220, 1640, 880)
+	_street = true
+	map_bounds = Rect2(1940, 210, 5240, 2790)
+	walkable_polygons.append(make_iso_diamond(_p(1075, 825), 1405, 1105))
 	hud.set_scene_title("汝南 · 槐荫镇")
+	ground_layer.add_child(Paving.new())
+	_build_blocks()
+	_build_yards()
+	_people()
+	_neighbors()
 
-	# Painterly @han_25d_town 2:1 isometric flagstone crossroads ground
-	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/art_han25d/scenes/huaiyin_iso_ground.webp")
-	bg.centered = false
-	ground_layer.add_child(bg)
+	_door("enter_tavern", "醉月酒肆", _p(328, 318), Vector2(136, 76))
+	_door("enter_shop", "百工药肆", _p(1300, 267), Vector2(150, 74))
+	_door("exit_to_overworld", "出镇上官道", _p(-256, 800), Vector2(154, 100))
+	_door("go_gudu_battle", "南郊古渡", _p(2400, 800), Vector2(154, 106))
+	_refresh_world_visuals()
 
-	# --- 4 REAL SLICED @han_25d_town ISOMETRIC BUILDINGS (True 2:1 Diamond Footprints + Y-Sort) ---
-	# 1. Zuiyue Tavern / Tea House (SE-facing, NW side of central plaza)
-	_facades.append(add_iso_building(
-		"tea_tavern",
-		Vector2(760, 520),
-		0.76,
-		make_iso_diamond(Vector2(792, 442), 115.0, 140.0),
-		Vector2(0, 18)
-	))
-	add_plaque_label("▲ 进醉月酒肆", Vector2(886, 522), 15, Color(1.0, 0.92, 0.62), ground_layer)
+func _door(id: String, title: String, at: Vector2, extent: Vector2) -> void:
+	add_portal(id, Rect2(at - extent * 0.5, extent), title)
+	var door: Dictionary = portals.back()
+	door.landing = at
+	door.hit = Rect2(door.rect).expand(at - Vector2(0, 114))
 
-	# 2. Apothecary / Merchant Chen's Shop (SE-facing, NE along main stone avenue)
-	_facades.append(add_iso_building(
-		"apothecary",
-		Vector2(1170, 355),
-		0.72,
-		make_iso_diamond(Vector2(1170, 285), 110.0, 130.0),
-		Vector2(0, 14)
-	))
+# Pivot at the footprint centre. Source pixels for the footprint are
+# independent of the roof height and the buildings' different art anchors.
+func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int, b: int) -> void:
+	var origin := _p(u, v)
+	var meta: Dictionary = DirectionalSprite2D.load_manifest().buildings[key]
+	var offset := Vector2(meta.anchor_x, meta.anchor_y) - centre
+	var footprint := make_iso_diamond(origin, a, b)
+	var facade := add_iso_building(key, origin, scale_v, footprint, offset)
+	_facades.append(facade)
 
-	# 3. Residence / Elder Zhou's Hall (SE-facing, SW along main stone avenue)
-	_facades.append(add_iso_building(
-		"residence",
-		Vector2(430, 710),
-		0.72,
-		make_iso_diamond(Vector2(458, 635), 110.0, 132.0),
-		Vector2(0, 14)
-	))
+func _build_blocks() -> void:
+	# The tea house fronts the west alley. Across it, the drying yard leads
+	# through to the apothecary. The forge opens directly on the old road.
+	_house("tea_tavern", 75, 315, 1.38, Vector2(260, 345), 174, 213)
+	_house("apothecary", 1050, 280, 1.36, Vector2(265, 400), 183, 218)
+	_house("weapon_shop", 1870, 430, 1.34, Vector2(270, 364), 182, 203)
+	_house("residence", 80, 1230, 1.27, Vector2(279, 394), 168, 205)
+	_house("nanyang_residence", 1000, 1210, 1.28, Vector2(280, 301), 190, 178)
+	_house("chaisang_residence", 1940, 1200, 1.24, Vector2(196, 406), 139, 139)
+	_house("residence", 1870, -104, 1.17, Vector2(279, 394), 158, 190)
+	_house("nanyang_residence", 2350, 244, 1.12, Vector2(280, 301), 171, 152)
+	_house("residence", 645, 1878, 1.17, Vector2(279, 394), 158, 188)
+	_house("chaisang_residence", -237, 1585, 1.1, Vector2(196, 406), 125, 122)
+	_house("nanyang_residence", 1610, 1930, 1.2, Vector2(280, 301), 173, 162)
+	_house("residence", 2395, 1430, 1.26, Vector2(279, 394), 170, 197)
+	_house("nanyang_residence", -95, -208, 1.16, Vector2(280, 301), 168, 168)
+	# Roofs on the far side of the lanes continue past the camera limits.
+	for u in [402, 1020, 1510, 2240]:
+		_house("residence", u, -558, 1.16, Vector2(279, 394), 158, 188)
+	for v in [194, 723, 1240, 1860]:
+		_house("nanyang_residence", -645, v, 1.24, Vector2(280, 301), 180, 174)
+	for pt in [Vector2(610, 75), Vector2(2150, 1100), Vector2(1308, 1038), Vector2(149, 1668),
+			Vector2(280, 1885), Vector2(2170, 1780), Vector2(1760, 1580), Vector2(-180, 486),
+			Vector2(-230, 1035), Vector2(735, -243), Vector2(2210, 581), Vector2(1200, 1770)]:
+		_tree(_p(pt.x, pt.y))
+	for u in range(-324, 3000, 284):
+		_tree(_p(u, 2170 + 43 * sin(u)))
+	for v in range(-440, 2200, 310):
+		_tree(_p(2710 + 57 * cos(v), v))
 
-	# 4. Weapon Shop / Apothecary & Smithy (SW-facing, NE side of SE cross-street -> REAL ENTERABLE SUBSCENE!)
-	_facades.append(add_iso_building(
-		"weapon_shop",
-		Vector2(1305, 720),
-		0.74,
-		make_iso_diamond(Vector2(1322, 640), 120.0, 118.0),
-		Vector2(0, 14)
-	))
-	add_plaque_label("▲ 进百工药肆", Vector2(1242, 745), 15, Color(1.0, 0.92, 0.62), ground_layer)
+func _tree(at: Vector2) -> void:
+	var scale_v := 1.02 + sin(at.x) * 0.17
+	var tree := add_iso_prop("ancient_locust_tree", at, scale_v, make_iso_diamond(at - Vector2(0, 23), 42, 44))
+	tree.modulate = Color(0.92 + 0.07 * sin(at.y), 0.97, 0.89)
+	_facades.append(tree)
 
-	# --- REAL B3 Magenta-Keyed Huaiyin Props (ZERO cartoon SVGs left in Huaiyin Town!) ---
-	# Ancient Locust Tree: full tree in Y-Sort + pixel-exact upper canopy split in foreground layer!
-	add_iso_prop("ancient_locust_tree", Vector2(780, 920), 0.78, make_iso_diamond(Vector2(780, 898), 44.0, 32.0))
-	add_iso_prop("ancient_locust_tree_upper", Vector2(780, 920), 0.78, PackedVector2Array(), fg_layer)
+func _object(key: String, u: int, v: int, factor: float, a: int, b: int) -> Sprite2D:
+	var at := _p(u, v)
+	var sp := add_iso_prop(key, at, factor, make_iso_diamond(at - Vector2(0, b * 0.46), a, b))
+	_facades.append(sp)
+	return sp
 
-	# Interactive Stone Shrine Niche beside Ancient Tree
-	add_iso_prop("shrine_niche", Vector2(675, 922), 0.64, make_iso_diamond(Vector2(675, 906), 34.0, 28.0))
-	_shrine_sparkle = add_plaque_label("✦ 古槐石龛", Vector2(675, 792), 14, Color(1.0, 0.90, 0.44))
-	add_spot_interactable("shrine_scroll", Vector2(675, 922), 82.0)
+func _spot(id: String, title: String, at: Vector2, radius: float) -> void:
+	add_spot_interactable(id, at, radius)
+	var record: Dictionary = interactables.back()
+	record.hint = title
 
-	# Village Well & Courier Signpost (NE road pointing to future regions)
-	_well_footprint = make_iso_diamond(Vector2(1090, 737), 29.0, 26.0)
-	add_iso_prop("village_well", Vector2(1070, 760), 0.64, _well_footprint)
-	for i in 2:
-		var cup := add_prop("res://assets/art_han25d/props/zhou_empty.webp", Vector2(1089 + i * 21, 761), 180 + i * 9, 0.23)
-		cup.region_enabled = true
-		cup.region_rect = Rect2(i * 96, 0, 96, 80)
-		cup.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_well_bowls.append(cup)
-	add_spot_interactable("well_bowl", WELL, 54.0)
-	_well_hint = add_plaque_label("", WELL + Vector2(0, 42), 14)
-	_well_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	add_iso_prop("courier_signpost", Vector2(1525, 455), 0.70, make_iso_diamond(Vector2(1525, 446), 22.0, 18.0))
-	add_plaque_label("许昌 · 南阳 / 长沙 · 建业", Vector2(1525, 322), 13, Color(0.98, 0.90, 0.66))
-	add_spot_interactable("east_signpost", Vector2(1525, 455), 92.0)
-
-	# NW Road Exit label back to Local Overworld Map (Cloud Valley / Four Directions)
-	add_plaque_label("↖ 出镇上官道 · 返回中原大地图", Vector2(280, 315), 16, Color(0.99, 0.93, 0.70), ground_layer)
-
-	# South-East Crossroad Exit label to Gudu Battlefield
-	add_plaque_label("↘ 往南郊 · 古渡枯林", Vector2(1445, 920), 19, Color(0.99, 0.94, 0.76), ground_layer)
-
-	# Post-Victory Grain Cart (real B3 prop, appears in central stone plaza after winning battle!)
-	_grain_cart_prop = add_iso_prop("grain_cart", Vector2(920, 642), 0.68)
-	# Five reserved portions along the stone seam. Both rows share the same feet.
+func _build_yards() -> void:
+	# From the road the player sees the bowls before seeing the missing cart.
+	if GameState.quest_stage >= 3:
+		_grain_cart_prop = _object("grain_cart", 150, 1015, 0.88, 52, 70)
+	_object("grain_sacks", 238, 977, 0.55, 42, 42)
 	for i in 5:
-		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", Vector2(544, 782) + Vector2(22, -11) * i, 34, 0.246)
-		bowl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", _p(360, 1060 - 26 * i), 34, 0.292)
 		bowl.region_enabled = true
 		bowl.region_rect = Rect2(96 * i, 0, 96, 80)
 		_cart_bowls.append(bowl)
+	var well := _p(1325, 1270)
+	_object("village_well", 1325, 1270, 0.91, 50, 55)
+	for i in 2:
+		var cup := add_prop("res://assets/art_han25d/props/zhou_empty.webp", well + Vector2(25 + i * 27, 4), 180 + i * 9, 0.29)
+		cup.region_enabled = true
+		cup.region_rect = Rect2(i * 96, 0, 96, 80)
+		_well_bowls.append(cup)
+	_spot("well_bowl", "井沿的瓷碗", well + Vector2(26, -9), 69)
+	_well_record = interactables.back()
+	_object("shrine_niche", 1600, 1305, 0.87, 29, 39)
+	_spot("shrine_scroll", "古槐石龛", _p(1600, 1305), 59)
+	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
+	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
+	_object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
+	_object("grain_sacks", 636, 606, 0.59, 38, 48)
+	_object("dock_cargo", 799, 550, 0.69, 41, 51)
+	_object("grain_cart", 652, 1430, 0.93, 58, 72)
+	_object("grain_sacks", 700, 1320, 0.55, 39, 41)
+	_object("dock_cargo", 1972, 1497, 0.65, 46, 54)
+	_object("scroll_table", 645, 982, 0.66, 58, 40)
+	_object("training_dummy", 2090, 450, 0.72, 27, 34)
+	_object("stone_lantern", 298, 520, 0.54, 22, 24)
+	_object("stone_lantern", 1244, 442, 0.52, 24, 22)
+	for u in [-225, 2350]:
+		for v in [642, 955]:
+			_object("stone_lantern", u, v, 0.73, 30, 28)
+		_object("courier_signpost", u + 100, 645, 0.87, 22, 22)
+		var words := "↖ 官道" if u < 0 else "古渡 ↘"
+		var plaque := add_plaque_label(words, _p(u + 100, 645) - Vector2(0, 162), 12)
+		plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for u in [822, 961, 1100]:
+		_object("stone_railing", u, 1510, 0.55, 70, 15)
 
-	# --- REAL B2 @han_25d_town Town Residents (keyed from huaiyin_town_npc_sheet.webp; ashun fixed to SE top row!) ---
-	_npc_zhou = add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", Vector2(585, 725), "", "SE", 0.47)
-	_npc_chen = add_npc("merchant_chen", "游商陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SE.webp", Vector2(1175, 442), "", "SE", 0.47)
-	_npc_refugee = add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", Vector2(1035, 675), "", "SW", 0.47)
-	_npc_courier = add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1445, 505), "", "SE", 0.47)
+func _people() -> void:
+	_npc_zhou = add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", _p(357, 901), "", "SE", 0.47)
+	_npc_chen = add_npc("merchant_chen", "游商陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", _p(1335, 433), "", "SW", 0.47)
+	_npc_refugee = add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1400, 1090), "", "SW", 0.47)
+	_npc_courier = add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
+	for it in interactables:
+		if it.node != null:
+			it.radius = 60.0
 
-	# --- Portals (Multi-Scene City Network with Return Stack!) ---
-	# NW road exit to Unified Overworld Map
-	add_portal("exit_to_overworld", Rect2(140, 250, 170, 95), "中原大地图")
-	# Tavern front stone steps portal
-	add_portal("enter_tavern", Rect2(842, 475, 92, 58), "醉月酒肆")
-	# Apothecary / Smithy Shop doorway portal
-	add_portal("enter_shop", SHOP_DOOR, "百工药肆")
-	# SE road exit to Gudu Battlefield
-	add_portal("go_gudu_battle", Rect2(1380, 880, 180, 90), "古渡枯林")
-
-	_refresh_world_visuals()
+func _neighbors() -> void:
+	# Two wardens follow the lane in opposite shifts. No dialogue or rewards
+	# are launched by crossing their paths.
+	_resident("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"),
+		"进镇可有歇脚的地方？", "顺着这条石板路，见五只碗就往右上手看。挑着茶旗、挂两盏灯的，便是醉月酒肆。", "那五个孩子都回来了。周伯还留着一排碗，谁路过都能讨口热的。")
+	_resident("basket", "送菜的阿绫", "courier_ashun", _p(424, 578), "SE", Color("6e925e"),
+		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。")
+	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(308, 1224), "SE", Color("9b633b"),
+		"那五只碗，是你烧的？", "底下有个歪月牙的才是我的。井边那只缺口的，可比我这窑还老。", "五只碗都盛上饭了！这回该我添几只大的。")
+	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(493, 1492), "SW", Color("465d91"),
+		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。绕过车棚那道矮栏就是我家。")
+	_resident("axle", "修车的阎五", "sandbar_oarsman", _p(784, 1399), "SW", Color("a55b36"),
+		"这根木料要做什么？", "车辕。去古渡那辆旧的裂了道缝，等它回来，正好换上。", "你瞧，新辕上这五道浅印，是他们一人凿了一刀。")
+	_resident("mill", "粮行伙计 · 满斗", "merchant_chen", _p(567, 647), "SE", Color("b59342"),
+		"你在袋口数什么？", "绳结。单扣是粟，双扣是黍。井边的粥得两样掺着，才香。", "今儿不用数了，先搬去周伯那儿，灶上正缺米。")
+	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),
+		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。")
+	_resident("writer", "代笔人 · 赵翁", "elder_zhou", _p(604, 948), "SE", Color("364d63"),
+		"写封家书收多少？", "平安两字，不收。要是开了头又舍不得搁笔，替我研一砚墨就成。", "今早一连写了五封报平安的信。手都酸了，还想再写。")
+	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1165, 636), "SE", Color("86713a"),
+		"这小包是药种？", "紫苏。上头晒药的铺子也收。循着檐下那串干叶子去找。")
+	_resident("apprentice", "采药人 · 陶青", "courier_ashun", _p(818, 130), "SE", Color("337167"),
+		"篮底怎么尽是碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
+	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1100, -74), "SW", Color("834c47"),
+		"这秤杆上为何拴块布？", "孙儿做的记号。阴天眼神不好，摸一摸也不会短人家的斤两。")
+	_resident("smith", "铁匠 · 鲁师傅", "sandbar_oarsman", _p(1860, 689), "SW", Color("663b2f"),
+		"炉边这些兵甲可卖？", "尽管挑。")
+	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
+		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。", Vector2(290, -145))
+	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1820, 1520), "NE", Color("525b7c"),
+		"这批货是往哪儿送？", "柴桑。扁担一头挑盐鱼，另一头可得离药材远些。", "", Vector2(122, -61))
+	_resident("wash", "浣衣人 · 杏儿", "liu_erniang", _p(1490, 1454), "SE", Color("418477"),
+		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
+	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2295, 1154), "SW", Color("6f5248"),
+		"今日还有船吗？", "船在，人不敢去。想听渡上的动静，问那边守石灯的。", "赶得巧，傍晚我就去撑第一班。")
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	# A roof can cover the player while talking to the courier behind the shop.
-	# Only fade an opaque foreground pixel, leaving collision and Y-sort intact.
+	if not is_inside_tree():
+		return
+	# Keep the near street legible behind the opposite eaves. Only the
+	# foreground painted area is involved, never its transparent padding.
+	var targets: Array[Vector2] = [player.position]
+	for it in interactables:
+		if it.node != null and player.position.distance_squared_to(it.pos) < 235.0 * 235.0:
+			targets.append(it.pos)
 	for facade in _facades:
 		if not facade:
 			continue
-		var behind := player.position.y < facade.position.y
-		var chest := facade.to_local(player.global_position - Vector2(0, 44))
-		var covered := behind and facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest)
-		facade.self_modulate.a = move_toward(facade.self_modulate.a, 0.32 if covered else 1.0, delta * 5.0)
-	_well_hint.visible = player.position.distance_to(WELL) < 130 and not dialogue.is_open() and not hud.is_modal_open()
-
-func _crosses_well(target: Vector2) -> bool:
-	for i in _well_footprint.size():
-		if Geometry2D.segment_intersects_segment(player.position, target, _well_footprint[i - 1], _well_footprint[i]) != null:
-			return true
-	return false
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	# Stand beside the rim, clear of the woman behind it. From the shop,
-	# approach her on the street side instead of walking into the well.
-	if pending_interact_id == "well_bowl" and player.position.x < 1035:
-		click_target = Vector2(1026, 775)
-	elif pending_interact_id == "refugee_woman" and _crosses_well(click_target):
-		click_target = _npc_refugee.position + Vector2(64, -8)
-
-func _move_player(step: Vector2, forced_dir: String = "") -> void:
-	if forced_dir == "" and SHOP_DOOR.has_point(click_target) and player.position.x < WELL.x and _crosses_well(click_target):
-		var around := Vector2(WELL.x, 790 if player.position.y > 737 else 685)
-		step = player.position.direction_to(around) * step.length()
-	super._move_player(step, forced_dir)
+		var fade := false
+		for feet in targets:
+			if feet.y >= facade.position.y:
+				continue
+			var chest := facade.to_local(feet - Vector2(0, 52))
+			if facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest):
+				fade = true
+				break
+		facade.self_modulate.a = move_toward(facade.self_modulate.a, 0.21 if fade else 1.0, delta * 5.0)
 
 func _refresh_well() -> void:
 	var returned := GameState.claimed_rewards.has("bowl_return")
@@ -169,7 +238,7 @@ func _refresh_well() -> void:
 	if BorrowedBowl.route() == "pot":
 		for cup in _well_bowls:
 			cup.texture = preload("res://assets/art_han25d/props/zhou_millet.webp")
-	_well_hint.text = "井沿上有两只碗" if returned else "井沿上搁着一只碗"
+	_well_record.hint = "井沿上有两只碗" if returned else "井沿上搁着一只碗"
 
 func _refresh_world_visuals() -> void:
 	_refresh_well()
@@ -182,31 +251,6 @@ func _refresh_world_visuals() -> void:
 		bowl.texture = bowls
 	if _grain_cart_prop:
 		_grain_cart_prop.visible = post_victory
-	if _shrine_sparkle:
-		_shrine_sparkle.visible = not GameState.collected_spots.has("huaiyin_shrine_scroll")
-
-	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("runan_land_counterfoil") and not bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)):
-		_npc_zhou.set_bubble("！鱼鳞原簿")
-	elif GameState.quest_stage == 0:
-		_npc_zhou.set_bubble("！粮车失事")
-	elif GameState.quest_stage == 3:
-		_npc_zhou.set_bubble("！凯旋复命")
-	else:
-		_npc_zhou.set_bubble("")
-
-	if not GameState.collected_spots.has("chen_salt_ledger") and GameState.quest_stage <= 2:
-		_npc_chen.set_bubble("？黑风线索")
-	else:
-		_npc_chen.set_bubble("")
-
-	if not GameState.claimed_rewards.has("comfort_refugee") and not post_victory:
-		_npc_refugee.set_bubble("？押粮车夫")
-	elif post_victory:
-		_npc_refugee.set_bubble("喜极而泣")
-	else:
-		_npc_refugee.set_bubble("")
-
-	_npc_courier.set_bubble("九州驿报")
 
 func _on_portal_entered(portal_id: String) -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -215,13 +259,13 @@ func _on_portal_entered(portal_id: String) -> void:
 		SceneRouter.leave_subscene("overworld_map", Vector2(6855, 3575), "SW")
 	elif portal_id == "enter_tavern":
 		AudioManager.play_sfx("click")
-		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", Vector2(905, 575), "SE", "tavern_door")
+		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", _p(422, 336), "SE", "tavern_door")
 	elif portal_id == "enter_shop":
 		AudioManager.play_sfx("click")
-		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", Vector2(1175, 760), "SW", "shop_door")
+		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", _p(1404, 280), "SW", "shop_door")
 	elif portal_id == "go_gudu_battle":
 		if GameState.quest_stage >= 3:
-			player.position = Vector2(1320, 845)
+			player.position = _p(2270, 800)
 			dialogue.start_dialogue([{
 				"speaker": "{player_name}",
 				"title": "浑仪游侠",
@@ -229,7 +273,7 @@ func _on_portal_entered(portal_id: String) -> void:
 				"text": "古渡枯林的黑风寨已被肃清，粮车也已平安运回槐荫镇。不妨先在镇中叙话整备，或从西北官道返回大地图重访云谷。"
 			}])
 		elif not GameState.has_hero("xu_chu"):
-			player.position = Vector2(1320, 845)
+			player.position = _p(2270, 800)
 			dialogue.start_dialogue([{
 				"speaker": "{player_name}",
 				"title": "强敌预警 · 南郊古渡",
@@ -242,10 +286,12 @@ func _on_portal_entered(portal_id: String) -> void:
 			}])
 		else:
 			AudioManager.play_sfx("click")
-			SceneRouter.start_battle({"return_scene": "huaiyin_town", "return_pos": Vector2(1260, 815)})
+			SceneRouter.start_battle({"return_scene": "huaiyin_town", "return_pos": _p(2210, 800)})
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
+	if id != "smith" and _talk_neighbor(id):
+		return
 	match id:
 		"well_bowl":
 			var was_returned := GameState.claimed_rewards.has("bowl_return")
@@ -263,13 +309,12 @@ func _trigger_interact(id: String) -> void:
 			_talk_courier()
 		"shrine_scroll":
 			_inspect_shrine()
-		"weapon_shop_rack":
+		"smith", "weapon_shop_rack":
 			_inspect_weapon_shop()
 
 func _inspect_weapon_shop() -> void:
-	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	dialogue.start_dialogue([{
-		"speaker": "槐荫铁匠师傅", "title": "槐荫兵器铺", "portrait": p_lin,
+	dialogue.start_dialogue([DialogueBox.player_line("师傅，可有趁手的兵器和护身衣？"), {
+		"speaker": "鲁师傅", "title": "槐荫兵器铺",
 		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！购置后记得在「装备」页穿戴，临阵属性即刻生效！（当前银两：%d 两）" % GameState.gold,
 		"choices": [
 			{"id": "buy_jinggang_sword", "label": "购「精钢游侠剑」（150两，兵器：攻+9、速+5，主角用）", "style": "crimson"},
@@ -486,10 +531,10 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				hud.show_toast("银两不足（需 80 两）。")
 		"town_gudu_solo":
 			GameState.route_choice = "assault"
-			EncounterSystem.snapshot_return_point("huaiyin_town", Vector2(1260, 815), GameState.player_dir)
+			EncounterSystem.snapshot_return_point("huaiyin_town", _p(2210, 800), GameState.player_dir)
 			SceneRouter.start_battle({
 				"mode": "story",
 				"is_story_battle": false,
 				"return_scene": "huaiyin_town",
-				"return_pos": Vector2(1260, 815)
+				"return_pos": _p(2210, 800)
 			})

@@ -37,9 +37,10 @@ func _ready() -> void:
 	_build_top_bar()
 	_prompt = Label.new()
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt.add_theme_stylebox_override("normal", UITheme.make_wood_panel(Color(0.16, 0.095, 0.05, 0.96), Color(0.86, 0.65, 0.31), 2, 6))
+	_prompt.add_theme_color_override("font_outline_color", Color(0.12, 0.075, 0.04, 0.96))
+	_prompt.add_theme_constant_override("outline_size", 4)
 	_prompt.add_theme_color_override("font_color", Color(1.0, 0.94, 0.70))
-	_prompt.add_theme_font_size_override("font_size", 16)
+	_prompt.add_theme_font_size_override("font_size", 14)
 	_prompt.hide()
 	_root.add_child(_prompt)
 
@@ -104,16 +105,15 @@ func _build_top_bar() -> void:
 	_objective_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vbox.add_child(_objective_lbl)
 
-func show_interaction(label: String, foot: Vector2) -> void:
-	_prompt.visible = _prompt_allowed and not is_modal_open() and not label.is_empty()
+var quiet_street := false
+
+func show_interaction(label: String, anchor: Vector2) -> void:
+	_prompt.visible = _prompt_allowed and not is_modal_open() and not label.is_empty() and get_viewport().get_visible_rect().has_point(anchor)
 	if not _prompt.visible:
 		return
-	_prompt.text = " E  ·  %s " % label
+	_prompt.text = "E  " + label
 	_prompt.reset_size()
-	var pos := foot + Vector2(-_prompt.size.x * 0.5, 22)
-	if pos.y + _prompt.size.y > 640:
-		pos.y = foot.y - 150
-	_prompt.position = pos.clamp(Vector2(8, 76), Vector2(1272, 704) - _prompt.size)
+	_prompt.position = (anchor - Vector2(_prompt.size.x * 0.5, _prompt.size.y + 4)).clamp(Vector2(6, 6), Vector2(1274, 714) - _prompt.size)
 
 # Existing scene transitions suppress all contextual interaction during dialogue.
 func set_toolbar_visible(v: bool) -> void:
@@ -125,7 +125,7 @@ func set_toolbar_visible(v: bool) -> void:
 func _sync_menu_chrome() -> void:
 	var open := is_modal_open()
 	if _top_panel:
-		_top_panel.visible = not open and _prompt_allowed
+		_top_panel.visible = not quiet_street and not open and _prompt_allowed
 	if open:
 		_prompt.hide()
 	if _toast_panel:
