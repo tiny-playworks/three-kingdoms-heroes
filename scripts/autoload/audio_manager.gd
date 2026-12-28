@@ -1,30 +1,32 @@
 extends Node
 
-# AudioManager — Per producer decision, BOTH candidate tracks (town_huaiyin_morning_market.mp3 with vocals,
-# town_moon_over_pavilion.mp3 & old town_bgm.wav judged eerie) are held as unassigned candidates.
-# Replaced with new original Lyria 4 candidates for street, tavern and battle; audition pending.
-
+# Lyria 4 background music approved by player on 2026-12-28.
+# Short material sounds are Kenney CC0 recordings, not electronic UI beeps.
+const SFX_DIR := "res://assets/audio/foley/"
+const SFX_KEYS := ["click", "page", "door_open", "door_close", "loot", "item", "blade", "draw", "hit", "hit_alt", "heavy", "step_dirt_1", "step_dirt_2", "step_dirt_3", "step_wood_1", "step_wood_2", "step_wood_3", "step_grass_1", "step_grass_2", "step_grass_3"]
 var _bgm_player: AudioStreamPlayer
-var _sfx_player: AudioStreamPlayer
+var _sfx_pool: Array[AudioStreamPlayer] = []
 var _streams: Dictionary = {}
+var _last_ui_ms := -1000
+var _step_distance := 0.0
+var _last_step_motion_ms := -1000
+var _last_surface := ""
+var _last_step_variant := 0
 var current_bgm_key: String = ""
 
 func _ready() -> void:
 	_bgm_player = AudioStreamPlayer.new()
 	_bgm_player.volume_db = -12.0
 	add_child(_bgm_player)
-
-	_sfx_player = AudioStreamPlayer.new()
-	_sfx_player.volume_db = -6.0
-	add_child(_sfx_player)
-
-	# Original Lyria 4 instrumentals. Loop seam crossfaded; player listening approval pending.
+	for i in range(8):
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		_sfx_pool.append(voice)
 	_load_stream("town_bgm", "res://assets/audio/huaiyin_street.ogg", true)
 	_load_stream("tavern_bgm", "res://assets/audio/huaiyin_tavern.ogg", true)
 	_load_stream("battle_bgm", "res://assets/audio/huaiyin_battle.ogg", true)
-	_load_stream("click", "res://assets/audio/ui_click.wav", false)
-	_load_stream("hit", "res://assets/audio/combat_hit.wav", false)
-	_load_stream("fanfare", "res://assets/audio/fanfare.wav", false)
+	for key in SFX_KEYS:
+		_load_stream(key, SFX_DIR + key + ".ogg", false)
 
 func _load_stream(key: String, path: String, loop: bool) -> void:
 	if ResourceLoader.exists(path):
@@ -50,7 +52,57 @@ func play_bgm(key: String = "town_bgm") -> void:
 	_bgm_player.play()
 
 func play_sfx(key: String) -> void:
+	# Keep old reward callers working, but avoid the previous repetitive jingle.
+	if key == "fanfare":
+		key = "loot"
+	if key == "hit":
+		key = "hit_alt" if randi() % 2 == 1 else "hit"
+	if key in ["click", "page"]:
+		var now := Time.get_ticks_msec()
+		if now - _last_ui_ms < 105:
+			return
+		_last_ui_ms = now
 	if not _streams.has(key):
 		return
-	_sfx_player.stream = _streams[key]
-	_sfx_player.play()
+	var voice: AudioStreamPlayer = null
+	for candidate in _sfx_pool:
+		if not candidate.playing:
+			voice = candidate
+			break
+	if voice == null:
+		return
+	var gain := -11.0
+	if key.begins_with("step_"):
+		gain = -22.0
+	elif key in ["click", "page"]:
+		gain = -19.0
+	elif key in ["hit", "hit_alt", "heavy"]:
+		gain = -9.0
+	elif key in ["door_open", "door_close"]:
+		gain = -15.0
+	elif key == "loot":
+		gain = -13.0
+	voice.stream = _streams[key]
+	voice.volume_db = gain
+	voice.pitch_scale = randf_range(0.94, 1.06)
+	voice.play()
+
+# Drive footsteps from real travelled distance, not animation alone.
+# No movement = no sound; after a pause do not carry an old step into a new scene.
+func player_step(distance: float, stride: float, surface: String = "dirt") -> void:
+	if distance <= 0.25:
+		return
+	if surface not in ["dirt", "grass", "wood"]:
+		surface = "dirt"
+	var now := Time.get_ticks_msec()
+	if now - _last_step_motion_ms > 450 or surface != _last_surface:
+		_step_distance = 0.0
+	_last_step_motion_ms = now
+	_last_surface = surface
+	_step_distance += distance
+	var spacing := maxf(stride, 12.0)
+	if _step_distance < spacing:
+		return
+	_step_distance = fmod(_step_distance, spacing)
+	_last_step_variant = (_last_step_variant + 1 + randi_range(0, 1)) % 3
+	play_sfx("step_%s_%d" % [surface, _last_step_variant + 1])

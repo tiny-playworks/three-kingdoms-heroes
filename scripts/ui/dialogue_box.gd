@@ -251,7 +251,7 @@ func _fit_text() -> void:
 func _choose(cid: String) -> void:
 	if not _waiting_choice:
 		return
-	AudioManager.play_sfx("click")
+	AudioManager.play_sfx("page")
 	# Informational topics stay in this conversation. Only explicit game choices
 	# reach the scene's trade, quest and reward handlers.
 	var entry: Dictionary = _lines[_index]
@@ -322,7 +322,7 @@ func _input(event: InputEvent) -> void:
 func advance() -> void:
 	if not _active or _waiting_choice:
 		return
-	AudioManager.play_sfx("click")
+	AudioManager.play_sfx("page")
 	_index += 1
 	if _index >= _lines.size():
 		_close()

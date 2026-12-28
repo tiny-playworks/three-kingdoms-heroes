@@ -1,0 +1,182 @@
+[
+  {
+    "file": "click.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_bookPlace1",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/bookPlace1.ogg",
+    "sha256": "26f3ce60fbde85b678b0ad7f6624d80535fe540d88232ad1e38e47a96662d977",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "page.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_bookFlip3",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/bookFlip3.ogg",
+    "sha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "door_open.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_doorOpen_1",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/doorOpen_1.ogg",
+    "sha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "door_close.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_doorClose_1",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/doorClose_1.ogg",
+    "sha256": "834d29c60a8a8bfb50b158cdb6b7dfa8f02812a408a1ee9703d038dfab0b1aeb",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "loot.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_handleCoins2",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/handleCoins2.ogg",
+    "sha256": "4b857968d64f9ac9336a10ffac6694d7547e1f01566ad6857b30bc8db3ee6c32",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "item.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_cloth2",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/cloth2.ogg",
+    "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "blade.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_knifeSlice",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/knifeSlice.ogg",
+    "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "draw.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_drawKnife1",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/drawKnife1.ogg",
+    "sha256": "276403e72c3b71c47bc24db3083970c23f8e5551ffa78f436f83483c56f3f0bb",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "hit.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_impactMetal_medium_000",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/impactMetal_medium_000.ogg",
+    "sha256": "a96f879fec0864a8938e0c745b6996a6c5679c16a234ce31a01cc995e8401003",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "hit_alt.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_impactMetal_medium_003",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/impactMetal_medium_003.ogg",
+    "sha256": "2a185e2e57211d02c1bdd33b872d6b6a2fe83e6c14f4e56f426a95e717acf08e",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "heavy.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_impactWood_heavy_001",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/impactWood_heavy_001.ogg",
+    "sha256": "f1b07a53ac10c615fff9ba470511fdeb722b5902e1a8520759fc20ad6f546015",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_dirt_1.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_footstep00",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/footstep00.ogg",
+    "sha256": "6fe61ef1fc3bcf0e253bf2eb64759db6cb69e2fe452f4d88cc597ecf78a3d601",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_dirt_2.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_footstep03",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/footstep03.ogg",
+    "sha256": "a86756b9af9f370455ab47844239bb07fd1bee7a113068c91f0fcd9b72703fae",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_dirt_3.ogg",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "id": "rpg-audio_footstep06",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/footstep06.ogg",
+    "sha256": "6cabfe7ae95d227a84066c6e17014ac31cc7c89b14ef51d7877e98352d4a64fb",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_wood_1.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_footstep_wood_000",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/footstep_wood_000.ogg",
+    "sha256": "5f1c252942a220d658121bd9417448cd19649ded9fff2ff15f6e50899373ce8e",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_wood_2.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_footstep_wood_002",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/footstep_wood_002.ogg",
+    "sha256": "9ff095b05cee5eec40b081defe3f0eef7232bb16d4865ce03b9f6dbab875cfdd",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_wood_3.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_footstep_wood_004",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/footstep_wood_004.ogg",
+    "sha256": "b33e0854e2b3f6b6492e25c25ef8f90447a332f7c6bb25dd02edced9581d3441",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_grass_1.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_footstep_grass_001",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/footstep_grass_001.ogg",
+    "sha256": "fb28781bd22b2eefdc14077f1adf5c94d7fe9c3a130194633b55f3e0d39d9f04",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_grass_2.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_footstep_grass_003",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/footstep_grass_003.ogg",
+    "sha256": "0546e1d8ab2def714425701a18bd34c5ee2794b12e858e5b595aabcf38a34137",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  },
+  {
+    "file": "step_grass_3.ogg",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "id": "impact-sounds_footstep_grass_004",
+    "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/footstep_grass_004.ogg",
+    "sha256": "086fd4ab3546a507ea5f5c759a9a10e535c95ade13705c238bc0eeffd7d4e8ba",
+    "license": "CC0-1.0",
+    "author": "Kenney"
+  }
+]

@@ -575,6 +575,7 @@ func _process(delta: float) -> void:
 		_terrain_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.36) if bool(th_lbl["is_danger"]) else Color(0.95, 0.90, 0.78))
 
 	if moved_dist > 0.0:
+		AudioManager.player_step(moved_dist, move_speed * 0.32, "grass")
 		_update_occlusion()
 		var steps_d := moved_dist / WorldRegistry.LOGICAL_STEP_PX
 		logical_steps_walked += steps_d

@@ -73,7 +73,6 @@ func _refresh_tavern_visuals() -> void:
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_town":
-		AudioManager.play_sfx("click")
 		SceneRouter.leave_subscene("huaiyin_town", Vector2(905, 575), "SE")
 
 func _trigger_interact(id: String) -> void:

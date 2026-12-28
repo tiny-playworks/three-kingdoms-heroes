@@ -333,6 +333,8 @@ func _move_player(step: Vector2, forced_dir: String = "") -> void:
 	# Prevent moonwalking in place when fully blocked by a building/obstacle wall!
 	var moved_dist := prev_pos.distance_to(player.position)
 	player.set_moving(moved_dist > 0.25)
+	var surface := "wood" if GameState.current_scene == "zuiyue_tavern" else "dirt"
+	AudioManager.player_step(moved_dist, move_speed * 0.30, surface)
 
 func _is_blocked(pt: Vector2) -> bool:
 	if not walkable_polygons.is_empty():
@@ -420,6 +422,11 @@ func _interact_nearest() -> void:
 	click_target = Vector2(-1, -1)
 	player.set_moving(false)
 	if action.get("door", false):
+		var portal_id := String(action.id)
+		if portal_id.begins_with("enter_"):
+			AudioManager.play_sfx("door_open")
+		elif portal_id in ["exit_shop", "exit_forge", "exit_to_town"]:
+			AudioManager.play_sfx("door_close")
 		_on_portal_entered(action.id)
 	else:
 		_trigger_interact(action.id)

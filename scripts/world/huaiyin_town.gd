@@ -258,16 +258,12 @@ func _refresh_world_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if portal_id == "exit_to_overworld":
-		AudioManager.play_sfx("click")
 		SceneRouter.leave_subscene("overworld_map", Vector2(6855, 3575), "SW")
 	elif portal_id == "enter_tavern":
-		AudioManager.play_sfx("click")
 		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", _p(422, 336), "SE", "tavern_door")
 	elif portal_id == "enter_forge":
-		AudioManager.play_sfx("click")
 		SceneRouter.enter_subscene("huaiyin_forge_interior", Vector2(524, 536), "huaiyin_town", _p(2195, 440), "SW", "forge_door")
 	elif portal_id == "enter_shop":
-		AudioManager.play_sfx("click")
 		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", _p(1404, 280), "SW", "shop_door")
 	elif portal_id == "go_gudu_battle":
 		if GameState.quest_stage >= 3:

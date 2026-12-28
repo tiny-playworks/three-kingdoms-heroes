@@ -29,7 +29,6 @@ func _build_scene() -> void:
 
 func _on_portal_entered(id: String) -> void:
 	if id == "exit_forge":
-		AudioManager.play_sfx("click")
 		SceneRouter.leave_subscene("huaiyin_town", preload("res://scripts/world/huaiyin_paving.gd").point(2195, 440), "SW")
 
 func _trigger_interact(id: String) -> void:
@@ -72,4 +71,5 @@ func _buy(id: String, price: int, title: String) -> void:
 		return
 	GameState.gold -= price
 	GameState.add_item(id, 1)
+	AudioManager.play_sfx("loot")
 	hud.show_toast("购得%s。" % title)

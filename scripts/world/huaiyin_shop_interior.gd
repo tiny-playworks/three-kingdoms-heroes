@@ -55,7 +55,6 @@ func _refresh_shop_visuals() -> void:
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_shop":
-		AudioManager.play_sfx("click")
 		SceneRouter.leave_subscene("huaiyin_town", Vector2(1215, 748), "SW")
 
 func _trigger_interact(id: String) -> void:
@@ -184,5 +183,5 @@ func _buy_item(item_id: String, label: String, price: int) -> void:
 		return
 	GameState.gold -= price
 	GameState.add_item(item_id, 1)
-	AudioManager.play_sfx("click")
+	AudioManager.play_sfx("loot")
 	hud.show_toast("购得【%s】×1（银两 -%d）" % [label, price])
