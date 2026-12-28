@@ -1,5 +1,7 @@
 # B1 素材交接（2026-12-27）
 
+> 历史素材交接日志。R41 当前：S01–S05 正式静帧已经接入，S02/S04 MP4 均为候选，未接入运行时视频。两首音乐候选未通过日常BGM听感，不再生成重复素材。最终状态见 [音视频计划](../AUDIO_VIDEO_PLAN.md)、[资产台账](../docs/ASSET_TRACKER.md)。下文 quota/当晚安排不代表当前额度。
+
 - `../art_reference/cloud_valley_observatory_target.webp`：观星台视觉参考，不是可直接铺设的可行走底图；拆分地面、台阶、仪器、前景遮挡。
 - `../art_reference/cloud_valley_elders_sprite_sheet.webp`：三隐士站立候选，左南华、中于吉、右左慈；绿底抠图、统一脚点，暂非完整八向动画。
 - `opening_s02_armillary_anomaly.mp4`：Gemini 生成原创浑仪异变 CG，实际 10 秒。原始视频保留作候选；验看画面、音轨和转码后再接入。Godot 原生视频播放器需要兼容格式（例如 Ogg Theora），不要直接将 MP4 当作已接入资源。缺视频时继续采用静帧完整序章。
