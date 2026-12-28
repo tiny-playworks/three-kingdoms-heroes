@@ -156,7 +156,7 @@ func recruit_hero(char_id: String) -> bool:
 	if active_squad.has(char_id):
 		toast_requested.emit("【名将归心】%s 加入出战阵容！" % m["name"])
 	else:
-		toast_requested.emit("【名将归心】%s 入队待命（出战已满 4 人，可在「队伍·技能」随时轮换）！" % m["name"])
+		toast_requested.emit("【名将归心】%s 入队待命（出战已满 4 人，可在「队伍」页随时轮换）！" % m["name"])
 	check_faction_milestones()
 	state_changed.emit()
 	return true
@@ -726,7 +726,7 @@ func get_quest_objective() -> String:
 			return "东吴三英归位！速赴柴桑江口集市查收建业周瑜琴笺（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
 		if not has_hero("xu_chu") and current_scene in ["huaiyin_town", "zuiyue_tavern"]:
 			return "古渡事了，许褚仍在醉月酒肆等你。可邀他同行，也可先去别处游历。"
-		return "自由游历九州（魏%d/3 · 蜀%d/3 · 吴%d/3）：槐荫、许昌、南阳、柴桑常开，按 J 查见闻志。" % [w_cnt, s_cnt, u_cnt]
+		return "自由游历九州（魏%d/3 · 蜀%d/3 · 吴%d/3）：可访槐荫、许昌、南阳、柴桑，按 J 查纪事。" % [w_cnt, s_cnt, u_cnt]
 	var stages: Dictionary = DataRegistry.quests.get("main_quest", {}).get("stages", {})
 	return String(stages.get(str(quest_stage), "自由游历九州。"))
 
@@ -748,9 +748,9 @@ func get_faction_progress() -> Dictionary:
 	var sima_label := "司马懿（需 %d 名曹魏英杰归位触发）" % STRATEGIST_THRESHOLD
 	if wei_unlocked:
 		if bool(world_flags.get("sima_yi_note_received", false)) or has_item("sima_yi_sealed_note"):
-			sima_label = "司马懿【已获河内密札】→ 仲达约会邺城/洛阳废墟深谈（待北道启程）"
+			sima_label = "司马懿【已获河内密札】→ 约于北道贯通后在邺城或洛阳废墟深谈"
 		else:
-			sima_label = "司马懿【线索已开启】→ 三英归位！可赴许昌驿亭查收河内密札"
+			sima_label = "司马懿【线索已开启】→ 三英归位，可赴许昌驿亭查收河内密札"
 
 	var xunyu_ev := "许昌·屯田黄册错籍案："
 	if bool(world_flags.get("xunyu_tuntian_resolved", false)):
@@ -777,15 +777,15 @@ func get_faction_progress() -> Dictionary:
 		xunyu_ev
 	]
 	if wei_unlocked:
-		wei_events.append("【魏线高阶线索】河内司马氏密札：" + ("已查收【河内司马氏封缄密札】，仲达静候北道邺城/洛阳废墟相见" if bool(world_flags.get("sima_yi_note_received", false)) else "已自然触发！请赴许昌朱雀大街向许昌驿使查收密札"))
+		wei_events.append("【河内密札】司马懿之约：" + ("已查收【河内司马氏封缄密札】，仲达静候他日北道贯通相见" if bool(world_flags.get("sima_yi_note_received", false)) else "请赴许昌朱雀大街向许昌驿使查收密札"))
 
 	var wu_unlocked := wu_heroes.size() >= STRATEGIST_THRESHOLD
 	var zhouyu_label := "周瑜（需 %d 名东吴英杰归位触发）" % STRATEGIST_THRESHOLD
 	if wu_unlocked:
 		if bool(world_flags.get("zhou_yu_letter_received", false)) or has_item("zhou_yu_qin_letter"):
-			zhouyu_label = "周瑜【已获建业琴笺】→ 公瑾约会建业水师大营深谈（待东进启程）"
+			zhouyu_label = "周瑜【已获建业琴笺】→ 约于水路东通后在建业水师大营深谈"
 		else:
-			zhouyu_label = "周瑜【线索已开启】→ 三英归位！可赴柴桑江口查收建业焦尾琴笺"
+			zhouyu_label = "周瑜【线索已开启】→ 三英归位，可赴柴桑江口查收建业琴笺"
 
 	var wu_events: Array[String] = [
 		"柴桑·锦帆失米冤狱案（甘宁）：" + ganning_clue(),
@@ -793,7 +793,7 @@ func get_faction_progress() -> Dictionary:
 		"柴桑·沙洲脱险与三卷兵书（吕蒙）：" + lumeng_clue()
 	]
 	if wu_unlocked:
-		wu_events.append("【吴线高阶线索】建业周瑜焦尾琴笺：" + ("已查收【建业焦尾琴笺】，周公瑾静候建业水师大营相见" if bool(world_flags.get("zhou_yu_letter_received", false)) else "已自然触发！请赴柴桑江口集市向「建业水师急使」查收琴笺"))
+		wu_events.append("【建业琴笺】周瑜之约：" + ("已查收【建业焦尾琴笺】，周公瑾静候水路东通建业相见" if bool(world_flags.get("zhou_yu_letter_received", false)) else "请赴柴桑江口集市向「建业水师急使」查收琴笺"))
 
 	return {
 		"wei": {
@@ -810,7 +810,7 @@ func get_faction_progress() -> Dictionary:
 			"heroes": shu_heroes,
 			"count": shu_heroes.size(),
 			"strategist_target": STRATEGIST_THRESHOLD,
-			"strategist_name": "诸葛亮（现可结交关羽、赵云，后续线索尚未开放）",
+			"strategist_name": "诸葛亮（现可结交关羽、赵云，其余英杰尚隐于荆襄）",
 			"strategist_unlocked": shu_heroes.size() >= STRATEGIST_THRESHOLD,
 			"events": [
 				"南阳·解良亡命义护案（关羽）：" + ("已平定（%s解法 · 宛城与古驿常开）" % ("冤状昭雪" if String(world_flags.get("nanyang_guanyu_method", "")) == "petition" else "义护破围") if bool(world_flags.get("nanyang_guanyu_resolved", false)) else ("已持【解良苦主冤状】，往宛西古驿会关羽" if has_item("xieliang_petition") else "可自由前往南阳宛城打听解良海捕风声")),

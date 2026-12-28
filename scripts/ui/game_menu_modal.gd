@@ -472,7 +472,7 @@ func _build_status_page() -> void:
 	jp_l.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
 	lv_row.add_child(jp_l)
 
-	var exp_row := _make_bar_row("历练", exp_v, exp_max, Color(0.84, 0.64, 0.24))
+	var exp_row := _make_bar_row("经验", exp_v, exp_max, Color(0.84, 0.64, 0.24))
 	(exp_row.get_child(0) as Label).add_theme_color_override("font_color", Color(0.92, 0.86, 0.72))
 	(exp_row.get_child(2) as Label).add_theme_color_override("font_color", Color(0.92, 0.86, 0.72))
 	gvb.add_child(exp_row)
@@ -1900,7 +1900,7 @@ func _build_party_mentor_panel(cid: String) -> PanelContainer:
 
 	if cid == GameState.PROTAGONIST_ID:
 		var ml := Label.new()
-		ml.text = "主角可向在队的历史名将（许褚、郭嘉、荀彧、关羽、赵云、甘宁、鲁肃、吕蒙）请教并通过师承考验，解锁专属传承技学习资格，随后在【技能 → 技能研习】中花费独立 JP 习得。"
+		ml.text = "主角可向在队的历史名将（许褚、郭嘉、荀彧、关羽、赵云、甘宁、鲁肃、吕蒙）请教并通过师承考验，解锁专属传承技，随后在【技能 → 技能研习】中花费 JP 习得。"
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ml.add_theme_font_size_override("font_size", 13)
 		ml.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
@@ -2017,7 +2017,7 @@ func _build_journal_page() -> void:
 			hl.add_theme_color_override("font_color", Color(0.42, 0.16, 0.10))
 			cv.add_child(hl)
 			var sl := Label.new()
-			sl.text = "高阶军师门槛：%s" % String(fd["strategist_name"])
+			sl.text = "军师线索：%s" % String(fd["strategist_name"])
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sl.add_theme_font_size_override("font_size", 14)
 			sl.add_theme_color_override("font_color", Color(0.16, 0.44, 0.28) if unlocked else Color(0.42, 0.30, 0.18))
@@ -2035,13 +2035,13 @@ func _build_journal_page() -> void:
 		var rub_cnt := (1 if GameState.has_item("star_rubbing_1") else 0) + (1 if GameState.has_item("star_rubbing_2") else 0) + (1 if GameState.has_item("star_rubbing_3") else 0)
 		var xc_clues := (1 if GameState.has_item("xuchang_clue_seal") else 0) + (1 if GameState.has_item("xuchang_clue_ledger") else 0) + (1 if GameState.has_item("xuchang_clue_luheng_letter") else 0)
 		var xy_clue := "已平定" if bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)) else ("鱼鳞簿%s · 勘伪笺%s" % ["✓" if GameState.has_item("runan_land_counterfoil") else "○", "✓" if GameState.has_item("cui_forged_deed_note") else "○"])
-		var sima_clue := "已持【河内司马氏封缄密札】（静候北道邺城/洛阳废墟）" if bool(GameState.world_flags.get("sima_yi_note_received", false)) else ("已触发！请赴许昌驿亭查收河内密札" if GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD else "未开启（需曹魏归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wei"))
+		var sima_clue := "已持【河内司马氏封缄密札】（静候北道贯通）" if bool(GameState.world_flags.get("sima_yi_note_received", false)) else ("已触发，请赴许昌驿亭查收河内密札" if GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD else "未开启（需曹魏归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wei"))
 		var ny_clue := "已平定（关羽归位）" if GameState.has_hero("guanyu") else "已持【解良苦主冤状】" if GameState.has_item("xieliang_petition") else ("已阅海捕文书" if bool(GameState.world_flags.get("nanyang_saw_bounty", false)) else "未查探")
 		var zy_clue := "已平定（赵云归位 · 已获【博望急报密函】）" if bool(GameState.world_flags.get("nanyang_zhaoyun_resolved", false)) else ("已持【干艾烟束】（可往博望坡声东击西）" if GameState.has_item("bowang_smoke_bundle") else ("进行中（宛西博望坡口）" if bool(GameState.world_flags.get("nanyang_zhaoyun_started", false)) else "未查探（宛西古驿西北博望坡口）"))
 		var cs_clue := GameState.ganning_clue()
 		var ls_clue := "已化解（鲁肃归心 · 战后银两+25% / 行商单价+4两）" if bool(GameState.world_flags.get("chaisang_lusu_resolved", false)) else ("已持【柴桑水运平粜义约】" if GameState.has_item("chaisang_freight_pact") else ("进行中" if bool(GameState.world_flags.get("chaisang_lusu_started", false)) else "未查探"))
 		var lm_clue := GameState.lumeng_clue()
-		var zhouyu_clue := "已持【建业焦尾琴笺】（静候东进建业水师大营）" if bool(GameState.world_flags.get("zhou_yu_letter_received", false)) else ("已触发！请赴柴桑江口向「建业水师急使」查收琴笺" if GameState.get_faction_hero_count("wu") >= GameState.STRATEGIST_THRESHOLD else "未开启（需东吴归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wu"))
+		var zhouyu_clue := "已持【建业焦尾琴笺】（静候水路东通建业）" if bool(GameState.world_flags.get("zhou_yu_letter_received", false)) else ("已触发，请赴柴桑江口向「建业水师急使」查收琴笺" if GameState.get_faction_hero_count("wu") >= GameState.STRATEGIST_THRESHOLD else "未开启（需东吴归位 3/3，当前 %d/3）" % GameState.get_faction_hero_count("wu"))
 
 		var ccard := PanelContainer.new()
 		ccard.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.97, 0.93, 0.83), Color(0.58, 0.42, 0.24), 2, 8))
@@ -2052,13 +2052,13 @@ func _build_journal_page() -> void:
 			"・九曜星落斩拓片 %d/3 %s　试炼奖励：许昌%s · 南阳%s · 柴桑%s\n" % [rub_cnt, "【已解锁参悟！】" if bool(GameState.world_flags.get("qual_tri_star_rubbings", false)) else "", rub_1, rub_2, rub_3] + \
 			"・许昌假军令案线索：%d/3（伪印朱砂/调粮底簿/暗脉密函）\n" % xc_clues + \
 			"・许昌屯田黄册错籍案（荀彧）：%s\n" % xy_clue + \
-			"・曹魏高阶线索（司马懿）：%s\n" % sima_clue + \
+			"・曹魏军师线索（司马懿）：%s\n" % sima_clue + \
 			"・南阳解良义护线索（关羽）：%s\n" % ny_clue + \
 			"・南阳博望护民密函线索（赵云）：%s\n" % zy_clue + \
 			"・柴桑失米冤狱线索（甘宁）：%s\n" % cs_clue + \
 			"・柴桑指囷平粜线索（鲁肃）：%s\n" % ls_clue + \
 			"・柴桑沙洲脱险与三卷兵书（吕蒙）：%s\n" % lm_clue + \
-			"・东吴高阶线索（周瑜）：%s" % zhouyu_clue
+			"・东吴军师线索（周瑜）：%s" % zhouyu_clue
 		var entry := preload("res://scripts/world/borrowed_bowl.gd").journal()
 		if entry != "":
 			cl.text += "\n・槐荫见闻 · " + entry

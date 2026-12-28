@@ -55,14 +55,14 @@ func _ready() -> void:
 	pv.add_child(main_title)
 
 	var sub_title := Label.new()
-	sub_title.text = "乱纪寻英  ·  自由探索 2.5D 时序战棋 RPG"
+	sub_title.text = "乱纪寻英  ·  汉末九州游历与时序战棋"
 	sub_title.add_theme_font_override("font", UITheme.get_title_font())
 	sub_title.add_theme_font_size_override("font_size", 24)
 	sub_title.add_theme_color_override("font_color", Color(0.32, 0.21, 0.11))
 	pv.add_child(sub_title)
 
 	var desc := Label.new()
-	desc.text = "致敬 2002《三国群侠传》之自由漫游、智仁勇抉择、名将结缘、技能装配格与透明时序战棋。全部剧情、美术与音律均为原创重制。"
+	desc.text = "九曜星枢散落汉末九州，随心漫游中原荆吴，以智仁勇结缘乱世英杰，在攻防进退间拨正错乱时序。"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 16)
 	desc.add_theme_color_override("font_color", Color(0.28, 0.20, 0.13))
@@ -180,7 +180,7 @@ func _build_naming_modal() -> void:
 	vb.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "请输入你在汉末游历时使用的侠名（支持中文输入，1–8 字；「林青云」仅为默认建议名，可随时自定）："
+	hint.text = "请为游历汉末的主角赐下侠名（1–8 字，支持中文；留用或改写「林青云」皆可）："
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 16)
 	vb.add_child(hint)

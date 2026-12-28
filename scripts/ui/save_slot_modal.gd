@@ -123,7 +123,7 @@ func _build_slot_card(meta: Dictionary) -> PanelContainer:
 			int(meta.get("gold", 0))
 		]
 	else:
-		body.text = "空档位 — 尚无自动节点记录（完成槐荫/许昌/南阳事件后将自动写入）。" if is_auto else "空档位 — 可随时将当前旅途保存至此手动档位。"
+		body.text = "空档位 — 尚无自动节点记录（完成各地关键事件后将自动写入）。" if is_auto else "空档位 — 可随时将当前旅途保存至此手动档位。"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 13)
 	body.add_theme_color_override("font_color", Color(0.24, 0.18, 0.11))

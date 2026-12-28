@@ -911,7 +911,7 @@ func _play_route_intro() -> void:
 	var p_zuoci := "res://assets/art_han25d/portraits/zuoci.webp"
 	var p_boss := "res://assets/art_han25d/portraits/tiezhua_xiong.webp"
 	if battle_mode == "wild":
-		_add_log("【荒林暗雷遭遇】林中蹿出游散流寇！击败敌军可获 EXP 与独立技能经验 JP，亦允许撤退回原位。")
+		_add_log("【荒林暗雷遭遇】林中蹿出游散流寇！胜后可得 EXP 与 JP，亦允许撤退回原位。")
 		_advance_to_next_turn()
 		return
 	if battle_mode == "xuchang_granary":
@@ -927,7 +927,7 @@ func _play_route_intro() -> void:
 		_advance_to_next_turn()
 		return
 	if battle_mode == "chaisang_dock":
-		_add_log("【柴桑水坞夜袭】甘宁以助阵水侠参战！攻击或技能波及「火油桶」邻格（或直击火油桶）可引爆范围火伤与重推条！")
+		_add_log("【柴桑水坞夜袭】甘宁助阵参战！攻击或波及「火油桶」邻格可引爆范围火伤并推后敌方时序。")
 		_advance_to_next_turn()
 		return
 	if battle_mode == "chaisang_lumeng_rescue":
@@ -945,7 +945,7 @@ func _play_route_intro() -> void:
 	if battle_mode == "tutorial":
 		_dialogue.start_dialogue([
 			{"speaker": "左慈", "title": "云谷演武指点", "portrait": p_zuoci,
-			 "text": "{player_name}，这便是汉末阵前较技的『透明时序战棋』：移动步数与不同招式都会改变顶部行动顺位。左侧竖向菜单可选移动、攻技、道具、待机、休息——若遇强敌不敌，亦可选择『撤退』保命。"},
+			 "text": "{player_name}，临阵较技贵在审度先后：走动步数与不同招式皆会左右顶部行动顺位。选好移动、招式、道具、待机或休息——若遇强敌不敌，亦可「撤退」保命。"},
 			{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
 			 "text": "明白了！我先拿眼前这座演武木桩试试手，熟悉顺位变化后再出谷游历！"}
 		])
@@ -1147,7 +1147,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 			_set_mode_prompt("【移动预览 · %d 格】" % steps, "落位 (%d,%d) 耗时 +%d。回车或左键确认，Esc 返回。" % [c.x, c.y, steps * TimelineEngine.MOVE_STEP_COST])
 			return
 		_preview_basic_attack(0)
-		_set_mode_prompt("【移动选格】", "方向键沿棋格移动，回车或左键确认青绿格，Esc 返回。")
+		_set_mode_prompt("【移动选格】", "↑右上 ↓左下 ←左上 →右下。回车或左键确认青绿格，Esc 返回。")
 		return
 	if input_mode == "target_select":
 		var sk := DataRegistry.get_skill(selected_skill_id)
@@ -1187,7 +1187,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 			int(u["hp"]), int(u["max_hp"]), int(u["atk"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), int(u["move"])
 		])
 	elif fire_barrels.has(c):
-		_set_mode_prompt("【战术物件 · 火油桶】", "攻击此格或波及其邻格敌军可引爆：周 1 格敌军受 36 灼伤、推条 +38。")
+		_set_mode_prompt("【战术物件 · 火油桶】", "攻击此格或波及其邻格敌军可引爆：周 1 格敌军受 36 灼伤、时序推后 +38。")
 
 func _hide_action_menus() -> void:
 	if _cmd_menu_panel:
@@ -1517,7 +1517,7 @@ func _open_skill_submenu() -> void:
 	_submenu_focus_idx = 0
 	if not _submenu_buttons.is_empty():
 		_submenu_buttons[0].grab_focus()
-	_set_mode_prompt("【选择招式 · 仅列已装配】", "悬停实时预览范围与顶部顺位；左键选定目标，Esc/右键返回主菜单。")
+	_set_mode_prompt("【招式列表】", "悬停实时预览范围与顶部顺位；左键选定目标，Esc/右键返回主菜单。")
 	_redraw_grid()
 
 func _open_item_submenu() -> void:
@@ -1992,7 +1992,7 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		if heal_v > 0:
 			ally["hp"] = mini(int(ally["max_hp"]), int(ally["hp"]) + heal_v)
 		_refresh_unit_visual(ally)
-		var ftxt := "神速拉条! +%d血" % heal_v if heal_v > 0 else "策引抢先! -%d" % pull_val
+		var ftxt := "神速抢先! +%d血" % heal_v if heal_v > 0 else "策引抢先! -%d" % pull_val
 		_spawn_floating_text(cell_to_screen(ally["cell"]) - Vector2(0, 84), ftxt, Color(0.98, 0.88, 0.36))
 		var heal_msg := "并回复 %d 气血" % heal_v if heal_v > 0 else ""
 		_add_log("%s 施展「%s」使 %s 行动顺位大幅提前（-%d 时序）%s！" % [attacker["name"], sk_name, ally["name"], pull_val, heal_msg])
@@ -2196,7 +2196,7 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 		var target_has_mingbian := _team_has_passive(String(t["team"]), "qingyi_mingbian", units)
 		var push := TimelineEngine.apply_hit(attacker, t, sk, dmg, target_has_mingbian)
 		if eff == "stagger_push":
-			extra_msg = "，震击推条 +%d！" % push
+			extra_msg = "，震退时序 +%d！" % push
 		elif eff == "star_reversal":
 			var pull := int(sk.get("steal_pull", 18))
 			extra_msg = "，九曜破防并逆转时序（敌+%d / 己-%d）！" % [push, pull]
@@ -2205,9 +2205,9 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 			extra_msg = "，窃取时序（敌+%d / 己-%d）！" % [push, pull]
 		elif eff == "slow_and_push":
 			if target_has_mingbian:
-				extra_msg = "，推条 +%d（缓行被荀彧「清议明辨」化解）！" % push
+				extra_msg = "，时序推后 +%d（缓行被荀彧「清议明辨」化解）！" % push
 			else:
-				extra_msg = "，减速并推条 +%d！" % push
+				extra_msg = "，减速并推后时序 +%d！" % push
 		elif eff == "weaken_atk":
 			if target_has_mingbian:
 				extra_msg = "（降攻被荀彧「清议明辨」化解）！"
@@ -2222,7 +2222,7 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 			if mp_back > 0:
 				attacker["mp"] = mini(int(attacker["max_mp"]), int(attacker["mp"]) + mp_back)
 				_refresh_unit_visual(attacker)
-			extra_msg = "，调停折锋（敌推条+%d · 降攻-%d · 自回+%d蓝）！" % [push, drop, mp_back]
+			extra_msg = "，调停折锋（敌时序+%d · 降攻-%d · 自回+%d内力）！" % [push, drop, mp_back]
 		elif eff == "true_armor_ignore":
 			var drop := int(sk.get("atk_drop", 0))
 			if drop > 0 and not target_has_mingbian:
@@ -2238,10 +2238,10 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % db
 		elif eff == "shibie_burst":
 			_refresh_unit_visual(attacker)
-			extra_msg = "，士别三日全额破甲、推条+%d且净除自身异常！" % push
+			extra_msg = "，士别三日全额破甲、时序+%d且净除自身异常！" % push
 
 		var pos: Vector2 = cell_to_screen(t["cell"]) - Vector2(0, 169)
-		var tag_txt := " 九曜星落!" if eff == "star_reversal" else (" 士别三日!" if eff == "shibie_burst" else (" 白衣破甲!" if eff == "true_armor_ignore" else (" 策锋护阵!" if eff == "armor_break_and_ward" else (" 调停折锋!" if eff == "diplomatic_pacify" else (" 窃条!" if eff == "timeline_steal" else (" 震击!" if eff == "stagger_push" else (" 缓行!" if eff == "slow_and_push" else "")))))))
+		var tag_txt := " 九曜星落!" if eff == "star_reversal" else (" 士别三日!" if eff == "shibie_burst" else (" 白衣破甲!" if eff == "true_armor_ignore" else (" 策锋护阵!" if eff == "armor_break_and_ward" else (" 调停折锋!" if eff == "diplomatic_pacify" else (" 窃时!" if eff == "timeline_steal" else (" 震击!" if eff == "stagger_push" else (" 缓行!" if eff == "slow_and_push" else "")))))))
 		var float_col := Color(0.55, 0.96, 1.0) if eff == "star_reversal" else Color(1.0, 0.88, 0.35)
 		_spawn_floating_text(pos, "-%d%s" % [dmg, tag_txt], float_col)
 		_add_log("%s 施展「%s」命中 %s 造成 %d 伤害%s" % [attacker["name"], sk_name, t["name"], dmg, extra_msg])
@@ -2267,7 +2267,7 @@ func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String, reactions
 		holder.queue_free()
 	if reactions == null:
 		AudioManager.play_sfx("hit")
-	_spawn_floating_text(cell_to_screen(barrel_cell) - Vector2(0, 56), "火油引爆! +38推条", Color(1.0, 0.48, 0.16))
+	_spawn_floating_text(cell_to_screen(barrel_cell) - Vector2(0, 56), "火油引爆! 敌+38", Color(1.0, 0.48, 0.16))
 	var hit_cnt := 0
 	for u in units:
 		if _in_blast(u, barrel_cell):
@@ -2392,7 +2392,7 @@ func _show_victory() -> void:
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]演武试招完成！[/b][/center]\n\n" + \
 			"左慈抚须笑道：「不错！{player_name}已摸清移动步数、招式耗时与顺位推演的窍门。今后纵横九州，善用快慢时序与撤退保命，方能以弱胜强！」\n\n" + \
-			"随时可沿东南石阶出谷进入中原局部大地图，自由前往槐荫镇或探索四方！")
+			"随时可沿东南石阶出谷进入中原山野，自由前往槐荫镇或探索四方！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_cv := Button.new()
 		back_cv.text = "返回云谷观星台"
@@ -2428,19 +2428,19 @@ func _show_victory() -> void:
 			GameState.add_item(drop_id, 1)
 			var dname := String(DataRegistry.get_item(drop_id).get("name", drop_id))
 			drop_line = "・地貌战利掉落：【%s】×1\n" % dname
-		var weak_note := "（低阶草野区保持固定强度，重复清剿收益适度递减）\n" if bool(rw.get("is_weak_zone", false)) else ""
+		var weak_note := "（轻取低阶游寇，此番收获略有折减。）\n" if bool(rw.get("is_weak_zone", false)) else ""
 		var silver_note := "（含鲁肃「敦厚长者」+%d%%）" % silver_pct if silver_pct > 0 else ""
 		var jp_lines: Array[String] = []
 		for cid in GameState.party_order:
 			var m: Dictionary = GameState.party[cid]
 			jp_lines.append("%s +%d JP（余 %d）" % [m["name"], int(jp_gained.get(cid, jp_sum)), int(m.get("jp", 0))])
 		_result_lbl.text = GameState.format_text("[center][b]野外遭遇大捷！[/b][/center]\n\n" + \
-			"成功击退地貌敌群，战利与武学心得已独立结算：\n" + weak_note + "\n" + \
+			"成功击退拦路敌群，战利与武学心得已结算：\n" + weak_note + "\n" + \
 			"・缴获银两：+%d 两%s（当前 %d 两）\n" % [silver_drop, silver_note, GameState.gold] + \
 			drop_line + \
-			"・全队等级经验 EXP：+%d\n" % exp_sum + \
-			"・角色独立 JP：%s\n\n" % "；".join(jp_lines) + \
-			"已附带 18 步安全冷却，返回大地图原位后可继续探索或回城补给！")
+			"・全队经验 EXP：+%d\n" % exp_sum + \
+			"・角色所获 JP：%s\n\n" % "；".join(jp_lines) + \
+			"已附带 18 步避敌冷却，返回大地图原位后可继续探索或回城补给！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_ow := Button.new()
 		back_ow.text = "整装返回大地图原位"
@@ -2562,7 +2562,7 @@ func _show_victory() -> void:
 		GameState.world_flags["chaisang_dock_cleared"] = true
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]柴桑水坞大捷 · 伪商走私团溃散！[/b][/center]\n\n" + \
-			"你与甘宁借火油桶阵破敌击溃伪商水贼督战，当场查获【暗脉火油货票】并洗清船夫与甘宁冤屈！\n\n" + \
+			"你与甘宁借火油桶阵破敌击溃伪商水贼督领，当场查获【暗脉火油货票】并洗清船夫与甘宁冤屈！\n\n" + \
 			"・缴获银两：+100 两\n" + \
 			"・全队 EXP +%d · 独立 JP +%d\n\n" % [90, _hero_jp() - jp_before] + \
 			"返回柴桑水坞栈桥，与甘宁、鲁肃共商江东之盟！")
@@ -2648,7 +2648,7 @@ func _show_victory() -> void:
 		"救荒粮车与被押乡亲尽数获救，众乡民已连夜押粮返回槐荫镇！\n\n" + \
 		"・战利品银两：+120 两\n" + \
 		"・全队 EXP +110 · 主角 JP +%d（%s）\n" % [_hero_jp() - jp_before, partner_text] + \
-		"・路线专属宝物：【%s】（已入行囊，可在「队伍·技能」佩戴）\n\n" % route_item_name + \
+		"・路线专属宝物：【%s】（已入行囊，可在「装备」页佩戴）\n\n" % route_item_name + \
 		"快返回槐荫集镇向镇长周伯复命，看看镇民们的新变化吧！")
 
 	for c in _result_btn_box.get_children(): c.queue_free()
