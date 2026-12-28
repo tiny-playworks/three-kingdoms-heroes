@@ -7,9 +7,8 @@ signal mentor_requested(hero_id: String)
 
 var _root: Control
 var _top_panel: PanelContainer
-var _toolbar: PanelContainer
-var _toolbar_allowed: bool = true
-var _btn_banter: Button
+var _prompt: Label
+var _prompt_allowed := true
 var _scene_title_lbl: Label
 var _virtues_lbl: Label
 var _gold_lbl: Label
@@ -30,13 +29,19 @@ var _selected_char_id: String = "lin_qingyun":
 func _ready() -> void:
 	layer = 20
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = UITheme.get_game_theme()
 	add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_build_top_bar()
-	_build_bottom_toolbar()
+	_prompt = Label.new()
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.add_theme_stylebox_override("normal", UITheme.make_wood_panel(Color(0.16, 0.095, 0.05, 0.96), Color(0.86, 0.65, 0.31), 2, 6))
+	_prompt.add_theme_color_override("font_color", Color(1.0, 0.94, 0.70))
+	_prompt.add_theme_font_size_override("font_size", 16)
+	_prompt.hide()
+	_root.add_child(_prompt)
 
 	menu_modal = GameMenuModal.new()
 	menu_modal.closed.connect(func():
@@ -99,71 +104,32 @@ func _build_top_bar() -> void:
 	_objective_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vbox.add_child(_objective_lbl)
 
-func _build_bottom_toolbar() -> void:
-	_toolbar = PanelContainer.new()
-	_toolbar.position = Vector2(616, 652)
-	_toolbar.size = Vector2(648, 54)
-	_toolbar.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.14, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
-	_root.add_child(_toolbar)
+func show_interaction(label: String, foot: Vector2) -> void:
+	_prompt.visible = _prompt_allowed and not is_modal_open() and not label.is_empty()
+	if not _prompt.visible:
+		return
+	_prompt.text = " E  ·  %s " % label
+	_prompt.reset_size()
+	var pos := foot + Vector2(-_prompt.size.x * 0.5, 22)
+	if pos.y + _prompt.size.y > 640:
+		pos.y = foot.y - 150
+	_prompt.position = pos.clamp(Vector2(8, 76), Vector2(1272, 704) - _prompt.size)
 
-	var hbox := HBoxContainer.new()
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 8)
-	_toolbar.add_child(hbox)
-
-	_btn_banter = Button.new()
-	_btn_banter.text = "同行闲谈"
-	_btn_banter.pressed.connect(func():
-		AudioManager.play_sfx("click")
-		banter_requested.emit()
-	)
-	hbox.add_child(_btn_banter)
-
-	var btn_menu_main := Button.new()
-	btn_menu_main.text = "群侠菜单 [右键]"
-	UITheme.style_jade_button(btn_menu_main)
-	btn_menu_main.pressed.connect(func():
-		AudioManager.play_sfx("click")
-		toggle_menu()
-	)
-	hbox.add_child(btn_menu_main)
-
-	var btn_journal := Button.new()
-	btn_journal.text = "纪事 [J]"
-	btn_journal.pressed.connect(func():
-		AudioManager.play_sfx("click")
-		toggle_journal_modal()
-	)
-	hbox.add_child(btn_journal)
-
-	var btn_save := Button.new()
-	btn_save.text = "存盘"
-	UITheme.style_crimson_button(btn_save)
-	btn_save.pressed.connect(func():
-		AudioManager.play_sfx("click")
-		open_save_modal("save")
-	)
-	hbox.add_child(btn_save)
-
-	var btn_load := Button.new()
-	btn_load.text = "读档"
-	btn_load.pressed.connect(func():
-		AudioManager.play_sfx("click")
-		open_save_modal("load")
-	)
-	hbox.add_child(btn_load)
-
+# Existing scene transitions suppress all contextual interaction during dialogue.
 func set_toolbar_visible(v: bool) -> void:
-	_toolbar_allowed = v
+	_prompt_allowed = v
+	if not v:
+		_prompt.hide()
 	_sync_menu_chrome()
 
 func _sync_menu_chrome() -> void:
 	var open := is_modal_open()
 	if _top_panel:
-		_top_panel.visible = not open
-	if _toolbar:
-		_toolbar.visible = _toolbar_allowed and not open
+		_top_panel.visible = not open and _prompt_allowed
+	if open:
+		_prompt.hide()
 	if _toast_panel:
+		_toast_panel.visible = _toast_timer > 0 and _prompt_allowed
 		_toast_panel.position = Vector2(373, 4) if open else Vector2(730, 14)
 
 func _build_toast() -> void:
@@ -239,12 +205,6 @@ func refresh() -> void:
 	]
 	_gold_lbl.text = "银两：%d 两" % GameState.gold
 	_objective_lbl.text = "当前线索：" + GameState.get_quest_objective()
-	if _btn_banter:
-		var has_comp := GameState.party_order.size() > 1
-		var unseen := has_comp and PartyBanter.has_unseen_banter(GameState, GameState.current_scene)
-		_btn_banter.text = "同行闲谈 ●" if unseen else "同行闲谈"
-		_btn_banter.disabled = not has_comp
-		_btn_banter.tooltip_text = "与同行同伴畅谈（快捷键 T）" if has_comp else "结交同伴后可开启同行闲谈"
 	if menu_modal and menu_modal.visible:
 		menu_modal.rebuild()
 

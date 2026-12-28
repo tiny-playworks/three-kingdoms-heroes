@@ -12,7 +12,7 @@ const MANIFEST_PATH := "res://assets/art_han25d/manifest.json"
 static var _manifest_cache: Dictionary = {}
 
 var character_id: String = ""
-var asset_tier: String = "placeholder_svg" # "real_han25d" | "placeholder_svg"
+var asset_tier: String = "static_raster" # "real_han25d" | "static_raster"
 var logical_dir: String = "SE"
 var rendered_dir: String = "SE"
 var anim_state: String = "idle"
@@ -35,7 +35,7 @@ var _combat_frames: Dictionary = {}   # state -> {dir -> Array}
 var _missing_dirs: Array = []
 var _missing_states: Array = []
 var _known_art_notes: String = ""
-var _placeholder_tex: Texture2D
+var _static_tex: Texture2D
 
 const CANDIDATE_SPRITE_ALIAS := {
 	"guojia": "zuoci",
@@ -109,9 +109,10 @@ func _update_shadow_size(lift_ratio: float = 0.0) -> void:
 	var shrink := 1.0 - clampf(lift_ratio, 0.0, 1.0) * 0.07
 	_shadow.scale = Vector2(base_w * shrink, base_h * shrink) / 64.0
 
-func setup_character(char_id: String, fallback_svg_path: String = "", scale_val: float = 0.50, combat := false) -> void:
+func setup_character(char_id: String, fallback_raster_path: String = "", scale_val: float = 0.50, combat := false) -> void:
 	character_id = char_id
 	sprite_scale = scale_val
+	_static_tex = null
 	_idle_frames.clear()
 	_walk_frames.clear()
 	_combat_frames.clear()
@@ -158,11 +159,11 @@ func setup_character(char_id: String, fallback_svg_path: String = "", scale_val:
 				_walk_frames[String(d)] = arr
 		_update_shadow_size(0.0)
 	else:
-		asset_tier = "placeholder_svg"
+		asset_tier = "static_raster"
 		_missing_dirs = DIRS_8.duplicate()
 		_missing_states = ["idle", "walk", "attack", "skill", "hit"]
-		if fallback_svg_path != "" and ResourceLoader.exists(fallback_svg_path):
-			_placeholder_tex = load(fallback_svg_path)
+		if fallback_raster_path.get_extension().to_lower() in ["webp", "png", "jpg", "jpeg"] and ResourceLoader.exists(fallback_raster_path):
+			_static_tex = load(fallback_raster_path) as Texture2D
 		_update_shadow_size(0.0)
 
 	_apply_current_frame()
@@ -343,7 +344,7 @@ func _process(delta: float) -> void:
 			_sprite.position.y = -absf(sin(_anim_timer)) * 0.55
 			_update_shadow_size(0.0)
 	else:
-		# Placeholder SVG breathing/step motion (explicitly marked as placeholder_svg)
+		# Static raster fallback for NPCs and the training dummy.
 		_anim_timer += delta * (8.0 if anim_state == "walk" else 2.2)
 		_sprite.position.y = -absf(sin(_anim_timer)) * (2.6 if anim_state == "walk" else 0.8)
 		_update_shadow_size(0.0)
@@ -367,12 +368,12 @@ func _apply_current_frame() -> void:
 			frame_data = _idle_frames[rendered_dir]
 		_sprite.texture = frame_data["tex"]
 		_sprite.offset = Vector2(-float(frame_data["foot_x"]), -float(frame_data["foot_y"]))
-	elif _placeholder_tex != null:
+	elif _static_tex != null:
 		rendered_dir = logical_dir
-		_sprite.texture = _placeholder_tex
+		_sprite.texture = _static_tex
 		_sprite.scale = Vector2(sprite_scale * 0.96, sprite_scale * 0.96)
-		var tw := float(_placeholder_tex.get_width())
-		var th := float(_placeholder_tex.get_height())
+		var tw := float(_static_tex.get_width())
+		var th := float(_static_tex.get_height())
 		_sprite.offset = Vector2(-tw * 0.5, -th * 0.94)
-		# Placeholders keep neutral orientation (do not mirror real art; placeholder is static/4-dir stub)
+		# Static raster fallback keeps its original orientation.
 		_sprite.flip_h = false

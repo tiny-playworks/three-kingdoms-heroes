@@ -44,8 +44,7 @@ func _ready() -> void:
 
 	# Bottom classical scroll dialogue frame
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(76, 466)
-	_panel.size = Vector2(1128, 224)
+	_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.96, 0.91, 0.80, 0.98), Color(0.42, 0.25, 0.12), 4, 8))
 	_root.add_child(_panel)
 
@@ -54,14 +53,14 @@ func _ready() -> void:
 	_panel.add_child(hbox)
 
 	var port_frame := PanelContainer.new()
-	port_frame.custom_minimum_size = Vector2(176, 176)
+	port_frame.custom_minimum_size = Vector2(124, 124)
 	port_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.24, 0.16, 0.10), Color(0.84, 0.67, 0.35), 3, 8))
 	hbox.add_child(port_frame)
 
 	_portrait = TextureRect.new()
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.custom_minimum_size = Vector2(154, 154)
+	_portrait.custom_minimum_size = Vector2(108, 108)
 	port_frame.add_child(_portrait)
 
 	var vbox := VBoxContainer.new()
@@ -84,6 +83,8 @@ func _ready() -> void:
 	name_plate.add_child(_name_label)
 
 	_title_label = Label.new()
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.clip_text = true
 	_title_label.add_theme_font_size_override("font_size", 16)
 	_title_label.add_theme_color_override("font_color", Color(0.48, 0.32, 0.18))
 	header.add_child(_title_label)
@@ -93,7 +94,7 @@ func _ready() -> void:
 	_text_label.fit_content = false
 	_text_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text_label.add_theme_font_override("normal_font", UITheme.get_body_font())
-	_text_label.add_theme_font_size_override("normal_font_size", 20)
+	_text_label.add_theme_font_size_override("normal_font_size", 18)
 	_text_label.add_theme_color_override("default_color", Color(0.20, 0.13, 0.08))
 	_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_text_label)
@@ -107,8 +108,7 @@ func _ready() -> void:
 
 	# Leave the speaker, body and prompt unobscured at the 1280×720 design size.
 	_choices_scroll = ScrollContainer.new()
-	_choices_scroll.position = Vector2(150, 94)
-	_choices_scroll.size = Vector2(980, 300)
+
 	_choices_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_choices_scroll.follow_focus = true
 	_choices_scroll.visible = false
@@ -117,12 +117,11 @@ func _ready() -> void:
 	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_choices_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_choices_box.alignment = BoxContainer.ALIGNMENT_END
-	_choices_box.add_theme_constant_override("separation", 8)
+	_choices_box.add_theme_constant_override("separation", 3)
 	_choices_scroll.add_child(_choices_box)
 
 	_pager = HBoxContainer.new()
-	_pager.position = Vector2(150, 402)
-	_pager.size = Vector2(980, 40)
+
 	_pager.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pager.visible = false
 	_root.add_child(_pager)
@@ -159,6 +158,25 @@ func start_dialogue(lines: Array) -> void:
 	dialogue_opened.emit()
 	_show_current()
 
+func _layout_entry() -> void:
+	var body := _text_label.get_parsed_text()
+	var width := clampf(550 + body.length() * 3, 660, 880)
+	var height := clampf(112 + ceili(body.length() / floorf((width - 192) / 18)) * 26, 164, 274)
+	_panel.size = Vector2(width, height)
+	_panel.position = Vector2((1280 - width) / 2, 692 - _panel.size.y)
+	_pager.size = Vector2(width, 36)
+	_pager.position = _panel.position - Vector2(0, 44)
+	var longest := 0
+	for btn in _choices_box.get_children():
+		longest = maxi(longest, btn.text.length())
+	var w := clampf(80 + longest * 16, 264, 644)
+	var edge := _pager.position.y if _pager.visible else _panel.position.y
+	_choices_scroll.size = Vector2(w, minf(312, edge - 76))
+	_choices_scroll.position = Vector2(_panel.position.x + width - w, edge - _choices_scroll.size.y - 8)
+
+static func player_line(words: String) -> Dictionary:
+	return {"speaker": "{player_name}", "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp", "text": words}
+
 func _show_current() -> void:
 	for c in _choices_box.get_children():
 		_choices_box.remove_child(c)
@@ -179,13 +197,15 @@ func _show_current() -> void:
 	else:
 		_portrait.visible = false
 
+	_portrait.get_parent().visible = _portrait.visible
 	var choices: Array = entry.get("choices", [])
 	if not choices.is_empty():
 		_waiting_choice = true
 		_choices_scroll.visible = true
 		for ch in choices:
 			var btn := Button.new()
-			btn.custom_minimum_size = Vector2(0, 48)
+			btn.custom_minimum_size = Vector2(0, 34)
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			var focus_style := StyleBoxFlat.new()
 			focus_style.draw_center = false
@@ -194,7 +214,7 @@ func _show_current() -> void:
 			focus_style.set_corner_radius_all(5)
 			btn.add_theme_stylebox_override("focus", focus_style)
 			btn.text = GameState.format_text(String(ch.get("label", "选择")))
-			btn.add_theme_font_size_override("font_size", 19)
+			btn.add_theme_font_size_override("font_size", 16)
 			var style_tag := String(ch.get("style", ""))
 			if style_tag == "crimson":
 				UITheme.style_crimson_button(btn)
@@ -204,6 +224,7 @@ func _show_current() -> void:
 			# Only explicit leave actions can be cancelled. Never bypass a forced choice.
 			if cid.ends_with("_leave") or cid.ends_with("_cancel") or cid in ["leave", "cv_close", "trade_close", "route_wait", "town_gudu_back"]:
 				_cancel_id = cid
+			btn.set_meta("choice_id", cid)
 			btn.pressed.connect(_choose.bind(cid))
 			_choices_box.add_child(btn)
 		_continue_hint.text = "↑↓ 选择　回车确认"
@@ -214,11 +235,34 @@ func _show_current() -> void:
 		_show_page(0)
 	else:
 		_continue_hint.text = "点击或按【空格/回车】继续 ▸"
+	_layout_entry()
+	_fit_text.call_deferred()
+
+func _fit_text() -> void:
+	# Keep long event lines readable even when a formatted name wraps.
+	if _active and _text_label.get_content_height() > _text_label.size.y:
+		var extra := minf(298 - _panel.size.y, _text_label.get_content_height() - _text_label.size.y + 8)
+		if extra > 0:
+			_panel.position.y -= extra
+			_panel.size.y += extra
+			_pager.position.y -= extra
+			_choices_scroll.position.y -= extra
 
 func _choose(cid: String) -> void:
 	if not _waiting_choice:
 		return
 	AudioManager.play_sfx("click")
+	# Informational topics stay in this conversation. Only explicit game choices
+	# reach the scene's trade, quest and reward handlers.
+	var entry: Dictionary = _lines[_index]
+	for topic in entry.get("choices", []):
+		if topic.id != cid or not topic.has("reply"):
+			continue
+		var reply := entry.duplicate()
+		reply.text = topic.reply
+		reply.choices = topic.get("options", entry.choices)
+		start_dialogue([player_line(topic.ask), reply])
+		return
 	_close()
 	choice_selected.emit(cid)
 

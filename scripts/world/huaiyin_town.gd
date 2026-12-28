@@ -7,6 +7,7 @@ var _well_bowls: Array[Sprite2D] = []
 var _well_footprint: PackedVector2Array
 const SHOP_DOOR := Rect2(1196, 695, 92, 60)
 
+var _facades: Array[Sprite2D] = []
 var _npc_zhou: CharacterActor
 var _npc_chen: CharacterActor
 var _npc_refugee: CharacterActor
@@ -30,41 +31,41 @@ func _build_scene() -> void:
 
 	# --- 4 REAL SLICED @han_25d_town ISOMETRIC BUILDINGS (True 2:1 Diamond Footprints + Y-Sort) ---
 	# 1. Zuiyue Tavern / Tea House (SE-facing, NW side of central plaza)
-	add_iso_building(
+	_facades.append(add_iso_building(
 		"tea_tavern",
 		Vector2(760, 520),
 		0.76,
 		make_iso_diamond(Vector2(792, 442), 115.0, 140.0),
 		Vector2(0, 18)
-	)
+	))
 	add_plaque_label("▲ 进醉月酒肆", Vector2(886, 522), 15, Color(1.0, 0.92, 0.62), ground_layer)
 
 	# 2. Apothecary / Merchant Chen's Shop (SE-facing, NE along main stone avenue)
-	add_iso_building(
+	_facades.append(add_iso_building(
 		"apothecary",
 		Vector2(1170, 355),
 		0.72,
 		make_iso_diamond(Vector2(1170, 285), 110.0, 130.0),
 		Vector2(0, 14)
-	)
+	))
 
 	# 3. Residence / Elder Zhou's Hall (SE-facing, SW along main stone avenue)
-	add_iso_building(
+	_facades.append(add_iso_building(
 		"residence",
 		Vector2(430, 710),
 		0.72,
 		make_iso_diamond(Vector2(458, 635), 110.0, 132.0),
 		Vector2(0, 14)
-	)
+	))
 
 	# 4. Weapon Shop / Apothecary & Smithy (SW-facing, NE side of SE cross-street -> REAL ENTERABLE SUBSCENE!)
-	add_iso_building(
+	_facades.append(add_iso_building(
 		"weapon_shop",
 		Vector2(1305, 720),
 		0.74,
 		make_iso_diamond(Vector2(1322, 640), 120.0, 118.0),
 		Vector2(0, 14)
-	)
+	))
 	add_plaque_label("▲ 进百工药肆", Vector2(1242, 745), 15, Color(1.0, 0.92, 0.62), ground_layer)
 
 	# --- REAL B3 Magenta-Keyed Huaiyin Props (ZERO cartoon SVGs left in Huaiyin Town!) ---
@@ -130,6 +131,15 @@ func _build_scene() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	# A roof can cover the player while talking to the courier behind the shop.
+	# Only fade an opaque foreground pixel, leaving collision and Y-sort intact.
+	for facade in _facades:
+		if not facade:
+			continue
+		var behind := player.position.y < facade.position.y
+		var chest := facade.to_local(player.global_position - Vector2(0, 44))
+		var covered := behind and facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest)
+		facade.self_modulate.a = move_toward(facade.self_modulate.a, 0.32 if covered else 1.0, delta * 5.0)
 	_well_hint.visible = player.position.distance_to(WELL) < 130 and not dialogue.is_open() and not hud.is_modal_open()
 
 func _crosses_well(target: Vector2) -> bool:
@@ -383,12 +393,17 @@ func _talk_courier() -> void:
 		road_news += "南阳解良义士既已平安脱困，北边豫州核心大城「许昌」的囤粮疑案正缺少侠这样的明白人！"
 	else:
 		road_news += "北边「许昌」传出假军令封仓风波，西边「南阳宛城」贴出了河东解良海捕文书——少侠随时可出镇自由游历！"
-	dialogue.start_dialogue([
-		{"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
-		 "text": "这面木碑标着四方官道：北上通「许昌」、西南入「南阳」、渡江南下抵「柴桑」与江东「建业」。"},
-		{"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
-		 "text": road_news}
-	])
+	var ferry := "渡口通了，压在镇上的信总算能往南送了。" if GameState.quest_stage >= 3 else "往南的信还压在驿袋里。镇长周伯正为古渡的事发愁，你去听听他的说法吧。"
+	dialogue.start_dialogue([{
+		"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
+		"text": "借过，借过……咦，你也要赶路？",
+		"choices": [
+			{"id": "road", "label": "问一问路", "ask": "这碑上的字磨得厉害，几条路都通往哪儿？", "reply": "往北是许昌，西南去南阳，东南那条通柴桑江口。"},
+			{"id": "news", "label": "打听各地见闻", "ask": "你走南闯北，最近捎来什么消息？", "reply": road_news},
+			{"id": "ferry", "label": "问起古渡的驿信", "ask": "去古渡那头的信，如今送得过去吗？", "reply": ferry},
+			{"id": "courier_leave", "label": "不耽搁你了，告辞"}
+		]
+	}])
 
 func _inspect_shrine() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -432,7 +447,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.add_item("salt_ledger", 1)
 			GameState.add_virtues(5, 0, 0)
 			_refresh_world_visuals()
-			dialogue.start_dialogue([{
+			dialogue.start_dialogue([DialogueBox.player_line("你常走南渡口，可听过黑风寨私运盐铁的事？"), {
 				"speaker": "游商陈货郎", "title": "药铺行商", "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
 				"text": "嘘——小声些！铁爪熊那伙匪徒私下勾结劣吏倒卖官盐，这份【盐铁密账】残页是我无意捡到的。若去古渡口与他们谈判对质，亮出此账定能叫外围喽啰军心大乱！"
 			}])

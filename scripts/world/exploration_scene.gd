@@ -86,7 +86,7 @@ func _spawn_player() -> void:
 	player = CharacterActor.new()
 	player.actor_id = GameState.PROTAGONIST_ID
 	player.display_name = GameState.get_protagonist_name()
-	player.sprite_path = "res://assets/art/chars/lin_qingyun.svg"
+	player.sprite_path = "res://assets/art_han25d/chars/lin_qingyun/idle_SE.webp"
 	player.sprite_scale = 0.48
 	player.initial_dir = GameState.player_dir
 	var sp := SceneRouter.pending_spawn
@@ -246,6 +246,14 @@ func add_spot_interactable(id: String, pos: Vector2, radius: float = 84.0) -> vo
 		"radius": radius
 	})
 
+# The stair painting extends beyond the walkable floor. Both the sign and
+# the steps lead to the same walkable landing, and only E crosses the door.
+func add_interior_exit(id: String, steps: Rect2, destination: String) -> void:
+	var landing := Vector2(523, 493)
+	var sign := add_plaque_label("↖ 出口 · 回槐荫镇", Vector2(480, 563), 16)
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portals.append({"id": id, "rect": steps, "label": destination, "landing": landing, "sign": sign})
+
 func add_portal(id: String, rect: Rect2, label_text: String) -> void:
 	portals.append({"id": id, "rect": rect, "label": label_text})
 
@@ -294,10 +302,6 @@ func _process(delta: float) -> void:
 		if diff.length() <= 14.0:
 			click_target = Vector2(-1, -1)
 			player.set_moving(false)
-			if pending_interact_id != "":
-				var tid := pending_interact_id
-				pending_interact_id = ""
-				_trigger_interact(tid)
 		else:
 			_move_player(diff.normalized() * move_speed * delta)
 	else:
@@ -308,13 +312,8 @@ func _process(delta: float) -> void:
 	if player.visual:
 		GameState.player_dir = player.visual.logical_dir
 
-	if _portal_grace_timer <= 0.0:
-		for p in portals:
-			var r: Rect2 = p["rect"]
-			if r.has_point(player.position):
-				click_target = Vector2(-1, -1)
-				_on_portal_entered(String(p["id"]))
-				break
+	var nearby := _nearby_action()
+	hud.show_interaction(nearby.get("hint", ""), player.get_global_transform_with_canvas().origin)
 
 func _move_player(step: Vector2, forced_dir: String = "") -> void:
 	if forced_dir != "":
@@ -362,35 +361,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		_click_ring_pos = world_pt
 		_click_ring_timer = 0.45
 		queue_redraw()
-		for it in interactables:
-			var p: Vector2 = it["pos"]
-			if it["node"] != null and is_instance_valid(it["node"]) and not it["node"].visible:
-				continue
-			if world_pt.distance_to(p - Vector2(0, 35)) <= float(it["radius"]):
-				if player.position.distance_to(p) <= float(it["radius"]) + 38.0:
-					_trigger_interact(String(it["id"]))
-				else:
-					pending_interact_id = String(it["id"])
-					click_target = p + (player.position - p).normalized() * 62.0
-				return
 		pending_interact_id = ""
 		click_target = world_pt
+		for portal in portals:
+			if Rect2(portal.rect).has_point(world_pt) or (portal.has("sign") and portal.sign.get_rect().has_point(world_pt)):
+				click_target = portal.get("landing", Rect2(portal.rect).get_center())
+				return
+		var closest := INF
+		for it in interactables:
+			if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
+				continue
+			var p: Vector2 = it.pos
+			var aim := p if it.node == null else p - Vector2(0, 35)
+			var distance := world_pt.distance_to(aim)
+			if distance <= float(it.radius) and distance < closest:
+				closest = distance
+				pending_interact_id = String(it.id)
+				click_target = p + (player.position - p).normalized() * 62.0
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E or event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
+		if event.keycode == KEY_E:
+			get_viewport().set_input_as_handled()
 			_interact_nearest()
 
-func _interact_nearest() -> void:
-	var best_id := ""
+func _nearby_action() -> Dictionary:
+	if _portal_grace_timer <= 0:
+		for portal in portals:
+			var at_landing: bool = portal.has("landing") and player.position.distance_to(portal.landing) < 22.0
+			if at_landing or Rect2(portal.rect).grow(5).has_point(player.position):
+				return {"id": portal.id, "hint": "前往 " + String(portal.label), "door": true}
+	var best := {}
 	var best_dist := 140.0
 	for it in interactables:
-		if it["node"] != null and is_instance_valid(it["node"]) and not it["node"].visible:
+		if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
 			continue
-		var d := player.position.distance_to(Vector2(it["pos"]))
-		if d < best_dist:
+		var d := player.position.distance_to(Vector2(it.pos))
+		var preferred: bool = it.id == pending_interact_id and d < 140.0
+		if d < best_dist or preferred:
 			best_dist = d
-			best_id = String(it["id"])
-	if best_id != "":
-		_trigger_interact(best_id)
+			best = {"id": it.id, "hint": "调查" if it.node == null else "交谈 · " + String(it.node.display_name)}
+			if preferred:
+				break
+	return best
+
+func _interact_nearest() -> void:
+	var action := _nearby_action()
+	if action.is_empty():
+		return
+	click_target = Vector2(-1, -1)
+	player.set_moving(false)
+	if action.get("door", false):
+		_on_portal_entered(action.id)
+	else:
+		_trigger_interact(action.id)
 
 func _draw() -> void:
 	if _click_ring_timer > 0.0:

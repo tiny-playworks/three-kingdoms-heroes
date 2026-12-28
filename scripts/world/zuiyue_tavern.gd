@@ -27,8 +27,6 @@ func _build_scene() -> void:
 	sticks.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sticks.modulate = Color(0.72, 0.67, 0.62)
 
-	add_plaque_label("↙ 离开酒肆 · 回槐荫镇", Vector2(476, 586), 16, Color(0.98, 0.90, 0.64), ground_layer)
-
 	# Isometric collision diamonds matched to the real cutaway tables & NE counter!
 	obstacle_polygons.append(make_iso_diamond(Vector2(618, 396), 44.0, 26.0)) # Upper-center table
 	obstacle_polygons.append(make_iso_diamond(Vector2(768, 496), 44.0, 26.0)) # Lower-right table
@@ -40,7 +38,7 @@ func _build_scene() -> void:
 	_npc_xuchu = add_npc("xu_chu", "壮士许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(552, 434), "", "SE", 0.40)
 
 	# Exit Portal aligned directly to the painted SW stone entrance steps (strictly clear of spawn 565,490!)
-	add_portal("exit_to_town", Rect2(472, 496, 66, 56), "槐荫镇")
+	add_interior_exit("exit_to_town", Rect2(472, 496, 66, 56), "槐荫镇")
 
 	_refresh_tavern_visuals()
 	AudioManager.play_bgm("valley_bgm")

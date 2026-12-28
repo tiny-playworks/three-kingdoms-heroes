@@ -32,7 +32,7 @@ static var _persisted_char_id: String = "lin_qingyun"
 var _status_show_bio: bool = false
 var _char_page: int = 0
 
-var _skill_mode: String = "equip" # "equip" | "learn"
+var _skill_mode: String = "learn" # "equip" | "learn"
 var _skill_cat: String = "all"
 const SKILLS_PER_PAGE := 6
 var _skill_page: int = 0
@@ -59,14 +59,14 @@ var _gold_badge: Label
 var _body_host: VBoxContainer
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UITheme.get_game_theme()
 
 	var dimmer := ColorRect.new()
 	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dimmer.color = Color(0.06, 0.04, 0.02, 0.56)
+	dimmer.color = Color(0.06, 0.04, 0.02, 1.0)
 	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dimmer)
 
@@ -76,7 +76,7 @@ func _ready() -> void:
 	_frame.custom_minimum_size = Vector2(1168, 644)
 	_frame.size = Vector2(1168, 644)
 	_frame.clip_contents = true
-	_frame.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.99), Color(0.42, 0.24, 0.12), 4, 10))
+	_frame.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 1.0), Color(0.42, 0.24, 0.12), 4, 10))
 	add_child(_frame)
 
 	var root_vb := VBoxContainer.new()
@@ -165,6 +165,7 @@ func close_menu() -> void:
 		return
 	_persisted_tab = active_tab
 	_persisted_char_id = selected_char_id
+	_dismiss_popup()
 	visible = false
 	closed.emit()
 
@@ -197,8 +198,12 @@ func _style_nav_tabs() -> void:
 			b.remove_theme_stylebox_override("pressed")
 
 func _clear_body() -> void:
+	_dismiss_popup()
+	_objects.clear()
 	for c in _body_host.get_children():
+		_body_host.remove_child(c)
 		c.queue_free()
+	_frame.reset_size()
 
 func rebuild() -> void:
 	if not visible:
@@ -240,6 +245,14 @@ func select_character(cid: String) -> void:
 		_char_page = idx / 7
 
 func _add_character_strip() -> void:
+	if GameState.party_order.size() == 1:
+		var single := Label.new()
+		var member: Dictionary = GameState.party[selected_char_id]
+		single.text = "◆ %s　Lv.%d　　左键查看　右键操作" % [member.name, member.level]
+		single.add_theme_font_size_override("font_size", 15)
+		single.add_theme_color_override("font_color", Color(0.42, 0.16, 0.1))
+		_body_host.add_child(single)
+		return
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.91, 0.85, 0.72, 0.95), Color(0.56, 0.40, 0.22), 2, 6))
 	_body_host.add_child(bar)
@@ -820,8 +833,17 @@ func _build_skills_page() -> void:
 				)
 			else:
 				rb.text = "%s·空" % String(rd["label"])
-				rb.disabled = true
+				var kind := "passive" if rd.label == "被动" else ("movement" if rd.label == "身法" else "active")
+				rb.pressed.connect(func():
+					_skill_cat = kind
+					_skill_page = 0
+					_selected_skill_id = ""
+					rebuild()
+				)
+				_objects[rb] = {"查看同类技能": rb.pressed.emit}
 			rail_hb.add_child(rb)
+			if rsid != "":
+				_objects[rb] = _skill_actions(m, rsid, _show_skill_slot.bind(m, rsid))
 
 	var ids := _get_filtered_skill_ids(m)
 	var per_page := SKILLS_PER_PAGE
@@ -858,7 +880,7 @@ func _build_skills_page() -> void:
 		rebuild()
 	))
 
-	# RIGHT FIXED DETAIL & ACTION PANEL (468px)
+	# Skill details and next skills
 	split.add_child(_build_skill_detail_panel(m, _selected_skill_id))
 
 func _is_skill_equipped(m: Dictionary, sid: String) -> bool:
@@ -930,11 +952,13 @@ func _build_skill_card_button(m: Dictionary, sid: String, sk: Dictionary) -> Pan
 		rebuild()
 	)
 	hb.add_child(sel_btn)
+	_objects[card] = _skill_actions(m, sid, sel_btn.pressed.emit)
 	return card
 
 func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(468, 0)
+	panel.custom_minimum_size = Vector2(416, 0)
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.21, 0.14, 0.09, 0.96), Color(0.84, 0.67, 0.36), 2, 8))
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1000,6 +1024,19 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 	desc.add_theme_color_override("font_color", Color(0.93, 0.88, 0.76))
 	vb.add_child(desc)
 
+	var followups: Array[String] = []
+	for next_id in m.get("learnable_skills", []):
+		var next := DataRegistry.get_skill(next_id)
+		if sid in next.get("prereqs", []) and next_id not in m.learned_skills:
+			followups.append("%s · %d JP" % [next.name, int(next.get("jp_cost", 0))])
+	if not followups.is_empty():
+		var upcoming := Label.new()
+		upcoming.text = "后续可研　" + "、".join(followups)
+		upcoming.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		upcoming.add_theme_font_size_override("font_size", 14)
+		upcoming.add_theme_color_override("font_color", Color(1, 0.86, 0.52))
+		vb.add_child(upcoming)
+
 	if m.get("learned_skills", []).has("guamu_xiangkan"):
 		var growth := Label.new()
 		var layers := GameState.guamu_stacks(m)
@@ -1058,15 +1095,7 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 			UITheme.style_jade_button(act)
 		else:
 			UITheme.style_crimson_button(act)
-		act.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			var res := GameState.toggle_equip_skill(selected_char_id, sid)
-			if res != "ok":
-				toast_requested.emit(res)
-			else:
-				toast_requested.emit("%s %s「%s」" % [String(m["name"]), "已卸下" if eq else "已装配", String(sk.get("name", sid))])
-			rebuild()
-		)
+		act.pressed.connect(_toggle_skill.bind(sid))
 	else:
 		var ev2 := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
 		var st2 := String(ev2.get("status", "locked"))
@@ -1080,13 +1109,7 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 		elif st2 == "learnable":
 			act.text = "消耗 %d JP 习得此技" % int(ev2.get("jp_cost", 0))
 			UITheme.style_crimson_button(act)
-			act.pressed.connect(func():
-				AudioManager.play_sfx("fanfare")
-				var res := GameState.learn_skill_with_jp(selected_char_id, sid)
-				if not bool(res.get("ok", false)):
-					toast_requested.emit(String(res.get("reason", "无法习得")))
-				rebuild()
-			)
+			act.pressed.connect(_learn.bind(sid))
 		else:
 			act.text = "条件未满（见上方清单）"
 			act.disabled = true
@@ -1203,6 +1226,7 @@ func _build_equip_page() -> void:
 			rebuild()
 		)
 		brow.add_child(pick_b)
+		_objects[scard] = {"选择此槽": pick_b.pressed.emit}
 
 		if skey != "weapon" and cur_id != "":
 			var un_b := Button.new()
@@ -1217,6 +1241,7 @@ func _build_equip_page() -> void:
 				rebuild()
 			)
 			brow.add_child(un_b)
+			_objects[scard]["卸下"] = un_b.pressed.emit
 
 	# COL 2 (418px): Paginated Compatible Inventory List for Active Slot
 	var col2 := VBoxContainer.new()
@@ -1298,6 +1323,7 @@ func _build_equip_page() -> void:
 				rebuild()
 			)
 			rhb.add_child(sb)
+			_objects[row] = {"对比属性": sb.pressed.emit, "换装": _wear.bind(iid)}
 
 	col2.add_child(_build_pager_bar(_equip_page, tot_p, func(np: int):
 		_equip_page = np
@@ -1400,17 +1426,7 @@ func _build_equip_page() -> void:
 		eq_btn.clip_text = true
 		eq_btn.add_theme_font_size_override("font_size", 16)
 		UITheme.style_crimson_button(eq_btn)
-		eq_btn.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			if _equip_slot == "weapon":
-				GameState.equip_weapon(selected_char_id, _selected_equip_item_id)
-			elif _equip_slot == "armor":
-				GameState.equip_armor(selected_char_id, _selected_equip_item_id)
-			else:
-				GameState.equip_accessory(selected_char_id, _selected_equip_item_id)
-			_selected_equip_item_id = ""
-			rebuild()
-		)
+		eq_btn.pressed.connect(_wear.bind(_selected_equip_item_id))
 		c3v.add_child(eq_btn)
 
 # =============================================================================
@@ -1540,6 +1556,7 @@ func _build_items_page() -> void:
 				rebuild()
 			)
 			thb.add_child(sb)
+			_objects[tile] = _bag_actions(iid, sb.pressed.emit)
 
 	left_vb.add_child(_build_pager_bar(_item_page, tot_p, func(np: int):
 		_item_page = np
@@ -1712,6 +1729,17 @@ func _build_party_page() -> void:
 	left_vb.add_child(act_grid)
 	for cid in sq:
 		act_grid.add_child(_build_party_member_card(cid, true))
+	for i in range(sq.size(), GameState.MAX_BATTLE_SQUAD):
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(310, 82)
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.91, 0.85, 0.73), Color(0.68, 0.52, 0.34), 1, 6))
+		var vacancy := Label.new()
+		vacancy.text = "第 %d 席　·　空位" % (i + 1)
+		vacancy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacancy.add_theme_color_override("font_color", Color(0.45, 0.33, 0.20))
+		slot.add_child(vacancy)
+		act_grid.add_child(slot)
 
 	# Section B: Standby Bench (Paginated 4 per page, zero h-scroll!)
 	var bench: Array[String] = []
@@ -1738,10 +1766,11 @@ func _build_party_page() -> void:
 
 	if bench.is_empty():
 		var nb := Label.new()
-		nb.text = "当前全员皆在出战阵容中；结交第 5 位以上英杰后，可在此随时轮换休整。"
+		nb.text = "暂无待命同袍。结交英杰后，可在这里调整出战人选。"
 		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nb.add_theme_font_size_override("font_size", 13)
-		bench_grid.add_child(nb)
+		bench_grid.hide()
+		left_vb.add_child(nb)
 	else:
 		var bi0 := _party_bench_page * per_b
 		var bi1 := mini(bench.size(), bi0 + per_b)
@@ -2156,6 +2185,11 @@ func _build_system_page() -> void:
 	sub_l.add_theme_font_size_override("font_size", 13)
 	sub_l.add_theme_color_override("font_color", Color(0.36, 0.24, 0.14))
 	_body_host.add_child(sub_l)
+	var guide := Label.new()
+	guide.text = "WASD / 左键行走　E 交谈、调查或进门　右键 / Tab 菜单　J 纪事　T 闲谈　M 总图或战局小图　Esc 返回"
+	guide.add_theme_font_size_override("font_size", 15)
+	guide.add_theme_color_override("font_color", Color(0.20, 0.36, 0.24))
+	_body_host.add_child(guide)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2279,26 +2313,130 @@ func _build_pager_bar(cur_page: int, total_pages: int, on_change: Callable) -> H
 	hb.add_child(next_b)
 	return hb
 
+# Bind semantic cards to their existing actions. The first entry is left-click selection.
+var _objects: Dictionary = {}
+var _popup: PanelContainer
+
+func _dismiss_popup() -> void:
+	if _popup:
+		_popup.hide()
+		_popup.queue_free()
+		_popup = null
+
+func _show_popup(at: Vector2, actions: Dictionary) -> void:
+	_dismiss_popup()
+	_popup = PanelContainer.new()
+	_popup.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.11, 0.07), Color(0.88, 0.69, 0.38), 2, 6))
+	add_child(_popup)
+	var list := VBoxContainer.new()
+	_popup.add_child(list)
+	for caption in actions:
+		var action: Callable = actions[caption]
+		var b := Button.new()
+		b.text = caption
+		b.custom_minimum_size = Vector2(144, 32)
+		b.add_theme_font_size_override("font_size", 14)
+		b.disabled = not action.is_valid()
+		b.pressed.connect(func():
+			_dismiss_popup()
+			action.call()
+		)
+		list.add_child(b)
+	_popup.reset_size()
+	_popup.position = (at + Vector2(6, 4)).clamp(Vector2(6, 6), get_viewport_rect().size - _popup.size - Vector2(6, 6))
+
+func _skill_actions(m: Dictionary, sid: String, inspect: Callable) -> Dictionary:
+	var actions := {"查看详情": inspect}
+	var ev := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
+	if sid in m.learned_skills:
+		var eq := _is_skill_equipped(m, sid)
+		var active: bool = DataRegistry.get_skill(sid).get("kind", "active") == "active"
+		var full: bool = not eq and active and m.equipped_active.size() >= 3 and SkillTree.has_same_family_equipped(m.equipped_active, sid) == ""
+		if full:
+			actions["主动槽已满"] = Callable()
+		else:
+			actions["卸下" if eq else "装配"] = _toggle_skill.bind(sid)
+	elif ev.status == "learnable":
+		var verb := "研习" if ev.prereqs.is_empty() else "进修"
+		actions["%s · %d JP" % [verb, ev.jp_cost]] = _learn.bind(sid)
+	else:
+		actions["条件未满"] = Callable()
+	return actions
+
+func _toggle_skill(sid: String) -> void:
+	var m: Dictionary = GameState.party[selected_char_id]
+	var eq := _is_skill_equipped(m, sid)
+	var res := GameState.toggle_equip_skill(selected_char_id, sid)
+	if res != "ok":
+		toast_requested.emit(res)
+	else:
+		toast_requested.emit("%s %s「%s」" % [m.name, "已卸下" if eq else "已装配", DataRegistry.get_skill(sid).name])
+
+func _learn(sid: String) -> void:
+	var res := GameState.learn_skill_with_jp(selected_char_id, sid)
+	if not res.get("ok", false):
+		toast_requested.emit(String(res.get("reason", "无法习得")))
+	else:
+		AudioManager.play_sfx("fanfare")
+		_show_skill_slot(GameState.party[selected_char_id], sid)
+
+func _wear(iid: String) -> void:
+	match _equip_slot:
+		"weapon": GameState.equip_weapon(selected_char_id, iid)
+		"armor": GameState.equip_armor(selected_char_id, iid)
+		"accessory": GameState.equip_accessory(selected_char_id, iid)
+	_selected_equip_item_id = ""
+	rebuild()
+
+func _bag_actions(iid: String, select: Callable) -> Dictionary:
+	var actions := {"查看详情": select}
+	var item := DataRegistry.get_item(iid)
+	var slot := String(item.get("slot", ""))
+	if slot in ["weapon", "armor", "accessory"]:
+		actions["前往装备"] = func():
+			_equip_slot = slot
+			_equip_page = 0
+			_selected_equip_item_id = iid
+			switch_tab("equip")
+	elif slot == "consumable" and (int(item.get("heal_hp", 0)) > 0 or int(item.get("heal_mp", 0)) > 0):
+		var target := _item_use_target_id
+		actions["给%s服用" % GameState.party[target].name] = func():
+			GameState.use_consumable_on_hero(target, iid)
+	return actions
+
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	var esc: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE
+	var mouse: bool = event is InputEventMouseButton and event.pressed
+	if not esc and not mouse:
+		return
+	if _popup:
+		if mouse and event.button_index == MOUSE_BUTTON_LEFT and _popup.get_global_rect().has_point(event.position):
+			return
+		_dismiss_popup()
+		get_viewport().set_input_as_handled()
+		return
+	if mouse and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		for card in _objects:
+			if not card.get_global_rect().has_point(event.position):
+				continue
+			var actions: Dictionary = _objects[card]
+			if event.button_index == MOUSE_BUTTON_RIGHT:
+				_show_popup(event.position, actions)
+			elif get_viewport().gui_get_hovered_control() is Button:
+				return
+			else:
+				actions.values()[0].call()
+			get_viewport().set_input_as_handled()
+			return
+	if esc or event.button_index == MOUSE_BUTTON_RIGHT:
 		AudioManager.play_sfx("click")
 		close_menu()
 		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			AudioManager.play_sfx("click")
-			close_menu()
-			get_viewport().set_input_as_handled()
-		elif active_tab != "journal" and active_tab != "system":
-			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				_step_page(1)
-				get_viewport().set_input_as_handled()
-			elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-				_step_page(-1)
-				get_viewport().set_input_as_handled()
+	elif active_tab not in ["journal", "system"] and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+		_step_page(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+		get_viewport().set_input_as_handled()
 
 func _step_page(delta: int) -> void:
 	match active_tab:

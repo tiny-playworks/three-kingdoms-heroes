@@ -12,7 +12,6 @@ var encounter_sys: EncounterSystem
 
 var move_speed: float = WorldRegistry.DEFAULT_WALK_SPEED
 var _walk_path := PackedVector2Array()
-var pending_node_id: String = ""
 var overview_mode: bool = false
 var logical_steps_walked: float = 0.0
 var _click_ring_timer: float = 0.0
@@ -77,7 +76,7 @@ func _ready() -> void:
 	player = CharacterActor.new()
 	player.actor_id = GameState.PROTAGONIST_ID
 	player.display_name = GameState.get_protagonist_name()
-	player.sprite_path = "res://assets/art/chars/lin_qingyun.svg"
+	player.sprite_path = "res://assets/art_han25d/chars/lin_qingyun/idle_SE.webp"
 	player.sprite_scale = 0.54
 	player.initial_dir = GameState.player_dir
 	var sp := SceneRouter.pending_spawn
@@ -507,16 +506,14 @@ func _path_to(dest: Vector2) -> PackedVector2Array:
 			return graph.get_point_path(0, 1).slice(1)
 	return PackedVector2Array()
 
-func _walk_to(dest: Vector2, location := "") -> void:
+func _walk_to(dest: Vector2) -> void:
 	_walk_path = _path_to(_clamp_to_frontier(dest))
-	pending_node_id = location if not _walk_path.is_empty() else ""
 	if _walk_path.is_empty():
 		player.set_moving(false)
 		hud.show_toast("此处无法落脚，请点选附近空地。")
 
 func _stop_walk() -> void:
 	_walk_path.clear()
-	pending_node_id = ""
 	player.set_moving(false)
 
 func _process(delta: float) -> void:
@@ -548,9 +545,6 @@ func _process(delta: float) -> void:
 			_walk_path.remove_at(0)
 			if _walk_path.is_empty():
 				player.set_moving(false)
-				if pending_node_id != "":
-					trigger_location(pending_node_id)
-					return
 		else:
 			# Follow the tested segment without axis sliding at a corner.
 			player.set_facing_vec(step)
@@ -565,6 +559,8 @@ func _process(delta: float) -> void:
 	if player.visual:
 		GameState.player_dir = player.visual.logical_dir
 
+	var gate := _nearby_gate()
+	hud.show_interaction("进入 " + String(gate.get("name", "城门")) if not gate.is_empty() else "", player.get_global_transform_with_canvas().origin)
 	var terrain := WorldRegistry.get_terrain_at(player.position)
 	if _terrain_lbl:
 		var region_id_lbl := String(terrain.get("encounter_region", "cloud_valley_road"))
@@ -573,7 +569,7 @@ func _process(delta: float) -> void:
 		var cd_note := " · 避敌冷却 %d步" % GameState.encounter_cooldown if GameState.encounter_cooldown > 0 else ""
 		var smoke_cnt := GameState.get_item_count("smoke_bomb")
 		var smoke_note := " · 烟雾弹×%d" % smoke_cnt if smoke_cnt > 0 else ""
-		_terrain_lbl.text = "%s%s · 步 %d%s%s · [E]进城 · [M]总图" % [
+		_terrain_lbl.text = "%s%s · 步 %d%s%s · [M]总图" % [
 			warn_prefix, String(terrain["label"]), int(round(logical_steps_walked)), cd_note, smoke_note
 		]
 		_terrain_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.36) if bool(th_lbl["is_danger"]) else Color(0.95, 0.90, 0.78))
@@ -679,7 +675,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_overview_mode(false)
 			get_viewport().set_input_as_handled()
 			return
-		if not overview_mode and (event.keycode == KEY_E or event.keycode == KEY_SPACE or event.keycode == KEY_ENTER):
+		if not overview_mode and event.keycode == KEY_E:
 			_interact_nearest_gate()
 			return
 
@@ -714,23 +710,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			var gp: Vector2 = n["gate_pos"]
 			var bp: Vector2 = n["pos"]
 			if wp.distance_to(gp) <= 78.0 or wp.distance_to(bp - Vector2(0, 48)) <= 125.0:
-				if player.position.distance_to(gp) <= 96.0 and _clear_segment(player.position, gp):
-					trigger_location(String(n["id"]))
-				else:
-					_walk_to(gp, String(n["id"]))
+				_walk_to(gp)
 				return
 		_walk_to(wp)
 
-func _interact_nearest_gate() -> void:
-	var best_id := ""
+func _nearby_gate() -> Dictionary:
+	var best := {}
 	var best_d := 118.0
 	for n in WorldRegistry.ACCESSIBLE_NODES:
 		var d := player.position.distance_to(Vector2(n["gate_pos"]))
 		if d < best_d and _clear_segment(player.position, n["gate_pos"]):
 			best_d = d
-			best_id = String(n["id"])
-	if best_id != "":
-		trigger_location(best_id)
+			best = n
+	return best
+
+func _interact_nearest_gate() -> void:
+	var gate := _nearby_gate()
+	if not gate.is_empty():
+		trigger_location(gate.id)
 
 func trigger_location(node_id: String) -> void:
 	_stop_walk()

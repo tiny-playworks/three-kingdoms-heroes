@@ -38,8 +38,12 @@ var hovered_cell: Vector2i = Vector2i(-1, -1)
 
 # battle_phase: intro | player_input | animating | enemy_turn | victory | defeat | retreated
 var battle_phase: String = "intro"
-# input_mode: main_menu | submenu_skill | submenu_item | move_select | target_select
-var input_mode: String = "main_menu"
+# idle | main_menu | submenu_skill | submenu_item | move_select | target_select
+var input_mode := "idle"
+var _menu_anchor := Vector2.ZERO
+var _inspector: PanelContainer
+var _actor_panel: PanelContainer
+var _history: Array[String] = []
 
 var _ysort: Node2D
 var _grid_overlay: Node2D
@@ -55,7 +59,6 @@ var _actor_mp_lbl: Label
 var _actor_stats_lbl: Label
 var _mode_badge_lbl: Label
 var _mode_hint_lbl: Label
-var _log_box: RichTextLabel
 
 # Classic In-Scene Vertical Command Menu + In-Place Secondary Submenu (Zero Card Stacking!)
 var _cmd_menu_panel: PanelContainer
@@ -542,44 +545,15 @@ func _build_ui() -> void:
 	root.theme = UITheme.get_game_theme()
 	_ui_layer.add_child(root)
 
-	# TOP-LEFT COMPACT BATTLE PLAQUE (Slim 48px!)
-	var banner := PanelContainer.new()
-	banner.position = Vector2(12, 8)
-	banner.size = Vector2(296, 48)
-	banner.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.12, 0.08, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
-	root.add_child(banner)
-	var bv := VBoxContainer.new()
-	bv.add_theme_constant_override("separation", 1)
-	banner.add_child(bv)
-	var bt := Label.new()
-	if battle_mode == "tutorial":
-		bt.text = "云谷演武坪 · 时序试招"
-	elif battle_mode == "xuchang_tuntian":
-		bt.text = String(SceneRouter.battle_config.get("title", "许昌城郊屯田战"))
-	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or battle_mode == "stele_trial":
-		bt.text = String(SceneRouter.battle_config.get("title", "汝南荒林 · 野外遭遇"))
-	else:
-		bt.text = "古渡枯林 · 斜视时序战棋"
-	bt.clip_text = true
-	bt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	bt.add_theme_font_override("font", UITheme.get_title_font())
-	bt.add_theme_font_size_override("font_size", 16)
-	bt.add_theme_color_override("font_color", Color(0.98, 0.88, 0.58))
-	bv.add_child(bt)
-	var bs := Label.new()
-	if battle_mode == "tutorial":
-		bs.text = "演武试招 · 可随时撤退"
-	elif battle_mode == "xuchang_tuntian":
-		bs.text = "荀彧助阵 · 护阵净除异常"
-	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or battle_mode == "stele_trial":
-		bs.text = String(SceneRouter.battle_config.get("subtitle", "胜后结算 EXP/JP · 允许撤退"))
-	else:
-		bs.text = "智计诱敌（敌首惊疑）" if GameState.route_choice == "diplomacy" else "侠勇突阵（满编4敌强攻）"
-	bs.clip_text = true
-	bs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	bs.add_theme_font_size_override("font_size", 12)
-	bs.add_theme_color_override("font_color", Color(0.90, 0.84, 0.70))
-	bv.add_child(bs)
+	_inspector = PanelContainer.new()
+	_inspector.position = Vector2(12, 8)
+	_inspector.custom_minimum_size.x = 296
+	_inspector.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.97, 0.92, 0.82), Color(0.45, 0.25, 0.12), 2, 6))
+	_inspector.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_inspector.hide()
+	root.add_child(_inspector)
+	var mid_hint_box := VBoxContainer.new()
+	_inspector.add_child(mid_hint_box)
 
 	# TOP-RIGHT SLIM 8-SLOT TIMELINE RIBBON (68px tall — 38% thinner than R19!)
 	var tl_panel := PanelContainer.new()
@@ -675,17 +649,16 @@ func _build_ui() -> void:
 	_submenu_desc_lbl.add_theme_font_size_override("font_size", 12)
 	_submenu_desc_lbl.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
 	desc_box.add_child(_submenu_desc_lbl)
-
-	# SLIM BOTTOM STATUS-ONLY BAR (74px tall — 30% thinner than R19, visual HP/MP bars + dynamic target inspector!)
-	var dock := PanelContainer.new()
-	dock.position = Vector2(12, 636)
-	dock.size = Vector2(1256, 74)
-	dock.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.96), Color(0.42, 0.25, 0.12), 2, 7))
-	root.add_child(dock)
+	_actor_panel = PanelContainer.new()
+	_actor_panel.position = Vector2(12, 92)
+	_actor_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_actor_panel.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79), Color(0.42, 0.25, 0.12), 2, 7))
+	_actor_panel.hide()
+	root.add_child(_actor_panel)
 
 	var dh := HBoxContainer.new()
 	dh.add_theme_constant_override("separation", 12)
-	dock.add_child(dh)
+	_actor_panel.add_child(dh)
 
 	var p_frame := PanelContainer.new()
 	p_frame.custom_minimum_size = Vector2(56, 56)
@@ -733,14 +706,6 @@ func _build_ui() -> void:
 	_actor_stats_lbl.add_theme_color_override("font_color", Color(0.32, 0.20, 0.11))
 	stat_vb.add_child(_actor_stats_lbl)
 
-	var vsep := VSeparator.new()
-	dh.add_child(vsep)
-
-	var mid_hint_box := VBoxContainer.new()
-	mid_hint_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid_hint_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_hint_box.add_theme_constant_override("separation", 3)
-	dh.add_child(mid_hint_box)
 
 	_mode_badge_lbl = Label.new()
 	_mode_badge_lbl.text = "【主指令】"
@@ -750,23 +715,11 @@ func _build_ui() -> void:
 	mid_hint_box.add_child(_mode_badge_lbl)
 
 	_mode_hint_lbl = Label.new()
-	_mode_hint_lbl.text = "↑↓/鼠标选指令 · 左键/回车确认 · 右键/Esc返回 · M收放小图"
 	_mode_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_hint_lbl.add_theme_font_size_override("font_size", 13)
 	_mode_hint_lbl.add_theme_color_override("font_color", Color(0.28, 0.16, 0.08))
 	mid_hint_box.add_child(_mode_hint_lbl)
 
-	var log_frame := PanelContainer.new()
-	log_frame.custom_minimum_size = Vector2(362, 0)
-	log_frame.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.13, 0.08, 0.92), Color(0.75, 0.58, 0.32), 2, 5))
-	dh.add_child(log_frame)
-
-	_log_box = RichTextLabel.new()
-	_log_box.scroll_following = true
-	_log_box.add_theme_font_override("normal_font", UITheme.get_body_font())
-	_log_box.add_theme_font_size_override("normal_font_size", 12)
-	_log_box.add_theme_color_override("default_color", Color(0.95, 0.90, 0.78))
-	log_frame.add_child(_log_box)
 
 	# Victory / Defeat Scroll Modal
 	_result_modal = PanelContainer.new()
@@ -903,7 +856,11 @@ func focus_cell_from_minimap(c: Vector2i) -> void:
 	_redraw_grid()
 
 func _add_log(msg: String) -> void:
-	_log_box.append_text("・" + GameState.format_text(msg) + "\n")
+	_history.append(GameState.format_text(msg))
+	if _history.size() > 6:
+		_history.pop_front()
+	_preview_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+	_preview_lbl.tooltip_text = "\n".join(_history)
 
 func _play_route_intro() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -996,7 +953,7 @@ func _advance_to_next_turn() -> void:
 		battle_phase = "player_input"
 		_compute_reachable_cells(current_unit)
 		_refresh_status_strip()
-		_open_main_menu()
+		_idle_board()
 		_add_log("轮到【%s】行动（速 %d）。" % [current_unit["name"], int(round(TimelineEngine.get_effective_speed(current_unit)))])
 		_redraw_grid()
 	else:
@@ -1144,7 +1101,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		if reachable_cells.has(c) and c != current_unit["cell"] and u.is_empty():
 			var steps := int(reachable_cells[c])
 			_preview_basic_attack(steps)
-			_set_mode_prompt("【移动预览 · %d 格】" % steps, "落位 (%d,%d) 耗时 +%d。回车或左键确认，Esc 返回。" % [c.x, c.y, steps * TimelineEngine.MOVE_STEP_COST])
+			_set_mode_prompt("【移动预览 · %d 格】" % steps, "移动耗时 +%d" % (steps * TimelineEngine.MOVE_STEP_COST))
 			return
 		_preview_basic_attack(0)
 		_set_mode_prompt("【移动选格】", "↑右上 ↓左下 ←左上 →右下。回车或左键确认青绿格，Esc 返回。")
@@ -1155,6 +1112,10 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		var sk_name := String(sk.get("name", selected_skill_id))
 		var rng := int(sk.get("range", 1))
 		var ttype := String(sk.get("target_type", "enemy"))
+		if ttype in ["self_aoe", "ally_aoe"]:
+			var count := _skill_targets(units, current_unit, sk, current_unit.cell).size()
+			_set_mode_prompt("【%s · 波及 %d 人】" % [sk_name, count], "点击自身施放 · " + String(sk.get("description", "")) if count > 0 else "范围内无目标，请返回重选。")
+			return
 		var d := BattleAI.manhattan(current_unit["cell"], c)
 		if not u.is_empty():
 			var valid_team := (ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally")
@@ -1166,8 +1127,8 @@ func _update_hover_inspector(c: Vector2i) -> void:
 						int(u["hp"]), int(u["max_hp"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u))), est, sk_name, lethal
 					])
 				else:
-					_set_mode_prompt("【援护目标 · %s】" % String(u["name"]), "血 %d/%d · 蓝 %d/%d  ｜  左键施放【%s】。" % [
-						int(u["hp"]), int(u["max_hp"]), int(u["mp"]), int(u["max_mp"]), sk_name
+					_set_mode_prompt("【援护目标 · %s】" % String(u["name"]), "血 %d/%d · 蓝 %d/%d　%s" % [
+						int(u["hp"]), int(u["max_hp"]), int(u["mp"]), int(u["max_mp"]), String(sk.get("description", sk_name))
 					])
 				return
 			else:
@@ -1178,7 +1139,7 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
 			_set_mode_prompt("【战术物件 · 火油桶】", "左键引爆！波及周 1 格全部敌军（灼伤 36 · 时序推后 +38）并打通路径！")
 			return
-		_set_mode_prompt("【选择目标 · %s】" % sk_name, "方向键切换目标，回车或左键出招，Esc 返回招式单。")
+		_set_mode_prompt("【%s · 射程 %d】" % [sk_name, rng], String(sk.get("description", "")))
 		return
 	# Default hover unit peek in main_menu / submenus
 	if not u.is_empty():
@@ -1189,7 +1150,18 @@ func _update_hover_inspector(c: Vector2i) -> void:
 	elif fire_barrels.has(c):
 		_set_mode_prompt("【战术物件 · 火油桶】", "攻击此格或波及其邻格敌军可引爆：周 1 格敌军受 36 灼伤、时序推后 +38。")
 
+func _idle_board() -> void:
+	input_mode = "idle"
+	_hide_action_menus()
+	_hover_path_cells.clear()
+	hovered_cell = Vector2i(-1, -1)
+	_update_timeline_ui(0, 0, false)
+	_preview_lbl.text = "轮到 %s" % current_unit.name
+	_redraw_grid()
+
 func _hide_action_menus() -> void:
+	_inspector.hide()
+	_actor_panel.hide()
 	if _cmd_menu_panel:
 		_cmd_menu_panel.visible = false
 	if _submenu_panel:
@@ -1207,20 +1179,31 @@ func get_rect_unit_overlap_count(panel_rect: Rect2, except_uid := "") -> int:
 			count += 1
 	return count
 
+func _place_command(panel: PanelContainer) -> void:
+	panel.reset_size()
+	var sz := panel.size
+	var best := INF
+	var bounds := Rect2(Vector2(8, 88), Vector2(1264, 624))
+	# Prefer the cursor, but step outwards if a fighter or a landing tile is underneath.
+	for gap in [48.0, 112.0, 176.0, 240.0, 304.0]:
+		for side in [1, -1]:
+			var x: float = _menu_anchor.x + gap if side == 1 else _menu_anchor.x - sz.x - gap
+			var pos := Vector2(x, _menu_anchor.y - sz.y * 0.36).clamp(bounds.position, bounds.end - sz)
+			var rect := Rect2(pos, sz)
+			var score := rect.get_center().distance_to(_menu_anchor) + get_rect_unit_overlap_count(rect) * 480.0
+			if input_mode == "move_select":
+				for tile in reachable_cells:
+					if rect.grow(16).has_point(cell_to_screen(tile)):
+						score += 180.0
+			if rect.has_point(_menu_anchor) or rect.intersects(_minimap_panel.get_global_rect()):
+				score += 4000
+			if score < best:
+				panel.position = pos
+				best = score
+
 func _position_vertical_menu() -> void:
-	if current_unit.is_empty():
-		return
-	# Auto-fit tightly to current children only (zero stale height or empty bottom void!)
-	_cmd_menu_panel.reset_size()
-	var min_sz := _cmd_menu_panel.get_combined_minimum_size()
-	_cmd_menu_panel.size = Vector2(maxf(184.0, min_sz.x), min_sz.y)
-	var my := 136.0
-	var left_rect := Rect2(Vector2(12.0, my), _cmd_menu_panel.size)
-	var right_rect := Rect2(Vector2(1268.0 - _cmd_menu_panel.size.x, my), _cmd_menu_panel.size)
-	if get_rect_unit_overlap_count(left_rect) <= get_rect_unit_overlap_count(right_rect):
-		_cmd_menu_panel.position = left_rect.position
-	else:
-		_cmd_menu_panel.position = right_rect.position
+	_place_command(_cmd_menu_panel)
+	_place_command.call_deferred(_cmd_menu_panel)
 
 func _preview_basic_attack(steps: int) -> void:
 	var delay := TimelineEngine.skill_delay(DataRegistry.get_skill("basic_attack"))
@@ -1242,6 +1225,8 @@ func _item_delay(item_id: String) -> int:
 	return TimelineEngine.BASE_SIM_DELAY
 
 func _open_main_menu() -> void:
+	_inspector.hide()
+	_actor_panel.hide()
 	input_mode = "main_menu"
 	_hover_path_cells.clear()
 	_submenu_panel.visible = false
@@ -1365,34 +1350,10 @@ func _open_main_menu() -> void:
 	_redraw_grid()
 
 func _position_submenu() -> void:
-	# In-place replacement of main vertical command menu (ZERO card stacking, ZERO cross-screen mouse jump!)
-	# Evaluates clean left margin first (matching main menu anchor), or right margin if any unit stands on far left!
-	_submenu_panel.reset_size()
-	var min_sz := _submenu_panel.get_combined_minimum_size()
-	var sub_w := clampf(maxf(276.0, min_sz.x), 276.0, 296.0)
-	var sub_h := clampf(min_sz.y, 168.0, 412.0)
-	_submenu_panel.size = Vector2(sub_w, sub_h)
-	var sub_sz := _submenu_panel.size
-	var right_x := 1268.0 - sub_sz.x
-	var candidates: Array[Vector2] = [
-		Vector2(12.0, 124.0),       # Exact same left rail as main menu — zero mouse jump!
-		Vector2(right_x, 86.0),     # Clear upper-right margin above minimap
-		Vector2(12.0, 86.0),        # Slightly higher left rail
-		Vector2(right_x, 146.0)     # Mid-right fallback
-	]
-	var best_pos := candidates[0]
-	var best_score := 9999
-	for pos in candidates:
-		if pos.x < 8.0 or pos.x + sub_sz.x > 1272.0 or pos.y < 80.0 or pos.y + sub_sz.y > 628.0:
-			continue
-		var cand_rect := Rect2(pos, sub_sz)
-		var overlaps := get_rect_unit_overlap_count(cand_rect)
-		if overlaps < best_score:
-			best_score = overlaps
-			best_pos = pos
-			if best_score == 0:
-				break
-	_submenu_panel.position = best_pos
+	_inspector.hide()
+	_actor_panel.hide()
+	_place_command(_submenu_panel)
+	_place_command.call_deferred(_submenu_panel)
 
 func _make_submenu_entry_button(ic: HanIconBadge, title_txt: String, badge_txt: String, sub_txt: String, is_disabled: bool, accent: String = "") -> Button:
 	var btn := Button.new()
@@ -1454,6 +1415,7 @@ func _make_submenu_entry_button(ic: HanIconBadge, title_txt: String, badge_txt: 
 	return btn
 
 func _open_skill_submenu() -> void:
+	_hover_path_cells.clear()
 	input_mode = "submenu_skill"
 	_cmd_menu_panel.visible = false
 	_submenu_title.text = "攻击 / 技能"
@@ -1501,11 +1463,7 @@ func _open_skill_submenu() -> void:
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			selected_skill_id = sid
-			var tt := String(sk.get("target_type", ""))
-			if tt == "self_aoe" or tt == "ally_aoe":
-				_execute_player_action(sid, current_unit["cell"])
-			else:
-				_enter_target_select(sid)
+			_enter_target_select(sid)
 		)
 		_submenu_vbox.add_child(btn)
 		_submenu_buttons.append(btn)
@@ -1521,6 +1479,7 @@ func _open_skill_submenu() -> void:
 	_redraw_grid()
 
 func _open_item_submenu() -> void:
+	_hover_path_cells.clear()
 	input_mode = "submenu_item"
 	_cmd_menu_panel.visible = false
 	_submenu_title.text = "战中道具"
@@ -1572,12 +1531,15 @@ func _open_item_submenu() -> void:
 	_set_mode_prompt("【战中道具】", "点击直接对当前行动角色服用；Esc/右键返回主指令。")
 	_redraw_grid()
 
-func _enter_move_select() -> void:
+func _enter_move_select(with_commands := false) -> void:
 	input_mode = "move_select"
 	hovered_cell = Vector2i(-1, -1)
 	_preview_basic_attack(0)
 	_hover_path_cells.clear()
-	_hide_action_menus()
+	if with_commands:
+		_place_command(_cmd_menu_panel)
+	else:
+		_hide_action_menus()
 	_set_mode_prompt("【移动选格】", "↑右上 ↓左下 ←左上 →右下。回车或左键确认，Esc 返回。")
 	_redraw_grid()
 
@@ -1587,8 +1549,7 @@ func _enter_target_select(skill_id: String) -> void:
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
 	hovered_cell = Vector2i(-1, -1)
-	_preview_skill(sk)
-	_set_mode_prompt("【选择目标 · %s】" % String(sk.get("name", skill_id)), "方向键切换目标，回车或左键出招，Esc 返回招式单。")
+	_point_at_cell(current_unit.cell if sk.get("target_type") in ["self_aoe", "ally_aoe"] else Vector2i(-1, -1))
 	_redraw_grid()
 
 func _undo_move() -> void:
@@ -1749,29 +1710,73 @@ func _unhandled_input(event: InputEvent) -> void:
 	if battle_phase != "player_input" or _dialogue.is_open():
 		return
 
-	# Right-Click or Esc cancels current sub-mode / returns up one menu level
-	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT) or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
-		if input_mode == "target_select":
-			AudioManager.play_sfx("click")
-			_open_main_menu()
-			_open_skill_submenu()
-			get_viewport().set_input_as_handled()
-		elif input_mode == "submenu_skill" or input_mode == "submenu_item" or input_mode == "move_select":
-			AudioManager.play_sfx("click")
-			_open_main_menu()
-			get_viewport().set_input_as_handled()
-		return
-
 	if event is InputEventMouseMotion:
-		var c := screen_to_cell(make_canvas_position_local(event.position))
+		var c := _pointer_cell(event.position)
 		if c != hovered_cell:
 			_point_at_cell(c)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_confirm_cell(screen_to_cell(make_canvas_position_local(event.position)))
+		var c := _pointer_cell(event.position)
+		if input_mode == "target_select":
+			_confirm_cell(c)
+		elif c == current_unit.cell:
+			_menu_anchor = event.position
+			_open_main_menu()
+			if moved_steps_this_turn == 0:
+				_enter_move_select(true)
+		elif input_mode == "move_select" and reachable_cells.has(c):
+			_confirm_cell(c)
+		else:
+			_idle_board()
+			_point_at_cell(c)
+		get_viewport().set_input_as_handled()
+
+func _pointer_cell(point: Vector2) -> Vector2i:
+	var pt := make_canvas_position_local(point)
+	var tile := screen_to_cell(pt)
+	if input_mode == "move_select" and reachable_cells.has(tile):
+		return tile
+	if not _get_unit_at_cell(tile).is_empty() or fire_barrels.has(tile):
+		return tile
+	# A click on a figure's torso also selects its foot tile.
+	var closest := 32.0
+	for u in units:
+		if not u.alive:
+			continue
+		var delta := pt - cell_to_screen(u.cell)
+		var d := Vector2(delta.x, (delta.y + 45) * 0.70).length()
+		if d < closest:
+			closest = d
+			tile = u.cell
+	return tile
+
+func _back_or_open(at: Vector2, right_click: bool) -> void:
+	match input_mode:
+		"target_select":
+			_open_skill_submenu()
+		"submenu_skill", "submenu_item":
+			_open_main_menu()
+		"move_select":
+			if _cmd_menu_panel.visible:
+				_idle_board()
+			else:
+				_open_main_menu()
+		"main_menu":
+			_idle_board()
+		"idle":
+			if right_click:
+				_menu_anchor = at
+				_open_main_menu()
+
 
 # Handle keys before Control focus navigation can consume an arrow or
 # activate the last focused button instead of the highlighted command.
 func _input(event: InputEvent) -> void:
+	if battle_phase == "player_input" and not _dialogue.is_open():
+		var right: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
+		if right or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
+			_back_or_open(event.position if right else Vector2.ZERO, right)
+			get_viewport().set_input_as_handled()
+			return
 	if not event is InputEventKey or not event.pressed or battle_phase != "player_input" or _dialogue.is_open():
 		return
 	var key: Key = event.keycode
@@ -1782,6 +1787,10 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if accept and event.echo:
+		return
+	if input_mode == "idle":
+		_menu_anchor = cell_to_screen(current_unit.cell)
+		_open_main_menu()
 		return
 	if input_mode in ["move_select", "target_select"]:
 		if accept:
@@ -1837,11 +1846,16 @@ func _point_at_cell(c: Vector2i) -> void:
 		_hover_path_cells = _compute_move_path(current_unit.cell, c)
 	else:
 		_hover_path_cells.clear()
+	_actor_panel.visible = c == current_unit.cell and input_mode == "idle"
+	_inspector.visible = input_mode == "target_select" or (input_mode == "move_select" and not _hover_path_cells.is_empty()) or (input_mode == "idle" and not _actor_panel.visible and (fire_barrels.has(c) or not _get_unit_at_cell(c).is_empty()))
 	_update_hover_inspector(c)
+	_inspector.reset_size()
 	_redraw_grid()
 
 func _can_target(c: Vector2i) -> bool:
 	var sk := DataRegistry.get_skill(selected_skill_id)
+	if sk.get("target_type") in ["self_aoe", "ally_aoe"]:
+		return c == current_unit.cell and not _skill_targets(units, current_unit, sk, c).is_empty()
 	if BattleAI.manhattan(current_unit.cell, c) > int(sk.get("range", 1)):
 		return false
 	var kind := String(sk.get("target_type", "enemy"))
@@ -1889,6 +1903,7 @@ func _move_unit_visual(u: Dictionary, dest: Vector2i, steps: int) -> void:
 	ds.set_anim_state("idle")
 	if allied:
 		battle_phase = "player_input"
+		_menu_anchor = cell_to_screen(dest)
 		_open_main_menu()
 
 func _use_balm_on_self() -> void:
@@ -2754,12 +2769,6 @@ func _draw_tactical_grid() -> void:
 						fill_col = Color(0.88, 0.24, 0.18, 0.32) if ttype == "enemy" else Color(0.24, 0.78, 0.48, 0.34)
 						line_col = Color(1.0, 0.78, 0.42, 0.90) if ttype == "enemy" else Color(0.72, 1.0, 0.82, 0.92)
 						line_w = 2.0
-						var tu := _get_unit_at_cell(c)
-						if not tu.is_empty():
-							if (ttype == "enemy" and String(tu["team"]) == "enemy") or (ttype == "ally" and String(tu["team"]) == "ally"):
-								is_valid_target_cell = true
-						elif ttype == "enemy" and fire_barrels.has(c):
-							is_valid_target_cell = true
 
 				if c == current_unit["cell"]:
 					fill_col = Color(0.98, 0.84, 0.30, 0.42)
@@ -2769,6 +2778,10 @@ func _draw_tactical_grid() -> void:
 					line_col = Color(1.0, 0.99, 0.84, 1.0)
 					line_w = 2.8
 
+			if is_player_turn and input_mode in ["target_select", "submenu_skill"]:
+				is_valid_target_cell = _can_target(c)
+			elif input_mode != "move_select" and not fire_barrels.has(c) and c != current_unit.get("cell") and c != minimap_focus_cell:
+				continue
 			_grid_overlay.draw_colored_polygon(poly, fill_col)
 			var closed := poly.duplicate()
 			closed.append(poly[0])

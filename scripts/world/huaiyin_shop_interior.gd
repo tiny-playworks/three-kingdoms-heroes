@@ -30,8 +30,6 @@ func _build_scene() -> void:
 	bg.centered = false
 	ground_layer.add_child(bg)
 
-	add_plaque_label("↙ 离开百工药肆 · 返回槐荫街市", Vector2(476, 586), 16, Color(0.98, 0.90, 0.64), ground_layer)
-
 	# Exact isometric collision diamonds matched to painted medicine grinder & scroll counter!
 	obstacle_polygons.append(make_iso_diamond(Vector2(656, 508), 44.0, 26.0)) # Stone medicine grinder
 	obstacle_polygons.append(make_iso_diamond(Vector2(692, 386), 78.0, 24.0)) # Apothecary scroll counter
@@ -47,7 +45,7 @@ func _build_scene() -> void:
 	_npc_shopkeeper = add_npc("merchant_chen", "百工掌柜陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "买卖整备", "SW", 0.38)
 
 	# Exit portal aligned to painted SW wooden doorway!
-	add_portal("exit_shop", Rect2(472, 492, 68, 56), "槐荫街市")
+	add_interior_exit("exit_shop", Rect2(472, 492, 68, 56), "槐荫街市")
 	_refresh_shop_visuals()
 
 func _process(delta: float) -> void:
@@ -103,13 +101,21 @@ func _open_shop_dialogue() -> void:
 		{"id": "buy_jade_slip", "label": "购「悟武玉简」（120两，饰品：JP获取+25%、速+4）", "style": "crimson"},
 		{"id": "buy_iron_charm", "label": "购「护身铁佩」（90两，饰品：气血+18、防+5）"},
 		{"id": "shop_rest", "label": "【药肆歇脚】煎服粗茶歇息（全队免费回满气血内力）", "style": "jade"},
-		{"id": "shop_leave", "label": "先看看，暂不购买"}
+		{"id": "shop_leave", "label": "收起货单，再聊几句"}
 	]
-	dialogue.start_dialogue([
-		{"speaker": "百工掌柜陈货郎", "title": "槐荫百工药肆", "portrait": p_chen,
-		 "text": "欢迎光临百工药肆！不论外头战事如何，小店草药、行旅饰品常年供应，随时欢迎{player_name}少侠回镇整备补给。（当前银两：%d 两）" % GameState.gold,
-		 "choices": choices}
-	])
+	var news := "古渡通了，连南边来的药车也敢走夜路了。" if GameState.quest_stage >= 3 else "古渡那头不太平。我的货还在路上，周伯也急着等消息呢。"
+	var herbs := "这回你替乡亲留了药，草药散给你算二十五两。" if _herb_price() == 25 else "药碾边有些药末，别拂掉，乡亲们还等着煎药呢。"
+	dialogue.start_dialogue([{
+		"speaker": "百工掌柜陈货郎", "title": "槐荫百工药肆", "portrait": p_chen,
+		"text": "来，先坐下喝口茶。是要配药，还是问行情？",
+		"choices": [
+			{"id": "wares", "label": "看看货单，买卖货物", "ask": "路上想备些药。你这儿也收外地货吗？",
+			 "reply": "收。大宗买卖看南北货栈，散药随你挑。你身上有 %d 两。" % GameState.gold, "options": choices},
+			{"id": "news", "label": "打听古渡商路", "ask": "渡口那边，药车还来得了吗？", "reply": news},
+			{"id": "herbs", "label": "聊聊乡亲们的药", "ask": "你这药碾一天没停，是给谁备药？", "reply": herbs},
+			{"id": "merchant_leave", "label": "多谢掌柜，告辞"}
+		]
+	}])
 
 func _inspect_curio_desk() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -135,6 +141,9 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		return
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	if choice_id == "shop_leave":
+		_open_shop_dialogue()
+		return
 	if choice_id == "open_trade_huaiyin":
 		_open_trade_dialogue()
 		return
