@@ -6,6 +6,7 @@ var party_templates: Dictionary = {}
 var enemies: Dictionary = {}
 var quests: Dictionary = {}
 var huaiyin_events: Dictionary = {}
+var xuchang_events: Dictionary = {}
 
 func _ready() -> void:
 	load_all()
@@ -19,6 +20,10 @@ func load_all() -> void:
 	quests = _read_json("res://data/quests.json")
 	huaiyin_events = _read_json("res://data/dialogue/hero_xu_chu_huaiyin.json").get("events", {})
 	huaiyin_events.merge(_read_json("res://data/dialogue/city_huaiyin.json").get("events", {}))
+	xuchang_events = _read_json("res://data/dialogue/city_xuchang.json").get("events", {})
+
+func xuchang_lines(event_id: String) -> Array:
+	return xuchang_events[event_id]["lines"].duplicate(true)
 
 func huaiyin_lines(event_id: String) -> Array:
 	var lines: Array = huaiyin_events[event_id]["lines"].duplicate(true)

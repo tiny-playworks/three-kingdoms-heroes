@@ -4,8 +4,12 @@ extends ExplorationScene
 # Supports BOTH stealth clue inspection (Clue #3 without fighting) AND the Courage Route
 # independent tactical battle ("xuchang_granary") against masked Lu Heng private guards!
 
+const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
+const SACKS := Vector2(972, 510)
+
 var _npc_captain: CharacterActor
 var _crate_label: Label
+var _sacks_hint: Label
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(780, 620)
@@ -23,6 +27,9 @@ func _build_scene() -> void:
 	# Modular B1/B3 courtyard granary props (hoarded relief grain carts, railings, lanterns, crate table)
 	add_iso_prop("grain_cart", Vector2(610, 465), 0.72, make_iso_diamond(Vector2(610, 445), 68.0, 44.0))
 	add_iso_prop("grain_sacks", Vector2(960, 470), 0.54, make_iso_diamond(Vector2(960, 450), 68.0, 44.0))
+	add_spot_interactable("lamp_sacks", SACKS, 62.0)
+	_sacks_hint = add_plaque_label("", SACKS + Vector2(8, 36), 14)
+	_sacks_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_iso_prop("stone_railing", Vector2(735, 395), 0.62, make_iso_diamond(Vector2(700, 375), 65.0, 24.0))
 	add_iso_prop("stone_lantern", Vector2(495, 535), 0.62, make_iso_diamond(Vector2(495, 526), 26.0, 26.0))
 	add_iso_prop("stone_lantern", Vector2(1075, 545), 0.62, make_iso_diamond(Vector2(1075, 536), 26.0, 26.0))
@@ -38,6 +45,11 @@ func _build_scene() -> void:
 	_npc_captain = add_npc("granary_captain", "官仓假校尉", "res://assets/art_han25d/chars/granary_captain/idle_SW.webp", Vector2(790, 485), "", "SW", 0.49)
 	_refresh_yard_visuals()
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _sacks_hint and player:
+		_sacks_hint.visible = player.position.distance_to(SACKS) < 140.0 and not dialogue.is_open() and not hud.is_modal_open()
+
 func _refresh_yard_visuals() -> void:
 	var cleared := bool(GameState.world_flags.get("xuchang_granary_cleared", false)) or bool(GameState.world_flags.get("xuchang_case_resolved", false))
 	if _npc_captain:
@@ -46,6 +58,8 @@ func _refresh_yard_visuals() -> void:
 			_npc_captain.set_bubble("！暗脉守仓")
 	if _crate_label:
 		_crate_label.text = "✓ 偏院木案（已获密函）" if GameState.claimed_rewards.has("xuchang_letter_clue") else "✦ 偏院木案（潜察密函）"
+	if _sacks_hint:
+		_sacks_hint.text = XuchangLamp.sacks_hint()
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_granary":
@@ -59,6 +73,9 @@ func _trigger_interact(id: String) -> void:
 			_talk_captain()
 		"secret_letter_table":
 			_inspect_secret_table()
+		"lamp_sacks":
+			dialogue.start_dialogue(XuchangLamp.sacks())
+			_refresh_yard_visuals()
 
 func _inspect_secret_table() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"

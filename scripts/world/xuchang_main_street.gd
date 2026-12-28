@@ -6,6 +6,9 @@ extends ExplorationScene
 # 3-route historical crisis ("许昌假军令囤粮案": Wisdom Investigation / Benevolence Relief / Courage Granary Raid),
 # and recruitment of tactical strategist Guo Jia (郭嘉 · 颍川奇佐) WITHOUT prematurely triggering senior chief-strategist stage!
 
+const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
+const EAST_LANTERN := Vector2(1075, 485)
+
 var _npc_guojia: CharacterActor
 var _npc_xunyu: CharacterActor
 var _npc_cui: CharacterActor
@@ -14,6 +17,8 @@ var _npc_refugee: CharacterActor
 var _npc_guard: CharacterActor
 var _relief_cart_1: Sprite2D
 var _relief_cart_2: Sprite2D
+var _lamp_hint: Label
+var _lamp_glow: Sprite2D
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(930, 835)
@@ -47,7 +52,11 @@ func _build_scene() -> void:
 
 	# --- Real B1/B3 Modular Urban Props (ZERO cartoon SVGs!) ---
 	add_iso_prop("stone_lantern", Vector2(785, 485), 0.62, make_iso_diamond(Vector2(785, 476), 26.0, 26.0))
-	add_iso_prop("stone_lantern", Vector2(1075, 485), 0.62, make_iso_diamond(Vector2(1075, 476), 26.0, 26.0))
+	add_iso_prop("stone_lantern", EAST_LANTERN, 0.62, make_iso_diamond(Vector2(1075, 476), 26.0, 26.0))
+	add_spot_interactable("lamp_lantern", EAST_LANTERN, 54.0)
+	_lamp_hint = add_plaque_label("", EAST_LANTERN + Vector2(0, 38), 14)
+	_lamp_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lamp_glow = _make_lantern_glow(EAST_LANTERN + Vector2(0, -54))
 	add_iso_prop("stone_railing", Vector2(880, 405), 0.60, make_iso_diamond(Vector2(845, 385), 62.0, 24.0))
 	add_iso_prop("courier_signpost", Vector2(735, 650), 0.72, make_iso_diamond(Vector2(735, 640), 22.0, 18.0))
 	add_plaque_label("✦ 官府布告栏（查案）", Vector2(735, 518), 14, Color(1.0, 0.90, 0.48))
@@ -78,6 +87,29 @@ func _build_scene() -> void:
 	add_portal("exit_south_gate", Rect2(835, 895, 190, 80), "中原大地图")
 
 	_refresh_xuchang_visuals()
+
+func _make_lantern_glow(pos: Vector2) -> Sprite2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	g.colors = PackedColorArray([Color(1.0, 0.90, 0.52, 0.62), Color(0.98, 0.72, 0.28, 0.24), Color(0.98, 0.65, 0.20, 0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 96
+	tex.height = 96
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var sp := Sprite2D.new()
+	sp.texture = tex
+	sp.position = pos
+	sp.visible = false
+	fg_layer.add_child(sp)
+	return sp
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _lamp_hint and player:
+		_lamp_hint.visible = player.position.distance_to(EAST_LANTERN) < 135.0 and not dialogue.is_open() and not hud.is_modal_open()
 
 func _count_clues() -> int:
 	var c := 0
@@ -129,7 +161,9 @@ func _refresh_xuchang_visuals() -> void:
 		_npc_clerk.set_bubble("？对质" if _count_clues() >= 2 else "斥民封仓")
 
 	if _npc_refugee:
-		if resolved and xy_resolved:
+		if XuchangLamp.can_tell_auntie():
+			_npc_refugee.set_bubble("！灯签喜讯")
+		elif resolved and xy_resolved:
 			_npc_refugee.set_bubble("粮足田安")
 		elif resolved:
 			_npc_refugee.set_bubble("开仓放粮啦")
@@ -139,6 +173,11 @@ func _refresh_xuchang_visuals() -> void:
 			_npc_refugee.set_bubble("愿出面作证")
 		else:
 			_npc_refugee.set_bubble("！断粮求助")
+
+	if _lamp_hint:
+		_lamp_hint.text = XuchangLamp.lantern_hint()
+	if _lamp_glow:
+		_lamp_glow.visible = XuchangLamp.route() != ""
 
 	if _npc_guard:
 		var sima_ready := GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD or bool(GameState.world_flags.get("sima_yi_lead_unlocked", false))
@@ -174,6 +213,8 @@ func _trigger_interact(id: String) -> void:
 			_talk_courier()
 		"notice_board":
 			_inspect_notice_board()
+		"lamp_lantern":
+			dialogue.start_dialogue(XuchangLamp.lantern())
 
 func _inspect_notice_board() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -257,23 +298,44 @@ func _talk_refugee() -> void:
 				"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
 				"text": "那位扛大锤的许大侠昨儿还帮粥棚抬了两口大锅，力气真大，心地也好着呢！"
 			})
+		if GameState.claimed_rewards.has("xuchang_lamp_thanks"):
+			var rline := XuchangLamp.auntie_revisit_line()
+			if rline != "":
+				lines.append({
+					"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
+					"text": rline
+				})
+		if XuchangLamp.can_tell_auntie():
+			lines[lines.size() - 1]["choices"] = [
+				{"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"},
+				{"id": "xc_leave", "label": "暂且告辞"}
+			]
 		dialogue.start_dialogue(lines)
 		return
 	if bool(GameState.world_flags.get("xuchang_people_calmed", false)):
-		dialogue.start_dialogue([{
+		var calmed_line: Dictionary = {
 			"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
 			"text": "多亏少侠赠钱施药稳住了大伙儿！我们已经把目击王奎深夜私运官粮的乡亲都叫齐了，少侠随时可以去找郭先生或王奎当众作证！"
-		}])
+		}
+		if XuchangLamp.can_tell_auntie():
+			calmed_line["choices"] = [
+				{"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"},
+				{"id": "xc_leave", "label": "暂且告辞"}
+			]
+		dialogue.start_dialogue([calmed_line])
 		return
 
+	var ref_choices: Array = [
+		{"id": "xc_help_silver", "label": "【仁】赠 60 两银钱购粥稳住乡亲，请大伙儿联名作证（当前 %d 两）" % GameState.gold, "style": "jade"},
+		{"id": "xc_help_herbs", "label": "【仁】分赠 1 份草药散/金疮药救治病弱，凝聚民心作证", "style": "jade"}
+	]
+	if XuchangLamp.can_tell_auntie():
+		ref_choices.append({"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"})
+	ref_choices.append({"id": "xc_leave", "label": "我先去查清假军令的来历"})
 	dialogue.start_dialogue([
 		{"speaker": "许昌灾民阿婶", "title": "受困灾民", "portrait": p_ref,
 		 "text": "少侠行行好吧……司仓吏王奎扣着救荒粮不放，好些乡亲饿得连去府衙喊冤的力气都没了……昨晚我还亲眼看见蒙面人把粮袋偷运进城西暗院！",
-		 "choices": [
-			{"id": "xc_help_silver", "label": "【仁】赠 60 两银钱购粥稳住乡亲，请大伙儿联名作证（当前 %d 两）" % GameState.gold, "style": "jade"},
-			{"id": "xc_help_herbs", "label": "【仁】分赠 1 份草药散/金疮药救治病弱，凝聚民心作证", "style": "jade"},
-			{"id": "xc_leave", "label": "我先去查清假军令的来历"}
-		 ]}
+		 "choices": ref_choices}
 	])
 
 func _talk_courier() -> void:
@@ -518,6 +580,10 @@ func _recruit_guojia_sequence() -> void:
 	dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("lamp_"):
+		XuchangLamp.choose(self, choice_id)
+		_refresh_xuchang_visuals()
+		return
 	match choice_id:
 		"xc_solve_wisdom":
 			_complete_xuchang_case("wisdom")

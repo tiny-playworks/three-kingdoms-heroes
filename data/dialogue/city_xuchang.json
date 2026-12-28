@@ -1,0 +1,449 @@
+{
+  "events": {
+    "lamp_lantern": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "街东这盏石灯快见底了，灯壁却擦得格外干净。底座石缝里压着半截竹签，一头沾着松烟墨，一头粘着细碎粟糠。",
+          "choices": [
+            {
+              "id": "lamp_look",
+              "label": "抽出来，看清签背的字",
+              "style": "jade"
+            },
+            {
+              "id": "lamp_leave",
+              "label": "原样压回灯座下"
+            }
+          ]
+        }
+      ]
+    },
+    "lamp_tally": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "签背拿焦炭写着一行字：「借街灯抄卷，欠油三勺。若失主来寻，往西仓粮袋缝里看红绳。」一笔一画，倒像刚学写字。"
+        }
+      ]
+    },
+    "lamp_tally_to_sack": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "签背写着：「借街灯抄卷，欠油三勺。若失主来寻，往西仓粮袋缝里看红绳。」正和西仓粮袋缝里那捆红绳纸包对上了！去西仓解开瞧瞧罢。"
+        }
+      ]
+    },
+    "lamp_tally_linked": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "灯座下的竹签还压在原处。西仓那捆抄卷烙着「文渊废简」，去东北文渊书肆的研墨石槽旁问问周掌柜罢。"
+        }
+      ]
+    },
+    "lamp_sack_early": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "粮袋缝里的红绳",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "两只麻袋接缝里塞着一捆油纸包，系着洗白的红绳。纸角歪歪扭扭写着：「灯下借光，不敢误东家早市。」不知借的是街上哪盏灯。"
+        }
+      ]
+    },
+    "lamp_sack_open": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "粮袋里的抄卷",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "解开红绳，里头是三卷刮旧重抄的《急就篇》，简尾烙着「文渊废简」。夹着张字条：「城南阿婶家大娃抄。周掌柜石槽边总留半截松烟墨，俺只敢蘸三回。」"
+        },
+        {
+          "speaker": "{player_name}",
+          "title": "粮袋里的抄卷",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "原来这孩子每晚借东石灯识字，又怕白占书肆笔墨、更怕阿娘操心，才把抄好的竹简藏在粮袋缝里。先带去文渊书肆的石槽旁看看。"
+        }
+      ]
+    },
+    "lamp_sack_again": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "粮袋里的抄卷",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "红绳纸包还安稳塞在粮袋缝里。简尾烙着「文渊废简」，该去文渊书肆的研墨石槽旁与周掌柜说说。"
+        }
+      ]
+    },
+    "lamp_sack_after": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "空了的粮袋缝",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "抄卷已经取走了，缝里只剩张折成方胜的小纸：「红绳拆下来系在书囊上了。欠的三勺灯油，往后我来添。」"
+        }
+      ]
+    },
+    "lamp_ink_early": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "研墨石槽",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "石槽旁码着一摞刮净旧字的废竹简，毛刺都削得平顺，槽沿还搁着半截新研过的松烟墨。"
+        },
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "裁坏的废简留着占地方，我便堆在石槽边随街坊拿去引火。怪的是，近来总挑最平的拿，连松烟墨也跟着少了一小截。"
+        }
+      ]
+    },
+    "lamp_deduce": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "少侠也在看这摞废简？我削平了毛刺，又多搁了半截松烟墨。你说，夜里悄悄来取的那个孩子，究竟图什么？",
+          "choices": [
+            {
+              "id": "lamp_guess_fire",
+              "label": "顺手捡回家生火引柴"
+            },
+            {
+              "id": "lamp_guess_sell",
+              "label": "攒起来倒卖给街上书贩"
+            },
+            {
+              "id": "lamp_guess_study",
+              "label": "借街灯抄《急就篇》识字，又不敢白占笔墨",
+              "style": "jade"
+            },
+            {
+              "id": "lamp_leave",
+              "label": "先不猜，容我再看看"
+            }
+          ]
+        }
+      ]
+    },
+    "lamp_guess_wrong_fire": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "引火哪用挑最平整的简，还替我把石槽擦得一尘不染？再想想你在外头见过的字迹。"
+        }
+      ]
+    },
+    "lamp_guess_wrong_sell": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "简尾都烙着「文渊废简」，书贩一眼就认得，绝不肯收。再想想那捆红绳纸包里包的是什么。"
+        }
+      ]
+    },
+    "lamp_truth_reveal": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "果然是城南阿婶家的娃！前月见他趴在门缝外听人念《急就篇》，我就故意把平简和松烟墨留在石槽边。只是这孩子脸皮薄，硬塞银钱他反而不肯再来了。"
+        }
+      ]
+    },
+    "lamp_xunyu": {
+      "lines": [
+        {
+          "speaker": "荀彧",
+          "title": "颍川王佐",
+          "portrait": "res://assets/art_han25d/portraits/xunyu.webp",
+          "text": "昔年颍川文风之盛，不在高门华屋，而在肯为寒门子弟留一盏灯。这孩子知借知还，我可托官署义塾免其束脩，再记一笔抄书工钱，绝不伤他体面。"
+        }
+      ]
+    },
+    "lamp_guojia": {
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颍川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/guojia.webp",
+          "text": "哈哈，周掌柜别光看正文字迹——页边还顺手记了南北车马班次与粮价涨落！这眼力可比老书吏还利索，不如留他在书肆替你记四城商情，保准是个活账房！"
+        }
+      ]
+    },
+    "lamp_choose": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "少侠既替他拾回抄卷，也最懂他的心思。咱们怎么帮他，才既实在又不落他面子？",
+          "choices": [
+            {
+              "id": "lamp_bright_lamp",
+              "label": "出 40 两替东石灯添油，留盏夜读灯（灯下可免费歇脚）",
+              "style": "jade"
+            },
+            {
+              "id": "lamp_apprentice",
+              "label": "请他白天来书肆刮简抵墨（回气丸减至 35 两、烟雾弹 25 两）"
+            },
+            {
+              "id": "lamp_xunyu_school",
+              "label": "【荀彧】荐入官署义塾并记工钱（灯下歇脚 + 回气丸 35 两）",
+              "style": "jade"
+            },
+            {
+              "id": "lamp_guojia_ledger",
+              "label": "【郭嘉】留书肆记四城商情（许昌售外地商货每份多赚 6 两）",
+              "style": "crimson"
+            },
+            {
+              "id": "lamp_leave",
+              "label": "容我先想想再定"
+            }
+          ]
+        }
+      ]
+    },
+    "lamp_pick_bright_lamp": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "好主意！这四十两足够添一冬好油，我再顺手往灯座旁放一壶粗茶。不单大娃能借光读书，少侠夜里路过东石灯，也能随时歇脚回气。快去告诉城南阿婶罢！"
+        }
+      ]
+    },
+    "lamp_pick_apprentice": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "这法子妥帖！凭手艺挣工钱、抵笔墨，孩子腰杆挺得直。有他帮衬理货抄签，往后小店的回气丸只收三十五两、避敌烟雾弹二十五两。你去给城南阿婶捎个信罢！"
+        }
+      ]
+    },
+    "lamp_pick_xunyu_school": {
+      "lines": [
+        {
+          "speaker": "荀彧",
+          "title": "颍川王佐",
+          "portrait": "res://assets/art_han25d/portraits/xunyu.webp",
+          "text": "如此甚好。官署义塾本为迁民子弟所设，大娃肯苦学，正好做个表率。"
+        },
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "有荀大人出面立约，这桩事再体面不过！东石灯我照旧添油备茶，小店的回气丸往后也只收少侠三十五两。快去告知城南阿婶，叫她安心！"
+        }
+      ]
+    },
+    "lamp_pick_guojia_ledger": {
+      "lines": [
+        {
+          "speaker": "郭嘉",
+          "title": "颍川奇佐",
+          "portrait": "res://assets/art_han25d/portraits/guojia.webp",
+          "text": "哈哈，识字明理是本事，看透市价人情也是本事。这娃替书肆记账，不出半月就能摸清四城紧俏货路！"
+        },
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "许昌文渊书肆",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "郭先生好眼光！既如此，我按月给他算账房工钱。往后少侠运外地商货来许昌，托这活账房议价，每份我都多给六两！快去给城南阿婶报个喜罢！"
+        }
+      ]
+    },
+    "lamp_auntie_bright_lamp": {
+      "lines": [
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "难怪这几晚大娃袖口总沾墨，问他只说替街坊看灯！原来他偷偷抄了三卷《急就篇》……多亏少侠出钱添油，既护了他的心气，又不叫他摸黑伤眼。"
+        },
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "这颗回气丸是上回药商留给咱家压箱底的，俺庄稼人用不上，请少侠务必收下！往后过朱雀街，只管去东石灯下喝茶歇脚。"
+        }
+      ]
+    },
+    "lamp_auntie_apprentice": {
+      "lines": [
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "大娃刚跑回家，捧着周掌柜给的新毛笔乐得合不拢嘴！说白天刮简抄书能挣工钱，不用再半夜借灯躲着写了。"
+        },
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "这颗压箱底的回气丸，少侠一定收着！往后去文渊书肆置办药丸烟弹，周掌柜说都给你算熟客价呢。"
+        }
+      ]
+    },
+    "lamp_auntie_xunyu_school": {
+      "lines": [
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "哎哟，荀尚书竟亲自替大娃举荐进了官署义塾！连隔壁从汝南迁来的几个娃娃也一块儿跟着念书，整条南街都听得见读书声啦！"
+        },
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "俺没啥拿得出手的谢礼，这颗回气丸请少侠收下。往后过许昌，东石灯下茶汤常热，书肆药丸也给你留着实价。"
+        }
+      ]
+    },
+    "lamp_auntie_guojia_ledger": {
+      "lines": [
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "大娃说那位摇竹扇的郭先生夸他记账眼毒，把周掌柜都说动了！头一回见这孩子昂着头出门，手里还攥着本四城车马簿呢。"
+        },
+        {
+          "speaker": "许昌灾民阿婶",
+          "title": "朱雀街城南",
+          "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+          "text": "这颗回气丸请少侠带在身上！大娃说了，今后你运外地商货来许昌，他头一个替你跑腿议好价。"
+        }
+      ]
+    },
+    "lamp_lantern_rest_bright": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "石灯油满焰暖，灯座旁放着一壶热粗茶。借光纸签换成了工整楷书：「借光者已还油，过客请自便。」",
+          "choices": [
+            {
+              "id": "lamp_rest",
+              "label": "灯下歇脚，恢复全队气血与内力",
+              "style": "jade"
+            },
+            {
+              "id": "lamp_leave",
+              "label": "拨亮灯芯，继续前行"
+            }
+          ]
+        }
+      ]
+    },
+    "lamp_lantern_rest_xunyu": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯 · 义塾夜灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "灯座下叠着两卷义塾《急就篇》，旁侧放着荀彧托人备好的安神粗茶。几个迁民孩童刚背完书散去，余温尚在。",
+          "choices": [
+            {
+              "id": "lamp_rest",
+              "label": "灯下歇脚，恢复全队气血与内力",
+              "style": "jade"
+            },
+            {
+              "id": "lamp_leave",
+              "label": "合上竹简，继续前行"
+            }
+          ]
+        }
+      ]
+    },
+    "lamp_lantern_after_apprentice": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "灯座缝里换了一张端正的新竹签：「今月领了抄书工钱，替阿娘买了半斗小米。油盏已添满。」"
+        }
+      ]
+    },
+    "lamp_lantern_after_guojia": {
+      "lines": [
+        {
+          "speaker": "{player_name}",
+          "title": "朱雀街东石灯 · 商情便签",
+          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+          "text": "灯座旁贴着大娃手抄的四城行商便签：「南阳毛尖、柴桑银鱼北来最俏。来文渊书肆销外地货，每份可多议六两。」"
+        }
+      ]
+    },
+    "lamp_ink_after_bright_lamp": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "研墨石槽",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "每逢入夜，东石灯底下总围着两三个认字的娃娃。你那四十两油钱，照亮的可不止一卷《急就篇》。"
+        }
+      ]
+    },
+    "lamp_ink_after_apprentice": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "研墨石槽",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "瞧这摞新刮好的竹简，全是那孩子白日里理出来的，平顺得很！往后你需要回气丸或烟雾弹，随时来找我拿实价。"
+        }
+      ]
+    },
+    "lamp_ink_after_xunyu_school": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "研墨石槽",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "荀大人替义塾立了抄书抵纸的规矩，既不施舍也不叫穷孩子辍学。我这石槽边的松烟墨，头一回用得这般值当。"
+        }
+      ]
+    },
+    "lamp_ink_after_guojia_ledger": {
+      "lines": [
+        {
+          "speaker": "书肆掌柜周文",
+          "title": "研墨石槽",
+          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "text": "郭先生果然没看走眼！那孩子把四城车马进出记成了一本清账，连老行商都服气。你有外地商货，尽管运来许昌卖好价！"
+        }
+      ]
+    }
+  }
+}

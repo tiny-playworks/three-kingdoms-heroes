@@ -130,6 +130,9 @@ static func get_sell_price(gs: Node, city_id: String, good_id: String) -> int:
 	# Lu Su's diplomatic merchant passive ("敦厚长者") adds +4 silver per imported crate!
 	if String(g["origin"]) != city_id and gs != null and gs.has_method("has_active_passive") and gs.has_active_passive("lusu", "dunhou_zhangzhe"):
 		base += 4
+	# Xuchang "朱雀街的旧灯签" Guo Jia route ("活账房") adds +6 silver per imported crate sold in Xuchang!
+	if city_id == "xuchang" and String(g["origin"]) != "xuchang" and gs != null and String(gs.world_flags.get("lamp_route", "")) == "guojia_ledger":
+		base += 6
 	# Absolute anti-arbitrage safety guard: local sell price is ALWAYS strictly below local buy price!
 	if String(g["origin"]) == city_id:
 		base = mini(base, int(g["buy_price"]) - 10)

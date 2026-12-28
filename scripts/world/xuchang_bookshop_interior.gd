@@ -4,8 +4,12 @@ extends ExplorationScene
 # Reuses framed isometric cutaway shop_interior_han25d.webp with distinct warm scholar tint.
 # Offers strategist equipment/supply shopping + Clue #1 (forged seal ink) + Clue #2 (imperial grain ledger)!
 
+const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
+const INKSTONE := Vector2(664, 529)
+
 var _npc_keeper: CharacterActor
 var _ledger_label: Label
+var _ink_hint: Label
 var _room_floor_poly := PackedVector2Array([
 	Vector2(616, 336),
 	Vector2(820, 446),
@@ -30,6 +34,9 @@ func _build_scene() -> void:
 
 	obstacle_polygons.append(make_iso_diamond(Vector2(656, 508), 44.0, 26.0))
 	obstacle_polygons.append(make_iso_diamond(Vector2(692, 386), 78.0, 24.0))
+	add_spot_interactable("lamp_inkstone", INKSTONE, 46.0)
+	_ink_hint = add_plaque_label("", INKSTONE + Vector2(30, 53), 14)
+	_ink_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_ledger_label = add_plaque_label("✦ 官印底簿架（查账）", Vector2(672, 330), 14, Color(1.0, 0.90, 0.44))
 	add_spot_interactable("imperial_ledger_desk", Vector2(665, 412), 88.0)
@@ -38,8 +45,15 @@ func _build_scene() -> void:
 	add_portal("exit_bookshop", Rect2(472, 492, 68, 56), "许昌朱雀大街")
 	_refresh_visuals()
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _ink_hint and player:
+		_ink_hint.visible = player.position.distance_to(INKSTONE) < 126.0 and not dialogue.is_open() and not hud.is_modal_open()
+
 func _spawn_player() -> void:
 	super._spawn_player()
+	camera.limit_right = 1280
+	camera.limit_bottom = 720
 	if player and player.visual:
 		player.sprite_scale = 0.38
 		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
@@ -53,6 +67,8 @@ func _is_blocked(pt: Vector2) -> bool:
 func _refresh_visuals() -> void:
 	if _ledger_label:
 		_ledger_label.text = "✓ 官印底簿架（已抄录）" if GameState.claimed_rewards.has("xuchang_ledger_clue") else "✦ 官印底簿架（查账）"
+	if _ink_hint:
+		_ink_hint.text = XuchangLamp.inkstone_hint()
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_bookshop":
@@ -62,6 +78,9 @@ func _on_portal_entered(portal_id: String) -> void:
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
 	match id:
+		"lamp_inkstone":
+			dialogue.start_dialogue(XuchangLamp.inkstone())
+			_refresh_visuals()
 		"merchant_chen":
 			_talk_keeper()
 		"imperial_ledger_desk":
@@ -80,9 +99,11 @@ func _talk_keeper() -> void:
 		var lm_tag := "（赠予柴桑吕蒙）" if bool(GameState.world_flags.get("chaisang_lumeng_rescued", false)) else ""
 		choices.append({"id": "ask_sunzi_scroll", "label": "【寻访兵书】请教镇店精注《孙子十三篇残卷》" + lm_tag, "style": "jade"})
 	choices.append({"id": "open_trade_xuchang", "label": "【南北行商】许昌书茶货栈（许昌兵书 / 高价收南阳毛尖）", "style": "crimson"})
+	var hq_p := XuchangLamp.huiqi_price()
+	var sm_p := XuchangLamp.smoke_price()
 	choices.append({"id": "buy_fan_badge", "label": "购「羽扇竹佩」（140两，内力+14、速+5、JP+20%）", "style": "crimson"})
-	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（45两，回35内力）", "style": "jade"})
-	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图脱身并避敌28步）", "style": "jade"})
+	choices.append({"id": "buy_huiqi", "label": "购「回气丸」（%d两，回35内力）" % hq_p, "style": "jade"})
+	choices.append({"id": "buy_smoke", "label": "购「避敌烟雾弹」（%d两，大地图脱身并避敌28步）" % sm_p, "style": "jade"})
 	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，回65气血）", "style": "jade"})
 	choices.append({"id": "leave", "label": "多谢掌柜，我再看看"})
 
@@ -109,12 +130,17 @@ func _inspect_ledger_desk() -> void:
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("lamp_"):
+		XuchangLamp.choose(self, choice_id)
+		_refresh_visuals()
+		return
 	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	if choice_id == "open_trade_xuchang":
 		var pros := "许昌粮案平息后士林雅集频开，外地好茶更抢手！" if TradeSystem.is_city_prosperous(GameState, "xuchang") else "城中士子近来闭门读书，极缺好茶解闷。"
+		var ledger_note := " 有大娃替小店记着四城活账，外地商货每份再多给 6 两！" if XuchangLamp.has_trade_bonus() else ""
 		dialogue.start_dialogue([{
 			"speaker": "书肆掌柜周文", "title": "许昌文渊货栈", "portrait": p_k,
-			"text": "%s 小店精刻【许昌精刻兵书】（68两/份）在荆北南阳最紧俏；若少侠从南阳带回【南阳毛尖新茶】，许昌士林愿出 90 两以上高价收购！（当前银两：%d 两）" % [pros, GameState.gold],
+			"text": "%s%s 小店精刻【许昌精刻兵书】（68两/份）在荆北南阳最紧俏；若少侠从南阳带回【南阳毛尖新茶】，许昌士林愿出 90 两以上高价收购！（当前银两：%d 两）" % [pros, ledger_note, GameState.gold],
 			"choices": TradeSystem.build_trade_choices(GameState, "xuchang")
 		}])
 		return
@@ -201,19 +227,21 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"sunzi_ans_wrong":
 			hud.show_toast("周文笑着摇头：「只凭血气猛冲可不是孙武本意，再想想『不战而屈人之兵』罢！」")
 		"buy_huiqi":
-			if GameState.gold >= 45:
-				GameState.gold -= 45
+			var hq_p := XuchangLamp.huiqi_price()
+			if GameState.gold >= hq_p:
+				GameState.gold -= hq_p
 				GameState.add_item("huiqi_pill", 1)
-				hud.show_toast("购得「回气丸」×1（银两 -45，战中回35内力）")
+				hud.show_toast("购得「回气丸」×1（银两 -%d，战中回35内力）" % hq_p)
 			else:
-				hud.show_toast("银两不足（需 45 两）。")
+				hud.show_toast("银两不足（需 %d 两）。" % hq_p)
 		"buy_smoke":
-			if GameState.gold >= 35:
-				GameState.gold -= 35
+			var sm_p := XuchangLamp.smoke_price()
+			if GameState.gold >= sm_p:
+				GameState.gold -= sm_p
 				GameState.add_item("smoke_bomb", 1)
-				hud.show_toast("购得「避敌烟雾弹」×1（银两 -35，大地图可100%避战）")
+				hud.show_toast("购得「避敌烟雾弹」×1（银两 -%d，大地图可100%%避战）" % sm_p)
 			else:
-				hud.show_toast("银两不足（需 35 两）。")
+				hud.show_toast("银两不足（需 %d 两）。" % sm_p)
 		"buy_balm":
 			if GameState.gold >= 50:
 				GameState.gold -= 50

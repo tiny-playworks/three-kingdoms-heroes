@@ -2062,6 +2062,9 @@ func _build_journal_page() -> void:
 		var entry := preload("res://scripts/world/borrowed_bowl.gd").journal()
 		if entry != "":
 			cl.text += "\n・槐荫见闻 · " + entry
+		var xentry := preload("res://scripts/world/xuchang_lamp.gd").journal()
+		if xentry != "":
+			cl.text += "\n・许昌见闻 · " + xentry
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cl.add_theme_font_size_override("font_size", 15)
 		ccard.add_child(cl)
@@ -2073,9 +2076,11 @@ func _build_journal_page() -> void:
 		tv.add_theme_constant_override("separation", 8)
 		tcard.add_child(tv)
 		var tl1 := Label.new()
-		tl1.text = TradeSystem.get_journal_summary(GameState) + "\n・当前银两：%d 两%s" % [
+		var xtrade_note := "（许昌活账房生效：外地商货在许昌售卖每份 +6 两）" if preload("res://scripts/world/xuchang_lamp.gd").has_trade_bonus() else ""
+		tl1.text = TradeSystem.get_journal_summary(GameState) + "\n・当前银两：%d 两%s%s" % [
 			GameState.gold,
-			"（鲁肃「敦厚长者」生效：外地商货售卖单价 +4 两，野外战银两 +25%）" if GameState.has_active_passive("lusu", "dunhou_zhangzhe") else ""
+			"（鲁肃「敦厚长者」生效：外地商货售卖单价 +4 两，野外战银两 +25%）" if GameState.has_active_passive("lusu", "dunhou_zhangzhe") else "",
+			xtrade_note
 		]
 		tl1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl1.add_theme_font_size_override("font_size", 15)
