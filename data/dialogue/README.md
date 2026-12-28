@@ -37,3 +37,7 @@
 ## 柴桑渡的半块船牌（R38）
 
 `city_chaisang.json` 的 `ferry_*` 事件由 DataRegistry 加载到 `chaisang_events`（`chaisang_lines()` 返回深拷贝），流程见 [chaisang_ferry.gd](../../scripts/world/chaisang_ferry.gd)。`world_flags` 中的 `ferry_shed_seen` 为抽看平粜粮棚北檐半块船牌，`ferry_railing_seen` 为查看东栈桥北石栏断索半块木牌，`ferry_matched` 为两半合拢，`ferry_cart_early` 为未合符先查旧粮车底匣时的早线索，`ferry_truth` 为推明清欠收条与暗礁草图来由，`ferry_route` 保存 `shoal_beacon` / `rope_coop` / `ganning_bells` / `lusu_fund` 四选一。`ganning_bells` 与 `lusu_fund` 分别要求甘宁或鲁肃处于当前出战阵容（待命不介入）。向集市柴桑老船夫交付船牌与清欠票时由 `claimed_rewards.chaisang_ferry_thanks` 统一防重发奖（金疮药 ×1、全队基础 35 JP 与对应德行）。旧档缺键时按未发现处理，与甘宁失米案、鲁肃平粜案及吕蒙三卷兵书完全独立。
+
+## 宛西驿的半卷左氏（R39）
+
+`city_nanyang.json` 的 `zuo_*` 事件由 DataRegistry 加载到 `nanyang_events`（`nanyang_lines()` 返回深拷贝），流程见 [nanyang_scroll.gd](../../scripts/world/nanyang_scroll.gd)。本支线打破三线索四福利模板，改走「南阳宛西古驿案几 → 许昌文渊书肆周文核信 → 返宛西合卷安顿」的跨城人情与武学传承线：`world_flags` 记录 `ny_scroll_found`、`ny_scroll_reunited`、`ny_scroll_ending`（`guanyu` / `zhaoyun` / `keeper`）及主角秘技资格 `qual_wanxi_zuozhuan`（对应 `skills.json` 新增主动技 `san_she_counter`「三舍蓄锋斩」）。关羽、赵云仅在当前出战阵容时介入（待命不介入）；独自核信需答《左氏》城濮旧事，独自托付古驿掌柜后日后携关羽或赵云回访仍可补悟剑理。结案由 `claimed_rewards.nanyang_zuozhuan_done` 统一防重发奖（分别赠【春秋义节印】【常山信马符】【宛西旧驿结】及全队基础 40 JP），不改动商店价格或行商系数。旧档缺键按未发现处理，且 `GameState.from_save_dict` 自动合并主角新增可研技能。
