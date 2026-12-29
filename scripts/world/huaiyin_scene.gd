@@ -19,8 +19,9 @@ const DistrictMap := preload("res://scripts/world/huaiyin_map.gd")
 var _map: DistrictMap
 var _speaker: CharacterActor
 var _feet: Array[Rect2] = []
+const STREET_ZOOM := 1.55
 func _zoom() -> float:
-	return 1.55 if _street else 2.32
+	return STREET_ZOOM if _street else 2.32
 
 func _spawn_player() -> void:
 	super._spawn_player()

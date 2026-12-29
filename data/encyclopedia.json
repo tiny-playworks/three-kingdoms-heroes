@@ -148,11 +148,12 @@
     "chart": {
       "volume": 2,
       "title": "武学星图",
-      "body": "主角可兼修诸路，名将有兵器与门派限制，也能修通用身法、心法和守御。金色已学，青绿可学，灰蓝尚缺条件，暗红为人物受限。\n点门类或星点看右页，实线指向后继，点前置可回溯。滚轮缩放，拖动移图。切换人物后核对姓名、兵器、等级与 JP。",
+      "body": "主角可兼修诸路，名将有兵器与门派限制，也能修通用身法、心法和守御。金色已学，青绿可学，灰蓝尚缺条件，暗红为人物受限。\n先看本门全名，箭头从前置指向后招。带“转至”的星点来自别门，点它可以追到根上。“全图”可看各系分布，指向星点看相邻连线。滚轮缩放，拖动移图。切换人物后核对姓名、兵器、等级与 JP。",
       "links": [
         "study",
         "shortcuts"
-      ]
+      ],
+      "version": 2
     },
     "equip": {
       "volume": 2,
@@ -352,7 +353,11 @@
       "body": "赶车人，阿婆的儿子。离家时常觉得有一肚子话要写，见了纸笔却只想写一个字。",
       "links": [
         "place.huaiyin_town",
-        "person.refugee_woman"
+        "person.refugee_woman",
+        "person.cartman_mancang",
+        "person.cartman_shisheng",
+        "person.cartman_alu",
+        "person.cartman_tianqi"
       ],
       "discovery": "person.heer"
     },
@@ -559,12 +564,16 @@
     "person.merchant_chen": {
       "volume": 3,
       "title": "陈货郎",
-      "body": "守着百工药肆，也做南北货。药末的分量和货栈的收价，他分两本账记。",
+      "body": "守着百工药肆，也做南北货。药末的分量和货栈的收价，他分两本账记。\n陈货郎记得哪户人家买药只称半包。零头记在药账的空白处，翻到新一页，那些小字就留在旧页里。",
       "links": [
         "place.huaiyin_town",
-        "person.drug_porter"
+        "person.drug_porter",
+        "place.huaiyin_shop_interior",
+        "item.trade_runan_herbs",
+        "item.salt_ledger"
       ],
-      "discovery": "person.merchant_chen"
+      "discovery": "person.merchant_chen",
+      "version": 2
     },
     "person.forge_master": {
       "volume": 3,
@@ -763,7 +772,8 @@
       "body": "本作中的街巷汇聚卖书人、官吏与等粮的百姓。",
       "links": [
         "map",
-        "place.huaiyin_town"
+        "place.huaiyin_town",
+        "place.xuchang_bookshop_interior"
       ],
       "discovery": "place.xuchang_main_street"
     },
@@ -895,6 +905,29 @@
         "turn",
         "rest"
       ]
+    },
+    "person.bookseller_zhou": {
+      "volume": 3,
+      "title": "周文",
+      "body": "许昌文渊书肆的掌柜。接过旧卷，先看落款，再把纸斜过来对着窗。读书人来问篇章，他更爱听人讲书在路上经过了谁的手。\n铺里也卖伤药。周文说，常走远路的客人，书箱最底下多半留了个空角。",
+      "links": [
+        "place.xuchang_bookshop_interior",
+        "item.book_sunzi_scroll",
+        "item.trade_xuchang_scrolls",
+        "item.xuchang_clue_seal"
+      ],
+      "discovery": "person.bookseller_zhou"
+    },
+    "place.xuchang_bookshop_interior": {
+      "volume": 4,
+      "title": "文渊书肆",
+      "body": "许昌街上的书铺，案上常摊着印谱。有人来请教兵书，也有人捏着一角旧纸，想知道上头的字还能不能作数。",
+      "links": [
+        "place.xuchang_main_street",
+        "person.bookseller_zhou",
+        "item.book_sunzi_scroll"
+      ],
+      "discovery": "place.xuchang_bookshop_interior"
     }
   },
   "item_notes": {
@@ -942,6 +975,228 @@
       "",
       "",
       "紧扎的潮艾和火绒。绳结还带着草木气息。"
+    ],
+    "forge_bow": [
+      "",
+      "",
+      "弓把缠了两层旧皮，外层磨得发亮。挽弓时，手掌恰好压住接缝。\n普通攻击仍只能近身。远射要研习箭术、装入主动栏，出手时仍须持弓。换回剑后，学过的箭术会保留。"
+    ],
+    "forge_saber": [
+      "",
+      "",
+      "红绦从刀首的铜环里穿了两遍。走夜路只需摸一摸结头，便知道刀柄朝哪边。\n近身刀招可借刀势削弱护甲的阻挡。穿戴后在刀法一脉研习。"
+    ],
+    "forge_spear": [
+      "",
+      "",
+      "枪杆留了一段没上漆的白木，握久了，掌心会把它磨成蜜色。\n长枪的隔格之利在枪招上。普通攻击仍要近身，出手前可从目标格核对距离。"
+    ],
+    "forge_hammer": [
+      "",
+      "",
+      "铁铺的学徒管这柄锤叫小砧台。抡出去容易，要在一击之后稳住脚，比举起来费力得多。\n锤招能把对手的下一次行动推后，出招前也要看自己的时序。"
+    ],
+    "qingfeng_blade": [
+      "",
+      "",
+      "初行时随身的剑。鞘口有一道细痕，每次收剑，护手都落在同一处。\n换上别的兵器，它就回到行囊。重新佩剑便能施展原先装好的剑招。"
+    ],
+    "jinggang_sword": [
+      "",
+      "",
+      "剑脊比旧剑厚，重心却更近护手。铁铺师傅让试剑的人先转两下手腕，再谈锋口。\n这柄剑兼顾攻击与速度，沿用已经习得的剑招。"
+    ],
+    "qingshuang_sword": [
+      "",
+      "",
+      "剑身转过一线天光，才看得清那些细碎的星纹。星光不常留在剑上，握剑人的目光却会跟着它走。\n佩剑者的攻击、速度和内力上限一同提高。"
+    ],
+    "bronze_hammer": [
+      "",
+      "",
+      "锤面有几道细小的凹口，握处却缠得平平整整。主人腾出手来扶车时，往往先为这对重家伙找一块稳当的落脚地。"
+    ],
+    "qingyu_pendant": [
+      "",
+      "",
+      "压在衣襟里的玉，摸上去清凉。古渡的喧嚣过去，佩绳上还沾着一点河泥。\n适合需要早出手、接连耗用内力的人。"
+    ],
+    "huben_bracer": [
+      "",
+      "",
+      "护腕内衬有细密的补缝，旧皮之外又加了一层铁片。握紧拳头时，边缘刚好避开腕骨。\n佩戴后兼顾攻守，占用一处饰品位。"
+    ],
+    "qingshen_talisman": [
+      "",
+      "",
+      "竹片薄得能透光，绳头还绕着一道赶车人的活结。赠符的人盼着走远路的客人，天黑前总能多赶一程。\n它让佩戴者在战棋中多走一格。"
+    ],
+    "jixing_scroll": [
+      "",
+      "",
+      "卷上画了两列细小的足印。朱砂点在后脚离地的当口，旁边留了一行空白，像是等人亲自试过再填。\n持卷时，主角研习疾风连刺与疾风步各省 40 JP。须本人学过前置，卷子不能代替身法。"
+    ],
+    "jinchuang_balm": [
+      "",
+      "",
+      "匣盖内侧刻着一道分量线，哪怕手忙脚乱也不易取错。\n行囊里可替同伴使用，战中则由当值者自用。恢复 65 点气血，战中耗时 78。气血已满时不会消耗。"
+    ],
+    "cloud_valley_herbs": [
+      "",
+      "",
+      "纸包很轻，折角却压得极紧。拆开一包，衣袖上会留下云谷草木的气味。\n恢复 45 点气血，战中耗时 72。伤势不重时，留一包在手边就足够。"
+    ],
+    "huiqi_pill": [
+      "",
+      "",
+      "小瓷瓶里垫了薄棉，赶路时听不见药丸相碰。药肆把它与外伤药分开装，便于摸黑取用。\n恢复 35 点内力，战中耗时 70。内力用尽时也能用它，须留出一次行动。"
+    ],
+    "smoke_bomb": [
+      "",
+      "",
+      "油纸封口，系绳特意留得很长。走在荒路上，随时都能从包袱外摸到它。\n在世界地图遭遇时可借烟脱身，随后 28 步避敌。已经进了战棋便不能这样离开。"
+    ],
+    "armillary_shard": [
+      "",
+      "",
+      "青铜断面有一道细细的亮边。把它翻来覆去，缺口总朝着掌心发热。\n随行保管的残片会回应旅途中的星枢，无法像兵甲那样穿戴。"
+    ],
+    "wuxue_jade_slip": [
+      "",
+      "",
+      "玉面上刻的几笔像脚印，又像改过数次的剑路。每次复盘，总能看见上回漏掉的一步。\n只增佩戴者所得的 JP，与其他 JP 加成合计上限为 35%。"
+    ],
+    "iron_guard_charm": [
+      "",
+      "",
+      "小小一块铁佩，背面包了软布。百工的师傅说，护身的东西，得叫人愿意天天戴。\n增加防御与气血上限，反复摘戴不能疗伤。"
+    ],
+    "qingxin_pendant": [
+      "",
+      "",
+      "佩绳里夹着一粒干草籽。宿野时有人习惯摩挲这根绳子，静下心来听远处的动静。\n佩戴后世界地图上遇敌机会降低，仍可能遇险。"
+    ],
+    "cloth_ranger_robe": [
+      "",
+      "",
+      "翻开衣襟，里面还有一层细密的夹布。手肘处特意放宽，抬手时不会拽住肩背。\n同伴都可穿戴，占用护甲栏，另可佩一件饰品。"
+    ],
+    "trade_runan_herbs": [
+      "",
+      "",
+      "药肆散卖的药包用纸裹，大宗货却扎成整捆，装车时总要再多垫一层干草。\n这是货栈按份收购的商货，不能拿来给伤者回气血。"
+    ],
+    "trade_xuchang_scrolls": [
+      "",
+      "",
+      "书商把相同的卷子捆在一起。系绳下压着书目，验货时不用逐卷翻开。\n成捆的兵书交给货栈买卖，与旅途中能细读的残卷分开保管。"
+    ],
+    "trade_nanyang_tea": [
+      "",
+      "",
+      "茶包外面另裹了素纸，最怕同车的鱼干串了味。半路遇雨，赶车人先去看盛茶的竹篓。\n收价因地而异，可在行商志回看问过的报价。"
+    ],
+    "trade_chaisang_saltfish": [
+      "",
+      "",
+      "一尾尾银鱼晒干后装进小篓。竹篾编得细，连鱼尾也不容易漏出去。\n货栈按份计价，同一批可分次卖出，也可整批交货。"
     ]
+  },
+  "item_links": {
+    "book_sunzi_scroll": [
+      "person.bookseller_zhou"
+    ],
+    "forge_bow": [
+      "person.forge_master",
+      "chart",
+      "target",
+      "shortcuts"
+    ],
+    "forge_saber": [
+      "person.forge_master",
+      "chart"
+    ],
+    "forge_spear": [
+      "person.forge_master",
+      "target"
+    ],
+    "forge_hammer": [
+      "person.forge_master",
+      "order"
+    ],
+    "jixing_scroll": [
+      "chart",
+      "jp"
+    ],
+    "trade_runan_herbs": [
+      "person.merchant_chen"
+    ],
+    "trade_xuchang_scrolls": [
+      "person.bookseller_zhou"
+    ],
+    "armillary_shard": [
+      "rift"
+    ],
+    "qingshen_talisman": [
+      "person.elder_zhou"
+    ],
+    "jinchuang_balm": [
+      "shortcuts",
+      "rest"
+    ],
+    "huiqi_pill": [
+      "shortcuts",
+      "rest"
+    ],
+    "cloud_valley_herbs": [
+      "person.yuji",
+      "shortcuts"
+    ],
+    "salt_ledger": [
+      "person.merchant_chen"
+    ],
+    "aged_herbal_wine": [
+      "person.liu_erniang"
+    ],
+    "perilla_seed": [
+      "person.seeds",
+      "person.weigher"
+    ]
+  },
+  "journey_notes": {
+    "ford_west": {
+      "seat": {
+        "person.cartman_mancang": "石生挪开两袋粟，给满仓腾出车头的位置。",
+        "person.cartman_shisheng": "他先把粟袋挪到里头，自己守在车边。"
+      },
+      "splint": {
+        "person.cartman_mancang": "旧布扎紧了断桨，满仓这才肯让石生背他上车。",
+        "person.cartman_shisheng": "断桨成了夹板。石生蹲下来，让满仓伏在他背上。"
+      }
+    },
+    "ford_east": {
+      "lift": {
+        "person.cartman_alu": "车辕被托起的一瞬，他把滑脱的车套扣了回去。",
+        "person.cartman_tianqi": "车套扣紧时，田七还攥着缰绳，直到车身稳下来。",
+        "person.xu_chu": "古渡坡上，他腾出双手托住车辕，让阿禄有空扣好车套。"
+      },
+      "wedge": {
+        "person.cartman_alu": "楔木抵住车轮，阿禄终于腾出手来，重新穿好皮带。",
+        "person.cartman_tianqi": "轮子稳住后，他才慢慢收紧缰绳。"
+      }
+    },
+    "bowl_tags": {
+      "home": {
+        "person.elder_zhou": "五枚木签一一对上碗底的记号，粮行的旧账也销了。"
+      },
+      "lost": {
+        "person.elder_zhou": "水带走了木签。他答应陪赶车人去粮行，亲口作证。"
+      }
+    },
+    "axle_return": {
+      "home": {
+        "person.axle": "新辕留下了五道刻痕。阎五把旧木截成车楔，给车队带上了。"
+      }
+    }
   }
 }

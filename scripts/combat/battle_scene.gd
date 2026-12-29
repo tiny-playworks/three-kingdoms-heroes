@@ -580,9 +580,16 @@ func _process(_delta: float) -> void:
 	_quick.text = "　".join(titles)
 
 func _weapon_gate(sid: String) -> String:
-	if sid == "basic_attack" or current_unit.get("is_guest",false):
+	if sid in ["basic_attack","rest_wait","combat_rest"]:
 		return ""
-	return SkillTree.weapon_reason(GameState.party[current_unit.uid],DataRegistry.get_skill(sid))
+	var cid := String(current_unit.uid)
+	var member: Dictionary = GameState.party.get(cid,DataRegistry.get_party_template(cid))
+	var sk := DataRegistry.get_skill(sid)
+	if not SkillTree.allowed(cid, sk):
+		return "此人不修此路"
+	if sid not in member.get("learned_skills",[]) or sid not in current_unit.equipped_active:
+		return "这门招式尚未装配"
+	return SkillTree.weapon_reason(member,sk)
 
 func _shortcut(index: int) -> void:
 	if battle_phase != "player_input" or _dialogue.is_open() or _result_modal.visible or input_mode == "confirm_retreat":
@@ -2211,9 +2218,13 @@ func _begin_player_action() -> void:
 	_redraw_grid()
 
 func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
-	_begin_player_action()
 	var sk := DataRegistry.get_skill(skill_id)
 	var mp_cost := int(sk.get("mp_cost", 0))
+	var need := _weapon_gate(skill_id)
+	if need != "" or mp_cost > current_unit.mp:
+		_quick_note(need if need != "" else "内力不足，还差 %d 点" % (mp_cost - current_unit.mp))
+		return
+	_begin_player_action()
 	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
@@ -2358,6 +2369,28 @@ func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dict
 		_spawn_floating_text(cell_to_screen(ally["cell"]) - Vector2(0, 84), "+%d 气血" % hv, Color(0.45, 0.98, 0.56))
 		_add_log("%s 施展「%s」为 %s 恢复 %d 点气血。" % [attacker["name"], sk_name, ally["name"], hv])
 
+func _loose_arrow(actor: DirectionalSprite2D, origin: Vector2, aim: Vector2) -> void:
+	actor.show_combat_frame("attack", 0)
+	await get_tree().create_timer(0.13).timeout
+	actor.show_combat_frame("attack", 1)
+	await get_tree().create_timer(0.21).timeout
+	actor.show_combat_frame("attack", 2)
+	AudioManager.play_weapon_release("bow")
+	var shaft := Line2D.new()
+	shaft.points = PackedVector2Array([Vector2(-26,0),Vector2(0,0)])
+	shaft.width = 2.5
+	shaft.default_color = Color("f6db94")
+	shaft.z_index = 4
+	var direction := origin.direction_to(aim)
+	var end := aim - Vector2(0,46)
+	shaft.position = origin - Vector2(0,56) + direction * 34
+	shaft.rotation = shaft.position.angle_to_point(end)
+	_ysort.add_child(shaft)
+	var flight := create_tween()
+	flight.tween_property(shaft,"position",end,clampf(shaft.position.distance_to(end)/1250.0,0.09,0.26))
+	await flight.finished
+	shaft.queue_free()
+
 func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i) -> void:
 	var sk_name := String(sk.get("name", "行动"))
 	var eff := String(sk.get("effect", "none"))
@@ -2415,19 +2448,25 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 					holder.modulate.a = 0.38
 				break
 	actor.z_index = 2
-	actor.show_combat_frame("attack", 0)
 	AudioManager.play_attack_voice(actor.character_id)
-	var swing := create_tween()
-	swing.tween_property(actor, "position", -forward * 3.0, 0.28 if heavy else 0.18)
-	if physical:
-		swing.tween_callback(func(): AudioManager.play_weapon_release(sound_family))
-	swing.tween_property(actor, "position", forward * reach, 0.16 if sound_family == "bow" else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await swing.finished
-
-	actor.show_combat_frame("attack", 1)
+	var shooting: bool = actor.weapon_art == "bow" and actor.pose_count("attack") >= 3 and physical and (sk.get("weapon") == "bow" or sk.id == "basic_attack")
+	var casting := actor.weapon_art == "bow" and not shooting
+	if shooting:
+		await _loose_arrow(actor, origin, aim)
+	elif casting:
+		await get_tree().create_timer(0.20).timeout
+	else:
+		actor.show_combat_frame("attack", 0)
+		var swing := create_tween()
+		swing.tween_property(actor, "position", -forward * 3.0, 0.28 if heavy else 0.18)
+		if physical:
+			swing.tween_callback(func(): AudioManager.play_weapon_release(sound_family))
+		swing.tween_property(actor, "position", forward * reach, 0.16 if sound_family == "bow" else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await swing.finished
+		actor.show_combat_frame("attack", 1)
 	var reactions := {}
 	if not targets.is_empty() or fire_barrels.has(target_cell):
-		if physical:
+		if physical and not casting:
 			AudioManager.play_weapon_impact(sound_family)
 		else:
 			AudioManager.play_sfx("item")
@@ -2436,7 +2475,10 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 	_redraw_grid()
 	await get_tree().create_timer(0.11 if heavy else 0.09).timeout
 
-	actor.show_combat_frame("attack", 2)
+	if shooting and actor.pose_count("attack") == 4:
+		actor.show_combat_frame("attack", 3)
+	elif not shooting and not casting:
+		actor.show_combat_frame("attack", 2)
 	var recover := create_tween().set_parallel()
 	recover.tween_property(actor, "position", Vector2.ZERO, 0.11)
 	for victim in reactions:
@@ -2729,7 +2771,7 @@ func _show_victory() -> void:
 				drop_line += "　可从行囊前往装备页比较"
 			drop_line += "\n"
 		var weak_note := "（轻取低阶游寇，此番收获略有折减。）\n" if bool(rw.get("is_weak_zone", false)) else ""
-		var silver_note := "（含鲁肃「敦厚长者」+%d%%）" % silver_pct if silver_pct > 0 else ""
+		var silver_note := "（含「敦厚长者」+%d%%）" % silver_pct if silver_pct > 0 else ""
 		var report := "[center][b]野外遭遇大捷[/b][/center]\n"
 		report += "银两 +%d%s　现有 %d 两　每人 EXP +%d　基础 JP +%d\n" % [silver_drop, silver_note, GameState.gold, exp_sum, jp_sum]
 		report += weak_note + drop_line + _growth_table(before, _party_fighters())
@@ -3009,8 +3051,8 @@ func _settle_gudu() -> void:
 	else:
 		report += "「装备」选饰品可换上%s。" % item.name
 	report += "回渡口清点五人，从西北小路回镇找周伯。" if return_scene == "gudu_ford" else "回镇找周伯复命。"
-	if not GameState.has_hero("xu_chu"):
-		report += "许褚仍在醉月酒肆，可邀他同行。"
+	if GameState.has_met("xu_chu") and not GameState.has_hero("xu_chu"):
+		report += "也可回醉月酒肆，把好消息带给许褚。"
 	_show_growth_report(report)
 	var back_btn := Button.new()
 	back_btn.text = "回渡口 · 清点人手" if return_scene == "gudu_ford" else "返回出发地"

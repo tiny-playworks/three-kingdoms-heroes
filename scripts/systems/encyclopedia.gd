@@ -18,8 +18,10 @@ static func load_catalog() -> Dictionary:
 			"trade_good": link = "trade"
 			"scroll": link = "study"
 			"collection": link = "rift"
+		var links := [link]
+		links.append_array(library.item_links.get(id,[]))
 		index[key] = {"title":item.name,"volume":6,"item":id,"discovery":key,"body":note[2],
-			"history":note[0],"source":note[1],"links":[link]}
+			"history":note[0],"source":note[1],"links":links,"version":2 if library.item_notes.has(id) else 1}
 	for id in index:
 		var article: Dictionary = index[id]
 		assert(article.volume >= 0 and article.volume < library.volumes.size() and not article.title.is_empty(),id)
@@ -45,7 +47,15 @@ static func known(on_road: bool) -> Dictionary:
 			page.portrait = template.get("portrait","res://assets/art_han25d/portraits/"+actor+".webp")
 			if actor in GameState.party and actor != GameState.PROTAGONIST_ID:
 				page.body += "\n旅途记载　已结伴同行。"
-				page.version = 2
+				page.version = int(page.get("version",1)) + 1
+			for flag in library.journey_notes:
+				if flag == "bowl_tags" and GameState.quest_stage < 4:
+					continue
+				var outcome: String = GameState.world_flags.get(flag,"")
+				var memory: String = library.journey_notes[flag].get(outcome,{}).get(id,"")
+				if not memory.is_empty():
+					page.body += "\n旅途记载　" + memory
+					page.version = int(page.get("version",1)) + 1
 		if id == "place.huaiyin_town" and seen.has("ford_memory"):
 			page.body += "\n旅途记载　车轮声重新进了镇，街口的五只碗都盛上了饭。"
 			page.links.append("ford_memory")

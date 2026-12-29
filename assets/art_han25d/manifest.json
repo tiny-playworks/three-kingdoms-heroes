@@ -1753,6 +1753,157 @@
 			"walk": {}
 		},
 		"lin_qingyun": {
+			"weapon_atlases": {
+				"spear": {
+					"path": "res://assets/art_han25d/chars/lin_qingyun/spear.webp",
+					"tile": 384,
+					"foot_x": 192,
+					"foot_y": 238,
+					"idle": {
+						"SE": [0],
+						"SW": [1],
+						"NE": [2],
+						"NW": [3],
+						"E": [4],
+						"W": [5],
+						"S": [6],
+						"N": [7]
+					},
+					"walk": {
+						"SE": [8, 16],
+						"SW": [9, 17],
+						"NE": [10, 18],
+						"NW": [11, 19],
+						"E": [12, 20],
+						"W": [13, 21],
+						"S": [14, 22],
+						"N": [15, 23]
+					},
+					"attack": {
+						"SE": [24, 28, 32],
+						"SW": [25, 29, 33],
+						"NE": [26, 30, 34],
+						"NW": [27, 31, 35]
+					},
+					"missing_states": [
+						"axial_attack",
+						"hit"
+					],
+					"known_art_notes": "两帧步幅，四斜向三拍出手，受击待补。"
+				},
+				"saber": {
+					"path": "res://assets/art_han25d/chars/lin_qingyun/saber.webp",
+					"tile": 384,
+					"foot_x": 192,
+					"foot_y": 238,
+					"idle": {
+						"SE": [0],
+						"SW": [1],
+						"NE": [2],
+						"NW": [3],
+						"E": [4],
+						"W": [5],
+						"S": [6],
+						"N": [7]
+					},
+					"walk": {
+						"SE": [8, 16],
+						"SW": [9, 17],
+						"NE": [10, 18],
+						"NW": [11, 19],
+						"E": [12, 20],
+						"W": [13, 21],
+						"S": [14, 22],
+						"N": [15, 23]
+					},
+					"attack": {
+						"SE": [24, 28, 32],
+						"SW": [25, 29, 33],
+						"NE": [26, 30, 34],
+						"NW": [27, 31, 35]
+					},
+					"missing_states": [
+						"axial_attack",
+						"hit"
+					],
+					"known_art_notes": "两帧步幅，四斜向三拍出手，受击待补。"
+				},
+				"hammer": {
+					"path": "res://assets/art_han25d/chars/lin_qingyun/hammer.webp",
+					"tile": 384,
+					"foot_x": 192,
+					"foot_y": 238,
+					"idle": {
+						"SE": [0],
+						"SW": [1],
+						"NE": [2],
+						"NW": [3]
+					},
+					"walk": {
+						"SE": [8, 16],
+						"SW": [9, 17],
+						"NE": [10, 18],
+						"NW": [11, 19]
+					},
+					"attack": {},
+					"missing_states": [
+						"axial_idle",
+						"axial_walk",
+						"attack",
+						"hit"
+					],
+					"known_art_notes": "四斜向持锤候选，正向暂借最近静立，不套剑招。"
+				},
+				"bow": {
+					"path": "res://assets/art_han25d/chars/lin_qingyun/bow.webp",
+					"tile": 256,
+					"foot_x": 128,
+					"foot_y": 238,
+					"idle": {
+						"SE": [0],
+						"SW": [1],
+						"NE": [2],
+						"NW": [3],
+						"E": [4],
+						"W": [5],
+						"S": [6],
+						"N": [7]
+					},
+					"walk": {
+						"SE": [8, 16, 50, 16],
+						"SW": [9, 17, 62, 17],
+						"NE": [10, 18],
+						"NW": [11, 19, 63, 19],
+						"E": [12, 60, 20, 60],
+						"W": [13, 61, 21, 61],
+						"S": [14, 22],
+						"N": [15, 23]
+					},
+					"attack": {
+						"SE": [24, 32, 40, 48],
+						"SW": [25, 33, 41, 49],
+						"NE": [26, 34, 42],
+						"NW": [27, 35, 43, 51],
+						"E": [28, 36, 44, 52],
+						"W": [29, 37, 45, 53]
+					},
+					"hit": {
+						"SE": [56, 30, 31],
+						"SW": [57, 38, 39],
+						"NE": [58, 46, 47],
+						"NW": [59, 54, 55]
+					},
+					"missing_states": [
+						"attack_N",
+						"attack_S",
+						"hit_N",
+						"hit_S",
+						"hit_E",
+						"hit_W"
+					],
+					"known_art_notes": "R58 · 独立弓姿。轴向缺帧只近向借用弓姿，NE 放箭后直接回静立。"
+				}
+			},
 			"asset_tier": "real_han25d",
 			"attack": {
 				"NE": [
@@ -4061,6 +4212,12 @@
 			"path": "res://assets/art_han25d/props/dock_cargo.webp",
 			"width": 225
 		},
+		"ford_seat": {"anchor_x":73,"anchor_y":108,"path":"res://assets/art_han25d/props/ford_seat.webp","asset_tier":"real_han25d"},
+		"ford_support": {"anchor_x":55,"anchor_y":182,"path":"res://assets/art_han25d/props/ford_support.webp","asset_tier":"real_han25d"},
+		"ford_buckle": {"anchor_x":61,"anchor_y":138,"path":"res://assets/art_han25d/props/ford_buckle.webp","asset_tier":"real_han25d"},
+		"ford_rein": {"anchor_x":89,"anchor_y":188,"path":"res://assets/art_han25d/props/ford_rein.webp","asset_tier":"real_han25d"},
+		"ford_lift": {"anchor_x":79,"anchor_y":212,"path":"res://assets/art_han25d/props/ford_lift.webp","asset_tier":"real_han25d"},
+		"ford_chock": {"anchor_x":33,"anchor_y":45,"path":"res://assets/art_han25d/props/ford_chock.webp","asset_tier":"real_han25d"},
 		"grain_cart": {
 			"anchor_x": 88,
 			"anchor_y": 218,

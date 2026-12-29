@@ -37,6 +37,7 @@ const Chart := preload("res://scripts/ui/martial_chart.gd")
 var _chart: Chart
 var _details: VBoxContainer
 var _selected_skill_id: String = ""
+var _chart_overview := false
 
 var _selected_equip_item_id: String = ""
 
@@ -713,8 +714,8 @@ func _build_skills_page() -> void:
 	_body_host.add_child(bar)
 	for branch in SkillTree.BRANCHES:
 		var first: String = SkillTree.BRANCHES[branch][0][0]
-		_skill_button(bar,branch,_choose_node.bind(first))
-	_skill_button(bar,"全图",rebuild)
+		_skill_button(bar,branch,_choose_node.bind(first),18)
+	_skill_button(bar,"全图",_show_full_chart,18)
 	_skill_button(bar,"研习须知",func(): Preferences.open_panel("codex_panel",selected_char_id,"study"))
 	UITheme.style_jade_button(_skill_button(bar,"战斗快捷",func():
 		Preferences.open_panel("settings_panel",selected_char_id,"battle")))
@@ -726,7 +727,7 @@ func _build_skills_page() -> void:
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)
 	_chart = Chart.new()
-	_chart.setup(m,_selected_skill_id)
+	_chart.setup(m,_selected_skill_id,_chart_overview)
 	_chart.selected.connect(_choose_node)
 	field.add_child(_chart)
 	var key := HBoxContainer.new()
@@ -735,7 +736,7 @@ func _build_skills_page() -> void:
 		var l := _ink(" ● " + Chart.STATES[state],16)
 		l.add_theme_color_override("font_color",Color(Chart.COLORS[state]))
 		key.add_child(l)
-	var hint := _ink("实线为前置　滚轮缩放 · 拖动移图",16)
+	var hint := _ink("箭头指向后招　滚轮缩放 · 拖动移图",16)
 	hint.add_theme_color_override("font_color",Color("dbc79e"))
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -763,8 +764,13 @@ func _build_skills_page() -> void:
 		var btn := _skill_button(gear,kind + "  " + title,_choose_node.bind(sid))
 		btn.disabled = sid.is_empty()
 
+func _show_full_chart() -> void:
+	_chart_overview = true
+	_chart.overview()
+
 func _choose_node(sid: String) -> void:
 	_selected_skill_id = sid
+	_chart_overview = false
 	_chart.focus_node(sid)
 	_describe_node()
 	AudioManager.play_sfx("page")
@@ -799,6 +805,8 @@ func _describe_node() -> void:
 	title.add_child(_ink(sk.name,23))
 	var kind: String = {"active":"招式","movement":"身法","passive":"心法"}[sk.kind]
 	_explain("%s · %s　%s　Lv.%d　%d JP" % [branch,kind,Chart.STATES[ev.status],sk.get("min_level",1),ev.jp_cost],17,"86301c")
+	if sk.has("weapon"):
+		_explain("修习与施展须持"+SkillTree.ARMS[sk.weapon],17,"704126")
 	_details.add_child(_make_divider())
 	if known or ev.ok:
 		if sk.kind == "active":

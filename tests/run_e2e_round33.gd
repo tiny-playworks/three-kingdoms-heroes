@@ -110,7 +110,7 @@ func _books() -> void:
 	await _gate("xuchang_main_street")
 	var shop = await _door("enter_bookshop", "xuchang_bookshop_interior")
 	_check("周文" in shop.hud._objective_lbl.text, "Bookshop clue via world and street")
-	await _talk(shop, "merchant_chen", [2, 0])
+	await _talk(shop, "bookseller_zhou, [2, 0])
 	_check(GameState.has_item("book_sunzi_scroll") and "三卷已齐" in shop.hud._objective_lbl.text, "Correct answer, return to market")
 	await _door("exit_bookshop", "xuchang_main_street")
 	await _door("exit_south_gate", "overworld_map")

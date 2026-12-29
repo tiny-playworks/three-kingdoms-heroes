@@ -126,24 +126,11 @@ func player_step(distance: float, stride: float, surface: String = "dirt") -> vo
 	_last_step_variant = (_last_step_variant + 1 + randi_range(0, 1)) % 3
 	play_sfx("step_%s_%d" % [surface, _last_step_variant + 1])
 # Weapon audio category is independent of character voice and tactical stats.
-# Future equipment can set audio_family explicitly; current items retain IDs and values.
+# Equipped weapons share their family with the chart and the actor.
 func weapon_family(actor_id: String) -> String:
-	var weapon := String(GameState.party.get(actor_id, {}).get("weapon", ""))
-	var item := DataRegistry.get_item(weapon)
-	var configured := String(item.get("audio_family", ""))
-	if configured in ["sword", "saber", "spear", "hammer", "bow", "staff"]:
+	var configured := SkillTree.weapon_family(GameState.party.get(actor_id, {}))
+	if not configured.is_empty():
 		return configured
-	match weapon:
-		"qingfeng_blade", "jinggang_sword", "qingshuang_sword":
-			return "sword"
-		"qinglong_guandao", "jinfan_saber", "baiyi_scholar_blade":
-			return "saber"
-		"bronze_hammer":
-			return "hammer"
-		"changshan_silver_spear":
-			return "spear"
-		"yushan_bamboo_fan", "yuzhou_ivory_tablet", "linhuai_scroll_staff":
-			return "staff"
 	var probe := actor_id.to_lower()
 	if probe.contains("bow") or probe.contains("archer"):
 		return "bow"

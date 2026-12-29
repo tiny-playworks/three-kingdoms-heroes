@@ -56,6 +56,7 @@
     },
     "chuanyun_sword": {
       "id": "chuanyun_sword",
+      "weapon": "sword",
       "name": "穿云快剑 I",
       "kind": "active",
       "owner": "any",
@@ -74,6 +75,7 @@
     },
     "chuanyun_sword_2": {
       "id": "chuanyun_sword_2",
+      "weapon": "sword",
       "name": "穿云快剑 II",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -94,6 +96,7 @@
     },
     "chuanyun_sword_3": {
       "id": "chuanyun_sword_3",
+      "weapon": "sword",
       "name": "穿云快剑 III",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -147,6 +150,7 @@
     },
     "jifeng_combo": {
       "id": "jifeng_combo",
+      "weapon": "sword",
       "name": "疾风连刺",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -167,6 +171,7 @@
     },
     "star_reversal_blade": {
       "id": "star_reversal_blade",
+      "weapon": "sword",
       "name": "九曜星落斩",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -187,10 +192,11 @@
       "armor_pierce": 8,
       "effect_value": 54,
       "steal_pull": 18,
-      "description": "【主角专属秘技】集齐三枚星碑拓片解锁。引九曜星轨隔空破防重斩（射程 2 格 · 无视 8 点防御），震退敌方时序 +54 并回拉自身顺位 -18。"
+      "description": "【主角专属秘技】集齐三枚星碑拓片解锁。引星光入剑，隔空破防重斩（射程 2 格 · 无视 8 点防御），震退敌方时序 +54 并回拉自身顺位 -18。"
     },
     "san_she_counter": {
       "id": "san_she_counter",
+      "weapon": "sword",
       "name": "三舍蓄锋斩",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -234,6 +240,7 @@
     },
     "huchi_smash": {
       "id": "huchi_smash",
+      "weapon": "hammer",
       "name": "虎痴裂地 I",
       "kind": "active",
       "owner": "xu_chu",
@@ -253,6 +260,7 @@
     },
     "huchi_smash_2": {
       "id": "huchi_smash_2",
+      "weapon": "hammer",
       "name": "虎痴裂地 II",
       "kind": "active",
       "owner": "xu_chu",
@@ -274,6 +282,7 @@
     },
     "zhenshan_roar": {
       "id": "zhenshan_roar",
+      "weapon": "hammer",
       "name": "震山虎啸",
       "kind": "active",
       "owner": "xu_chu",
@@ -495,6 +504,7 @@
     },
     "qinglong_sweep": {
       "id": "qinglong_sweep",
+      "weapon": "saber",
       "name": "青龙横月斩 I",
       "kind": "active",
       "owner": "guanyu",
@@ -514,6 +524,7 @@
     },
     "qinglong_sweep_2": {
       "id": "qinglong_sweep_2",
+      "weapon": "saber",
       "name": "青龙横月斩 II",
       "kind": "active",
       "owner": "guanyu",
@@ -535,6 +546,7 @@
     },
     "danqi_pojun": {
       "id": "danqi_pojun",
+      "weapon": "saber",
       "name": "单骑破阵",
       "kind": "active",
       "owner": "guanyu",
@@ -554,6 +566,7 @@
     },
     "yibo_yuntian": {
       "id": "yibo_yuntian",
+      "weapon": "saber",
       "name": "义薄云天斩",
       "kind": "active",
       "owner": "guanyu",
@@ -586,6 +599,7 @@
     },
     "jinfan_raid": {
       "id": "jinfan_raid",
+      "weapon": "saber",
       "name": "百骑劫营 I",
       "kind": "active",
       "owner": "ganning",
@@ -606,6 +620,7 @@
     },
     "jinfan_raid_2": {
       "id": "jinfan_raid_2",
+      "weapon": "saber",
       "name": "百骑劫营 II",
       "kind": "active",
       "owner": "ganning",
@@ -641,6 +656,7 @@
     },
     "jiangdong_wave_slash": {
       "id": "jiangdong_wave_slash",
+      "weapon": "saber",
       "name": "破浪斩舟",
       "kind": "active",
       "owner": "ganning",
@@ -674,6 +690,7 @@
     },
     "mentor_xuchu_strike": {
       "id": "mentor_xuchu_strike",
+      "weapon": "sword",
       "name": "虎魄震岳击",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -719,6 +736,7 @@
     },
     "mentor_guanyu_blade": {
       "id": "mentor_guanyu_blade",
+      "weapon": "sword",
       "name": "春秋凛锋",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -741,6 +759,7 @@
     },
     "mentor_ganning_raider": {
       "id": "mentor_ganning_raider",
+      "weapon": "saber",
       "name": "锦帆掠浪",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -760,7 +779,7 @@
       "effect": "timeline_steal",
       "effect_value": 28,
       "steal_pull": 16,
-      "description": "【甘宁师承技】借江东水侠轻捷步法快斩窃取时序（敌 +28 / 己 -16）。"
+      "description": "【甘宁师承技】借江东水侠轻捷步法挥刀快斩窃取时序（敌 +28 / 己 -16）。"
     },
     "wangzuo_ce": {
       "id": "wangzuo_ce",
@@ -1016,8 +1035,8 @@
       "rank": 1,
       "jp_cost": 0,
       "prereqs": [],
-      "bonuses": { "max_hp": 20, "max_mp": 22, "silver_bonus_pct": 25 },
-      "description": "【鲁肃专属被动】气血 +20、内力 +22；只要鲁肃在队且装配此被动，野外战后银两 +25%，跨城售卖外地商货每份额外多赚 4 两。"
+      "bonuses": { "max_hp": 20, "max_mp": 22, "silver_bonus_pct": 25, "import_bonus": 4 },
+      "description": "装配者气血上限 +20、内力上限 +22。队中有人装配（含待命），野外胜利银两 +25%，异地售货每份 +4 两。多人装配只计一份队伍收益。"
     },
     "mentor_lusu_supply": {
       "id": "mentor_lusu_supply",
@@ -1045,6 +1064,7 @@
     },
     "qitan_spear": {
       "id": "qitan_spear",
+      "weapon": "spear",
       "name": "七探盘蛇枪 I",
       "kind": "active",
       "owner": "zhaoyun",
@@ -1064,6 +1084,7 @@
     },
     "qitan_spear_2": {
       "id": "qitan_spear_2",
+      "weapon": "spear",
       "name": "七探盘蛇枪 II",
       "kind": "active",
       "owner": "zhaoyun",
@@ -1085,6 +1106,7 @@
     },
     "qijin_qichu": {
       "id": "qijin_qichu",
+      "weapon": "spear",
       "name": "七进七出",
       "kind": "active",
       "owner": "zhaoyun",
@@ -1118,6 +1140,7 @@
     },
     "longdan_breakthrough": {
       "id": "longdan_breakthrough",
+      "weapon": "spear",
       "name": "龙胆破阵枪",
       "kind": "active",
       "owner": "zhaoyun",
@@ -1151,6 +1174,7 @@
     },
     "mentor_zhaoyun_spear": {
       "id": "mentor_zhaoyun_spear",
+      "weapon": "sword",
       "name": "游龙点星刺",
       "kind": "active",
       "owner": "lin_qingyun",
@@ -1187,6 +1211,7 @@
     },
     "baiyi_dujiang": {
       "id": "baiyi_dujiang",
+      "weapon": "saber",
       "name": "白衣渡江 I",
       "kind": "active",
       "owner": "lumeng",
@@ -1206,6 +1231,7 @@
     },
     "baiyi_dujiang_2": {
       "id": "baiyi_dujiang_2",
+      "weapon": "saber",
       "name": "白衣渡江 II",
       "kind": "active",
       "owner": "lumeng",
@@ -1228,6 +1254,7 @@
     },
     "wu_xia_ce": {
       "id": "wu_xia_ce",
+      "weapon": "saber",
       "name": "吴下策锋",
       "kind": "active",
       "owner": "lumeng",
@@ -1248,6 +1275,7 @@
     },
     "shibie_sanri": {
       "id": "shibie_sanri",
+      "weapon": "saber",
       "name": "士别三日",
       "kind": "active",
       "owner": "lumeng",
@@ -1280,6 +1308,7 @@
     },
     "mentor_lumeng_blade": {
       "id": "mentor_lumeng_blade",
+      "weapon": "sword",
       "name": "白衣潜锋",
       "kind": "active",
       "owner": "lin_qingyun",

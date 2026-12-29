@@ -43,7 +43,7 @@ func _build_scene() -> void:
 	_ledger_label.hide()
 	add_spot_interactable("imperial_ledger_desk", Vector2(665, 412), 88.0)
 
-	_npc_keeper = add_npc("merchant_chen", "书肆掌柜周文", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
+	_npc_keeper = add_npc("bookseller_zhou", "书肆掌柜周文", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
 	add_portal("exit_bookshop", Rect2(472, 492, 68, 56), "许昌朱雀大街")
 	_refresh_visuals()
 
@@ -83,7 +83,7 @@ func _trigger_interact(id: String) -> void:
 		"lamp_inkstone":
 			dialogue.start_dialogue(XuchangLamp.inkstone())
 			_refresh_visuals()
-		"merchant_chen":
+		"bookseller_zhou":
 			_talk_keeper()
 		"imperial_ledger_desk":
 			_inspect_ledger_desk()

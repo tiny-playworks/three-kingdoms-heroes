@@ -1,5 +1,10 @@
 # 验收方式与历史验证记录
 
+## R58 清晨 · 隔离续测
+
+在项目根将 APPDATA、LOCALAPPDATA、TEMP、TMP 指向新建的项目内 .godot/r58-dawn，Godot 4.8 使用 `--audio-driver Dummy --resolution 1280x720 --fixed-fps 30 --disable-vsync --max-fps 240 --quit-after 18000 res://tests/e2e_r58_dawn.tscn -- --r58-dawn`。不要带旧版 --r58-isolated。独立 --direct 检查官道直赴古渡与书肆，暗雷绕行可能失败。主线追加 --delivery --save-tags --pause-west，退出后去掉 --pause-west，追加 --resume。仅使用测试档继续和客观读数。5、6 根据自然消耗触发，逐条核对输出，ROUTE PASS 不等于二者均触发。详见 [R58](R58_HUAIYIN.md)。
+
+
 ## R58 隔离图形入口
 
 沿用下方 R57 隔离环境，所有目录名替换为 r58-health，必须预建 .godot/r58-health。运行 [R58 标题场景](../tests/e2e_round58.tscn)，参数为 `--path . --audio-driver Dummy --resolution 1280x720 --fixed-fps 30 --disable-vsync --max-fps 240 --quit-after 16000 res://tests/e2e_round58.tscn -- --r58-isolated`。使用独立配置、slots 和 delivery 两套隔离档。[输入驱动](../tests/run_e2e_round58.gd)继承 R57 的点击、步行和对话工具，所以会有 R57 walk 日志。

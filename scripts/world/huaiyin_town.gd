@@ -252,10 +252,6 @@ func _build_yards() -> void:
 
 # Sparse, deterministic local ground overlays; these never affect navigation.
 func _ground_details() -> void:
-	for pt in [Vector2(280, 668), Vector2(1050, 942), Vector2(1790, 942)]:
-		_ground_detail("ground_worn_stone_edge_muse", _p(pt.x, pt.y), 0.27, 0.49)
-	for pt in [Vector2(316, 620), Vector2(1305, 1130), Vector2(2140, 672)]:
-		_ground_detail("ground_moss_stone_muse", _p(pt.x, pt.y), 0.22, 0.57)
 	for pt in [Vector2(600, 1540), Vector2(1530, 1610), Vector2(2090, 1240)]:
 		_ground_detail("ground_weeds_leaves_muse", _p(pt.x, pt.y), 0.25, 0.62)
 	for pt in [Vector2(530, 1050), Vector2(1560, 657)]:
@@ -493,7 +489,8 @@ func _report_gudu() -> void:
 	if f.get("ford_counted",false):
 		home.append({"speaker":"赶车人 · 禾儿","text":"满仓没再下地走一步。到了镇口，还是石生把他背过门槛的。"})
 	if not GameState.has_hero("xu_chu"):
-		home.append_array(DataRegistry.huaiyin_lines("alone"))
+		if GameState.has_met("xu_chu"):
+			home.append_array(DataRegistry.huaiyin_lines("alone"))
 	elif GameState.world_flags.get("gudu_xu_fought", false):
 		home.append_array(DataRegistry.huaiyin_lines("xuchu_post_victory_banter"))
 	else:

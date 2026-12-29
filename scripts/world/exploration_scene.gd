@@ -163,7 +163,7 @@ func add_iso_prop(prop_id: String, ysort_pivot: Vector2, scale_v: float = 0.72, 
 # Visual contact only: keep collision geometry independent of the painted shadow.
 static var _contact_shadow_texture: GradientTexture2D
 
-func _add_soft_contact_shadow(sp: Sprite2D, footprint: PackedVector2Array) -> void:
+func _add_soft_contact_shadow(sp: Sprite2D, footprint: PackedVector2Array) -> Sprite2D:
 	if _contact_shadow_texture == null:
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.42, 0.82, 1.0])
@@ -186,6 +186,7 @@ func _add_soft_contact_shadow(sp: Sprite2D, footprint: PackedVector2Array) -> vo
 	sh.position = sp.position + sp.offset*sp.scale + Vector2(size.x*0.5,size.y*0.89) + Vector2(4,5)
 	sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	shadow_layer.add_child(sh)
+	return sh
 
 func make_iso_diamond(center: Vector2, half_se: float, half_sw: float) -> PackedVector2Array:
 	# True 2:1 isometric axes: SE = (+2, +1) normalized step, SW = (-2, +1)
@@ -399,6 +400,7 @@ func _pointer_entity(at: Vector2) -> Dictionary:
 			facade = {"door": true, "id": door.id}
 	var closest := INF
 	var picked := {}
+	var prop := {}
 	for it in interactables:
 		if is_instance_valid(it.node) and not it.node.visible:
 			continue
@@ -406,13 +408,17 @@ func _pointer_entity(at: Vector2) -> Dictionary:
 			if _hidden_unclaimed(it.id) and _object_hit(it,at):
 				return it
 			continue
+		if it.has("silhouette"):
+			if _object_hit(it,at):
+				prop = it
+			continue
 		var pos: Vector2 = it.pos
 		var aim: Vector2 = it.get("aim", pos if it.node == null else pos - Vector2(0, 35))
 		var d := at.distance_to(aim)
 		if d <= float(it.radius) and d < closest:
 			closest = d
 			picked = it
-	return picked if not picked.is_empty() else facade
+	return picked if not picked.is_empty() else (prop if not prop.is_empty() else facade)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():

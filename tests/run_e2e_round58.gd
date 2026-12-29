@@ -183,6 +183,8 @@ func _town() -> void:
 func _node(sid: String) -> void:
 	var menu = tree.current_scene.hud.menu_modal
 	await _frames(5)
+	if menu._chart.focus != "" and not menu._chart.route.has(sid):
+		await _press(menu._chart.branches[sid])
 	var at: Vector2 = menu._chart.global_position + menu._chart.position_of(sid)
 	await _check(menu._chart.get_global_rect().has_point(at),"chart aim "+sid+" "+str(at))
 	await _click(at)
@@ -284,6 +286,9 @@ func _district() -> void:
 	await _scene("gudu_ford")
 	print("R58 DISTRICT PASS")
 
+func _check_supplies(_s, _u: Dictionary, _used: Dictionary) -> bool:
+	return false
+
 func _fight() -> void:
 	var s = tree.current_scene
 	var used := {}
@@ -302,6 +307,8 @@ func _fight() -> void:
 			await _stop("defeat")
 		elif s.battle_phase == "player_input":
 			var u: Dictionary = s.current_unit
+			if await _check_supplies(s,u,used):
+				continue
 			if bow_route and u.uid == "lin_qingyun" and not checked_bow:
 				await _key(KEY_2)
 				await _check("需持剑" in s._quick_message and s.input_mode != "target_select","wrong weapon")
@@ -371,7 +378,7 @@ func _fight() -> void:
 			for number in ([3,2,1] if u.uid == "xu_chu" else [9,3,1]):
 				var sid := Preferences.resolved(u.uid,number-1,u.equipped_active)
 				var sk := DataRegistry.get_skill(sid)
-				if sk.mp_cost > u.mp:
+				if sk.is_empty() or (sid!="basic_attack" and sid not in u.equipped_active) or sk.mp_cost > u.mp:
 					continue
 				if sk.target_type=="self_aoe" and s._skill_targets(s.units,u,sk,u.cell).size() < 2:
 					continue
@@ -422,6 +429,7 @@ func _ford() -> void:
 			await _choose("splint")
 			await _close_lines()
 			await _check(f.has("ford_west"),"west")
+			await _snap("seated")
 			if "--pause-west" in OS.get_cmdline_user_args():
 				print("R58 MIDPOINT PASS")
 				return
@@ -433,10 +441,12 @@ func _ford() -> void:
 			await _visit("cartman_alu")
 			await _choose("lift")
 			await _close_lines()
+		await _snap("lifted")
 		await _visit("heer")
 		await _choose("send_home")
 		await _close_lines()
 		await _check(f.ford_counted and not f.has("ford_rescue_pending"),"count")
+		await _snap("departed")
 	await _visit("town","homebound")
 	await _scene("huaiyin_town")
 

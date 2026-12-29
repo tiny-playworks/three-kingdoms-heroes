@@ -58,6 +58,9 @@ func met(id: String) -> void:
 	var alias := {"lusu_witness":"lusu","lumeng_study":"lumeng"}
 	discover("person." + String(alias.get(id,id)))
 
+func has_met(id: String) -> bool:
+	return has_hero(id) or world_flags.get("knowledge",{}).has("person." + id)
+
 var world_flags: Dictionary = {}     # flag_id -> variant
 
 func _ready() -> void:
@@ -242,15 +245,10 @@ func has_active_passive(char_id: String, passive_id: String) -> bool:
 	return String(party[char_id].get("equipped_passive", "")) == passive_id
 
 func get_party_silver_bonus_pct() -> int:
-	var pct := 0
-	for cid in party_order:
-		var m: Dictionary = party.get(cid, {})
-		var pid := String(m.get("equipped_passive", ""))
-		if pid != "":
-			var sk := DataRegistry.get_skill(pid)
-			var b: Dictionary = sk.get("bonuses", {})
-			pct += int(b.get("silver_bonus_pct", 0))
-	return pct
+	return SkillTree.party_bonus(party, "silver_bonus_pct")
+
+func get_import_bonus() -> int:
+	return SkillTree.party_bonus(party, "import_bonus")
 
 func get_effective_stats(char_id: String) -> Dictionary:
 	return stats_for_member(party.get(char_id, {}))

@@ -12,12 +12,16 @@ var visual: DirectionalSprite2D
 var name_lbl: Label
 var bubble_lbl: Label
 var is_moving: bool = false
+var _weapon_id := ""
 
 func _ready() -> void:
 	visual = DirectionalSprite2D.new()
 	add_child(visual)
 	visual.setup_character(actor_id, sprite_path, sprite_scale)
 	visual.set_direction(initial_dir)
+	if actor_id == GameState.PROTAGONIST_ID:
+		_weapon_id = GameState.party.get(actor_id,{}).get("weapon","")
+		GameState.state_changed.connect(_refresh_weapon)
 
 	var label_y := -128.0 if visual.asset_tier == "real_han25d" else -112.0
 	name_lbl = Label.new()
@@ -42,6 +46,13 @@ func _ready() -> void:
 	bubble_lbl.add_theme_color_override("font_outline_color", Color(0.32, 0.12, 0.06, 0.94))
 	bubble_lbl.add_theme_constant_override("outline_size", 3)
 	add_child(bubble_lbl)
+
+func _refresh_weapon() -> void:
+	if not GameState.party.has(actor_id):
+		return
+	if _weapon_id != GameState.party[actor_id].weapon:
+		_weapon_id = GameState.party[actor_id].weapon
+		visual.setup_character(actor_id, sprite_path, visual.sprite_scale)
 
 func set_bubble(text: String) -> void:
 	if bubble_lbl:

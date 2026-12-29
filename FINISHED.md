@@ -1,5 +1,8 @@
 # FINISHED · 交付台账
 
+- **2026-12-30 清晨 · R58 续作**　[实装和证据](docs/R58_HUAIYIN.md)。Godot 4.8 隔离新档从标题启程，酒肆检查点续测换弓、键 5/7/9、古渡胜利和西侧救援。重开继续至发车、复访、换枪刀锤剑。route2.out 的 MIDPOINT PASS 和 route3.out 的 RESUME / RETURN / ROUTE PASS 已核。另档直赴古渡未泄名。6 键与低内力、周文查阅闭环未通过验收，未计新轮。
+
+
 - 03:06 已完成 R58 独立只读质量审计（不计新 R）：[审计与下一轮交接](docs/R58_INDEPENDENT_REVIEW.md)。确认 c4f181f 及 DELIVERY PASS 日志，记录待修缺陷、素材与验收路线，不计功能已修复或玩家验收。
 
 ## R58 最近同步 · 2026-12-30 · 开发验证

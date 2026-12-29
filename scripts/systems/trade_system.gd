@@ -127,9 +127,8 @@ static func get_sell_price(gs: Node, city_id: String, good_id: String) -> int:
 	# Resolved cities enjoy modest +6 silver prosperity premium ONLY on imported non-origin goods!
 	if String(g["origin"]) != city_id and is_city_prosperous(gs, city_id):
 		base += 6
-	# Lu Su's diplomatic merchant passive ("敦厚长者") adds +4 silver per imported crate!
-	if String(g["origin"]) != city_id and gs != null and gs.has_method("has_active_passive") and gs.has_active_passive("lusu", "dunhou_zhangzhe"):
-		base += 4
+	if String(g["origin"]) != city_id and gs != null:
+		base += gs.get_import_bonus()
 	# Xuchang "朱雀街的旧灯签" Guo Jia route ("活账房") adds +6 silver per imported crate sold in Xuchang!
 	if city_id == "xuchang" and String(g["origin"]) != "xuchang" and gs != null and String(gs.world_flags.get("lamp_route", "")) == "guojia_ledger":
 		base += 6
@@ -183,6 +182,8 @@ static func sell_good(gs: Node, city_id: String, good_id: String) -> Dictionary:
 	gs.state_changed.emit()
 	var gname := String(GOODS[good_id]["name"])
 	var ptxt := "净赚 +%d 两！" % profit if profit > 0 else "原地折价 %d 两" % profit
+	if GOODS[good_id].origin != city_id and gs.get_import_bonus() > 0:
+		ptxt += "　含敦厚长者 +%d 两" % gs.get_import_bonus()
 	return {
 		"ok": true,
 		"good_id": good_id,
@@ -214,6 +215,8 @@ static func sell_all_good(gs: Node, city_id: String, good_id: String) -> Diction
 	gs.state_changed.emit()
 	var gname := String(GOODS[good_id]["name"])
 	var ptxt := "总净赚 +%d 两！" % total_profit if total_profit > 0 else "总折价 %d 两" % total_profit
+	if GOODS[good_id].origin != city_id and gs.get_import_bonus() > 0:
+		ptxt += "　含敦厚长者 +%d 两" % (gs.get_import_bonus()*qty)
 	return {
 		"ok": true,
 		"good_id": good_id,

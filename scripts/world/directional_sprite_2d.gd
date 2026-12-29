@@ -12,6 +12,7 @@ const MANIFEST_PATH := "res://assets/art_han25d/manifest.json"
 static var _manifest_cache: Dictionary = {}
 
 var character_id: String = ""
+var weapon_art := ""
 var asset_tier: String = "static_raster" # "real_han25d" | "static_raster"
 var logical_dir: String = "SE"
 var rendered_dir: String = "SE"
@@ -66,6 +67,7 @@ const CANDIDATE_SPRITE_ALIAS := {
 	"xunyu": "nanhua",
 	"lusu": "yuji",
 	"cui_steward": "merchant_chen",
+	"bookseller_zhou": "merchant_chen",
 	"lusu_witness": "lusu",
 	"cui_retainer_cap": "tiezhua_xiong",
 	"cui_shield_guard": "shield_bandit",
@@ -168,6 +170,7 @@ func _update_shadow_size(lift_ratio: float = 0.0) -> void:
 
 func setup_character(char_id: String, fallback_raster_path: String = "", scale_val: float = 0.50, combat := false) -> void:
 	character_id = char_id
+	weapon_art = ""
 	sprite_scale = scale_val
 	_static_tex = null
 	_idle_frames.clear()
@@ -182,10 +185,21 @@ func setup_character(char_id: String, fallback_raster_path: String = "", scale_v
 	if chars.has(lookup_id):
 		var meta: Dictionary = chars[lookup_id]
 		asset_tier = String(meta.get("asset_tier", "real_han25d"))
+		if char_id == GameState.PROTAGONIST_ID:
+			var family := SkillTree.weapon_family(GameState.party.get(char_id, {}))
+			weapon_art = "sword"
+			if family in meta.get("weapon_atlases", {}):
+				weapon_art = family
+				_load_weapon_atlas(meta.weapon_atlases[family], combat)
+				_update_shadow_size()
+				_apply_current_frame()
+				return
+			if family not in ["", "sword"]:
+				weapon_art = "fallback"
 		_missing_dirs = Array(meta.get("missing_idle_directions", meta.get("missing_directions", []))).duplicate()
 		_missing_states = Array(meta.get("missing_states", [])).duplicate()
 		_known_art_notes = String(meta.get("known_art_notes", ""))
-		if combat and lookup_id == char_id:
+		if combat and lookup_id == char_id and weapon_art != "fallback":
 			for state in ["attack", "hit"]:
 				_load_combat_frames(state, meta.get(state, {}))
 		var idle_dict: Dictionary = meta.get("idle", {})
@@ -225,6 +239,36 @@ func setup_character(char_id: String, fallback_raster_path: String = "", scale_v
 
 	_apply_current_frame()
 
+func _load_weapon_atlas(meta: Dictionary, combat: bool) -> void:
+	var atlas: Texture2D = load(meta.path)
+	var tile := int(meta.tile)
+	var cols := atlas.get_width() / tile
+	var cache := {}
+	for state in ["idle", "walk", "attack", "hit"]:
+		if not combat and state in ["attack","hit"]:
+			continue
+		var animation: Dictionary = meta.get(state, {})
+		for dir in animation:
+			var frames: Array[Dictionary] = []
+			for id in animation[dir]:
+				if not cache.has(id):
+					var tex := AtlasTexture.new()
+					tex.atlas = atlas
+					tex.region = Rect2(int(id) % cols * tile, floori(id / cols) * tile, tile, tile)
+					tex.filter_clip = true
+					cache[id] = {"tex":tex, "foot_x":meta.foot_x, "foot_y":meta.foot_y}
+				frames.append(cache[id])
+			match state:
+				"idle": _idle_frames[dir] = frames[0]
+				"walk": _walk_frames[dir] = frames
+				_:
+					if not _combat_frames.has(state):
+						_combat_frames[state] = {}
+					_combat_frames[state][dir] = frames
+	_missing_dirs = DIRS_8.filter(func(dir): return not _idle_frames.has(dir))
+	_missing_states = meta.get("missing_states", [])
+	_known_art_notes = meta.get("known_art_notes","")
+
 func _load_combat_frames(state: String, directions: Dictionary) -> void:
 	# Never fill a missing beat from another direction or character.
 	_combat_frames[state] = {}
@@ -244,9 +288,18 @@ func _load_combat_frames(state: String, directions: Dictionary) -> void:
 func has_combat_frames(state: String, dir: String) -> bool:
 	return _combat_frames.get(state, {}).has(dir)
 
+func _pose_direction(state: String) -> String:
+	# For an axial target use the closest drawn weapon pose, never a sword beat.
+	if weapon_art in ["bow","saber","spear"] and not _combat_frames.get(state, {}).is_empty():
+		return resolve_available_direction(logical_dir, _combat_frames[state])
+	return logical_dir
+
+func pose_count(state: String) -> int:
+	return _combat_frames.get(state, {}).get(_pose_direction(state), []).size()
+
 # Combat beats are driven by the battle's impact clock, never the walk loop.
 func show_combat_frame(state: String, beat: int) -> void:
-	assert(state in ["attack", "hit"] and beat >= 0 and beat < 3)
+	assert(state in ["attack", "hit"] and beat >= 0 and beat < maxi(3,pose_count(state)))
 	anim_state = state
 	_frame_idx = beat
 	_sprite.position = Vector2.ZERO
@@ -357,6 +410,7 @@ func resolve_available_direction(requested: String, available_dict: Dictionary) 
 func get_direction_audit() -> Dictionary:
 	return {
 		"character_id": character_id,
+		"weapon_art": weapon_art,
 		"asset_tier": asset_tier,
 		"anim_state": anim_state,
 		"logical_dir": logical_dir,
@@ -364,7 +418,7 @@ func get_direction_audit() -> Dictionary:
 		"is_fallback_direction": logical_dir != rendered_dir,
 		"native_idle_count": _idle_frames.size(),
 		"uses_walk_frames": anim_state == "walk" and _walk_frames.has(logical_dir),
-		"uses_combat_frames": has_combat_frames(anim_state, logical_dir),
+		"uses_combat_frames": has_combat_frames(anim_state, rendered_dir),
 		"frame": _frame_idx,
 		"has_any_walk_frames": not _walk_frames.is_empty(),
 		"flip_h": _sprite.flip_h if _sprite != null else false,
@@ -427,9 +481,10 @@ func _apply_current_frame() -> void:
 		_sprite.flip_h = false
 		_sprite.scale = Vector2(sprite_scale, sprite_scale)
 		var frame_data: Dictionary = {}
-		if has_combat_frames(anim_state, logical_dir):
-			rendered_dir = logical_dir
-			frame_data = _combat_frames[anim_state][logical_dir][_frame_idx]
+		if pose_count(anim_state) > 0:
+			rendered_dir = _pose_direction(anim_state)
+			var beats: Array = _combat_frames[anim_state][rendered_dir]
+			frame_data = beats[mini(_frame_idx, beats.size()-1)]
 		elif anim_state == "walk" and _walk_frames.has(logical_dir):
 			rendered_dir = logical_dir
 			var arr: Array = _walk_frames[rendered_dir]

@@ -79,7 +79,8 @@ func _draw() -> void:
 	if GameState.current_scene == "gudu_ford":
 		var ford := _point(Vector2(1520,790))
 		draw_circle(ford, 4, INK)
-		draw_string(font, ford + Vector2(7, 2), "渡口" if GameState.quest_stage >= 3 else "粮车", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+		var waiting: bool = GameState.quest_stage < 3 or GameState.world_flags.get("ford_rescue_pending",false)
+		draw_string(font, ford + Vector2(7, 2), "粮车" if waiting else "渡口", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 	var here := _point(scene.player.position)
 	draw_circle(here, 6, Color("101c23"))
 	draw_circle(here, 4, Color("69ffe0"))

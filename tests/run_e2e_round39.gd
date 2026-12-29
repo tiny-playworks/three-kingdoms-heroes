@@ -59,7 +59,7 @@ func _stage1_discover() -> void:
 func _stage2_xuchang_verify() -> void:
 	SceneRouter.go_to("xuchang_bookshop_interior", Vector2(600, 490))
 	var shop = await _wait()
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	var cnt: int = shop.dialogue._choices_box.get_child_count()
 	var ask_idx := cnt - 2
 	_check(cnt >= 3 and "宛西托付" in shop.dialogue._choices_box.get_child(ask_idx).text, "Zhou Wen appends cross-city scroll choice right before leave")
@@ -69,16 +69,16 @@ func _stage2_xuchang_verify() -> void:
 
 	# 1. Solo path: triggers《左氏》quiz with 2 replayable wrong choices + 1 right choice
 	var wis0 := int(GameState.wisdom)
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	await _choose_index(shop.dialogue, ask_idx)
 	_check(shop.dialogue._choices_box.get_child_count() == 4 and "退避三舍" in shop.dialogue._text_label.text, "Solo visitor faces Zuo Zhuan trust quiz")
 	await _choose_index(shop.dialogue, 0)
 	_check(not Scroll.is_reunited(), "Quiz wrong answer 1 keeps verification replayable")
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	await _choose_index(shop.dialogue, ask_idx)
 	await _choose_index(shop.dialogue, 1)
 	_check(not Scroll.is_reunited(), "Quiz wrong answer 2 keeps verification replayable")
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	await _choose_index(shop.dialogue, ask_idx)
 	await _choose_index(shop.dialogue, 2)
 	_check(Scroll.is_reunited() and int(GameState.wisdom) == wis0 + 3 and not Scroll.can_ask_zhouwen(), "Quiz right answer reunites scroll and adds wisdom +3")
@@ -90,14 +90,14 @@ func _stage2_xuchang_verify() -> void:
 	GameState.recruit_hero("zhaoyun")
 	GameState.toggle_squad_member("guanyu")
 	GameState.toggle_squad_member("zhaoyun")
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	await _choose_index(shop.dialogue, ask_idx)
 	_check(shop.dialogue._waiting_choice and "退避三舍" in shop.dialogue._text_label.text, "Benched Guan Yu and Zhao Yun stay out of Zhou Wen check")
 	await _key(KEY_ESCAPE)
 
 	GameState.toggle_squad_member("guanyu")
 	GameState.toggle_squad_member("zhaoyun")
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	for _i in ask_idx:
 		await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
@@ -111,7 +111,7 @@ func _stage2_xuchang_verify() -> void:
 	_check(SceneRouter.load_saved_scene(1), "Reload slot 1 for solo Zhao Yun verification")
 	shop = await _wait()
 	GameState.recruit_hero("zhaoyun")
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	for _i in ask_idx:
 		await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
@@ -192,7 +192,7 @@ func _stage3_endings_and_echoes() -> void:
 	await _key(KEY_ESCAPE)
 	SceneRouter.go_to("xuchang_bookshop_interior", Vector2(600, 490))
 	var shop = await _wait()
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	_check("韩老丈" in shop.dialogue._text_label.text and "关云长" in shop.dialogue._text_label.text, "Zhou Wen in Xuchang echoes Guan Yu ending")
 	await _key(KEY_ESCAPE)
 

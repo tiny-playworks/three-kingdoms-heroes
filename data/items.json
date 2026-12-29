@@ -6,6 +6,7 @@
     "forge_hammer": {"id":"forge_hammer","name":"方头铁锤","slot":"weapon","price":70,"owner":"lin_qingyun","audio_family":"hammer","bonuses":{"atk":10},"description":"头沉柄短，擅长压后对手时序。攻击 +10。"},
     "qingfeng_blade": {
       "id": "qingfeng_blade",
+      "audio_family": "sword",
       "name": "青锋游侠剑",
       "slot": "weapon",
       "owner": "lin_qingyun",
@@ -14,6 +15,7 @@
     },
     "bronze_hammer": {
       "id": "bronze_hammer",
+      "audio_family": "hammer",
       "name": "八棱熟铜锤",
       "slot": "weapon",
       "owner": "xu_chu",
@@ -128,6 +130,7 @@
     },
     "yushan_bamboo_fan": {
       "id": "yushan_bamboo_fan",
+      "audio_family": "staff",
       "name": "清竹羽扇",
       "slot": "weapon",
       "owner": "guojia",
@@ -186,6 +189,7 @@
     },
     "qinglong_guandao": {
       "id": "qinglong_guandao",
+      "audio_family": "saber",
       "name": "冷艳青铜长刀",
       "slot": "weapon",
       "owner": "guanyu",
@@ -216,6 +220,7 @@
     },
     "jinfan_saber": {
       "id": "jinfan_saber",
+      "audio_family": "saber",
       "name": "锦帆环首刀",
       "slot": "weapon",
       "owner": "ganning",
@@ -253,6 +258,7 @@
     },
     "jinggang_sword": {
       "id": "jinggang_sword",
+      "audio_family": "sword",
       "name": "精钢游侠剑",
       "slot": "weapon",
       "owner": "lin_qingyun",
@@ -262,6 +268,7 @@
     },
     "qingshuang_sword": {
       "id": "qingshuang_sword",
+      "audio_family": "sword",
       "name": "青霜星纹剑",
       "slot": "weapon",
       "owner": "lin_qingyun",
@@ -343,6 +350,7 @@
     },
     "yuzhou_ivory_tablet": {
       "id": "yuzhou_ivory_tablet",
+      "audio_family": "staff",
       "name": "象牙朝笏",
       "slot": "weapon",
       "owner": "xunyu",
@@ -386,6 +394,7 @@
     },
     "linhuai_scroll_staff": {
       "id": "linhuai_scroll_staff",
+      "audio_family": "staff",
       "name": "临淮青竹筹简",
       "slot": "weapon",
       "owner": "lusu",
@@ -408,6 +417,7 @@
     },
     "changshan_silver_spear": {
       "id": "changshan_silver_spear",
+      "audio_family": "spear",
       "name": "亮银涯角枪",
       "slot": "weapon",
       "owner": "zhaoyun",
@@ -444,6 +454,7 @@
     },
     "baiyi_scholar_blade": {
       "id": "baiyi_scholar_blade",
+      "audio_family": "saber",
       "name": "白衣儒将刀",
       "slot": "weapon",
       "owner": "lumeng",

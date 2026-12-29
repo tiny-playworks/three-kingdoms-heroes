@@ -137,7 +137,7 @@ func _reverse_exploration() -> void:
 	GameState.world_flags["xunyu_tuntian_started"] = true
 	SceneRouter.go_to("xuchang_bookshop_interior")
 	var bs = await _wait()
-	bs._trigger_interact("merchant_chen")
+	bs._trigger_interact("bookseller_zhou)
 	await _wait()
 	_check_page(bs.dialogue, 0)
 	await _key(KEY_RIGHT)

@@ -14,11 +14,13 @@ static func gudu_return() -> Vector2:
 	return point(2210, 800)
 
 var courtyard := false
+var surface_density := 1.0
 
 func _ready() -> void:
 	var ground := ShaderMaterial.new()
 	ground.shader = preload("res://scripts/world/huaiyin_ground.gdshader")
 	ground.set_shader_parameter("courtyard",courtyard)
+	ground.set_shader_parameter("surface_density",surface_density)
 	ground.set_shader_parameter("earth",EARTH)
 	ground.set_shader_parameter("verge",VERGE)
 	ground.set_shader_parameter("stone",STONE)

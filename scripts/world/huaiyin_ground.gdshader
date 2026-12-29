@@ -5,6 +5,7 @@ uniform sampler2D earth : source_color, repeat_enable, filter_linear;
 uniform sampler2D verge : source_color, repeat_enable, filter_linear;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear;
 uniform bool courtyard;
+uniform float surface_density = 1.0;
 varying vec2 ground;
 
 void vertex() {
@@ -42,7 +43,11 @@ void fragment() {
 		road = min(road,strip(p,vec2(1320.,274.),vec2(138.,52.)));
 		road = min(road,strip(p,vec2(1850.,697.),vec2(53.,134.)));
 	}
-	vec2 uv = xy*vec2(1.,1.35);
+	// Road widths remain in map units. Texels, joints and edge wear follow the camera.
+	vec2 uv = xy*vec2(1.,1.35)*surface_density;
+	p *= surface_density;
+	road *= surface_density;
+	edge *= surface_density;
 	vec3 soil = texture(earth, uv/427.).rgb;
 	vec3 grass = texture(verge, uv/464.).rgb;
 	vec3 grit = texture(stone, uv/362.).rgb;

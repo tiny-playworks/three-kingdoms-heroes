@@ -34,22 +34,16 @@ static func allowed(cid: String, sk: Dictionary) -> bool:
 		return false
 	if cid == GameState.PROTAGONIST_ID or sk.id in COMMON:
 		return true
-	if sk.has("weapon"):
+	if sk.has("weapon") and sk.get("owner","any") == "any":
 		return HERO_ARMS.get(cid,"") == sk.weapon
 	return sk.get("owner") == cid or sk.id in tpl.learnable_skills or sk.id in tpl.learned_skills
 
+static func weapon_family(member: Dictionary) -> String:
+	return DataRegistry.get_item(member.get("weapon","")).get("audio_family","")
+
 static func weapon_reason(member: Dictionary, sk: Dictionary) -> String:
 	var need: String = sk.get("weapon","")
-	var weapon := String(member.get("weapon",""))
-	var actual := String(DataRegistry.get_item(weapon).get("audio_family","sword"))
-	if member.id != GameState.PROTAGONIST_ID:
-		actual = HERO_ARMS.get(member.id,"")
-	elif sk.kind == "active":
-		if sk.id in ["chuanyun_sword","chuanyun_sword_2","chuanyun_sword_3","jifeng_combo"]:
-			need = "sword"
-		elif sk.get("owner","") in HERO_ARMS:
-			need = HERO_ARMS[sk.owner]
-	if need != "" and need != actual:
+	if need != "" and need != weapon_family(member):
 		return "需持" + ARMS[need]
 	return ""
 
@@ -166,6 +160,17 @@ static func study_order(member: Dictionary, flags: Dictionary, inventory: Dictio
 	available.append_array(locked)
 	available.append_array(learned)
 	return available
+
+# Personal bonuses apply to each wearer. A party benefit counts once per discipline.
+static func party_bonus(party: Dictionary, key: String) -> int:
+	var counted := {}
+	var total := 0
+	for member in party.values():
+		var pid: String = member.get("equipped_passive", "")
+		if not pid.is_empty() and not counted.has(pid):
+			counted[pid] = true
+			total += int(DataRegistry.get_skill(pid).get("bonuses", {}).get(key, 0))
+	return total
 
 static func get_jp_bonus_pct(member: Dictionary) -> int:
 	var pct := 0

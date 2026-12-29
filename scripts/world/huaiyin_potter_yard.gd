@@ -25,6 +25,7 @@ func _build_scene() -> void:
 	walkable_polygons.append(make_iso_diamond(_p(144, 144), 144, 144))
 	var paving := Paving.new()
 	paving.courtyard = true
+	paving.surface_density = _zoom() / STREET_ZOOM
 	paving.position = ORIGIN
 	ground_layer.add_child(paving)
 
@@ -63,7 +64,6 @@ func _build_scene() -> void:
 		make_iso_diamond(clay_at, 23, 22))
 	add_spot_interactable("workbench", clay_at, 37)
 	interactables.back()["hint"] = "修坯矮案"
-	_ground_detail("ground_moss_stone_muse", _p(211, 252), 0.19, 0.64)
 	add_spot_interactable("potter_bowls", bench - Vector2(0, 15), 43)
 	interactables.back()["hint"] = "晾架上的碗"
 	_resident("potter_daughter", "缪小满", "liu_erniang", clay_at + Vector2(43,-24), "SW", Color("9b5340"),

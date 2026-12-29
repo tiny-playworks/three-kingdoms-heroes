@@ -126,7 +126,7 @@ func _branch_apprentice() -> void:
 	await _choose_index(shop.dialogue, 1)
 	_check(Lamp.route() == "apprentice" and Lamp.huiqi_price() == 35 and Lamp.smoke_price() == 25, "Apprentice route lowers both pill and smoke prices")
 	var cash := GameState.gold
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	var hq_idx := -1
 	var sm_idx := -1
 	for i in shop.dialogue._choices_box.get_child_count():
@@ -136,7 +136,7 @@ func _branch_apprentice() -> void:
 	_check(hq_idx >= 0 and "35两" in shop.dialogue._choices_box.get_child(hq_idx).text and sm_idx >= 0 and "25两" in shop.dialogue._choices_box.get_child(sm_idx).text, "Zhou Wen shop labels show 35 and 25 silver")
 	await _choose_index(shop.dialogue, hq_idx)
 	_check(GameState.gold == cash - 35 and GameState.get_item_count("huiqi_pill") == 1, "Huiqi pill deducts 35 silver")
-	await _visit(shop, "merchant_chen")
+	await _visit(shop, "bookseller_zhou)
 	await _choose_index(shop.dialogue, sm_idx)
 	_check(GameState.gold == cash - 60 and GameState.get_item_count("smoke_bomb") == 1, "Smoke bomb deducts 25 silver")
 	_point(shop, Vector2(665, 377))
