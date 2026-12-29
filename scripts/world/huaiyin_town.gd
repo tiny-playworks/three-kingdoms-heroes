@@ -4,10 +4,6 @@ const PotterYard := preload("res://scripts/world/huaiyin_potter_yard.gd")
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 
-var _npc_zhou: CharacterActor
-var _npc_chen: CharacterActor
-var _npc_refugee: CharacterActor
-var _npc_courier: CharacterActor
 var _grain_cart_prop: Sprite2D
 var _cart_bowls: Array[Sprite2D] = []
 var _well_bowls: Array[Sprite2D] = []
@@ -147,6 +143,13 @@ func _build_yards() -> void:
 	if GameState.quest_stage >= 3:
 		_grain_cart_prop = _object("grain_cart", 150, 1015, 0.88, 52, 70)
 	_object("grain_sacks", 238, 977, 0.55, 42, 42)
+	# Keep the west lane clear. On the return trip the grain is being
+	# unloaded by Zhou instead of sitting at the depot.
+	if GameState.quest_stage >= 3:
+		_object("grain_sacks", 166, 865, 0.48, 34, 30)
+	else:
+		_object("grain_sacks", 636, 606, 0.59, 38, 48)
+	_object("dock_cargo", 1294, 510, 0.59, 39, 42)
 	for i in 5:
 		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", _p(360, 1060 - 26 * i), 34, 0.292)
 		bowl.region_enabled = true
@@ -179,63 +182,92 @@ func _build_yards() -> void:
 	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
 	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
 	_object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
-	_object("grain_sacks", 636, 606, 0.59, 38, 48)
 	_object("dock_cargo", 799, 550, 0.69, 41, 51)
 	_object("grain_cart", 652, 1430, 0.93, 58, 72)
 	_object("grain_sacks", 700, 1320, 0.55, 39, 41)
 	_object("dock_cargo", 1972, 1497, 0.65, 46, 54)
-	_object("scroll_table", 645, 982, 0.66, 58, 40)
+	var desk := _object("scroll_table", 645, 982, 0.66, 58, 40)
+	_spot("letters", "案头的家书", desk.position - Vector2(0, 52), 58)
+	if GameState.quest_stage >= 3:
+		# Red ties on the rolled letters, in the scroll table's source pixels.
+		for at in [Vector2(98, 35), Vector2(124, 45), Vector2(109, 62)]:
+			var cord := Line2D.new()
+			cord.position = desk.offset + at
+			cord.points = PackedVector2Array([Vector2.ZERO, Vector2(8, 1), Vector2(15, 8), Vector2(16, 16)])
+			cord.width = 4.0
+			cord.default_color = Color("a23122")
+			desk.add_child(cord)
 	_object("training_dummy", 2090, 450, 0.72, 27, 34)
 	_object("stone_lantern", 298, 520, 0.54, 22, 24)
 	_object("stone_lantern", 1324, 646, 0.52, 24, 22)
 	for u in [-256, 2400]:
 		_object("stone_lantern", u, 930, 0.73, 30, 28)
 		_object("courier_signpost", u - 30, 707, 0.72, 22, 22)
+	# The anchor is the near post, not the middle of a rail.
 	for u in [822, 961, 1100]:
-		_object("stone_railing", u, 1510, 0.55, 70, 15)
+		var rail := add_iso_prop("stone_railing", _p(u, 1510), 0.55, make_iso_diamond(_p(u - 65, 1498), 70, 15))
+		_facades.append(rail)
+		if u == 961:
+			_drape_yarn(rail)
+
+func _drape_yarn(rail: Sprite2D) -> void:
+	# Short loops of dyed yarn over the stone beam, behind the weaver.
+	for i in 3:
+		if i == 1 and GameState.quest_stage >= 3:
+			continue  # Zhao has taken the red skein to tie the letters.
+		var dye: Color = [Color("3a576e"), Color("aa5035"), Color("cca65e")][i]
+		var length := 70 + i * 11
+		for j in 6:
+			var strand := Line2D.new()
+			var x := 74 + 41 * i + 3 * j
+			strand.position = rail.offset + Vector2(x, 51 + x * 0.5)
+			strand.points = PackedVector2Array([Vector2(9, -4), Vector2(1, 1), Vector2(-4, 12),
+				Vector2(-5, length), Vector2(0, length + 8), Vector2(8, length + 10), Vector2(12, length - 2), Vector2(12, 9)])
+			strand.width = 4
+			strand.default_color = dye.lightened(0.06 * (j % 3))
+			rail.add_child(strand)
 
 func _people() -> void:
-	_npc_zhou = add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", _p(357, 901), "", "SE", 0.47)
-	_npc_chen = add_npc("merchant_chen", "游商陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", _p(1335, 433), "", "SW", 0.47)
-	_npc_refugee = add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1400, 1090), "", "SW", 0.47)
-	_npc_courier = add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
+	add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", _p(357, 901), "", "SE", 0.47)
+	_worker("drug_porter", "药行脚夫 · 陆九", "sandbar_oarsman", _p(1335, 433), "SW", Color("436851"))
+	if GameState.quest_stage >= 3:
+		_worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(1494, 1023), "SE", Color("a45338"))
+	add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1400, 1090), "", "SW", 0.47)
+	add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
 	for it in interactables:
 		if it.node != null:
 			it.radius = 60.0
 
 func _neighbors() -> void:
 	# Use the available idle poses at work stations. Keep the road and steps clear.
-	_resident("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"),
-		"进镇可有歇脚的地方？", "顺着这条石板路，见五只碗就往右上手看。挑着红酒幌、檐下挂灯的，便是醉月酒肆。", "那五个孩子都回来了。周伯还留着一排碗，谁路过都能讨口热的。")
+	_worker("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"))
 	_resident("basket", "送菜的阿绫", "courier_ashun", _p(359, 491), "SE", Color("6e925e"),
-		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。")
+		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。", "今早二娘要了双份，说赶车的五个把菜汤都喝光了。")
 	var marked := PotterYard.turned()
 	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(293, 1110), "SE", Color("9b633b"),
 		"缪伯，您家的月牙怎么有大有小？" if marked else "那五只碗，是你烧的？",
 		"小的那弯是我闺女按的。井边那只豁口碗可没这印子，比我这窑还老呢。" if marked else "我家碗底都有个歪月牙。进院瞧瞧？井边那只缺口的，可比我这窑还老。",
 		"小的那弯是我闺女按的。那五个孩子见了，一个个都要来学！" if marked else "五只碗都盛上饭了！这回该我添几只大的。进院瞧瞧，小满在晾碗呢。")
-	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(493, 1492), "SW", Color("465d91"),
-		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。绕过车棚那道矮栏就是我家。")
-	_resident("axle", "修车的阎五", "sandbar_oarsman", _p(728, 1498), "NE", Color("a55b36"),
-		"这根木料要做什么？", "车辕。去古渡那辆旧的裂了道缝，等它回来，正好换上。", "你瞧，新辕上这五道浅印，是他们一人凿了一刀。")
-	_resident("mill", "粮行伙计 · 满斗", "merchant_chen", _p(567, 647), "SE", Color("b59342"),
-		"你在袋口数什么？", "绳结。单扣是粟，双扣是黍。井边的粥得两样掺着，才香。", "今儿不用数了，先搬去周伯那儿，灶上正缺米。")
+	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(924, 1594), "SW", Color("465d91"),
+		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。借车棚边这道矮栏搭一搭，吹干了就收。", "红线都让赵翁讨去了。五封报平安的家书，一封系一根，哪还有我的份。")
+	_worker("axle", "修车的阎五", "sandbar_oarsman", _p(820, 1372), "SW", Color("a55b36"))
+	var unloading := GameState.quest_stage >= 3
+	_worker("mill", "粮行伙计 · 满斗", "courier_ashun", _p(254, 904) if unloading else _p(567, 647), "SE", Color("ba8a30"))
 	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),
-		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。")
-	_resident("writer", "代笔人 · 赵翁", "elder_zhou", _p(630, 907), "SW", Color("364d63"),
-		"写封家书收多少？", "平安两字，不收。要是开了头又舍不得搁笔，替我研一砚墨就成。", "今早一连写了五封报平安的信。手都酸了，还想再写。")
-	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1165, 636), "SE", Color("86713a"),
+		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。", "禾儿拿他爹那条旧绳来，让我补个头。说是还要走古渡呢。")
+	_worker("writer", "代笔人 · 赵翁", "elder_zhou", _p(557, 999), "SE", Color("364d63"))
+	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1003, 672), "SE", Color("86713a"),
 		"这小包是药种？", "紫苏。上头晒药的铺子也收。循着檐下那串干叶子去找。")
-	_resident("apprentice", "采药人 · 陶青", "merchant_chen", _p(932, -23), "SE", Color("337167"),
-		"篮底怎么尽是碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
-	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1040, -42), "SW", Color("834c47"),
-		"这秤杆上为何拴块布？", "孙儿做的记号。阴天眼神不好，摸一摸也不会短人家的斤两。")
+	_resident("apprentice", "采药人 · 陶青", "liu_erniang", _p(1078, 551), "SE", Color("337167"),
+		"手里怎么净是些碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
+	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1184, 553), "SW", Color("834c47"),
+		"这药袋上绣了几个小疙瘩？", "孙儿缝的。阴天眼神不好，摸一摸就知道是哪味药。")
 	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(2048, 675), "SE", Color("663b2f"),
-		"这铁铺可修兵刃？", "师傅在屋里守炉呢。沿这条巷子进门就成，别碰门旁的炭篓。")
+		"这铁铺可修兵刃？", "师傅在屋里守炉呢。沿石阶进门就成，我还得去取炭。", "今早阎五要了五枚车钉。炉火正旺，师傅还有工夫给你看刀。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
 		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。")
 	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1938, 1570), "NE", Color("525b7c"),
-		"这批货是往哪儿送？", "柴桑。扁担一头挑盐鱼，另一头可得离药材远些。")
+		"这批货是往哪儿送？", "柴桑。药得先晾着，渡口不通，可别捂坏了。", "今儿就装船去柴桑。回来捎点银鱼，给守渡的老申下酒。")
 	_resident("wash", "浣衣人 · 杏儿", "liu_erniang", _p(1490, 1454), "SE", Color("418477"),
 		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
 	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2295, 1154), "SW", Color("6f5248"),
@@ -312,12 +344,18 @@ func _trigger_interact(id: String) -> void:
 				hud.show_toast("借一碗，还两碗。获回气丸一颗，全队基础 JP +30。")
 		"elder_zhou":
 			_talk_elder_zhou()
-		"merchant_chen":
-			_talk_merchant_chen()
+		"drug_porter":
+			_talk_drug_porter()
+		"watch_west", "mill", "writer", "axle", "letters", "heer":
+			var suffix := "_home" if GameState.quest_stage >= 3 else ""
+			dialogue.start_dialogue(DataRegistry.huaiyin_lines("street_" + id + suffix))
 		"refugee_woman":
 			_talk_refugee()
-		"courier_ashun", "east_signpost":
+		"courier_ashun":
 			_talk_courier()
+		"east_signpost":
+			var notice := "新钉了一张驿告，南渡复行。" if GameState.quest_stage >= 3 else "南渡一行蒙着层旧布，上头写着「暂缓发信」。"
+			dialogue.start_dialogue([DialogueBox.player_line("北往许昌，西南到宛城，东南通柴桑。" + notice)])
 		"shrine_scroll":
 			_inspect_shrine()
 		"smith", "weapon_shop_rack":
@@ -353,7 +391,7 @@ func _talk_elder_zhou() -> void:
 	elif GameState.quest_stage == 1:
 		dialogue.start_dialogue([
 			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "那位姓许的壮士就在东北斜对面的「醉月酒肆」里。药铺外的游商陈货郎见多识广，若想智取破敌，也可以先向他打听黑风寨的底细。"}
+			 "text": "找许壮士，认准醉月酒肆的红酒幌。要打听黑风寨的私盐，问百工药肆里的陈货郎，门外卸货的陆九也知情。"}
 		])
 	elif GameState.quest_stage == 2:
 		dialogue.start_dialogue([
@@ -397,30 +435,15 @@ func _talk_elder_zhou() -> void:
 			})
 		dialogue.start_dialogue(lines)
 
-func _talk_merchant_chen() -> void:
-	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
-	if GameState.quest_stage >= 3:
-		dialogue.start_dialogue([
-			{"speaker": "游商陈货郎", "title": "药铺行商", "portrait": p_chen,
-			 "text": "南郊官道总算重开了！连过往商队都在传诵少侠的义举。临行前可要备些金疮药防身？",
-			 "choices": [
-				{"id": "chen_buy_balm", "label": "购买「金疮药」（50两，当前银两 %d）" % GameState.gold, "style": "jade"},
-				{"id": "chen_leave", "label": "多谢货郎，我再逛逛"}
-			 ]}
-		])
-		return
-
-	var choices: Array = []
-	if not GameState.collected_spots.has("chen_salt_ledger"):
-		choices.append({"id": "chen_ask_intel", "label": "【智计】打听黑风寨私贩盐铁的把柄", "style": "jade"})
-	choices.append({"id": "chen_buy_balm", "label": "购买「金疮药」（50两，当前银两 %d）" % GameState.gold})
-	choices.append({"id": "chen_leave", "label": "暂且告辞"})
-
-	dialogue.start_dialogue([
-		{"speaker": "游商陈货郎", "title": "药铺行商", "portrait": p_chen,
-		 "text": "上好药材、南北杂货，客官瞧瞧！这几日黑风寨封了南渡口，害我半车草药都压在药铺里啦。",
-		 "choices": choices}
-	])
+func _talk_drug_porter() -> void:
+	var home := GameState.quest_stage >= 3
+	var lines := DataRegistry.huaiyin_lines("street_drug_porter_home" if home else "street_drug_porter")
+	var choices: Array = lines[0].choices
+	if _ledger_available():
+		choices.append({"id": "chen_ask_intel", "label": "打听黑风寨私盐的事"})
+	choices.append({"id": "chen_buy_balm", "label": "买一包金疮药 · 50 两（现有 %d 两）" % GameState.gold})
+	choices.append({"id": "chen_leave", "label": "你先忙，告辞"})
+	dialogue.start_dialogue(lines)
 
 func _talk_refugee() -> void:
 	var plan := String(GameState.world_flags.get("huaiyin_cart", ""))
@@ -499,14 +522,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.add_virtues(delta.x, delta.y, delta.z)
 			_refresh_world_visuals()
 		"chen_ask_intel":
-			GameState.collected_spots["chen_salt_ledger"] = true
-			GameState.add_item("salt_ledger", 1)
-			GameState.add_virtues(5, 0, 0)
-			_refresh_world_visuals()
-			dialogue.start_dialogue([DialogueBox.player_line("你常走南渡口，可听过黑风寨私运盐铁的事？"), {
-				"speaker": "游商陈货郎", "title": "药铺行商", "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
-				"text": "嘘——小声些！铁爪熊那伙匪徒私下勾结劣吏倒卖官盐，这份【盐铁密账】残页是我无意捡到的。若去古渡口与他们谈判对质，亮出此账定能叫外围喽啰军心大乱！"
-			}])
+			_give_ledger("药行脚夫 · 陆九", "卸药时从夹层里掉出这页盐铁密账。陈掌柜让我交给去救人的。铁爪熊领了三份钱，画押的却全是树上放哨的弓手。")
 		"chen_buy_balm":
 			if GameState.gold >= 50:
 				GameState.gold -= 50

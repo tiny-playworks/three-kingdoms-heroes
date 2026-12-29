@@ -41,3 +41,7 @@
 ## 宛西驿的半卷左氏（R39）
 
 `city_nanyang.json` 的 `zuo_*` 事件由 DataRegistry 加载到 `nanyang_events`（`nanyang_lines()` 返回深拷贝），流程见 [nanyang_scroll.gd](../../scripts/world/nanyang_scroll.gd)。本支线打破三线索四福利模板，改走「南阳宛西古驿案几 → 许昌文渊书肆周文核信 → 返宛西合卷安顿」的跨城人情与武学传承线：`world_flags` 记录 `ny_scroll_found`、`ny_scroll_reunited`、`ny_scroll_ending`（`guanyu` / `zhaoyun` / `keeper`）及主角秘技资格 `qual_wanxi_zuozhuan`（对应 `skills.json` 新增主动技 `san_she_counter`「三舍蓄锋斩」）。关羽、赵云仅在当前出战阵容时介入（待命不介入）；独自核信需答《左氏》城濮旧事，独自托付古驿掌柜后日后携关羽或赵云回访仍可补悟剑理。结案由 `claimed_rewards.nanyang_zuozhuan_done` 统一防重发奖（分别赠【春秋义节印】【常山信马符】【宛西旧驿结】及全队基础 40 JP），不改动商店价格或行商系数。旧档缺键按未发现处理，且 `GameState.from_save_dict` 自动合并主角新增可研技能。
+
+### R46 街坊与药肆
+
+`city_huaiyin.json` 中的 `street_*` 由镇街按居民或物件 ID 读取。护粮后用 `_home`，禾儿仅在回镇后出现。满斗和禾儿用原有 `cart_replies` 区分开灶、暗号和默认情况。普通问答复用 `ask` / `reply`，可继续问或告辞。陆九在街面接续买药和密账选项，陈货郎在药肆柜台，两处共用 `collected_spots.chen_salt_ledger` 与背包检查。井边捎话用陈货郎留书回应，结案仍在井边。

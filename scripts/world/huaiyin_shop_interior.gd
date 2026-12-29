@@ -84,16 +84,22 @@ func _open_shop_dialogue() -> void:
 	]
 	var news := "古渡通了，连南边来的药车也敢走夜路了。" if GameState.quest_stage >= 3 else "古渡那头不太平。我的货还在路上，周伯也急着等消息呢。"
 	var herbs := "这回你替乡亲留了药，草药散给你算二十五两。" if _herb_price() == 25 else "药碾边有些药末，别拂掉，乡亲们还等着煎药呢。"
+	var topics: Array = [
+		{"id": "wares", "label": "看看货单，买卖货物", "ask": "路上想备些药。你这儿也收外地货吗？",
+		 "reply": "收。大宗买卖看南北货栈，散药随你挑。你身上有 %d 两。" % GameState.gold, "options": choices},
+		{"id": "news", "label": "打听古渡商路", "ask": "渡口那边，药车还来得了吗？", "reply": news},
+		{"id": "herbs", "label": "聊聊乡亲们的药", "ask": "你这药碾一天没停，是给谁备药？", "reply": herbs}
+	]
+	if _ledger_available():
+		topics.append({"id": "chen_ask_intel", "label": "问药箱里那页私盐账"})
+	elif GameState.quest_stage < 3:
+		topics.append({"id": "ledger", "label": "再问问密账", "ask": "账上三个手印，怎么落的都是同一个名？",
+			"reply": "钱进了铁爪熊的口袋，罪名留给树上放哨的弓手。你若见着他，把那三笔念给他听。"})
+	topics.append({"id": "merchant_leave", "label": "多谢掌柜，告辞"})
 	dialogue.start_dialogue([{
 		"speaker": "百工掌柜陈货郎", "title": "槐荫百工药肆", "portrait": p_chen,
-		"text": "来，先坐下喝口茶。是要配药，还是问行情？",
-		"choices": [
-			{"id": "wares", "label": "看看货单，买卖货物", "ask": "路上想备些药。你这儿也收外地货吗？",
-			 "reply": "收。大宗买卖看南北货栈，散药随你挑。你身上有 %d 两。" % GameState.gold, "options": choices},
-			{"id": "news", "label": "打听古渡商路", "ask": "渡口那边，药车还来得了吗？", "reply": news},
-			{"id": "herbs", "label": "聊聊乡亲们的药", "ask": "你这药碾一天没停，是给谁备药？", "reply": herbs},
-			{"id": "merchant_leave", "label": "多谢掌柜，告辞"}
-		]
+		"text": "陆九在外头看货，铺里的事问我就成。是要配药，还是问行情？",
+		"choices": topics
 	}])
 
 func _inspect_curio_desk() -> void:
@@ -120,6 +126,9 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		return
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	if choice_id == "chen_ask_intel":
+		_give_ledger("百工掌柜陈货郎", "陆九替我卸货，箱底掉出这页盐铁密账。铁爪熊领了三份钱，却叫放哨的弓手一个人画押。带去给他瞧瞧吧。")
+		return
 	if choice_id == "shop_leave":
 		_open_shop_dialogue()
 		return

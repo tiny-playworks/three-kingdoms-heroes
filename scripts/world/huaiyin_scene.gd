@@ -294,6 +294,11 @@ func _bowl_rack(at: Vector2, factor: float) -> BowlRack:
 	return rack
 
 func _resident(id: String, title: String, skin: String, at: Vector2, dir: String, tint: Color, question: String, reply: String, after := "") -> void:
+	var record := _worker(id, title, skin, at, dir, tint)
+	_locals[id] = {"record": record, "question": question, "reply": reply, "after": after}
+
+# Art IDs select available poses only. Identity and interaction use the resident ID.
+func _worker(id: String, title: String, skin: String, at: Vector2, dir: String, tint: Color) -> Dictionary:
 	var path := "res://assets/art_han25d/chars/%s/idle_%s.webp" % [skin, dir]
 	var build := float({"hedong_spearman": 1.08, "sandbar_oarsman": 1.05, "refugee_woman": 0.91, "courier_ashun": 0.92}.get(skin, 1.0))
 	var scale_v := (0.45 if _street else 0.31) * build
@@ -320,7 +325,7 @@ void fragment() {
 	dye.shader = _dye
 	dye.set_shader_parameter("cloth", tint)
 	actor.visual._sprite.material = dye
-	_locals[id] = {"record": record, "question": question, "reply": reply, "after": after}
+	return record
 
 func _talk_neighbor(id: String) -> bool:
 	if not _locals.has(id):
@@ -330,3 +335,18 @@ func _talk_neighbor(id: String) -> bool:
 	var answer: String = local.after if GameState.quest_stage >= 3 and local.after != "" else local.reply
 	dialogue.start_dialogue([DialogueBox.player_line(local.question), {"speaker": actor.display_name, "text": answer}])
 	return true
+
+# Chen found one ledger in the medicine shipment. Either witness may hand it
+# over. Respect both the old discovery flag and inventories imported without it.
+func _ledger_available() -> bool:
+	return GameState.quest_stage < 3 and not GameState.collected_spots.has("chen_salt_ledger") and not GameState.has_item("salt_ledger")
+
+func _give_ledger(witness: String, reply: String) -> void:
+	if not _ledger_available():
+		return
+	GameState.collected_spots["chen_salt_ledger"] = true
+	GameState.add_item("salt_ledger", 1)
+	GameState.add_virtues(5, 0, 0)
+	dialogue.start_dialogue([DialogueBox.player_line("黑风寨的私盐，跟你们这车药有什么关系？"),
+		{"speaker": witness, "text": reply}])
+	hud.show_toast("收下盐铁密账，智 +5。")

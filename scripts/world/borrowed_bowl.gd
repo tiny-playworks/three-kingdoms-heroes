@@ -30,7 +30,7 @@ static func journal() -> String:
 	if route() in BENEFITS:
 		return "%s。旧账上写着「宛城茶摊寄来」，不知谁还记得这笔账。" % BENEFITS[route()]
 	if flags.get("bowl_open", false):
-		return "药碾下面的旧账没写人名。陈货郎还等着我拿主意。"
+		return "药碾下面的旧账没写人名。百工药肆的陈货郎还等着我拿主意。"
 	if flags.get("bowl_mark", false):
 		return "井边的豁口碗刻着药碾和一点朱红，碗底还沾着茯苓粉。"
 	if flags.get("bowl_mill", false):
