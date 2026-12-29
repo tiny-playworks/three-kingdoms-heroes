@@ -196,8 +196,9 @@ func _build_yards() -> void:
 		_well_bowls.append(cup)
 	_spot("well_bowl", "井沿的瓷碗", well + Vector2(26, -9), 69)
 	_well_record = interactables.back()
-	_object("shrine_niche", 1600, 1305, 0.87, 29, 39)
+	var shrine_scroll_art := _object("shrine_niche", 1600, 1305, 0.87, 29, 39)
 	_spot("shrine_scroll", "古槐石龛", _p(1600, 1305), 59)
+	interactables.back().silhouette = shrine_scroll_art
 	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
 	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
 	_object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
@@ -400,10 +401,27 @@ func _trigger_interact(id: String) -> void:
 	if id in ["seeds", "apprentice", "weigher"] and not GameState.claimed_rewards.has("huaiyin_perilla"):
 		_perilla(id)
 		return
+	if id == "axle" and GameState.quest_stage >= 4:
+		var state: String = GameState.world_flags.get("axle_return","")
+		if state == "measured":
+			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"拓样带回来了？我拿它往新辕上一贴，五道刻痕就能原样留下。旧木头也舍不得扔……","choices":[
+				{"id":"axle_finish","label":"截成车楔，下回歇脚垫住轮子"},{"id":"leave","label":"先收着"}]}])
+			return
+		if state == "home" or state == "asked":
+			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"现在每回停车，石生都拿旧辕做的楔子垫在轮下。" if state == "home" else "许褚能扛得动旧辕。你们一起去趟铁铺，请鲁师傅拓下刻痕吧。"}])
+			return
+		if GameState.is_in_battle_squad("xu_chu"):
+			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"车辕裂了，得换。你看这五道痕，第一回赶这条路时，他们一人刻了一道。","choices":[
+				{"id":"axle_take","label":"请许褚扛去铁铺，留个拓样"},{"id":"leave","label":"改日再来"}]}])
+			return
 	if _talk_neighbor(id, follow_up):
 		return
 	match id:
 		"five_bowls":
+			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
+				dialogue.start_dialogue([{"speaker":"周伯","text":"这五只碗，碗底都有记号。领粮的木签也刻着同样的记号。听说木签还落在渡口木棚里，水一涨就冲走了。","choices":[
+					{"id":"tags_accept","label":"我先去木棚找找，再动手救人"},{"id":"leave","label":"人要紧，木签随缘吧"}]}])
+				return
 			var meaning := "一只碗等一个赶车人。五只空碗，等的就是古渡失踪的五个人。" if GameState.quest_stage < 3 else "五只碗都盛上了热饭。石生、满仓、田七、阿禄、禾儿，一个不少。"
 			dialogue.start_dialogue([DialogueBox.player_line(meaning)])
 		"well_bowl":
@@ -465,6 +483,15 @@ func _inspect_weapon_shop() -> void:
 
 func _report_gudu() -> void:
 	var home := DataRegistry.huaiyin_lines("gudu_roll_call")
+	GameState.discover("ford_memory")
+	var f := GameState.world_flags
+	if f.get("bowl_tags","") == "taken":
+		f.bowl_tags = "home"
+		home.append({"speaker":"周伯","text":"五枚木签，五只碗。瞧，刻痕全对得上。凭这几块木头，就能替他们销了粮行的旧账。"})
+	elif f.get("bowl_tags","") == "lost":
+		home.append({"speaker":"周伯","text":"木签冲走了就冲走了。我陪他们去粮行作证。饭得趁热吃！"})
+	if f.get("ford_counted",false):
+		home.append({"speaker":"赶车人 · 禾儿","text":"满仓没再下地走一步。到了镇口，还是石生把他背过门槛的。"})
 	if not GameState.has_hero("xu_chu"):
 		home.append_array(DataRegistry.huaiyin_lines("alone"))
 	elif GameState.world_flags.get("gudu_xu_fought", false):
@@ -543,7 +570,7 @@ func _talk_drug_porter() -> void:
 	var home := GameState.quest_stage >= 3
 	var lines := DataRegistry.huaiyin_lines("street_drug_porter_home" if home else "street_drug_porter")
 	var choices: Array = lines[0].choices
-	choices.append({"id": "road_pack", "label": "问问药车的存货", "ask": "我也想随车带点货，还有多少？",
+	choices.append({"id": "road_pack", "quote":"huaiyin", "label": "问问药车的存货", "ask": "我也想随车带点货，还有多少？",
 		"reply": "坡上晒干的茯苓还有 %d 份，一份 %d 两。进铺找掌柜买卖，缺随身的药就请兰姑点点药囊。" % [
 			TradeSystem.get_city_stock(GameState, "huaiyin"), TradeSystem.get_buy_price("huaiyin")]})
 	if _ledger_available():
@@ -598,7 +625,7 @@ func _inspect_shrine() -> void:
 	if GameState.collected_spots.has("huaiyin_shrine_scroll"):
 		dialogue.start_dialogue([{
 			"speaker": "旁白", "title": "古槐石龛", "portrait": p_lin,
-			"text": "石龛内只余陈旧香灰，那卷《疾行步要诀》已被你妥善收入行囊并领悟。"
+			"text": "石龛内只余陈旧香灰，那卷《疾行步要诀》已被你收入行囊。"
 		}])
 		return
 	if not GameState.claim_huaiyin_scroll():
@@ -608,7 +635,7 @@ func _inspect_shrine() -> void:
 	_refresh_world_visuals()
 	dialogue.start_dialogue([{
 		"speaker": "{player_name}", "title": "隐藏发现", "portrait": p_lin,
-		"text": "石龛里藏着《疾行步要诀》！卷里直授我「疾风连刺」和心法「疾风步」，无需前置，也不花 JP。「流云身法」仍须另学。"
+		"text": "《疾行步要诀》！朱点画的是脚印，先把流云身法练熟，才看得懂这两路变化。往后我研习疾风连刺、疾风步，各能省下 40 JP。"
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
@@ -622,6 +649,22 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		BorrowedBowl.choose(self, choice_id)
 		return
 	match choice_id:
+		"tags_accept":
+			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
+				GameState.world_flags.bowl_tags = "asked"
+				GameState.save_story_checkpoint()
+				hud.show_toast("受托 · 开战前去古渡木棚找木签。")
+		"axle_take","axle_finish":
+			var stage: String = GameState.world_flags.get("axle_return","")
+			if GameState.quest_stage < 4:
+				return
+			if choice_id == "axle_take" and stage == "" and GameState.is_in_battle_squad("xu_chu"):
+				GameState.world_flags.axle_return = "asked"
+				dialogue.start_dialogue([{"speaker":"许褚","text":"这点分量还用两个人？我来扛，你领我去见鲁师傅。"}])
+			elif choice_id == "axle_finish" and stage == "measured":
+				GameState.world_flags.axle_return = "home"
+				dialogue.start_dialogue([{"speaker":"修车的阎五","text":"好主意！新辕留了记号，旧辕还能保他们一路平安。"}])
+			GameState.save_story_checkpoint()
 		"seed_buy":
 			if GameState.has_item("perilla_seed") or GameState.claimed_rewards.has("huaiyin_perilla"):
 				return

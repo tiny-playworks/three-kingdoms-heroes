@@ -70,7 +70,7 @@ func _ready() -> void:
 
 	# Menu buttons
 	var btn_box := VBoxContainer.new()
-	btn_box.position = Vector2(96, 378)
+	btn_box.position = Vector2(96, 367)
 	btn_box.size = Vector2(468, 272)
 	btn_box.add_theme_constant_override("separation", 10)
 	add_child(btn_box)
@@ -117,23 +117,31 @@ func _ready() -> void:
 	btn_quit.text = "暂别江湖（退出游戏）"
 	btn_quit.custom_minimum_size = Vector2(0, 44)
 	btn_quit.add_theme_font_size_override("font_size", 17)
-	btn_quit.pressed.connect(func(): get_tree().quit())
+	btn_quit.pressed.connect(AudioManager.quit_game)
 	btn_box.add_child(btn_quit)
 
-	var footer := Label.new()
-	footer.text = "操作提示：左键/WASD 移动 · E 交互 · 右键/Tab/Esc 群侠菜单 · T 同行闲谈 · J 纪事 · M 九州总图"
-	footer.position = Vector2(88, 672)
-	footer.add_theme_font_size_override("font_size", 15)
-	footer.add_theme_color_override("font_color", Color(0.97, 0.91, 0.78))
-	footer.add_theme_color_override("font_outline_color", Color(0.14, 0.09, 0.05, 0.92))
-	footer.add_theme_constant_override("outline_size", 3)
-	add_child(footer)
+	var more := HBoxContainer.new()
+	btn_box.add_child(more)
+	btn_box.move_child(more, btn_box.get_child_count()-2)
+	for pair in [["系统设置","settings_panel"],["帮助 · 寻英志","codex_panel"]]:
+		var button := Button.new()
+		button.text = pair[0]
+		button.custom_minimum_size.y = 42
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 18)
+		button.pressed.connect(func(): Preferences.open_panel(pair[1]))
+		more.add_child(button)
 
 	_build_naming_modal()
 	_save_modal = SaveSlotModal.new()
 	add_child(_save_modal)
 	refresh_save_buttons()
 	AudioManager.play_bgm("town_bgm")
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.book and not _naming_modal.visible and not _save_modal.visible:
+		get_viewport().set_input_as_handled()
+		Preferences.open_panel("codex_panel")
 
 func refresh_save_buttons() -> void:
 	var recent: Dictionary = GameState.get_most_recent_slot()

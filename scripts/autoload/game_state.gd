@@ -48,6 +48,16 @@ var active_squad: Array[String] = [] # Up to MAX_BATTLE_SQUAD (4) active battle 
 var inventory: Dictionary = {} # item_id -> count
 var claimed_rewards: Dictionary = {} # reward_id -> true (防重复领奖)
 var collected_spots: Dictionary = {} # spot_id -> true (隐藏探索点)
+# Knowledge is part of the journey. Only stable keys and reading state are saved.
+func discover(id: String) -> void:
+	if not world_flags.has("knowledge"):
+		world_flags.knowledge = {}
+	world_flags.knowledge[id] = 1
+
+func met(id: String) -> void:
+	var alias := {"lusu_witness":"lusu","lumeng_study":"lumeng"}
+	discover("person." + String(alias.get(id,id)))
+
 var world_flags: Dictionary = {}     # flag_id -> variant
 
 func _ready() -> void:
@@ -136,6 +146,10 @@ func _add_party_member_from_template(char_id: String) -> Dictionary:
 		"bio": String(tpl.get("bio", ""))
 	}
 	party[char_id] = member
+	met(char_id)
+	for slot in ["weapon","armor","accessory"]:
+		if member[slot] != "":
+			discover("item."+member[slot])
 	if not party_order.has(char_id):
 		party_order.append(char_id)
 	if not active_squad.has(char_id) and (char_id == PROTAGONIST_ID or active_squad.size() < MAX_BATTLE_SQUAD):
@@ -286,20 +300,10 @@ func stats_for_member(m: Dictionary, include_growth := true) -> Dictionary:
 	out["spd"] = clampi(out["spd"], 50, 165)
 	return out
 
-# Only the one-shot shrine event can bypass study requirements, and only for Lin.
-const SHRINE_SKILLS := ["jifeng_combo", "passive_jifeng"]
-
 func claim_huaiyin_scroll() -> bool:
 	if not party.has(PROTAGONIST_ID) or collected_spots.has("huaiyin_shrine_scroll"):
 		return false
 	collected_spots["huaiyin_shrine_scroll"] = true
-	var m: Dictionary = party[PROTAGONIST_ID]
-	var taught: Array = []
-	for sid in SHRINE_SKILLS:
-		if sid not in m.learned_skills:
-			m.learned_skills.append(sid)
-			taught.append(sid)
-	m["shrine_taught"] = taught
 	if not has_item("jixing_scroll"):
 		add_item("jixing_scroll", 1)
 	state_changed.emit()
@@ -388,7 +392,7 @@ func toggle_equip_skill(char_id: String, skill_id: String, replace_id := "") -> 
 	if not m["learned_skills"].has(skill_id):
 		return "尚未习得此技"
 	var sk := DataRegistry.get_skill(skill_id)
-	if sk.is_empty() or m.id != char_id or sk.get("owner","any") not in ["any", char_id]:
+	if sk.is_empty() or m.id != char_id or not SkillTree.allowed(char_id, sk):
 		return "此人不能装配这门武学"
 	var kind := String(sk.get("kind", "active"))
 	if not replace_id.is_empty():
@@ -532,6 +536,8 @@ func add_virtues(d_wis: int, d_ben: int, d_cou: int) -> void:
 	state_changed.emit()
 
 func add_item(item_id: String, count: int = 1) -> void:
+	if count > 0:
+		discover("item."+item_id)
 	inventory[item_id] = int(inventory.get(item_id, 0)) + count
 	check_secret_art_unlocks()
 	state_changed.emit()
@@ -681,82 +687,23 @@ func ganning_clue() -> String:
 		return "已得米船货单，往东面水坞查可疑火油货箱。"
 	return "两证齐备，往水坞找甘宁保释（智或仁达12），也可突袭。"
 
-func _local_lead() -> String:
-	var market := current_scene == "chaisang_main_street"
-	var pier := current_scene == "chaisang_dock_pier"
-	if current_scene == "xuchang_main_street" and get_faction_hero_count("wei") >= STRATEGIST_THRESHOLD and not world_flags.get("sima_yi_note_received", false):
-		return "曹魏三英归位，向朱雀大街的许昌驿使查收河内密札。"
-	if market and get_faction_hero_count("wu") >= STRATEGIST_THRESHOLD and not world_flags.get("zhou_yu_letter_received", false):
-		return "东吴三英归位，向建业水师急使查收周瑜琴笺。"
-	if world_flags.get("chaisang_lumeng_rescued", false) and not has_hero("lumeng"):
-		var done := lumeng_delivered_books()
-		var carried := 0
-		var local := ""
-		for id in LUMENG_BOOKS:
-			if done.has(id):
-				continue
-			if has_item(id):
-				carried += 1
-			elif current_scene in LUMENG_BOOKS[id].scenes:
-				local = LUMENG_BOOKS[id].where
-		if market and (carried > 0 or done.size() == 3):
-			return "吕蒙已读 %d/3 卷，去集市西侧找他%s。" % [done.size(), "赠书" if carried else "会合"]
-		if local != "":
-			return "吕蒙求书 · %s。按 J 查三卷下落。" % local
-		if current_scene in ["overworld_map", "xuchang_main_street", "xuchang_bookshop_interior", "nanyang_main_street"] and carried + done.size() == 3:
-			return "三卷已齐，回柴桑江口集市找吕蒙。"
-		if market or pier or current_scene in ["xuchang_main_street", "xuchang_bookshop_interior", "nanyang_main_street"]:
-			return "吕蒙已读 %d/3 卷，行囊另有 %d 卷。按 J 查各卷下落。" % [done.size(), carried]
-	if market or pier:
-		if market and world_flags.get("chaisang_lusu_started", false) and not has_hero("lusu"):
-			if has_item("chaisang_freight_pact"):
-				return "鲁肃平粜 · 已签水运义约，向鲁肃复命。"
-			if world_flags.get("chaisang_boatman_pledged", false):
-				return "鲁肃平粜 · 赴水坞找船行掌柜签水运义约。"
-			return "鲁肃平粜 · 可找老船夫商议水运，或向鲁肃交北货、出资160两。"
-		if not world_flags.get("chaisang_ganning_resolved", false):
-			return ganning_clue()
-		if not has_hero("lumeng"):
-			return "水坞东侧沙洲有人被围，去寻吕蒙。"
-		if not has_hero("lusu"):
-			return "回江口集市找鲁肃，打听义仓平粜之困。"
-		return "柴桑商航已通，可在集市交易或出北门游历。"
-	return ""
-
 func grain_lead() -> String:
-	if current_scene == "gudu_ford":
-		return "西北小路回槐荫，找周伯复命。" if quest_stage >= 3 else "沿车辙往东北水边，找铁爪熊救人。"
+	if world_flags.get("ford_rescue_pending", false):
+		if not world_flags.has("ford_west"):
+			return "先问问渡口西头的石生和满仓。"
+		if not world_flags.has("ford_east"):
+			return "到车辕东边，看看田七和阿禄。"
+		return "人已齐，找禾儿商量发车。"
+	if current_scene == "gudu_ford" and quest_stage < 3:
+		return "查找车辙，看看被扣的粮车。"
 	match quest_stage:
-		1: return "找红酒幌，进醉月酒肆见许褚。"
-		2: return "沿主街往东南，到古渡枯林救五名车夫。"
-		3: return "沿主街往西北，找五只碗旁的周伯复命。"
+		1: return "周伯说许壮士在街口醉月酒肆。"
+		2: return "顺着主街往东南，到古渡救人。"
+		3: return "回槐荫镇向五只碗旁的周伯报平安。"
 		_: return ""
 
 func get_quest_objective() -> String:
-	if quest_stage in [1, 2, 3] and (current_scene.begins_with("huaiyin_") or current_scene in ["zuiyue_tavern", "zuiyue_guestroom", "gudu_ford"]):
-		return "槐荫古渡护粮记 · " + grain_lead()
-	if not prologue_completed:
-		if not claimed_rewards.has("cv_starter_kit"):
-			return "云谷初醒：与南华、于吉、左慈道长叙话并领受随身剑囊。"
-		return "云谷观星台：可向西侧演武木桩试招（可跳过），或沿东南石阶出谷入中原大地图。"
-	var local := _local_lead()
-	if local != "":
-		return local
-	if quest_stage == 0 and current_scene == "overworld_map":
-		return "初入中原大地图：自由探索四方（按 M 观九州总图），东南近邻「槐荫镇」正传出粮车风波。"
-	if quest_stage >= 4:
-		var w_cnt := get_faction_hero_count("wei")
-		var s_cnt := get_faction_hero_count("shu")
-		var u_cnt := get_faction_hero_count("wu")
-		if w_cnt >= STRATEGIST_THRESHOLD and not bool(world_flags.get("sima_yi_note_received", false)):
-			return "曹魏三英归位！速赴许昌驿亭查收河内司马氏密札（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
-		if u_cnt >= STRATEGIST_THRESHOLD and not bool(world_flags.get("zhou_yu_letter_received", false)):
-			return "东吴三英归位！速赴柴桑江口集市查收建业周瑜琴笺（魏%d/3 · 蜀%d/3 · 吴%d/3）。" % [w_cnt, s_cnt, u_cnt]
-		if not has_hero("xu_chu") and current_scene in ["huaiyin_town", "zuiyue_tavern"]:
-			return "古渡事了，许褚仍在醉月酒肆等你。可邀他同行，也可先去别处游历。"
-		return "自由游历九州（魏%d/3 · 蜀%d/3 · 吴%d/3）：可访槐荫、许昌、南阳、柴桑，按 J 查纪事。" % [w_cnt, s_cnt, u_cnt]
-	var stages: Dictionary = DataRegistry.quests.get("main_quest", {}).get("stages", {})
-	return String(stages.get(str(quest_stage), "自由游历九州。"))
+	return preload("res://scripts/systems/journey_log.gd").lead().get("target","四方游历")
 
 func get_faction_progress() -> Dictionary:
 	var wei_heroes: Array[String] = []

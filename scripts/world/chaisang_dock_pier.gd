@@ -91,14 +91,18 @@ func _build_scene() -> void:
 	_ferry_railing_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_beacon_glow = _make_beacon_glow(Vector2(760, 365))
 	add_iso_prop("stone_lantern", Vector2(465, 625), 0.60, make_iso_diamond(Vector2(465, 616), 24.0, 24.0))
-	add_iso_prop("dock_cargo", Vector2(985, 625), 0.48, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
+	var oil_crate_spot_art := add_iso_prop("dock_cargo", Vector2(985, 625), 0.48, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
 	_crate_label = add_plaque_label("？可疑火油货箱", Vector2(985, 495), 14, Color(1.0, 0.72, 0.34))
+	_crate_label.hide()
 	add_spot_interactable("oil_crate_spot", Vector2(985, 625), 95.0)
+	interactables.back().silhouette = oil_crate_spot_art
 
 	# Tide-Marker Exploration Spot (Lu Meng Scroll #2: 江防潮信图志!)
-	add_iso_prop("courier_signpost", Vector2(575, 650), 0.70, make_iso_diamond(Vector2(575, 640), 20.0, 16.0))
+	var tide_marker_spot_art := add_iso_prop("courier_signpost", Vector2(575, 650), 0.70, make_iso_diamond(Vector2(575, 640), 20.0, 16.0))
 	_tide_label = add_plaque_label("✦ 柴桑潮信木桩（勘水志）", Vector2(575, 536), 13, Color(0.68, 0.94, 1.0))
+	_tide_label.hide()
 	add_spot_interactable("tide_marker_spot", Vector2(575, 650), 92.0)
+	interactables.back().silhouette = tide_marker_spot_art
 
 	# R28 Formal Black-Awning Rice Boat floating squarely in the Yangtze river off the southern pier edge
 	_add_water_mooring_ripples(Vector2(1055, 962), Vector2(168, 42))

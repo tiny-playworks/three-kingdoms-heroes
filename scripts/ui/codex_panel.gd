@@ -1,0 +1,199 @@
+extends "res://scripts/ui/folio_panel.gd"
+
+const Library := preload("res://scripts/systems/encyclopedia.gd")
+var index := {}
+var history := {}
+var current := ""
+var volume := 0
+var results: Array = []
+var volumes: Array[Button] = []
+var directory: VBoxContainer
+var article: VBoxContainer
+var search: LineEdit
+var page_num: Label
+var recent := false
+var starred := false
+var listed_query := ""
+
+func build(person: String, topic: String) -> void:
+	var on_road := not person.is_empty()
+	index = Library.known(on_road)
+	history = {"reads":{},"recent":[],"stars":[]}
+	if on_road:
+		history = GameState.world_flags.get("reading",history)
+		GameState.world_flags.reading = history
+	var head := frame("乱纪寻英志",Rect2(44,34,1192,652))
+	search = LineEdit.new()
+	search.custom_minimum_size = Vector2(269,36)
+	search.placeholder_text = "在已知条目中查找"
+	search.add_theme_font_size_override("font_size",18)
+	search.add_theme_color_override("font_color",Color("372a1b"))
+	search.add_theme_color_override("font_placeholder_color",Color("735839"))
+	search.add_theme_stylebox_override("normal",UITheme.make_parchment_folio())
+	search.clear_button_enabled = true
+	head.add_child(search)
+	head.move_child(search,1)
+	head.move_child(button(head,"最近",_special.bind(false),82),2)
+	head.move_child(button(head,"收藏",_special.bind(true),82),3)
+	var tabs := row(page,5)
+	var names: Array = Library.load_catalog().volumes
+	for i in names.size():
+		var tab := button(tabs,names[i],_volume.bind(i))
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		volumes.append(tab)
+	var pages := row(page,6)
+	pages.size_flags_vertical = SIZE_EXPAND_FILL
+	var left := paper(pages,false)
+	left.custom_minimum_size.x = 258
+	label(left,"目　录",21,"882e20")
+	directory = _column(left)
+	var right := paper(pages)
+	article = _column(right)
+	var foot := row(right)
+	button(foot,"上一页",_turn.bind(-1),112)
+	page_num = label(foot,"",17)
+	page_num.size_flags_horizontal = SIZE_EXPAND_FILL
+	page_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button(foot,"下一页",_turn.bind(1),112)
+	_volume(int(index[topic].volume) if index.has(topic) else 0,topic)
+
+func _column(parent: Node) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation",8)
+	scroll.add_child(column)
+	return column
+
+func _special(faves: bool) -> void:
+	recent = not faves
+	starred = faves
+	search.clear()
+	_list()
+
+func _volume(number: int, target := "") -> void:
+	recent = false
+	starred = false
+	volume = number
+	search.clear()
+	_list(target)
+
+func _process(_delta: float) -> void:
+	# IME commits can update the text directly without a key notification.
+	if is_instance_valid(search) and search.text != listed_query:
+		_list()
+
+func _list(target := "") -> void:
+	listed_query = search.text
+	for i in volumes.size():
+		var b := volumes[i]
+		if i == volume and not (recent or starred or not search.text.is_empty()):
+			UITheme.style_crimson_button(b)
+		else:
+			for state in ["normal","hover","pressed"]:
+				b.remove_theme_stylebox_override(state)
+	results.clear()
+	var query := search.text.strip_edges()
+	var order: Array = index.keys() if query != "" else (history.recent if recent else (history.stars if starred else index.keys()))
+	for id in order:
+		if not index.has(id):
+			continue
+		var entry: Dictionary = index[id]
+		if query != "":
+			var words: String = entry.title+" "+entry.body+" "+entry.get("history","")
+			if words.findn(query) < 0:
+				continue
+		elif not recent and not starred and entry.volume != volume:
+			continue
+		results.append(id)
+	_select(target if target in results else ("" if results.is_empty() else results[0]))
+
+func _turn(delta: int) -> void:
+	if not results.is_empty():
+		_select(results[posmod(results.find(current)+delta,results.size())])
+
+func _star() -> void:
+	if current in history.stars:
+		history.stars.erase(current)
+	else:
+		history.stars.append(current)
+	if starred:
+		_list(current)
+	else:
+		_select(current)
+
+func _select(id: String) -> void:
+	current = id
+	clear(article)
+	clear(directory)
+	article.get_parent().scroll_vertical = 0
+	if id == "":
+		page_num.text = ""
+		_paragraph("已知条目中没有相符的记载。" if not listed_query.is_empty() else "卷中尚无记录。",22)
+		return
+	var entry: Dictionary = index[id]
+	history.reads[id] = int(entry.get("version",1))
+	history.recent.erase(id)
+	history.recent.push_front(id)
+	if history.recent.size() > 14:
+		history.recent.pop_back()
+	for key in results:
+		var mark := "  " if history.reads.get(key,0) == index[key].get("version",1) else "· "
+		var b := button(directory,mark+index[key].title,_select.bind(key),0,key==id)
+		b.clip_text = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if key == id:
+			directory.get_parent().call_deferred("ensure_control_visible",b)
+	page_num.text = "%s　%d / %d" % [Library.load_catalog().volumes[int(entry.volume)],results.find(id)+1,results.size()]
+	var header := row(article,16)
+	if entry.has("item"):
+		header.add_child(HanIconBadge.for_item(DataRegistry.get_item(entry.item),82))
+	elif entry.has("portrait") and ResourceLoader.exists(entry.portrait):
+		var pic := TextureRect.new()
+		pic.texture = load(entry.portrait)
+		pic.custom_minimum_size = Vector2(96,96)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		header.add_child(pic)
+	var title := label(header,entry.title,30,"842817")
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	title.add_theme_font_override("font",UITheme.get_title_font())
+	button(header,"取消收藏" if id in history.stars else "收入收藏",_star,116)
+	article.add_child(HSeparator.new())
+	if entry.get("history","") != "":
+		_heading("史料记载")
+		_paragraph(entry.history)
+	_heading("行旅须知" if entry.volume < 3 else "本作设定")
+	for words in entry.body.split("\n"):
+		_paragraph(words)
+	if entry.get("source","") != "":
+		_paragraph("出处　"+entry.source,16,"624a33")
+	if not entry.links.is_empty():
+		_heading("参阅")
+		var links := HFlowContainer.new()
+		article.add_child(links)
+		for other in entry.links:
+			button(links,index[other].title,_volume.bind(int(index[other].volume),other))
+
+func _heading(words: String) -> void:
+	label(article,words,19,"246353")
+
+func _paragraph(words: String, px := 20, tint := "362617") -> void:
+	var p := label(article,words,px,tint)
+	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_theme_constant_override("line_spacing",6)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and not search.has_focus():
+		if event.keycode == Preferences.keys.book:
+			get_viewport().set_input_as_handled()
+			Preferences.close_panel()
+			return
+		if event.keycode in [KEY_LEFT,KEY_RIGHT]:
+			_turn(1 if event.keycode == KEY_RIGHT else -1)
+			get_viewport().set_input_as_handled()
+			return
+	super._input(event)

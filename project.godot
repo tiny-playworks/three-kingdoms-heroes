@@ -16,6 +16,8 @@ config/icon="res://assets/art/icon.svg"
 
 DataRegistry="*res://scripts/autoload/data_registry.gd"
 GameState="*res://scripts/autoload/game_state.gd"
+Preferences="*res://scripts/autoload/preferences.gd"
+GamePointer="*res://scripts/autoload/game_pointer.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 SceneRouter="*res://scripts/autoload/scene_router.gd"
 

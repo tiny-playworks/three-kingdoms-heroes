@@ -89,6 +89,7 @@ func _trigger_interact(id: String) -> void:
 	if id == "tea_runner":
 		var line := "许壮士一手摁住碗，拿筷子比着古渡的两条路，连汤凉了也不知。"
 		if GameState.quest_stage >= 3:
+			GameState.world_flags["night_soup_heard"] = true
 			line = "听！前桌敲两短一长，后厨就知道还有人没吃上。借那双筷子试试？"
 			if GameState.world_flags.get(KNOCK, false):
 				line = "你帮我报了最后一碗。连赶夜车的都没落下，这才好收桌。"
@@ -112,6 +113,7 @@ func _knock_table() -> void:
 	if GameState.world_flags.get(KNOCK, false):
 		dialogue.start_dialogue([DialogueBox.player_line("碗底留了半圈锅巴。筷子已洗净，搁在碗上，筷头朝里。")])
 		return
+	GameState.world_flags["night_soup_heard"] = true
 	var line := DialogueBox.player_line("隔壁还有个等汤的夜车夫。后厨太吵，试试赶车人敲车帮的暗号。")
 	if not _beats.is_empty():
 		line.text = "筷子敲在碗沿上。　" + "　".join(_beats)

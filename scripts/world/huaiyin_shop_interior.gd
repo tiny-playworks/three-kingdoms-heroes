@@ -220,7 +220,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				_refresh_shop_visuals()
 				dialogue.start_dialogue([{
 					"speaker": "{player_name}", "title": "古卷解谜成功", "portrait": p_lin,
-					"text": "机括轻响！匣中取出一枚完好的【星碑拓片·天璇】（智 +3）！若集齐天枢、天璇、天玑三片拓片，便可参悟主角专属秘技「九曜星落斩」！"
+					"text": "机括轻响！匣中取出一枚完好的【星碑拓片·天璇】（智 +3）！纸边的星轨往两侧延伸，指尖一碰，残盘也轻轻震了一下。"
 				}])
 		"riddle_wrong":
 			hud.show_toast("机括纹丝不动，看来并非「摇光」星位，不妨再细想北斗前三之序。")

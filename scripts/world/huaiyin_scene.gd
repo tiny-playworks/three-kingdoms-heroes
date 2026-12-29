@@ -19,74 +19,6 @@ const DistrictMap := preload("res://scripts/world/huaiyin_map.gd")
 var _map: DistrictMap
 var _speaker: CharacterActor
 var _feet: Array[Rect2] = []
-# R57: custom cursors share one hotspot. Use a different shape only for a
-# real interactable; NPCs still require E, even when clicked.
-const CURSOR_DIR := "res://assets/art_han25d/cursors/"
-const CURSOR_HOTSPOT := Vector2(6, 4)
-var _cursor_kind := ""
-var _cursor_textures := {}
-
-func _set_world_cursor(kind: String) -> void:
-	if _cursor_kind == kind:
-		return
-	_cursor_kind = kind
-	if not _cursor_textures.has(kind):
-		_cursor_textures[kind] = load(CURSOR_DIR + kind + ".png")
-	Input.set_custom_mouse_cursor(_cursor_textures[kind], Input.CURSOR_ARROW, CURSOR_HOTSPOT)
-
-func _exit_tree() -> void:
-	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
-
-func _pointer_entity(at: Vector2) -> Dictionary:
-	var facade := {}
-	for door in portals:
-		if Rect2(door.rect).has_point(at) or (door.has("sign") and door.sign.visible and door.sign.get_rect().has_point(at)):
-			return {"door": true, "id": door.id}
-		if door.has("hit") and Rect2(door.hit).has_point(at):
-			facade = {"door": true, "id": door.id}
-	var closest := INF
-	var picked := {}
-	for it in interactables:
-		if is_instance_valid(it.node) and not it.node.visible:
-			continue
-		var pos: Vector2 = it.pos
-		var aim: Vector2 = it.get("aim", pos if it.node == null else pos - Vector2(0, 35))
-		var d := at.distance_to(aim)
-		if d <= float(it.radius) and d < closest:
-			closest = d
-			picked = it
-	return picked if not picked.is_empty() else facade
-
-func _hidden_unclaimed(id: String) -> bool:
-	if id == "shrine_scroll":
-		return not GameState.collected_spots.has("huaiyin_shrine_scroll")
-	if id == "curio_desk":
-		return not GameState.claimed_rewards.has("collect_star_rubbing_2")
-	return false
-
-func _cursor_for(at: Vector2) -> String:
-	var entity := _pointer_entity(at)
-	if entity.get("door", false):
-		return "door"
-	if not entity.is_empty():
-		if entity.get("node") != null:
-			return "default_hand"
-		if _hidden_unclaimed(String(entity.id)):
-			return "treasure"
-		return "inspect"
-	return "forbidden" if _is_blocked(at) else "default_hand"
-
-func _update_world_cursor() -> void:
-	if dialogue.is_open() or hud.is_modal_open():
-		_set_world_cursor("default_hand")
-		return
-	var hovered := get_viewport().gui_get_hovered_control()
-	if hovered != null and hovered.mouse_filter == Control.MOUSE_FILTER_STOP:
-		_set_world_cursor("default_hand")
-		return
-	_set_world_cursor(_cursor_for(get_local_mouse_position()))
-
-
 func _zoom() -> float:
 	return 1.55 if _street else 2.32
 
@@ -353,26 +285,15 @@ func _approach_point(it: Dictionary) -> Vector2:
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.map:
 		_map.enabled = not _map.enabled
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var entity := _pointer_entity(make_canvas_position_local(event.position))
-		# Only a genuine undiscovered secret may be opened by a nearby click.
-		# Clicking from afar approaches it, and never triggers dialogue on arrival.
-		if not entity.is_empty() and not entity.get("door", false) and _hidden_unclaimed(String(entity.id)):
-			if player.position.distance_to(Vector2(entity.pos)) < interaction_range:
-				_route.clear()
-				pending_interact_id = String(entity.id)
-				_interact_nearest()
-				get_viewport().set_input_as_handled()
-				return
 	super._unhandled_input(event)
 	if not is_inside_tree() or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_route.clear()
-	if _clear_line(player.position, click_target):
+	if click_target.x < 0 or _clear_line(player.position, click_target):
 		return
 	var path := _grid.get_point_path(_nearest_cell(player.position), _nearest_cell(click_target))
 	if path.is_empty():
@@ -404,9 +325,6 @@ func _process(delta: float) -> void:
 		elif not _route.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance and _clear_line(player.position, _route[0]):
 			_next_corner()
 	super._process(delta)
-	_update_world_cursor()
-	if _hidden_unclaimed(String(_nearby_action().get("id", ""))):
-		hud.show_interaction("", Vector2.ZERO)
 	var exploring := not dialogue.is_open() and not hud.is_modal_open()
 	for door in portals:
 		if door.has("sign"):

@@ -11,7 +11,6 @@ var _npc_nanhua: CharacterActor
 var _npc_yuji: CharacterActor
 var _npc_zuoci: CharacterActor
 var _dummy_label: Label
-var _guide_panel: PanelContainer
 var _pending_grant_after_dialogue: bool = false
 
 func _get_default_spawn() -> Vector2:
@@ -63,13 +62,14 @@ func _build_scene() -> void:
 	add_spot_interactable("armillary_sphere", Vector2(800, 472), 104.0)
 
 	# North Stone Scroll Table (symmetrical behind the circular stone altar)
-	add_iso_prop(
+	var scroll_table_art := add_iso_prop(
 		"scroll_table",
 		Vector2(800, 265),
 		0.66,
 		make_iso_diamond(Vector2(800, 250), 54.0, 46.0)
 	)
 	add_spot_interactable("scroll_table", Vector2(800, 270), 88.0)
+	interactables.back().silhouette = scroll_table_art
 
 	# NW Earthen Training Yard Wooden Dummy (aligned on the painted sandy training patch!)
 	add_iso_prop(
@@ -79,7 +79,7 @@ func _build_scene() -> void:
 		make_iso_diamond(Vector2(500, 414), 36.0, 36.0)
 	)
 	add_spot_interactable("training_dummy", Vector2(500, 428), 88.0)
-	_dummy_label = add_plaque_label("⚔ 演武木桩（试招/可跳过）", Vector2(500, 292), 14, Color(0.99, 0.90, 0.56))
+	_dummy_label = add_plaque_label("⚔ 演武木桩", Vector2(500, 292), 14, Color(0.99, 0.90, 0.56))
 
 	# Terrace Stone Lanterns flanking the upper-east & lower-west walkways
 	add_iso_prop(
@@ -106,37 +106,9 @@ func _build_scene() -> void:
 	# 4. SE Exit Portal right at the foot of the carved SE stone stairs
 	add_portal("exit_to_overworld", Rect2(1135, 685, 190, 125), "中原大地图")
 
-	_build_first_step_guide()
 	_refresh_valley_visuals()
 	AudioManager.play_bgm("valley_bgm")
 	call_deferred("_check_auto_events")
-
-func _build_first_step_guide() -> void:
-	_guide_panel = PanelContainer.new()
-	_guide_panel.position = Vector2(16, 656)
-	_guide_panel.custom_minimum_size = Vector2(560, 48)
-	_guide_panel.size = Vector2(560, 48)
-	_guide_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.18, 0.13, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
-	hud._root.add_child(_guide_panel)
-	var gl := Label.new()
-	gl.text = "操作指引：左键/WASD 行走 · 靠近按 E 交互 · 右键/Tab 开群侠菜单 · 东南石阶出谷"
-	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	gl.add_theme_font_size_override("font_size", 12)
-	gl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.74))
-	_guide_panel.add_child(gl)
-	dialogue.dialogue_opened.connect(func():
-		if _guide_panel: _guide_panel.visible = false
-	)
-	dialogue.dialogue_finished.connect(func():
-		if _guide_panel and not hud.is_modal_open(): _guide_panel.visible = true
-	)
-	dialogue.choice_selected.connect(func(_cid: String):
-		if _guide_panel and not dialogue.is_open() and not hud.is_modal_open(): _guide_panel.visible = true
-	)
-	hud.modal_state_changed.connect(func(is_open: bool):
-		if _guide_panel: _guide_panel.visible = not is_open and not dialogue.is_open()
-	)
 
 func _load_dialogue_pack() -> void:
 	if not FileAccess.file_exists(DIALOGUE_PACK_PATH):
@@ -277,6 +249,32 @@ func _inspect_armillary() -> void:
 		"text": "九道青铜环轨断口参差，残余星铭竟与现代博物馆展柜里的那件一模一样。只有让失散的星枢重新共鸣，这面浑仪才会再度指回归乡之途。"
 	}])
 
+# A straight click from the south would stop against the raised armillary.
+# Round its nearest edge, then stop at the table. Picking up is a second action.
+var _scroll_path: Array[Vector2] = []
+
+func _unhandled_input(event: InputEvent) -> void:
+	super._unhandled_input(event)
+	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_scroll_path.clear()
+	if pending_interact_id != "scroll_table" or click_target.x < 0 or dialogue.is_open() or hud.is_modal_open():
+		return
+	if player.position.y >= 376:
+		var side := 970.0 if player.position.x >= 800 else 630.0
+		if player.position.y > 490:
+			_scroll_path.append(Vector2(side,546))
+		_scroll_path.append(Vector2(side,345))
+	_scroll_path.append(Vector2(800,327))
+	click_target = _scroll_path.pop_front()
+
+func _process(delta: float) -> void:
+	if pending_interact_id != "scroll_table":
+		_scroll_path.clear()
+	elif not _scroll_path.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance:
+		click_target = _scroll_path.pop_front()
+	super._process(delta)
+
 func _inspect_scroll_table() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if GameState.claimed_rewards.has("collect_star_rubbing_1"):
@@ -289,7 +287,7 @@ func _inspect_scroll_table() -> void:
 		AudioManager.play_sfx("fanfare")
 		dialogue.start_dialogue([{
 			"speaker": "{player_name}", "title": "石案拾遗 · 星碑拓片", "portrait": p_lin,
-			"text": "翻阅竹简时，简夹间滑出一枚汉代石刻拓片——【星碑拓片·天枢】（1/3）！卷尾附注：若集齐天枢、天璇、天玑三枚星碑拓片，即可参悟主角秘技「九曜星落斩」！"
+			"text": "翻阅竹简时，简夹间滑出一枚汉代石刻拓片——【星碑拓片·天枢】。纸边露出两道星轨，似乎还能接上别的残片。"
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:

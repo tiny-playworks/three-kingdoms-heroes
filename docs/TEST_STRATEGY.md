@@ -1,5 +1,11 @@
 # 验收方式与历史验证记录
 
+## R58 隔离图形入口
+
+沿用下方 R57 隔离环境，所有目录名替换为 r58-health，必须预建 .godot/r58-health。运行 [R58 标题场景](../tests/e2e_round58.tscn)，参数为 `--path . --audio-driver Dummy --resolution 1280x720 --fixed-fps 30 --disable-vsync --max-fps 240 --quit-after 16000 res://tests/e2e_round58.tscn -- --r58-isolated`。使用独立配置、slots 和 delivery 两套隔离档。[输入驱动](../tests/run_e2e_round58.gd)继承 R57 的点击、步行和对话工具，所以会有 R57 walk 日志。
+
+附加 `--prefs-only` 改键并退出，下一次 `--check-settings --pause-west` 检查持久化并走西侧清点，`--resume` 从标题续档。复命后的石龛自动档可用 `--resume --forge-only` 查阅并购买。第二条定向路线用 `--delivery` 测分辨率、改键过门、持弓、木签和委托返乡。以阶段标志、实际按键和画面为证，单独的退出码不足以判定。见 [R58](R58_HUAIYIN.md)。
+
 **R57 起的集中验收取代 R42 限制。** 一个可交付体验通常合并 10–30 个实质子项，日常只做必要的定向健康检查。整包才走一次真实入口的隔离静音图形测试，遇阻从游戏实际存档恢复，修正后复查受影响部分。不得改旗标、跳转场景或调整战力充数。检查流程还要审阅 WebP 中的操作反馈、字距、遮挡和空间，列出不足。由玩家亲自验收后决定是否拓展。历史脚本可能仍预期点人自动交谈、到门即进或开战自动弹菜单，不能据此改回旧操作。
 
 R57 入口为 [验收场景](../tests/e2e_round57.tscn) 和 [输入脚本](../tests/run_e2e_round57.gd)。在项目根目录 PowerShell 设置 `$env:APPDATA = "$PWD\.godot\r57-health"`，新建该目录并将进程的 LOCALAPPDATA、TEMP、TMP 同样隔离。使用 Godot 4.8 控制台版参数 `--path . --audio-driver Dummy --resolution 1280x720 --fixed-fps 30 --quit-after 15000 res://tests/e2e_round57.tscn -- --r57-isolated`。槽位在该目录 slots，图像同目录。排障可附加 `--resume` 点击标题继续，需保留上一段的日志和画面。仅对记录中实际走过的入口作结论。

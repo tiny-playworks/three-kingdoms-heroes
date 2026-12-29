@@ -245,6 +245,14 @@ static func on_world_travel_steps(gs: Node, steps_delta: float) -> bool:
 	gs.world_flags["trade_state"] = st
 	return false
 
+static func remember_quote(gs: Node, city_id: String, gid: String, buying: bool) -> void:
+	var town: String = {"huaiyin":"槐荫","xuchang":"许昌","nanyang":"南阳","chaisang":"柴桑"}[city_id]
+	var value := get_buy_price(city_id) if buying else get_sell_price(gs,city_id,gid)
+	var key := town+" · "+String(GOODS[gid].name)+("　买入" if buying else "　卖出")
+	if not gs.world_flags.has("quotes"):
+		gs.world_flags.quotes = {}
+	gs.world_flags.quotes[key] = value
+
 static func build_trade_choices(gs: Node, city_id: String) -> Array:
 	var choices: Array = []
 	var gid := get_city_export_id(city_id)
@@ -252,6 +260,8 @@ static func build_trade_choices(gs: Node, city_id: String) -> Array:
 		var g: Dictionary = GOODS[gid]
 		var stock := get_city_stock(gs, city_id)
 		var bprice := get_buy_price(city_id)
+		if stock > 0:
+			remember_quote(gs,city_id,gid,true)
 		if stock > 0:
 			choices.append({
 				"id": "trade_buy_" + city_id,
@@ -267,6 +277,7 @@ static func build_trade_choices(gs: Node, city_id: String) -> Array:
 		var cnt := int(gs.get_item_count(String(carry_id)))
 		if cnt > 0:
 			var g2: Dictionary = GOODS[carry_id]
+			remember_quote(gs,city_id,carry_id,false)
 			var sprice := get_sell_price(gs, city_id, String(carry_id))
 			var diff := sprice - int(g2["buy_price"])
 			var unit_tag := "净赚+%d两" % diff if diff > 0 else "原地折价%d两" % diff
@@ -297,15 +308,27 @@ static func build_trade_choices(gs: Node, city_id: String) -> Array:
 static func get_city_rumor_text(gs: Node, city_id: String) -> String:
 	match city_id:
 		"huaiyin":
+			remember_quote(gs,"huaiyin","trade_runan_herbs",true)
+			remember_quote(gs,"chaisang","trade_runan_herbs",false)
+			remember_quote(gs,"huaiyin","trade_chaisang_saltfish",false)
 			return "槐荫药肆的茯苓每份 %d 两，眼下柴桑肯出 %d 两。回程若带江干银鱼来，药肆每份收 %d 两。" % [
 				get_buy_price("huaiyin"), get_sell_price(gs, "chaisang", "trade_runan_herbs"),
 				get_sell_price(gs, "huaiyin", "trade_chaisang_saltfish")]
-		"xuchang":
-			return "书肆掌柜周文捋须道：「许昌城里士人最爱喝【南阳毛尖新茶】，南阳 52 两的新茶运到我许昌能卖 90 两以上！至于小店 68 两一份的【许昌精刻兵书】，南阳军市武官求之若渴，运去南阳可卖 110 两！」"
-		"nanyang":
-			return "茶肆阿娘笑着添了碗热茶：「咱南阳山茶 52 两一篓，北上许昌可卖 90 两起！近来宛城驻防官佐到处托人买【许昌精刻兵书】，若少侠顺道带回南阳，茶市行商愿出 110 两高价收货！」"
+		"xuchang","nanyang":
+			remember_quote(gs,"xuchang","trade_xuchang_scrolls",true)
+			remember_quote(gs,"nanyang","trade_nanyang_tea",true)
+			remember_quote(gs,"xuchang","trade_nanyang_tea",false)
+			remember_quote(gs,"nanyang","trade_xuchang_scrolls",false)
+			return "南阳新茶一篓 %d 两，许昌收 %d 两。许昌精刻的兵书一份 %d 两，宛城军市给 %d 两。" % [
+				get_buy_price("nanyang"),get_sell_price(gs,"xuchang","trade_nanyang_tea"),
+				get_buy_price("xuchang"),get_sell_price(gs,"nanyang","trade_xuchang_scrolls")]
 		"chaisang":
-			return "水坞掌柜拍着货箱道：「柴桑江口银鱼干 58 两一筐，北上运回槐荫或许昌能卖近百两！眼下江风湿冷，船工急缺北方干药——少侠若从槐荫带来【汝南茯苓药材】，小号立刻出 76 两以上收下！」"
+			remember_quote(gs,"chaisang","trade_chaisang_saltfish",true)
+			remember_quote(gs,"huaiyin","trade_chaisang_saltfish",false)
+			remember_quote(gs,"chaisang","trade_runan_herbs",false)
+			return "江口银鱼干一筐 %d 两，北上运回槐荫能卖 %d 两。船工急缺北方干药，带来茯苓每份收 %d 两。" % [
+				get_buy_price("chaisang"),get_sell_price(gs,"huaiyin","trade_chaisang_saltfish"),
+				get_sell_price(gs,"chaisang","trade_runan_herbs")]
 		_:
 			return "四城商路互通，低买高卖可助行囊充盈。"
 
@@ -344,7 +367,7 @@ static func get_journal_summary(gs: Node) -> String:
 		var cnt := int(gs.get_item_count(String(gid)))
 		if cnt > 0:
 			var g: Dictionary = GOODS[gid]
-			carried.append("%s×%d（宜运往%s）" % [String(g["name"]), cnt, String(g["best_dest"])])
+			carried.append("%s×%d" % [String(g["name"]), cnt])
 	var cstr := "、".join(carried) if not carried.is_empty() else "暂未载货"
 	return "・跨城行商货情：已成交 %d 笔 · 累计商利 %+d 两 ｜ 随身商货：%s" % [
 		int(st.get("trades_completed", 0)),

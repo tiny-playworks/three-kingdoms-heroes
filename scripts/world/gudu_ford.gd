@@ -93,15 +93,35 @@ func _build_scene() -> void:
 			_xu = add_npc("xu_chu", "许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(625,417)*2, "", "SE", 0.51)
 func _spawn_player() -> void:
 	super._spawn_player()
-	if GameState.quest_stage == 3 and GameState.world_flags.get("ford_rescue_pending", false):
-		GameState.world_flags.erase("ford_rescue_pending")
-		dialogue.dialogue_finished.connect(_send_cart_home, CONNECT_ONE_SHOT)
+	var f := GameState.world_flags
+	if f.get("ford_rescue_pending",false) and not f.get("ford_greeted",false):
+		f.ford_greeted = true
 		dialogue.start_dialogue([
-			DialogueBox.player_line("割开绳子！石生、满仓，扶着田七。阿禄在哪儿？"),
-			{"speaker":"赶车人 · 禾儿","text":"阿禄在套车。我是禾儿，连我正好五个。我们先把粮车赶回去，叫周伯把五只碗盛满！"},
-			DialogueBox.player_line("你们先走。我再看一眼渡口，就从西北小路回槐荫镇复命。")])
+			{"speaker":"赶车人 · 禾儿","text":"绳子都割开了。我叫禾儿，赶头车的。西边满仓扭了脚，东边车套又脱了，大家都在等。"},
+			DialogueBox.player_line("我去两头照看。等人齐了，咱们再发车。")])
+
+func _pair(id: String) -> void:
+	var west := id in ["cartman_mancang","cartman_shisheng"]
+	var key := "ford_west" if west else "ford_east"
+	if GameState.world_flags.has(key):
+		dialogue.start_dialogue([DialogueBox.player_line("满仓坐稳了，石生在旁照应。" if west else "阿禄已把车套扣好，田七牵住了马。")])
+		return
+	var line := {"speaker":"赶车人 · 石生" if west else "赶车人 · 田七",
+		"text":"满仓偏说自己能走。这脚踝都肿成馒头了，哪能走山路？" if west else "车往坡下滑，阿禄只顾拉缰绳，腾不出手来扣车套。"}
+	if west:
+		line.choices = [{"id":"seat","label":"腾出车板，扶满仓上车"},{"id":"splint","label":"拿断桨和旧布给满仓固定脚踝"}]
+	else:
+		line.choices = [{"id":"rein","label":"拉紧缰绳，让马倒退"},{"id":"wedge","label":"搬块石头，先垫稳车轮"}]
+		if GameState.is_in_battle_squad("xu_chu"):
+			line.choices.append({"id":"lift","label":"请许褚撑住车辕"})
+	dialogue.start_dialogue([line])
 
 func _send_cart_home() -> void:
+	var f := GameState.world_flags
+	if not f.get("ford_rescue_pending",false):
+		return
+	f.ford_counted = f.has("ford_west") and f.has("ford_east")
+	f.erase("ford_rescue_pending")
 	for it in interactables:
 		if it.id == "heer" or String(it.id).begins_with("cartman_"):
 			it.node.hide()
@@ -126,6 +146,10 @@ func _spot(id: String, title: String, at: Vector2) -> void:
 	interactables.back()["hint"] = title
 
 func _on_portal_entered(id: String) -> void:
+	if GameState.world_flags.get("ford_rescue_pending",false):
+		dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":"这就走？我去喊艄公帮忙，五个人和粮车一起回镇。","choices":[
+			{"id":"stay","label":"留下来亲自清点"},{"id":"delegate_"+id,"label":"托付给禾儿，先离开"}]}])
+		return
 	if id == "town":
 		if GameState.scene_return_stack.is_empty():
 			SceneRouter.enter_subscene("huaiyin_town", Paving.gudu_return(), "overworld_map", Vector2(6855,3575), "SW", "huaiyin_gate")
@@ -139,6 +163,9 @@ func _on_portal_entered(id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	var safe := GameState.quest_stage >= 3
+	if safe and id.begins_with("cartman_"):
+		_pair(id)
+		return
 	if id.begins_with("cartman_"):
 		for actor in _cartmen:
 			if actor.actor_id == id:
@@ -148,11 +175,19 @@ func _trigger_interact(id: String) -> void:
 		"tracks":
 			dialogue.start_dialogue([DialogueBox.player_line("回镇的辙印很深，粮食一袋没少。" if safe else "满载的车在这里急转了弯，往东北的水边去了。")])
 		"hut":
-			dialogue.start_dialogue([DialogueBox.player_line("棚柱下压着五枚领粮木牌。石生、满仓、田七、阿禄、禾儿。")])
+			if not safe and GameState.world_flags.get("bowl_tags","") != "taken":
+				dialogue.start_dialogue([{"speaker":"{player_name}","text":"水漫到棚脚了。五枚领粮木签压在柱下，背面各有一道刻痕。","choices":[
+					{"id":"tags_pick","label":"收好木签，送还槐荫镇"},{"id":"stay","label":"先放在这里"}]}])
+			else:
+				dialogue.start_dialogue([DialogueBox.player_line("只剩一道潮湿的水痕。")])
 		"pier", "ropes":
 			dialogue.start_dialogue([DialogueBox.player_line("岸边留着五截断绳。水上还有半座桥，船家得从下游绕行。" if safe else "桥断了，船也被锁死。车辕旁捆着五个人，得从陆路救他们。")])
 		"heer":
-			dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":"我先去追车，回镇见！"}])
+			if GameState.world_flags.has("ford_west") and GameState.world_flags.has("ford_east"):
+				dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":"石生，满仓，田七，阿禄……还有我。五个人，一个都没落下！","choices":[
+					{"id":"send_home","label":"一路当心，回去吃热饭吧"},{"id":"stay","label":"稍等片刻"}]}])
+			else:
+				dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":GameState.grain_lead()}])
 		"xu_chu":
 			dialogue.start_dialogue([{"speaker":"许褚","text":"别惊了弓手。你上前跟铁爪熊说话，我盯着车辕。"}])
 		"cart", "tiezhua_xiong":
@@ -165,6 +200,8 @@ func _trigger_interact(id: String) -> void:
 				lines.append(DialogueBox.player_line("许褚还在待命。要他上阵，得先退开，在队伍里换人。"))
 			else:
 				lines.append(DialogueBox.player_line("五个人都在。这一仗可以先试探，也能回醉月酒肆找许褚帮忙。"))
+			if GameState.world_flags.get("bowl_tags","") == "asked":
+				lines.append(DialogueBox.player_line("水已漫到棚下，现在开战就来不及取木签了。"))
 			var plan := "喊话离间弓手" if GameState.route_choice == "diplomacy" and GameState.has_hero("xu_chu") else "冲向车辕，掩护五人"
 			lines.append({"speaker":"{player_name}", "text":"他们等着这车粮救命。", "choices":[
 				{"id":"rescue", "label":plan + ("（不可撤退）" if GameState.has_hero("xu_chu") else "（可撤退）")},
@@ -172,6 +209,33 @@ func _trigger_interact(id: String) -> void:
 			dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(id: String) -> void:
+	var f := GameState.world_flags
+	if f.get("ford_rescue_pending",false):
+		if id == "send_home" and f.has("ford_west") and f.has("ford_east"):
+			_send_cart_home()
+		elif id in ["delegate_town","delegate_road"]:
+			_send_cart_home()
+			_on_portal_entered(id.trim_prefix("delegate_"))
+		elif id == "rein":
+			dialogue.start_dialogue([DialogueBox.player_line("马受了惊，再拉就要翻车。得先把轮子稳住。")])
+		elif id in ["seat","splint","lift","wedge"]:
+			if id == "lift" and not GameState.is_in_battle_squad("xu_chu"):
+				return
+			var key := "ford_west" if id in ["seat","splint"] else "ford_east"
+			if f.has(key):
+				return
+			f[key] = id
+			for person in (["shisheng","mancang"] if key=="ford_west" else ["tianqi","alu"]):
+				GameState.met("cartman_"+person)
+			var lines := {"seat":"石生挪开两袋粟，扶着满仓在车头坐稳。","splint":"绑好断桨，石生把满仓背上了车。","lift":"许褚肩头一顶，阿禄趁势把车套扣紧。","wedge":"轮子稳了。阿禄扣好车套，田七牵马转身。"}
+			dialogue.start_dialogue([{"speaker":"古渡","text":lines[id]}])
+			GameState.save_story_checkpoint()
+		return
+	if id == "tags_pick" and GameState.quest_stage < 3:
+		f.bowl_tags = "taken"
+		GameState.save_story_checkpoint()
+		hud.show_toast("木签收妥，等赶车人平安回镇再交给周伯。")
+		return
 	if id != "rescue" or GameState.quest_stage >= 3 or SceneRouter.is_in_battle:
 		return
 	var committed := GameState.has_hero("xu_chu")

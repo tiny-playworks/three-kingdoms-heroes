@@ -1,5 +1,15 @@
 # 《三国群侠录：乱纪寻英》逐项美术与音视频素材状态表（Asset Tracker）
 
+## R58 · 2026-12-30
+
+原生 Codex ImageGen 默认模式只生成一张透明四格兵器图。[原始 PNG](../art_reference/r58_forge_atlas.png) 留作参考，[运行 WebP](../assets/art_han25d/props/forge_atlas.webp) 640×640 随 import 入库。逐格检查刀、枪、弓、锤，HanIconBadge 已接装备、星图和寻英志。桑木弓在实机物品页与技能页复核，其余三件待逐件实机验收。主角换兵器的行走、攻击姿态缺图。街与院复用原黄土、草泥与碎石纹理。R57 两批不重复生成或导入。
+
+<details><summary>生成提示原文</summary>
+
+Single square transparent game inventory sprite atlas for an original hand-painted late Han Chinese tactical RPG. Exactly 2 columns x 2 rows aligned to four equal square quadrants, 12% clear padding inside each tile. Four distinct whole weapons from the same humble forge, floating individually, each tilts bottom left to upper right. Top left a straight single-edged steel Chinese ring-pommel dao saber with russet wrapped grip. Top right an ashwood spear with a leaf-shaped steel point and small dark red horsehair tassel at the socket. Bottom left a stringed recurved mulberry bow, complete thin taut bowstring, no arrows. Bottom right one stout iron war hammer with a squared head, wooden haft, leather grip. Nostalgic 2D illustrated game sprites, three-quarter view, restrained gouache shading, clean dark umber ink outlines, warm bronze fittings, matte iron, warm light from upper left. Strong silhouettes legible at 64px. No text, decorative borders, frames, ground, cast shadow, glow, grid lines, aura, people or other objects. Transparent alpha throughout the empty areas, clean square atlas.
+
+</details>
+
 ## R57 同批第二轮素材接入（2026-12-29，非新 R）
 - 刀手、盾兵各实际接入 SW 攻击 3 帧、受击 3 帧（12 帧）；manifest 明确脚底锚点，沿用真实伤害/攻击/受击时序，局部动作完成后返回 idle；NE 和其余方向不得冒充，行走等仍缺。
 - 赵翁 SE 写字及小满 SW 陶作各 4 帧固定工位循环（8 帧）已绑定；不作移动动画，桌案按实景遮挡；赵翁桌案缩至 0.38 并同步校准碰撞，坐位调至桌后左侧，独立图形复查可见头、上身、双手及执笔动作。苗家修坯矮案已换成新图并校准底座锚点，古渡四名坐姿待救车夫补轻浅接地软影。

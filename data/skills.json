@@ -1,5 +1,18 @@
 {
   "skills": {
+    "river_cut": {"id":"river_cut","name":"截浪刀","kind":"active","owner":"any","weapon":"saber","family":"river_cut","rank":1,"jp_cost":55,"min_level":1,"prereqs":[],"mp_cost":9,"delay":92,"range":1,"aoe_radius":0,"power_mult":1.23,"target_type":"enemy","effect":"armor_pierce","effect_value":3,"description":"顺着对方的架势斜切，近击忽略防御 3。"},
+    "river_cut_2": {"id":"river_cut_2","name":"截浪刀 II","kind":"active","owner":"any","weapon":"saber","family":"river_cut","rank":2,"jp_cost":100,"min_level":2,"prereqs":["river_cut"],"replaces":"river_cut","mp_cost":14,"delay":105,"range":1,"aoe_radius":0,"power_mult":1.54,"target_type":"enemy","effect":"armor_pierce","effect_value":7,"description":"近击忽略防御 7。"},
+    "point_spear": {"id":"point_spear","name":"横江突","kind":"active","owner":"any","weapon":"spear","family":"point_spear","rank":1,"jp_cost":60,"min_level":1,"prereqs":[],"mp_cost":12,"delay":107,"range":2,"aoe_radius":0,"power_mult":1.12,"target_type":"enemy","effect":"stagger_push","effect_value":18,"description":"探身递枪，震退对手的行动时序。"},
+    "swift_spear": {"id":"swift_spear","name":"回马挑","kind":"active","owner":"any","weapon":"spear","family":"swift_spear","rank":1,"jp_cost":110,"min_level":2,"prereqs":["point_spear","yunbu_step"],"mp_cost":17,"delay":116,"range":2,"aoe_radius":0,"power_mult":1.4,"target_type":"enemy","effect":"timeline_steal","effect_value":20,"description":"挑开敌械，夺取时序。"},
+    "willow_shot": {"id":"willow_shot","name":"穿柳箭","kind":"active","owner":"any","weapon":"bow","family":"willow_shot","rank":1,"jp_cost":55,"min_level":1,"prereqs":[],"mp_cost":10,"delay":108,"range":4,"aoe_radius":0,"power_mult":0.94,"target_type":"enemy","effect":"none","effect_value":0,"description":"四格内点射单敌。"},
+    "willow_shot_2": {"id":"willow_shot_2","name":"穿柳箭 II","kind":"active","owner":"any","weapon":"bow","family":"willow_shot","rank":2,"jp_cost":110,"min_level":2,"prereqs":["willow_shot"],"replaces":"willow_shot","mp_cost":16,"delay":122,"range":5,"aoe_radius":0,"power_mult":1.14,"target_type":"enemy","effect":"armor_pierce","effect_value":4,"description":"射程五格，忽略防御 4。"},
+    "snare_shot": {"id":"snare_shot","name":"绊足箭","kind":"active","owner":"any","weapon":"bow","family":"snare_shot","rank":1,"jp_cost":115,"min_level":2,"prereqs":["willow_shot","yunbu_step"],"mp_cost":18,"delay":126,"range":4,"aoe_radius":0,"power_mult":0.97,"target_type":"enemy","effect":"slow_and_push","effect_value":25,"description":"封住去路，推后时序并减速。"},
+    "anvil_blow": {"id":"anvil_blow","name":"落砧锤","kind":"active","owner":"any","weapon":"hammer","family":"anvil_blow","rank":1,"jp_cost":60,"min_level":1,"prereqs":[],"mp_cost":12,"delay":124,"range":1,"aoe_radius":0,"power_mult":1.4,"target_type":"enemy","effect":"stagger_push","effect_value":24,"description":"近身重击，压后敌人时序。"},
+    "anvil_blow_2": {"id":"anvil_blow_2","name":"落砧锤 II","kind":"active","owner":"any","weapon":"hammer","family":"anvil_blow","rank":2,"jp_cost":110,"min_level":2,"prereqs":["anvil_blow"],"replaces":"anvil_blow","mp_cost":18,"delay":136,"range":1,"aoe_radius":0,"power_mult":1.7,"target_type":"enemy","effect":"stagger_push","effect_value":36,"description":"抡锤连落，重挫敌势。"},
+    "steady_breath": {"id":"steady_breath","name":"调息","kind":"passive","owner":"any","family":"steady_breath","rank":1,"jp_cost":50,"prereqs":[],"bonuses":{"max_mp":15,"spd":3},"description":"定神守一，内力上限 +15，速度 +3。"},
+    "strong_back": {"id":"strong_back","name":"负重","kind":"passive","owner":"any","family":"strong_back","rank":1,"jp_cost":55,"prereqs":[],"bonuses":{"max_hp":24,"atk":3},"description":"气血上限 +24，攻击 +3。"},
+    "read_forms": {"id":"read_forms","name":"观形","kind":"passive","owner":"any","family":"read_forms","rank":1,"jp_cost":105,"prereqs":["steady_breath","passive_gangqi"],"bonuses":{"def":7,"jp_bonus_pct":12},"description":"守中观势，防御 +7，战后 JP 加成 12%。"},
+    "rooted": {"id":"rooted","name":"沉桩","kind":"passive","owner":"any","family":"rooted","rank":1,"jp_cost":95,"prereqs":["strong_back"],"bonuses":{"def":10,"max_hp":15},"description":"站稳下盘，防御 +10，气血上限 +15。"},
     "basic_attack": {
       "id": "basic_attack",
       "name": "普通攻击",
@@ -150,7 +163,7 @@
       "target_type": "enemy",
       "effect": "armor_pierce",
       "effect_value": 6,
-      "description": "【组合合流技】需「穿云快剑 I」+「流云身法」（或古槐石龛秘卷直授）。连环剑招无视 6 点防御。"
+      "description": "【组合合流技】需「穿云快剑 I」+「流云身法」。连环剑招无视 6 点防御。"
     },
     "star_reversal_blade": {
       "id": "star_reversal_blade",
@@ -305,7 +318,7 @@
       "owner": "any",
       "family": "gangqi",
       "rank": 1,
-      "jp_cost": 0,
+      "jp_cost": 55,
       "prereqs": [],
       "bonuses": { "def": 6 },
       "description": "【被动槽】常驻内息护体，防御 +6。"

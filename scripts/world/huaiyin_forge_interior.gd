@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
-const GOODS := {"forge_buy_sword": "jinggang_sword", "forge_buy_robe": "cloth_ranger_robe"}
+const GOODS := {"forge_buy_sword": "jinggang_sword", "forge_buy_robe": "cloth_ranger_robe",
+	"forge_saber":"forge_saber", "forge_spear":"forge_spear", "forge_bow":"forge_bow", "forge_hammer":"forge_hammer"}
 const FLOOR := [Vector2(421, 445), Vector2(624, 326), Vector2(861, 428), Vector2(670, 577), Vector2(547, 601), Vector2(478, 549), Vector2(446, 513)]
 
 func _get_default_spawn() -> Vector2:
@@ -40,6 +41,11 @@ func _trigger_interact(id: String) -> void:
 		"forge_anvil":
 			_show_samples()
 		"forge_master":
+			if GameState.world_flags.get("axle_return","") == "asked" and GameState.is_in_battle_squad("xu_chu"):
+				GameState.world_flags.axle_return = "measured"
+				GameState.save_story_checkpoint()
+				dialogue.start_dialogue([{"speaker":"鲁师傅","text":"许壮士，搁在砧边就好。拿纸覆上去，蹭点炉灰……这五道痕就拓下来了。替我还给阎五。"}])
+				return
 			_talk_forge()
 
 func _can_compare(iid: String) -> bool:
@@ -104,14 +110,14 @@ func _on_dialogue_choice(id: String) -> void:
 		"forge_samples":
 			_show_samples()
 		"forge_news":
-			var news := "粮车回来后，禾儿送来一只磨损的车轴。阎五换下的旧车辕，倒给酒肆垫了灶。" if GameState.quest_stage >= 3 else ("听说你们正商量去古渡救人。我把赶车人的车轴修好了，盼他们都能平安回来。" if GameState.has_hero("xu_chu") else "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。")
+			var news := "粮车回来后，禾儿送来一只磨损的车轴。阎五怕旧辕上的刻痕剥落，用油布裹了好几层。" if GameState.quest_stage >= 3 else ("听说你们正商量去古渡救人。我把赶车人的车轴修好了，盼他们都能平安回来。" if GameState.has_hero("xu_chu") else "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。")
 			dialogue.start_dialogue([DialogueBox.player_line("古渡那边近日可安稳？"), {"speaker": "鲁师傅", "text": news}])
 		"forge_goods":
 			var stock: Array = []
 			for action in GOODS:
 				var iid: String = GOODS[action]
 				var item := DataRegistry.get_item(iid)
-				stock.append({"id": action, "label": "%s · %d 两 · %s" % [item.name, item.price, "主角专用" if iid == "jinggang_sword" else "通用"]})
+				stock.append({"id": action, "label": "%s · %d 两 · %s" % [item.name, item.price, "主角专用" if item.get("owner") == "lin_qingyun" else "通用"]})
 			stock.append({"id": "forge_back", "label": "再聊聊"})
 			stock.append({"id": "forge_leave", "label": "离开"})
 			dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "手头有 %d 两。想先比一比，砧上有样品。" % GameState.gold, "choices": stock}])

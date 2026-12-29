@@ -252,7 +252,14 @@ func _show_current() -> void:
 	_waiting_choice = false
 
 	var entry: Dictionary = _lines[_index]
+	if entry.has("quote"):
+		TradeSystem.remember_quote(GameState,entry.quote,TradeSystem.get_city_export_id(entry.quote),true)
 	_name_label.text = GameState.format_text(String(entry.get("speaker", "旁白")))
+	if entry.get("speaker","") != "{player_name}":
+		for id in ["nanhua","yuji","zuoci","xu_chu","guojia","xunyu","guanyu","zhaoyun","ganning","lusu","lumeng"]:
+			var speaker := String({"nanhua":"南华","yuji":"于吉","zuoci":"左慈"}.get(id,DataRegistry.get_party_template(id).get("name","")))
+			if not speaker.is_empty() and speaker in _name_label.text:
+				GameState.met(id)
 	_title_label.text = GameState.format_text(String(entry.get("title", "")))
 	_text_label.text = GameState.format_text(String(entry.get("text", "")))
 	var port_path := String(entry.get("portrait", ""))
@@ -331,6 +338,8 @@ func _choose(cid: String) -> void:
 		var reply := entry.duplicate()
 		reply.erase("choices")
 		reply.text = topic.reply
+		if topic.has("quote"):
+			reply.quote = topic.quote
 		var follow := entry.duplicate(true)
 		follow.text = "还想问些什么？"
 		follow.choices = topic.get("options", entry.choices).duplicate(true)
@@ -366,7 +375,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var key := KEY_NONE
 	if event is InputEventKey:
-		key = event.keycode
+		key = Preferences.direction(event.keycode)
 		if event.echo and key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			get_viewport().set_input_as_handled()
 			return

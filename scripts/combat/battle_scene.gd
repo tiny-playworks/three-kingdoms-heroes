@@ -89,6 +89,7 @@ var minimap_focus_cell: Vector2i = Vector2i(-1, -1)
 var _active_float_rects: Array[Dictionary] = []
 
 func _ready() -> void:
+	GameState.discover("troops")
 	var cfg: Dictionary = SceneRouter.battle_config
 	battle_mode = String(cfg.get("mode", "story"))
 	if cfg.has("is_story_battle"):
@@ -539,6 +540,98 @@ func _refresh_unit_visual(u: Dictionary) -> void:
 	nl.text = String(u["name"]) + (" " + tags if tags != "" else "")
 	_center_unit_namepill(holder)
 
+var _quick := Label.new()
+var _quick_message := ""
+var _quick_until := 0
+
+func cursor_at(screen: Vector2) -> String:
+	if battle_phase != "player_input" or _dialogue.is_open() or _result_modal.visible:
+		return "default_hand"
+	var cell := _pointer_cell(screen)
+	if input_mode == "target_select":
+		return "grab_hand" if _can_target(cell) else "forbidden"
+	if not _get_unit_at_cell(cell).is_empty():
+		return "inspect"
+	return "default_hand" if reachable_cells.has(cell) else "forbidden"
+
+func _quick_note(words: String) -> void:
+	_quick_message = words
+	_quick_until = Time.get_ticks_msec()+1550
+
+func _process(_delta: float) -> void:
+	if not _quick.is_inside_tree():
+		return
+	var feedback := Time.get_ticks_msec() < _quick_until
+	_quick.visible = not _dialogue.is_open() and not _result_modal.visible and (battle_phase == "player_input" or feedback)
+	if not _quick.visible:
+		return
+	if feedback:
+		_quick.text = _quick_message
+		return
+	var titles: Array[String] = []
+	for i in Preferences.QUICK.size():
+		var action := Preferences.resolved(current_unit.uid,i,current_unit.equipped_active)
+		var title := Preferences.caption(action)
+		if action == "" or (action not in Preferences.QUICK and action not in current_unit.equipped_active):
+			title = "—"
+		elif DataRegistry.items.has(action):
+			title += "×%d" % GameState.get_item_count(action)
+		titles.append("%d %s" % [i+1,title])
+	_quick.text = "　".join(titles)
+
+func _weapon_gate(sid: String) -> String:
+	if sid == "basic_attack" or current_unit.get("is_guest",false):
+		return ""
+	return SkillTree.weapon_reason(GameState.party[current_unit.uid],DataRegistry.get_skill(sid))
+
+func _shortcut(index: int) -> void:
+	if battle_phase != "player_input" or _dialogue.is_open() or _result_modal.visible or input_mode == "confirm_retreat":
+		_quick_note("此刻无法出招")
+		return
+	var cid := String(current_unit.uid)
+	var action := Preferences.resolved(cid,index,current_unit.equipped_active)
+	_quick_until = 0
+	if action == "":
+		_quick_note("此键为空或对应栏位尚未装配")
+		return
+	for cfg in BATTLE_ITEMS:
+		if cfg.id == action:
+			_battle_item(cfg)
+			return
+	if action in ["rest_wait","combat_rest"]:
+		_execute_player_action(action,current_unit.cell)
+		return
+	var sk := DataRegistry.get_skill(action)
+	if action != "basic_attack":
+		var member: Dictionary = GameState.party.get(cid,DataRegistry.get_party_template(cid))
+		if action not in member.get("learned_skills",[]):
+			_quick_note("此人尚未习得所绑招式")
+			return
+		if action not in current_unit.equipped_active or sk.get("kind") != "active":
+			_quick_note("这门招式已卸下，请在武学中重新装配")
+			return
+	var need := _weapon_gate(action)
+	if need != "":
+		_quick_note(need)
+		return
+	if current_unit.mp < sk.mp_cost:
+		_quick_note("内力不足，还差 %d 点" % (sk.mp_cost-current_unit.mp))
+		return
+	_menu_anchor = cell_to_screen(current_unit.cell)
+	_enter_target_select(action)
+
+func _battle_item(cfg: Dictionary) -> void:
+	if not GameState.has_item(cfg.id):
+		_quick_note("行囊中没有" + cfg.name)
+		return
+	if current_unit[cfg.kind] >= current_unit["max_"+cfg.kind]:
+		_quick_note("气血已满" if cfg.kind == "hp" else "内力已满")
+		return
+	if cfg.kind == "hp":
+		_use_healing_item(cfg.id,cfg.name,cfg.val)
+	else:
+		_use_mp_item(cfg.id,cfg.name,cfg.val)
+
 func _build_ui() -> void:
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.layer = 15
@@ -549,6 +642,16 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UITheme.get_game_theme()
 	_ui_layer.add_child(root)
+	_quick.position = Vector2(20,681)
+	_quick.size = Vector2(1240,30)
+	_quick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_quick.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_quick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quick.add_theme_color_override("font_color",Color("fff1ca"))
+	_quick.add_theme_font_size_override("font_size",16)
+	_quick.add_theme_stylebox_override("normal",UITheme.make_wood_panel(Color("211c18ce"),Color("a78859"),1))
+	_quick.hide()
+	root.add_child(_quick)
 
 	_inspector = PanelContainer.new()
 	_inspector.position = Vector2(12, 8)
@@ -817,7 +920,7 @@ func _build_tactical_minimap(root: Control) -> void:
 	mhdr.add_child(mtitle)
 
 	_minimap_toggle_btn = Button.new()
-	_minimap_toggle_btn.text = "收起 [M]"
+	_minimap_toggle_btn.text = "收起"
 	_minimap_toggle_btn.add_theme_font_size_override("font_size", 11)
 	_minimap_toggle_btn.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -845,7 +948,7 @@ func set_minimap_collapsed(collapsed: bool) -> void:
 	if _minimap_legend:
 		_minimap_legend.visible = not collapsed
 	if _minimap_toggle_btn:
-		_minimap_toggle_btn.text = "展开 [M]" if collapsed else "收起 [M]"
+		_minimap_toggle_btn.text = "展开" if collapsed else "收起"
 	if _minimap_panel:
 		if collapsed:
 			_minimap_panel.size = Vector2(148, 36)
@@ -1316,7 +1419,7 @@ func _open_main_menu() -> void:
 
 	# 1. 移动 / 撤回移动
 	var b_move := Button.new()
-	b_move.text = "1. 撤回移动" if moved_steps_this_turn > 0 else "1. 移  动"
+	b_move.text = "撤回移动" if moved_steps_this_turn > 0 else "移  动"
 	b_move.custom_minimum_size = Vector2(162, 32)
 	b_move.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_move.add_theme_font_size_override("font_size", 14)
@@ -1333,7 +1436,7 @@ func _open_main_menu() -> void:
 
 	# 2. 攻击 / 技能 ▸
 	var b_atk := Button.new()
-	b_atk.text = "2. 攻击 · 选招式 ▸"
+	b_atk.text = "攻击 · 选招式 ▸"
 	b_atk.custom_minimum_size = Vector2(162, 32)
 	b_atk.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_atk.add_theme_font_size_override("font_size", 14)
@@ -1349,7 +1452,7 @@ func _open_main_menu() -> void:
 	# 3. 道具 ▸
 	var b_item := Button.new()
 	var balm_cnt := GameState.get_item_count("jinchuang_balm") + GameState.get_item_count("cloud_valley_herbs") + GameState.get_item_count("huiqi_pill")
-	b_item.text = "3. 道  具 (%d) ▸" % balm_cnt
+	b_item.text = "道  具 (%d) ▸" % balm_cnt
 	b_item.custom_minimum_size = Vector2(162, 32)
 	b_item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_item.add_theme_font_size_override("font_size", 14)
@@ -1363,7 +1466,7 @@ func _open_main_menu() -> void:
 
 	# 4. 待机 (Delay 58)
 	var b_wait := Button.new()
-	b_wait.text = "4. 待  机 · 耗58"
+	b_wait.text = "待  机 · 耗58"
 	b_wait.custom_minimum_size = Vector2(162, 32)
 	b_wait.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_wait.add_theme_font_size_override("font_size", 14)
@@ -1377,7 +1480,7 @@ func _open_main_menu() -> void:
 
 	# 5. 休息 (Delay 118, +12% HP & +18 MP — distinct from 待机!)
 	var b_rest := Button.new()
-	b_rest.text = "5. 休  息 · 耗118"
+	b_rest.text = "休  息 · 耗118"
 	b_rest.custom_minimum_size = Vector2(162, 32)
 	b_rest.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_rest.add_theme_font_size_override("font_size", 14)
@@ -1400,11 +1503,11 @@ func _open_main_menu() -> void:
 		_preview_lbl.text = "结束演武，返回云谷" if battle_mode == "tutorial" else "撤离战场，返回遭遇地点"
 	)
 	if is_story_battle:
-		b_retreat.text = "6. 撤退（禁用）"
+		b_retreat.text = "撤退（禁用）"
 		b_retreat.disabled = true
 		b_retreat.tooltip_text = "乡亲与粮车仍在黑风寨手中，本场剧情战不可撤退。"
 	else:
-		b_retreat.text = "6. 结束演武 ▸" if battle_mode == "tutorial" else "6. 撤  退 ▸"
+		b_retreat.text = "结束演武 ▸" if battle_mode == "tutorial" else "撤  退 ▸"
 		b_retreat.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			_open_retreat_confirmation()
@@ -1543,11 +1646,12 @@ func _open_skill_submenu() -> void:
 		var icon_badge := HanIconBadge.for_skill(sk, 28.0)
 		var desc_s := String(sk.get("description", "常规兵器出招。"))
 		var accent := "jade" if (ttype == "ally" or ttype == "ally_aoe") else ("crimson" if sid != "basic_attack" else "")
-		var btn := _make_submenu_entry_button(icon_badge, String(sk.get("name", sid)), badge, "耗时 %d  ·  %s" % [delay_v, rng_str], int(current_unit["mp"]) < mp_cost, accent)
+		var need := _weapon_gate(sid)
+		var btn := _make_submenu_entry_button(icon_badge, String(sk.get("name", sid)), badge, need if need != "" else "耗时 %d  ·  %s" % [delay_v, rng_str], need != "" or int(current_unit["mp"]) < mp_cost, accent)
 		if sid == restore and not btn.disabled:
 			preferred = _submenu_buttons.size()
 		if btn.disabled:
-			btn.tooltip_text = "内力不足，还差 %d 点。%s" % [mp_cost - int(current_unit.mp), desc_s]
+			btn.tooltip_text = need if need != "" else "内力不足，还差 %d 点。%s" % [mp_cost - int(current_unit.mp), desc_s]
 		btn.focus_entered.connect(func():
 			selected_skill_id = sid
 			var count := _legal_targets().size()
@@ -1593,10 +1697,7 @@ func _open_item_submenu() -> void:
 		btn.focus_entered.connect(preview_item)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
-			if String(cfg["kind"]) == "hp":
-				_use_healing_item(iid, String(cfg["name"]), int(cfg["val"]))
-			else:
-				_use_mp_item(iid, String(cfg["name"]), int(cfg["val"]))
+			_battle_item(cfg)
 		)
 		_submenu_vbox.add_child(btn)
 		_submenu_buttons.append(btn)
@@ -1631,7 +1732,7 @@ func _enter_target_select(skill_id: String) -> void:
 	selected_skill_id = skill_id
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
-	_target_step.text = "② 选目标 · %s　右键/Esc 换招" % sk.get("name", "攻击")
+	_target_step.text = "选目标 · %s　Esc 换招" % sk.get("name", "攻击")
 	var targets := _legal_targets()
 	# Focus one legal cell without spending the turn. Area skills have just
 	# the caster as their confirmation cell. Barrels follow actual units.
@@ -1790,7 +1891,7 @@ func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: b
 		info_v.add_child(r_lbl)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.map:
 		AudioManager.play_sfx("click")
 		set_minimap_collapsed(not minimap_collapsed)
 		get_viewport().set_input_as_handled()
@@ -1901,6 +2002,11 @@ func _back_or_open(at: Vector2, right_click: bool) -> void:
 # Handle keys before Control focus navigation can consume an arrow or
 # activate the last focused button instead of the highlighted command.
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and KEY_1 <= event.keycode and event.keycode <= KEY_9:
+		get_viewport().set_input_as_handled()
+		if not event.echo:
+			_shortcut(event.keycode - KEY_1)
+		return
 	if battle_phase == "player_input" and not _dialogue.is_open() and not _result_modal.visible:
 		var right: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
 		if right or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
@@ -1909,7 +2015,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if not event is InputEventKey or not event.pressed or battle_phase != "player_input" or _dialogue.is_open():
 		return
-	var key: Key = event.keycode
+	var key: Key = Preferences.direction(event.keycode)
 	var accept := key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 	var back := key in [KEY_W, KEY_UP, KEY_A, KEY_LEFT]
 	var forward := key in [KEY_S, KEY_DOWN, KEY_D, KEY_RIGHT]
@@ -2888,6 +2994,8 @@ func _settle_gudu() -> void:
 	GameState.world_flags["gudu_xu_fought"] = fighters.has("xu_chu")
 	GameState.quest_stage = maxi(GameState.quest_stage, 3)
 	GameState.world_flags["ford_rescue_pending"] = return_scene == "gudu_ford"
+	if GameState.world_flags.get("bowl_tags","") == "asked":
+		GameState.world_flags.bowl_tags = "lost"
 	_carry_wounds(true)
 
 	var item := DataRegistry.get_item(rewards.item)
@@ -2896,7 +3004,10 @@ func _settle_gudu() -> void:
 	report += "五人脱险，随车医药救急。银两 +%d　每人 EXP +%d　基础 JP +%d　伤员保底三成半气血\n" % [rewards.gold, rewards.exp, rewards.jp]
 	report += "[color=#773e23]饰品入袋　%s ×1[/color]　%s\n\n" % [item.name, item.description]
 	report += _growth_table(before, fighters)
-	report += "「装备」选饰品可换上%s。" % item.name
+	if GameState.world_flags.get("bowl_tags","") == "lost":
+		report += "支线失败 · 水涨冲走了棚下木签。"
+	else:
+		report += "「装备」选饰品可换上%s。" % item.name
 	report += "回渡口清点五人，从西北小路回镇找周伯。" if return_scene == "gudu_ford" else "回镇找周伯复命。"
 	if not GameState.has_hero("xu_chu"):
 		report += "许褚仍在醉月酒肆，可邀他同行。"

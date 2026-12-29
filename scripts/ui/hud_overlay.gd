@@ -7,7 +7,6 @@ signal mentor_requested(hero_id: String)
 
 var _root: Control
 var _top_panel: PanelContainer
-var _prompt: Label
 var _prompt_allowed := true
 var _scene_title_lbl: Label
 var _virtues_lbl: Label
@@ -28,7 +27,9 @@ var _selected_char_id: String = "lin_qingyun":
 
 var _lead := Button.new()
 var _folded := false
-var _last_stage := 0
+const Journal := preload("res://scripts/systems/journey_log.gd")
+var _records := {}
+var _refresh_delay := 0.0
 
 func _ready() -> void:
 	layer = 20
@@ -39,8 +40,8 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_build_top_bar()
-	_last_stage = GameState.quest_stage
-	_folded = GameState.current_scene != "huaiyin_town"
+	_records = Journal.entries()
+	_folded = false
 	_lead.hide()
 	_lead.focus_mode = Control.FOCUS_NONE
 	_lead.add_theme_font_size_override("font_size", 16)
@@ -48,15 +49,6 @@ func _ready() -> void:
 	_lead.add_theme_stylebox_override("normal", UITheme.make_wood_panel(Color("192c35dd"), Color("a68b60"), 1))
 	_lead.pressed.connect(func(): _folded = not _folded)
 	_root.add_child(_lead)
-	_prompt = Label.new()
-	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt.add_theme_color_override("font_outline_color", Color(0.12, 0.075, 0.04, 0.96))
-	_prompt.add_theme_constant_override("outline_size", 4)
-	_prompt.add_theme_color_override("font_color", Color(1.0, 0.94, 0.70))
-	_prompt.add_theme_font_size_override("font_size", 14)
-	_prompt.hide()
-	_root.add_child(_prompt)
-
 	menu_modal = GameMenuModal.new()
 	menu_modal.closed.connect(func():
 		_sync_menu_chrome()
@@ -83,7 +75,7 @@ func is_modal_open() -> bool:
 func _build_top_bar() -> void:
 	_top_panel = PanelContainer.new()
 	_top_panel.position = Vector2(16, 12)
-	_top_panel.size = Vector2(692, 72)
+	_top_panel.size = Vector2(660, 44)
 	_top_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.14, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
 	_root.add_child(_top_panel)
 
@@ -120,30 +112,21 @@ func _build_top_bar() -> void:
 
 var quiet_street := false
 
-func show_interaction(label: String, anchor: Vector2) -> void:
-	_prompt.visible = _prompt_allowed and not is_modal_open() and not label.is_empty() and get_viewport().get_visible_rect().has_point(anchor)
-	if not _prompt.visible:
-		return
-	_prompt.text = "E  " + label
-	_prompt.reset_size()
-	_prompt.position = (anchor - Vector2(_prompt.size.x * 0.5, _prompt.size.y + 4)).clamp(Vector2(6, 6), Vector2(1274, 714) - _prompt.size)
-
 # Existing scene transitions suppress all contextual interaction during dialogue.
 func set_toolbar_visible(v: bool) -> void:
 	_prompt_allowed = v
-	if not v:
-		_prompt.hide()
 	_sync_menu_chrome()
 
 func _sync_menu_chrome() -> void:
 	var open := is_modal_open()
 	if _top_panel:
 		_top_panel.visible = not quiet_street and not open and _prompt_allowed
-	if open:
-		_prompt.hide()
 	if _toast_panel:
 		_toast_panel.visible = _toast_timer > 0 and _prompt_allowed
-		_toast_panel.position = Vector2(373, 4) if open else Vector2(730, 14)
+		_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_toast_panel.position = Vector2(373, 664) if open else Vector2(730, 14)
+		if open and menu_modal.active_tab == "skills":
+			_toast_panel.position = Vector2(166,582)
 
 func _build_toast() -> void:
 	_toast_panel = PanelContainer.new()
@@ -171,27 +154,38 @@ func show_toast(msg: String) -> void:
 	_toast_timer = 3.2
 
 func _update_lead() -> void:
-	var free := quiet_street and _prompt_allowed and not is_modal_open() and _can_open_menu_now()
-	var stage := GameState.quest_stage
-	_lead.visible = free and stage in [1,2,3] and not GameState.world_flags.get("hide_grain_lead", false)
-	if not free:
+	if not _prompt_allowed or is_modal_open() or not _can_open_menu_now():
+		_lead.hide()
 		return
-	var objective := GameState.grain_lead()
-	if stage != _last_stage:
-		if stage == 4:
-			show_toast("已完成 · 古渡护粮　五人归来，粮车已到。")
-		elif stage in [1,2,3]:
-			show_toast(("接下委托" if _last_stage == 0 else "任务更新") + " · 古渡护粮　" + objective)
-		_last_stage = stage
+	var tasks := Journal.entries()
+	var messages: Array[String] = []
+	for id in tasks:
+		var task: Dictionary = tasks[id]
+		if _records.get(id) == task:
+			continue
+		var notice := "任务更新" if _records.has(id) else "新线索"
+		if task.state == "done":
+			notice = "已完成"
+		elif task.state == "failed":
+			notice = "任务失败"
+		messages.append(notice+" · "+task.title)
+	if not messages.is_empty():
+		show_toast("　".join(messages))
+	_records = tasks
+	var lead := Journal.lead()
+	_lead.visible = Preferences.options.track and not lead.is_empty()
 	if _lead.visible:
-		var caption := "护粮  ◂" if _folded else "古渡护粮　▸　Q 隐藏\n" + objective
+		var caption: String = lead.title + " ◂" if _folded else lead.title + "　▸\n" + lead.target
 		if caption != _lead.text:
 			_lead.text = caption
 			_lead.reset_size()
-			_lead.position = Vector2(1264 - _lead.size.x, 68)
+			_lead.position = Vector2(1264-_lead.size.x,146 if "overview_mode" in get_parent() else 76)
 
 func _process(delta: float) -> void:
-	_update_lead()
+	_refresh_delay -= delta
+	if _refresh_delay <= 0 or _lead.visible and (is_modal_open() or not _prompt_allowed):
+		_refresh_delay = 0.15
+		_update_lead()
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
@@ -238,14 +232,16 @@ func refresh() -> void:
 		GameState.wisdom, GameState.benevolence, GameState.courage, GameState.party_order.size()
 	]
 	_gold_lbl.text = "银两：%d 两" % GameState.gold
-	_objective_lbl.text = "当前线索：" + GameState.get_quest_objective()
+	_objective_lbl.visible = false
 	if menu_modal and menu_modal.visible:
 		menu_modal.rebuild()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_Q and quiet_street and _prompt_allowed and GameState.quest_stage in [1,2,3] and not is_modal_open() and _can_open_menu_now():
-			GameState.world_flags["hide_grain_lead"] = not GameState.world_flags.get("hide_grain_lead", false)
+		if event.keycode == Preferences.keys.track and _prompt_allowed and not is_modal_open() and _can_open_menu_now():
+			Preferences.options.track = not Preferences.options.track
+			Preferences.persist()
+			_update_lead()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
 			if is_modal_open():
@@ -255,15 +251,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				AudioManager.play_sfx("click")
 				toggle_menu()
 				get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_TAB and _can_open_menu_now():
+		elif event.keycode == Preferences.keys.book and _can_open_menu_now():
+			Preferences.open_panel("codex_panel", menu_modal.selected_char_id)
+			get_viewport().set_input_as_handled()
+		elif event.keycode == Preferences.keys.menu and _can_open_menu_now():
 			AudioManager.play_sfx("click")
 			toggle_menu()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_J and _can_open_menu_now():
+		elif event.keycode == Preferences.keys.journal and _can_open_menu_now():
 			AudioManager.play_sfx("click")
 			toggle_journal_modal()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_T and not is_modal_open() and _can_open_menu_now():
+		elif event.keycode == Preferences.keys.talk and not is_modal_open() and _can_open_menu_now():
 			if GameState.party_order.size() > 1:
 				banter_requested.emit()
 				get_viewport().set_input_as_handled()

@@ -5,6 +5,9 @@ extends Control
 # Renders distinct brass/jade/crimson emblem icons for equipment slots, skill types & item categories
 # so menus communicate visually at a glance instead of relying on walls of text.
 
+const FORGE := ["saber","spear","bow","hammer"]
+const ATLAS := preload("res://assets/art_han25d/props/forge_atlas.webp")
+
 var icon_kind: String = "scroll"
 var accent_color: Color = Color(0.86, 0.69, 0.36)
 var bg_color: Color = Color(0.20, 0.14, 0.10, 0.96)
@@ -19,6 +22,8 @@ func _init(p_kind: String = "scroll", p_size: float = 36.0, p_accent: Color = Co
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 static func for_skill(sk: Dictionary, sz: float = 36.0) -> HanIconBadge:
+	if sk.get("weapon","") in FORGE:
+		return HanIconBadge.new("forge_"+sk.weapon,sz)
 	var kind := String(sk.get("kind", "active"))
 	var eff := String(sk.get("effect", "none"))
 	var tt := String(sk.get("target_type", "enemy"))
@@ -45,6 +50,8 @@ static func for_skill(sk: Dictionary, sz: float = 36.0) -> HanIconBadge:
 	return HanIconBadge.new("sword", sz, Color(0.92, 0.42, 0.32), "武")
 
 static func for_item(item: Dictionary, sz: float = 36.0) -> HanIconBadge:
+	if item.get("audio_family","") in FORGE:
+		return HanIconBadge.new("forge_"+item.audio_family,sz)
 	var slot := String(item.get("slot", "quest"))
 	match slot:
 		"weapon":
@@ -88,6 +95,10 @@ func _draw() -> void:
 	var ir := Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6))
 	draw_rect(ir, Color(accent_color.r, accent_color.g, accent_color.b, 0.34), false, 1.0)
 
+	if icon_kind.begins_with("forge_"):
+		var i := FORGE.find(icon_kind.trim_prefix("forge_"))
+		draw_texture_rect_region(ATLAS,ir,Rect2((i%2)*320,floori(i*0.5)*320,320,320))
+		return
 	var sc := r * 0.62
 	match icon_kind:
 		"sword", "saber":

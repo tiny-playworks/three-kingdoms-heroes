@@ -49,9 +49,10 @@ func _draw() -> void:
 	var font := UITheme.get_body_font()
 	draw_style_box(frame, Rect2(Vector2.ZERO, size))
 	draw_string(font, Vector2(12, 23), "槐荫镇街" if street and GameState.current_scene != "gudu_ford" else GameState.get_scene_display_name(GameState.current_scene), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
-	draw_string(font, Vector2(199, 23), "青点为你   M 收起", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("92e7d9"))
+	draw_string(font, Vector2(199, 23), "青点为你", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("92e7d9"))
 	if street and GameState.current_scene != "gudu_ford":
-		for lane in [Vector4(-256,800,2400,800), Vector4(450,-76,450,1640), Vector4(1425,-76,1425,1640), Vector4(450,1640,1425,1640), Vector4(450,-76,1425,-76)] + Paving.APRONS:
+		for lane in [Vector4(-256,800,2400,800), Vector4(450,-76,450,1640), Vector4(1425,-76,1425,1640), Vector4(450,1640,1425,1640), Vector4(450,-76,1425,-76),
+			Vector4(191,318,481,318),Vector4(191,1232,481,1232),Vector4(1182,274,1458,274),Vector4(1850,563,1850,831)]:
 			draw_line(_point(Paving.point(lane.x,lane.y)), _point(Paving.point(lane.z,lane.w)), Color("91836a"), 9, true)
 	else:
 		for floor_poly in scene.walkable_polygons:

@@ -17,6 +17,7 @@ var current_bgm_key: String = ""
 
 func _ready() -> void:
 	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.bus = "Score"
 	_bgm_player.volume_db = -12.0
 	add_child(_bgm_player)
 	for i in range(8):
@@ -28,6 +29,16 @@ func _ready() -> void:
 	_load_stream("battle_bgm", "res://assets/audio/huaiyin_battle.ogg", true)
 	for key in SFX_KEYS:
 		_load_stream(key, SFX_DIR + key + ".ogg", false)
+
+func quit_game() -> void:
+	# Let the audio server release the last Ogg playback before the tree exits.
+	_bgm_player.stop()
+	for channel in _sfx_pool:
+		channel.stop()
+	var end := Time.get_ticks_msec()+120
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+	get_tree().quit()
 
 func _load_stream(key: String, path: String, loop: bool) -> void:
 	if ResourceLoader.exists(path):
@@ -89,6 +100,7 @@ func play_sfx(key: String) -> void:
 		gain = -10.0
 	elif key == "loot":
 		gain = -13.0
+	voice.bus = "Voices" if key.contains("_voice_") else "Effects"
 	voice.stream = _streams[key]
 	voice.volume_db = gain
 	voice.pitch_scale = randf_range(0.94, 1.06)

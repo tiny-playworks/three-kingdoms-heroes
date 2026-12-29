@@ -33,10 +33,12 @@ func _build_scene() -> void:
 	add_iso_prop("stone_railing", Vector2(735, 395), 0.62, make_iso_diamond(Vector2(700, 375), 65.0, 24.0))
 	add_iso_prop("stone_lantern", Vector2(495, 535), 0.62, make_iso_diamond(Vector2(495, 526), 26.0, 26.0))
 	add_iso_prop("stone_lantern", Vector2(1075, 545), 0.62, make_iso_diamond(Vector2(1075, 536), 26.0, 26.0))
-	add_iso_prop("scroll_table", Vector2(530, 610), 0.64, make_iso_diamond(Vector2(530, 595), 52.0, 44.0))
+	var secret_letter_table_art := add_iso_prop("scroll_table", Vector2(530, 610), 0.64, make_iso_diamond(Vector2(530, 595), 52.0, 44.0))
 
 	_crate_label = add_plaque_label("✦ 偏院木案（潜察密函）", Vector2(530, 488), 14, Color(1.0, 0.90, 0.48))
+	_crate_label.hide()
 	add_spot_interactable("secret_letter_table", Vector2(530, 610), 86.0)
+	interactables.back().silhouette = secret_letter_table_art
 
 	add_plaque_label("↘ 离开官仓暗院 · 返回朱雀大街", Vector2(1045, 720), 16, Color(1.0, 0.94, 0.70), ground_layer)
 	add_portal("exit_granary", Rect2(955, 650, 175, 95), "许昌朱雀大街")

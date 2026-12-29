@@ -75,6 +75,7 @@ func _ready() -> void:
 		_on_dialogue_finished()
 	)
 
+	GameState.discover("place."+GameState.current_scene)
 	_build_scene()
 	_spawn_player()
 	AudioManager.play_bgm("town_bgm")
@@ -255,6 +256,8 @@ func add_portal(id: String, rect: Rect2, label_text: String) -> void:
 	portals.append({"id": id, "rect": rect, "label": label_text})
 
 func _process(delta: float) -> void:
+	if camera:
+		camera.position_smoothing_enabled = Preferences.options.camera
 	if _portal_grace_timer > 0.0:
 		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
 	if _recent_diag_timer > 0.0:
@@ -268,10 +271,10 @@ func _process(delta: float) -> void:
 		return
 
 	var input_vec := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): input_vec.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): input_vec.y += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): input_vec.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): input_vec.x += 1.0
+	if Input.is_key_pressed(Preferences.keys.up) or Input.is_key_pressed(KEY_UP): input_vec.y -= 1.0
+	if Input.is_key_pressed(Preferences.keys.down) or Input.is_key_pressed(KEY_DOWN): input_vec.y += 1.0
+	if Input.is_key_pressed(Preferences.keys.left) or Input.is_key_pressed(KEY_LEFT): input_vec.x -= 1.0
+	if Input.is_key_pressed(Preferences.keys.right) or Input.is_key_pressed(KEY_RIGHT): input_vec.x += 1.0
 
 	if input_vec.length_squared() > 0.01:
 		click_target = Vector2(-1, -1)
@@ -309,8 +312,6 @@ func _process(delta: float) -> void:
 	if player.visual:
 		GameState.player_dir = player.visual.logical_dir
 
-	var nearby := _nearby_action()
-	hud.show_interaction(nearby.get("hint", ""), get_canvas_transform() * Vector2(nearby.get("anchor", Vector2.ZERO)))
 
 func _move_player(step: Vector2, forced_dir: String = "") -> void:
 	if forced_dir != "":
@@ -347,6 +348,72 @@ func _is_blocked(pt: Vector2) -> bool:
 			return true
 	return false
 
+const HIDDEN_REWARDS := {
+	"scroll_table":"collect_star_rubbing_1", "curio_desk":"collect_star_rubbing_2",
+	"secret_letter_table":"xuchang_letter_clue", "imperial_ledger_desk":"xuchang_ledger_clue",
+	"tide_marker_spot":"collect_book_river_tides", "oil_crate_spot":"collect_fake_oil_seal"
+}
+
+func _hidden_unclaimed(id: String) -> bool:
+	if id == "shrine_scroll":
+		return not GameState.collected_spots.has("huaiyin_shrine_scroll")
+	return HIDDEN_REWARDS.has(id) and not GameState.claimed_rewards.has(HIDDEN_REWARDS[id])
+
+func _object_hit(it: Dictionary, at: Vector2) -> bool:
+	if it.has("silhouette"):
+		var sprite: Sprite2D = it.silhouette
+		var local := sprite.to_local(to_global(at))
+		if not sprite.is_visible_in_tree() or not sprite.is_pixel_opaque(local):
+			return false
+		if it.id in ["scroll_table","secret_letter_table"]:
+			return GamePointer.over_scroll(local - sprite.get_rect().position)
+		return true
+	if it.id in ["curio_desk","imperial_ledger_desk"]:
+		return Geometry2D.is_point_in_polygon(at,PackedVector2Array([
+			Vector2(715,367),Vector2(733,352),Vector2(753,359),Vector2(757,369),Vector2(738,379),Vector2(717,372)]))
+	return false
+
+func cursor_at(screen: Vector2) -> String:
+	if dialogue.is_open() or hud.is_modal_open():
+		return "default_hand"
+	return _cursor_for(make_canvas_position_local(screen))
+
+func _cursor_for(at: Vector2) -> String:
+	var target := _pointer_entity(at)
+	if target.is_empty():
+		return "forbidden" if _is_blocked(at) or not map_bounds.has_point(at) else "default_hand"
+	if target.get("door",false):
+		return "door"
+	if target.node != null:
+		return "grab_hand"
+	if _hidden_unclaimed(target.id):
+		return "pickup" if player.position.distance_to(target.pos) < interaction_range else "treasure"
+	return "inspect"
+
+func _pointer_entity(at: Vector2) -> Dictionary:
+	var facade := {}
+	for door in portals:
+		if Rect2(door.rect).has_point(at) or (door.has("sign") and door.sign.visible and door.sign.get_rect().has_point(at)):
+			return {"door": true, "id": door.id}
+		if door.has("hit") and Rect2(door.hit).has_point(at):
+			facade = {"door": true, "id": door.id}
+	var closest := INF
+	var picked := {}
+	for it in interactables:
+		if is_instance_valid(it.node) and not it.node.visible:
+			continue
+		if it.id == "shrine_scroll" or HIDDEN_REWARDS.has(it.id):
+			if _hidden_unclaimed(it.id) and _object_hit(it,at):
+				return it
+			continue
+		var pos: Vector2 = it.pos
+		var aim: Vector2 = it.get("aim", pos if it.node == null else pos - Vector2(0, 35))
+		var d := at.distance_to(aim)
+		if d <= float(it.radius) and d < closest:
+			closest = d
+			picked = it
+	return picked if not picked.is_empty() else facade
+
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
@@ -362,38 +429,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		queue_redraw()
 		pending_interact_id = ""
 		click_target = world_pt
-		var facade := {}
-		for portal in portals:
-			# The sill and visible sign are explicit. A larger painted doorway
-			# behind a person or prop is only a fallback hit area.
-			if Rect2(portal.rect).has_point(world_pt) or (portal.has("sign") and portal.sign.visible and portal.sign.get_rect().has_point(world_pt)):
-				if portal.has("landing"):
-					pending_interact_id = portal.id
-				click_target = portal.get("landing", Rect2(portal.rect).get_center())
-				return
-			if portal.has("hit") and Rect2(portal.hit).has_point(world_pt):
-				facade = portal
-		var closest := INF
-		var picked := {}
-		for it in interactables:
-			if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
-				continue
-			var p: Vector2 = it.pos
-			# Tall furniture can have a click point above its footprint and
-			# a guaranteed walkable approach on the exposed side.
-			var aim: Vector2 = it.get("aim", p if it.node == null else p - Vector2(0, 35))
-			var distance := world_pt.distance_to(aim)
-			if distance <= float(it.radius) and distance < closest:
-				closest = distance
-				picked = it
-		if not picked.is_empty():
+		var picked := _pointer_entity(world_pt)
+		if picked.get("door",false):
+			for portal in portals:
+				if portal.id == picked.id:
+					if portal.has("landing"):
+						pending_interact_id = portal.id
+					click_target = portal.get("landing", Rect2(portal.rect).get_center())
+					return
+		elif not picked.is_empty():
 			pending_interact_id = picked.id
+			if _hidden_unclaimed(picked.id) and player.position.distance_to(picked.pos) < interaction_range:
+				_interact_nearest()
+				get_viewport().set_input_as_handled()
+				return
 			click_target = _approach_point(picked)
-		elif not facade.is_empty():
-			pending_interact_id = facade.id
-			click_target = facade.landing
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E:
+		if event.keycode == Preferences.keys.interact:
 			get_viewport().set_input_as_handled()
 			_interact_nearest()
 
@@ -406,6 +458,10 @@ func _in_doorway(portal: Dictionary, pt: Vector2, margin := 0.0) -> bool:
 		portal.has("landing") and pt.distance_to(portal.landing) < 22.0 + margin)
 
 func _nearby_action() -> Dictionary:
+	if not pending_interact_id.is_empty():
+		var target := _find_action(pending_interact_id)
+		if not target.is_empty() or click_target.x >= 0:
+			return target
 	return _find_action("")
 
 func _find_action(focus: String) -> Dictionary:
@@ -450,6 +506,10 @@ func _interact_nearest() -> void:
 			AudioManager.play_sfx("door_close")
 		_on_portal_entered(action.id)
 	else:
+		for candidate in interactables:
+			if candidate.id == action.id and candidate.node != null:
+				GameState.met(action.id)
+				break
 		_trigger_interact(action.id)
 
 func _draw() -> void:

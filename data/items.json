@@ -1,5 +1,9 @@
 {
   "items": {
+    "forge_saber": {"id":"forge_saber","name":"赤绦环刀","slot":"weapon","price":62,"owner":"lin_qingyun","audio_family":"saber","bonuses":{"atk":8},"description":"刀环缠着旧红绦，适合近身截击。攻击 +8。"},
+    "forge_spear": {"id":"forge_spear","name":"白蜡长枪","slot":"weapon","price":68,"owner":"lin_qingyun","audio_family":"spear","bonuses":{"atk":7},"description":"枪杆留着一截素木，适合隔格突刺。攻击 +7。"},
+    "forge_bow": {"id":"forge_bow","name":"桑木弓","slot":"weapon","price":72,"owner":"lin_qingyun","audio_family":"bow","bonuses":{"atk":5},"description":"收弦前先压住气息，装配箭术才能远射。攻击 +5。"},
+    "forge_hammer": {"id":"forge_hammer","name":"方头铁锤","slot":"weapon","price":70,"owner":"lin_qingyun","audio_family":"hammer","bonuses":{"atk":10},"description":"头沉柄短，擅长压后对手时序。攻击 +10。"},
     "qingfeng_blade": {
       "id": "qingfeng_blade",
       "name": "青锋游侠剑",
@@ -55,8 +59,8 @@
       "id": "jixing_scroll",
       "name": "《疾行步要诀》",
       "slot": "scroll",
-      "teaches": ["jifeng_combo", "passive_jifeng"],
-      "description": "古槐石龛暗藏的残卷，研读可习得「疾风连刺」与被动「疾风步」。"
+      "discount_skills": ["jifeng_combo", "passive_jifeng"], "discount_jp": 40,
+      "description": "卷上用朱砂标出落脚处。主角研习疾风连刺与疾风步各少花 40 JP，仍需本人学会前置。"
     },
     "jinchuang_balm": {
       "id": "jinchuang_balm",
@@ -106,21 +110,21 @@
       "name": "星碑拓片·天枢",
       "slot": "collection",
       "set_id": "tri_star_rubbings",
-      "description": "汉代「天枢」星碑残拓（1/3）。集齐天枢、天璇、天玑三片，可解锁主角秘技「九曜星落斩」。"
+      "description": "刻有「天枢」的星碑残拓。边缘的星线被截断，似乎还能接上别的拓片。"
     },
     "star_rubbing_2": {
       "id": "star_rubbing_2",
       "name": "星碑拓片·天璇",
       "slot": "collection",
       "set_id": "tri_star_rubbings",
-      "description": "汉代「天璇」星碑残拓（2/3）。集齐天枢、天璇、天玑三片，可解锁主角秘技「九曜星落斩」。"
+      "description": "刻有「天璇」的星碑残拓。边缘的星线被截断，似乎还能接上别的拓片。"
     },
     "star_rubbing_3": {
       "id": "star_rubbing_3",
       "name": "星碑拓片·天玑",
       "slot": "collection",
       "set_id": "tri_star_rubbings",
-      "description": "汉代「天玑」星碑残拓（3/3）。集齐天枢、天璇、天玑三片，可解锁主角秘技「九曜星落斩」。"
+      "description": "刻有「天玑」的星碑残拓。边缘的星线被截断，似乎还能接上别的拓片。"
     },
     "yushan_bamboo_fan": {
       "id": "yushan_bamboo_fan",

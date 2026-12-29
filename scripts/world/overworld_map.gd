@@ -28,6 +28,7 @@ var _atlas_gate_names: Dictionary = {}
 var _toggle_btn: Button
 var _terrain_panel: PanelContainer
 var _terrain_lbl: Label
+var _stele: Sprite2D
 var _cam_tween: Tween
 var _obstacle_polygons: Array[PackedVector2Array] = []
 var _obstacle_bounds: Array[Rect2] = []
@@ -165,7 +166,7 @@ func _ready() -> void:
 	)
 	if not bool(GameState.world_flags.get("ow_first_guide_seen", false)):
 		GameState.world_flags["ow_first_guide_seen"] = true
-		hud.show_toast("初入中原大地图：左键/WASD 自由行旅，按 M 开关九州总图；东南近邻「槐荫镇」，四方城池皆可自由探访！")
+		hud.show_toast("山路尽头，官道向东南延伸。")
 	AudioManager.play_bgm("town_bgm")
 
 func _clamp_to_frontier(pt: Vector2) -> Vector2:
@@ -239,6 +240,7 @@ func _build_world_exteriors_and_overview() -> void:
 			st_sp.scale = Vector2(0.42, 0.42)
 			st_sp.offset = Vector2(0, -85)
 			stele_h.add_child(st_sp)
+			_stele = st_sp
 			var lt_sp := Sprite2D.new()
 			lt_sp.texture = load("res://assets/art_han25d/props/stone_lantern.webp")
 			lt_sp.position = Vector2(54, -8)
@@ -246,6 +248,7 @@ func _build_world_exteriors_and_overview() -> void:
 			lt_sp.offset = Vector2(0, -105)
 			stele_h.add_child(lt_sp)
 			_obstacle_polygons.append(_make_diamond(pos + Vector2(8, -14), 46.0, 28.0))
+			continue
 
 		# Subtle warm gate-entrance plaque right at the real entrance archway/dock (NOT a floating route node!)
 		var glbl := Label.new()
@@ -360,7 +363,7 @@ func _build_map_hud_controls() -> void:
 	add_child(layer)
 
 	_toggle_btn = Button.new()
-	_toggle_btn.text = "九州总图 [M]"
+	_toggle_btn.text = "九州总图"
 	_toggle_btn.position = Vector2(1098, 94)
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.size = Vector2(164, 42)
@@ -372,7 +375,7 @@ func _build_map_hud_controls() -> void:
 	)
 	layer.add_child(_toggle_btn)
 
-	# Compact bottom-left terrain & control strip (auto-hides during dialogue & overview, never overlaps toolbar!)
+	# Show terrain and travel state without a permanent key legend.
 	_terrain_panel = PanelContainer.new()
 	_terrain_panel.position = Vector2(16, 652)
 	_terrain_panel.size = Vector2(588, 52)
@@ -380,7 +383,7 @@ func _build_map_hud_controls() -> void:
 	layer.add_child(_terrain_panel)
 
 	_terrain_lbl = Label.new()
-	_terrain_lbl.text = "汝南土路官道 · WASD/左键行走 · 走到城门按 E 进入 · [M] 十三州总图"
+	_terrain_lbl.text = "汝南土路官道"
 	_terrain_lbl.add_theme_font_override("font", UITheme.get_body_font())
 	_terrain_lbl.add_theme_font_size_override("font_size", 13)
 	_terrain_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76))
@@ -390,7 +393,7 @@ func set_overview_mode(enable: bool, instant: bool = false) -> void:
 	overview_mode = enable
 	_terrain_panel.visible = not enable
 	hud.set_toolbar_visible(not enable)
-	_toggle_btn.text = "返回行走 [M]" if overview_mode else "九州总图 [M]"
+	_toggle_btn.text = "返回行走" if overview_mode else "九州总图"
 	_local_labels.visible = not overview_mode
 	player.visible = not enable
 	_ysort_world.modulate.a = 0.52 if enable else 1.0
@@ -403,7 +406,7 @@ func set_overview_mode(enable: bool, instant: bool = false) -> void:
 			var above := absf(offset.x) < 54 and offset.y > 2 and offset.y < 42
 			var center := gate * ATLAS_ZOOM + Vector2(0, -22 if above else 22)
 			name_label.position = (center - name_label.size * 0.5).round() / ATLAS_ZOOM
-	hud.set_scene_title("东汉十三州 · 九州地理总图（按 M / Esc 关闭）" if overview_mode else "嵩山至汝南 · 中原山野")
+	hud.set_scene_title("东汉十三州 · 九州地理总图" if overview_mode else "嵩山至汝南 · 中原山野")
 
 	var target_zoom := Vector2.ONE * (ATLAS_ZOOM if overview_mode else TRAVEL_ZOOM)
 	var target_pos := WorldRegistry.WORLD_SIZE * 0.5 if overview_mode else player.position
@@ -528,10 +531,10 @@ func _process(delta: float) -> void:
 	var eff_speed := move_speed * float(WorldRegistry.get_terrain_at(player.position).speed_mult)
 
 	var input_vec := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): input_vec.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): input_vec.y += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): input_vec.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): input_vec.x += 1.0
+	if Input.is_key_pressed(Preferences.keys.up) or Input.is_key_pressed(KEY_UP): input_vec.y -= 1.0
+	if Input.is_key_pressed(Preferences.keys.down) or Input.is_key_pressed(KEY_DOWN): input_vec.y += 1.0
+	if Input.is_key_pressed(Preferences.keys.left) or Input.is_key_pressed(KEY_LEFT): input_vec.x -= 1.0
+	if Input.is_key_pressed(Preferences.keys.right) or Input.is_key_pressed(KEY_RIGHT): input_vec.x += 1.0
 
 	var moved_dist := 0.0
 	if input_vec.length_squared() > 0.01:
@@ -559,8 +562,6 @@ func _process(delta: float) -> void:
 	if player.visual:
 		GameState.player_dir = player.visual.logical_dir
 
-	var gate := _nearby_gate()
-	hud.show_interaction("进城" if not gate.is_empty() else "", get_canvas_transform() * Vector2(gate.get("gate_pos", Vector2.ZERO)))
 	var terrain := WorldRegistry.get_terrain_at(player.position)
 	if _terrain_lbl:
 		var region_id_lbl := String(terrain.get("encounter_region", "cloud_valley_road"))
@@ -569,7 +570,7 @@ func _process(delta: float) -> void:
 		var cd_note := " · 避敌冷却 %d步" % GameState.encounter_cooldown if GameState.encounter_cooldown > 0 else ""
 		var smoke_cnt := GameState.get_item_count("smoke_bomb")
 		var smoke_note := " · 烟雾弹×%d" % smoke_cnt if smoke_cnt > 0 else ""
-		_terrain_lbl.text = "%s%s · 步 %d%s%s · [M]总图" % [
+		_terrain_lbl.text = "%s%s · 步 %d%s%s" % [
 			warn_prefix, String(terrain["label"]), int(round(logical_steps_walked)), cd_note, smoke_note
 		]
 		_terrain_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.36) if bool(th_lbl["is_danger"]) else Color(0.95, 0.90, 0.78))
@@ -663,11 +664,27 @@ func launch_wild_encounter(enemy_ids: Array = ["blade_bandit", "shield_bandit"],
 		"subtitle": bsub
 	})
 
+func _on_stele(at: Vector2) -> bool:
+	if not _stele or GameState.claimed_rewards.has("collect_star_rubbing_3"):
+		return false
+	return GamePointer.over_scroll(_stele.to_local(to_global(at)) - _stele.get_rect().position)
+
+func cursor_at(screen: Vector2) -> String:
+	if dialogue.is_open() or hud.is_modal_open() or overview_mode:
+		return "default_hand"
+	var at := make_canvas_position_local(screen)
+	if _on_stele(at):
+		return "pickup" if _nearby_gate().get("id") == "runan_star_stele" else "treasure"
+	for n in WorldRegistry.ACCESSIBLE_NODES:
+		if n.id != "runan_star_stele" and at.distance_to(n.gate_pos) <= 78:
+			return "door"
+	return "forbidden" if _is_blocked(at) else "default_hand"
+
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_M:
+		if event.keycode == Preferences.keys.map:
 			AudioManager.play_sfx("click")
 			set_overview_mode(not overview_mode)
 			get_viewport().set_input_as_handled()
@@ -676,7 +693,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_overview_mode(false)
 			get_viewport().set_input_as_handled()
 			return
-		if not overview_mode and event.keycode == KEY_E:
+		if not overview_mode and event.keycode == Preferences.keys.interact:
 			_interact_nearest_gate()
 			return
 
@@ -699,15 +716,23 @@ func _unhandled_input(event: InputEvent) -> void:
 					trigger_location(String(pc["id"]))
 					return
 			for an in WorldRegistry.ACCESSIBLE_NODES:
-				if wp.distance_to(Vector2(an["gate_pos"])) <= 180.0:
+				if an.id != "runan_star_stele" and wp.distance_to(Vector2(an["gate_pos"])) <= 180.0:
 					set_overview_mode(false)
 					return
 			return
 
+		if _on_stele(wp):
+			if _nearby_gate().get("id") == "runan_star_stele":
+				_interact_nearest_gate()
+			else:
+				_walk_to(WorldRegistry.get_accessible_node("runan_star_stele").gate_pos)
+			return
 		_click_ring_pos = wp
 		_click_ring_timer = 0.40
 		queue_redraw()
 		for n in WorldRegistry.ACCESSIBLE_NODES:
+			if n.id == "runan_star_stele":
+				continue
 			var gp: Vector2 = n["gate_pos"]
 			var bp: Vector2 = n["pos"]
 			if wp.distance_to(gp) <= 78.0 or wp.distance_to(bp - Vector2(0, 48)) <= 125.0:
@@ -775,7 +800,7 @@ func _inspect_runan_star_stele() -> void:
 		AudioManager.play_sfx("fanfare")
 		dialogue.start_dialogue([{
 			"speaker": "{player_name}", "title": "发现残碑 · 星碑拓片", "portrait": p_lin,
-			"text": "拨开荒林藤蔓，石碑上赫然刻着「天玑」星图！拓下【星碑拓片·天玑】收入行囊（集齐云谷天枢、槐荫百工药肆天璇、荒林天玑三片即可解锁主角秘技「九曜星落斩」）。"
+			"text": "拨开荒林藤蔓，石碑上赫然刻着「天玑」星图！拓下【星碑拓片·天玑】收入行囊，拓边还有两道残缺的星轨。"
 		}])
 
 func _on_dialogue_choice(choice_id: String) -> void:

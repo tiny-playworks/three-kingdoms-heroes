@@ -40,6 +40,7 @@ func _build_scene() -> void:
 	_ink_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_ledger_label = add_plaque_label("✦ 官印底簿架（查账）", Vector2(672, 330), 14, Color(1.0, 0.90, 0.44))
+	_ledger_label.hide()
 	add_spot_interactable("imperial_ledger_desk", Vector2(665, 412), 88.0)
 
 	_npc_keeper = add_npc("merchant_chen", "书肆掌柜周文", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
