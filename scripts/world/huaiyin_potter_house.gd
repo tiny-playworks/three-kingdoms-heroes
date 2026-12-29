@@ -9,6 +9,7 @@ const MAT := preload("res://assets/art_han25d/huaiyin_hd/miao_house_mat.webp")
 const ORIGIN := Vector2(640, 294)
 const YARD_RETURN := Vector2(570, 434)
 const PLACE := "huaiyin_potter_guest"
+const WAITING := "huaiyin_potter_waiting"
 var _small_bowl: Sprite2D
 var _cabinet: Sprite2D
 var _table: Sprite2D
@@ -60,7 +61,9 @@ func _build_scene() -> void:
 		make_iso_diamond(table, 24, 35))
 	_shade(_p(9, 149), Vector2(385, 48), -atan(0.55))
 	_shade(_p(151, 9), Vector2(385, 48), atan(0.55))
-	_spot("cabinet", cabinet, "柜上的小碗", cabinet + Vector2(-8, -36), _p(113, 90))
+	# E uses the nearest spot after loading, when no pointer intent survives.
+	# Stay on the cabinet side of the gap, outside the mat's interaction range.
+	_spot("cabinet", cabinet, "柜上的小碗", cabinet + Vector2(-8, -36), _p(130, 86))
 	_spot("bed", _p(214, 101), "木榻边", bed - Vector2(16, 25), _p(189, 103))
 	_spot("workbench", bench, "修坯的矮案", bench - Vector2(0, 16), _p(92, 235))
 	_spot("table", table, "两副碗筷", table - Vector2(0, 26), _p(193, 202))
@@ -102,8 +105,17 @@ static func _remember(value: String) -> void:
 	GameState.world_flags[PLACE] = value
 	GameState.save_story_checkpoint()
 
+static func _served() -> bool:
+	# R53 seats have no waiting flag. Keep their existing state on load.
+	return place() in ["table", "mat"] and GameState.quest_stage >= 3 and not GameState.world_flags.get(WAITING, false)
+
+static func revisit_from_street() -> void:
+	# Only a new visit advances late seating. Loading the yard, or stepping
+	# out of the house to talk to Xiaoman, must not skip the invitation.
+	if GameState.world_flags.erase(WAITING):
+		GameState.save_story_checkpoint()
+
 static func ask_daughter() -> Array:
-	var home := GameState.quest_stage >= 3
 	var reply: String
 	match place():
 		"noticed":
@@ -114,24 +126,22 @@ static func ask_daughter() -> Array:
 		"invited":
 			reply = "我爹吃饭爱讲故事，阿梨又怕生。饭案边、草席上，你帮她挑一处吧。"
 		"table":
-			reply = "爹才把故事讲到一半，她就把碗递过来，说还想听一碗！" if home else "那我挨着她坐。爹要是问她几岁，我就先替她答。"
+			reply = "爹才把故事讲到一半，她就把碗递过来，说还想听一碗！" if _served() else "那我挨着她坐。爹要是问她几岁，我就先替她答。"
 		"mat":
-			reply = "她悄悄吃完，给我的泥雀也喂了一粒粟。喏，嘴上还粘着呢。" if home else "我把泥珠串也放在席边。她若不开口，我就陪她串珠子。"
+			reply = "阿梨把头一勺粥让给了小雀。你瞧，嘴上还粘着一粒粟呢。" if _served() else "我去把枕边的泥珠拿来。她若不开口，我就陪她串珠子。"
 	return [{"speaker": "缪小满", "text": reply}]
 
 static func father_reply() -> String:
-	var home := GameState.quest_stage >= 3
 	match place():
 		"table":
-			return "如今我讲一个故事，要收一粒粟。阿梨把半碗粥都拨给我了！" if home else "小满让我备个故事。你给小客人添了座，我也得出点力。"
+			return "如今我讲一个故事，要收一粒粟。阿梨把半碗粥都拨给我了！" if _served() else "小满让我备个故事。你给小客人添了座，我也得出点力。"
 		"mat":
-			return "昨儿那孩子吃完粥，把小鞋摆得齐齐整整。走到门口，又跑回来替我把鞋也摆齐了。" if home else "那草席是我新编的，边上有毛刺。等我回家再刮一刮，别扎了小客人。"
+			return "阿梨上席前把小鞋摆得齐齐整整。瞧见我的鞋东一只西一只，又跑来替我摆齐了。" if _served() else "那草席是我新编的，边上有毛刺。等我回家再刮一刮，别扎了小客人。"
 	return ""
 
 func _arrange_bowl() -> void:
 	var where := place()
-	var served := where in ["table", "mat"] and GameState.quest_stage >= 3
-	_small_bowl.texture = preload("res://assets/art_han25d/props/zhou_millet.webp") if served else preload("res://assets/art_han25d/props/zhou_empty.webp")
+	_small_bowl.texture = preload("res://assets/art_han25d/props/zhou_millet.webp") if _served() else preload("res://assets/art_han25d/props/zhou_empty.webp")
 	# Inherit the furniture's depth and fade. A top-surface Y used as a
 	# standalone sort pivot would put the bowl behind its own cabinet.
 	if _small_bowl.get_parent() != null:
@@ -153,12 +163,12 @@ func _arrange_bowl() -> void:
 
 func _trigger_interact(id: String) -> void:
 	var where := place()
-	var home := GameState.quest_stage >= 3
 	match id:
 		"workbench":
 			dialogue.start_dialogue([DialogueBox.player_line("竹刀旁有一粒粒干泥，穿着细孔。小满把修坯剩下的泥搓成了珠子。")])
 		"bed":
-			dialogue.start_dialogue([DialogueBox.player_line("被子叠得方正，枕边却落了一串泥珠。穿珠的红线，一头还拴着个小泥雀。")])
+			var beads := "枕边只剩一截红线。小满把泥珠拿到席上去了。" if where == "mat" and _served() else "被子叠得方正，枕边却落了一串泥珠。穿珠的红线，一头还拴着个小泥雀。"
+			dialogue.start_dialogue([DialogueBox.player_line(beads)])
 		"cabinet":
 			if where in ["table", "mat"]:
 				dialogue.start_dialogue([DialogueBox.player_line("柜顶留着一圈浅印。那只小碗已经有了去处。")])
@@ -170,7 +180,9 @@ func _trigger_interact(id: String) -> void:
 				dialogue.start_dialogue([DialogueBox.player_line("这只碗只够盛半勺粥，碗沿捏了只小雀。院里的小满兴许知道它是给谁的。")])
 		"table", "mat":
 			if where == id:
-				var line := "小碗里盛了金黄的粟粥。碗沿的小雀嘴上也沾了一粒。" if home else "小雀朝着门口，等着小客人来。"
+				var line := "小雀朝着门口，等着小客人来。"
+				if _served():
+					line = "小碗里又添了粟粥。缪伯跟前排着一溜粟米，一粒一个故事。" if where == "table" else "小碗旁摆着一串泥珠，碗沿的小雀嘴上沾了一粒金黄的粟米。"
 				dialogue.start_dialogue([DialogueBox.player_line(line)])
 			elif where == "invited":
 				var seat := "摆在饭案下首，一起吃" if id == "table" else "摆在草席一角，让她自在些"
@@ -187,6 +199,8 @@ func _on_dialogue_choice(id: String) -> void:
 	if place() != "invited" or id not in ["seat_table", "seat_mat"]:
 		return
 	var where := id.trim_prefix("seat_")
+	if GameState.quest_stage >= 3:
+		GameState.world_flags[WAITING] = true
 	_remember(where)
 	_arrange_bowl()
 	AudioManager.play_sfx("item")

@@ -362,11 +362,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		queue_redraw()
 		pending_interact_id = ""
 		click_target = world_pt
+		var facade := {}
 		for portal in portals:
-			if Rect2(portal.get("hit", portal.rect)).has_point(world_pt) or (portal.has("sign") and portal.sign.get_rect().has_point(world_pt)):
+			# The sill and visible sign are explicit. A larger painted doorway
+			# behind a person or prop is only a fallback hit area.
+			if Rect2(portal.rect).has_point(world_pt) or (portal.has("sign") and portal.sign.visible and portal.sign.get_rect().has_point(world_pt)):
+				if portal.has("landing"):
+					pending_interact_id = portal.id
 				click_target = portal.get("landing", Rect2(portal.rect).get_center())
 				return
+			if portal.has("hit") and Rect2(portal.hit).has_point(world_pt):
+				facade = portal
 		var closest := INF
+		var picked := {}
 		for it in interactables:
 			if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
 				continue
@@ -377,22 +385,39 @@ func _unhandled_input(event: InputEvent) -> void:
 			var distance := world_pt.distance_to(aim)
 			if distance <= float(it.radius) and distance < closest:
 				closest = distance
-				pending_interact_id = String(it.id)
-				click_target = it.get("approach", p + (player.position - p).normalized() * approach_distance)
+				picked = it
+		if not picked.is_empty():
+			pending_interact_id = picked.id
+			click_target = _approach_point(picked)
+		elif not facade.is_empty():
+			pending_interact_id = facade.id
+			click_target = facade.landing
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
 			get_viewport().set_input_as_handled()
 			_interact_nearest()
 
+func _approach_point(it: Dictionary) -> Vector2:
+	var p: Vector2 = it.pos
+	return it.get("approach", p + p.direction_to(player.position) * approach_distance)
+
+func _in_doorway(portal: Dictionary, pt: Vector2, margin := 0.0) -> bool:
+	return Rect2(portal.rect).grow(5.0 + margin).has_point(pt) or (
+		portal.has("landing") and pt.distance_to(portal.landing) < 22.0 + margin)
+
 func _nearby_action() -> Dictionary:
+	return _find_action("")
+
+func _find_action(focus: String) -> Dictionary:
 	if _portal_grace_timer <= 0:
 		for portal in portals:
-			var at_landing: bool = portal.has("landing") and player.position.distance_to(portal.landing) < 22.0
-			if at_landing or Rect2(portal.rect).grow(5).has_point(player.position):
+			if (focus.is_empty() or focus == portal.id) and _in_doorway(portal, player.position):
 				return {"id": portal.id, "hint": portal.label, "door": true, "anchor": portal.get("anchor", Rect2(portal.rect).get_center() - Vector2(0, 25))}
 	var best := {}
 	var best_dist := interaction_range
 	for it in interactables:
+		if not focus.is_empty() and focus != it.id:
+			continue
 		if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
 			continue
 		var d := player.position.distance_to(Vector2(it.pos))

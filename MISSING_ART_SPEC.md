@@ -1,6 +1,6 @@
 # 待补齐美术资产清单（`@han_25d_town` 统一规范）
 
-> **当前缺口 · 2026-12-28 R41**。已有素材及历史候选完整账目见 [ASSET_TRACKER.md](docs/ASSET_TRACKER.md)。不要重新生成已接入合格的主角八向静立、槐荫NPC、黑风寨敌兵、四城外观、开场静帧、云谷空石坛或现有场景散件。先核对 `assets/art_han25d/manifest.json`。
+> **槐荫与古渡更新 · 2026-12-29 R55**。已有素材及历史候选完整账目见 [ASSET_TRACKER.md](docs/ASSET_TRACKER.md)。不要重新生成已接入合格的主角八向静立、槐荫NPC、黑风寨敌兵、四城外观、开场静帧、云谷空石坛或现有场景散件。先核对 `assets/art_han25d/manifest.json`。
 > 统一 2:1 斜视、三头身、同侧武器、脚点一致、无自带地面阴影；角色绿底 #00FF00 或按颜色选洋红底以保留绿衣/青铜；独立资产留完整边缘，源图归档、透明 WebP 实装，不镜像补方向。
 
 ## 槐荫镇首批素材（R49 后候选，R50 已接入）
@@ -8,6 +8,22 @@
 已准备半开门民居、空晾碗架、独立酒幌三张透明 WebP（[候选台账](docs/ASSET_TRACKER.md#2026-12-29--r49-后槐荫镇独立美术候选非新增轮次)），不重复生图；R50 已挂入街面与陶院；专项检视并修正晾架碗脚点，门槛几何保留。素材仍需玩家实机体验验收。陶院室内参考与工作台也已归档；父女专属静立前两版不合比例，第三版对齐原NPC参考后四张透明SW/NE静态候选已归档；陆九、满斗首版SW静立候选已归档，SE候选换手/方向错误拒收；晾衣线、笔砚书案也已归档；禾儿、赵翁各1张真实SW职业静立通过，另有苔藓碎石、水洼、杂草枯叶、旧石板尘土四种透明地面贴花候选；修车场旧木轮和半开工具箱两张透明候选已归档；杜衡NE、阎五SW各一张第三版职业静立候选通过，不扩大城市范围。R50 共22张透明WebP接入，正屋参考仅供构图；八位居民10张静立仅现有方向，后续补真实动作及剩余居民。
 
 R53 已接入[缪家正屋八件独立图](docs/ASSET_TRACKER.md#r53-缪家正屋)，R51 记录的住宅底板、墙、门和生活家具缺口已补齐。先看玩家实机反馈，暂不重制。
+
+## R55 槐荫与古渡动作需求
+
+本轮四项交互修正沿用原图。以下是建议分批供图的缺口，尚未制作或接入。路径相对项目根，先对照 [manifest](assets/art_han25d/manifest.json) 的脚点和角色大小。每一方向独立出图，透明 WebP，不能镜像换手。战斗每套攻击按起势、命中、回势各 1 帧，受击按中招、后仰、站稳各 1 帧。建议每行 3 格，每格 512×512，留足兵器活动空间，切出单帧后按脚点注册，不让人物随裁边忽高忽低。
+
+| 批次与角色 | 方向、数量及用途 | 现有参考 |
+|---|---|---|
+| 1 · 林青云 | NW 攻击 3、受击 3，共 6 帧。补齐斜向交锋，剑鞘在左腰，右手持剑 | [朝向](assets/art_han25d/chars/lin_qingyun/idle_NW.webp)、[出剑](assets/art_han25d/chars/lin_qingyun/attack_NE_1.webp)、[受击](assets/art_han25d/chars/lin_qingyun/hit_NE_1.webp) |
+| 1 · 许褚 | NW 仅受击 3 帧，沿用本方向已有攻击，保持铜锤侧别 | [同向攻击](assets/art_han25d/chars/xu_chu/attack_NW_0.webp)、[受击节奏](assets/art_han25d/chars/xu_chu/hit_NE_1.webp) |
+| 2 · 游散刀匪、寨中盾匪 | 先各出 SW 攻击 3、受击 3，两人共 12 帧。古渡近身交手分别突出挥刀、举盾格挡。验过同向再补 NE 同规格 | [刀匪](assets/art_han25d/chars/blade_bandit/idle_SW.webp)、[盾匪](assets/art_han25d/chars/shield_bandit/idle_SW.webp) |
+| 2 · 铁爪熊、枯林弓手 | SW 各攻击 3、受击 3，两人共 12 帧。重击与拉弓放箭分别画，箭矢轨迹留给引擎 | [首领](assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp)、[弓手](assets/art_han25d/chars/forest_archer/idle_SW.webp) |
+| 3 · 赵翁 | 朝书案 SE，独立静立 1、蘸墨至落笔再抬手 4 帧。现有 SW 静立保留 | [人物](assets/art_han25d/huaiyin_hd/zhaoweng_SW_candidate.webp)、[书案](assets/art_han25d/huaiyin_hd/zhao_writing_desk_muse.webp) |
+| 3 · 阎五 | 朝木轮 W，独立静立 1、举槌至敲合再收手 4 帧。避免把木轮画进人身 | [人物](assets/art_han25d/huaiyin_hd/yanwu_SW_candidate.webp)、[木轮](assets/art_han25d/huaiyin_hd/cart_wheel_repair_muse.webp)、[工具箱](assets/art_han25d/huaiyin_hd/cart_repair_toolbox_muse.webp) |
+| 3 · 缪小满 | 沿用 SW 静立，补掌心搓泥珠、低头穿线的原地循环 4 帧。交谈时仍可用 NE | [SW](assets/art_han25d/huaiyin_hd/miao_xiaoman_SW_candidate.webp)、[NE](assets/art_han25d/huaiyin_hd/miao_xiaoman_NE_candidate.webp)、[陶案](assets/art_han25d/huaiyin_hd/pottery_workbench_muse.webp) |
+
+街坊以当前 160×232、脚点 (80, 226) 为对位参考。劳作只画人物及手持小物，固定家具独立，开工前先校对手与桌沿、木轮的距离。原地动作不能充当步态。主角、许褚后续还各缺 N/E/S/W 四向攻击和受击，每人 24 帧。许褚行走单独按 [SW 四帧试制规格](docs/XUCHU_SW_WALK_SPEC.md) 锁定同侧扛锤后再扩方向。
 
 ## 一、大地图自然地貌（当前体验 P0）
 

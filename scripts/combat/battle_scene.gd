@@ -230,6 +230,7 @@ func _setup_grid() -> void:
 			var bh := Node2D.new()
 			bh.position = cell_to_screen(cell)
 			var bsp := Sprite2D.new()
+			bsp.name = "Barrel"
 			if ResourceLoader.exists("res://assets/art_han25d/props/oil_barrel.webp"):
 				bsp.texture = load("res://assets/art_han25d/props/oil_barrel.webp")
 				bsp.centered = false
@@ -239,6 +240,7 @@ func _setup_grid() -> void:
 				bsp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			bh.add_child(bsp)
 			var blbl := Label.new()
+			blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			blbl.text = "火油桶"
 			blbl.position = Vector2(-36, -86)
 			blbl.size = Vector2(72, 20)
@@ -1786,16 +1788,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if battle_phase != "player_input" or _dialogue.is_open():
 		return
 
-	if event is InputEventMouseMotion:
-		var c := _pointer_cell(event.position)
-		if c != hovered_cell:
-			_point_at_cell(c)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var c := _pointer_cell(event.position)
+	var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	if not clicked and not event is InputEventMouseMotion:
+		return
+	var c := _pointer_cell(event.position)
+	if c != hovered_cell:
+		_point_at_cell(c)
+	if clicked:
 		if input_mode == "target_select":
-			if c != hovered_cell:
-				_point_at_cell(c)
-			_confirm_cell(c)
+			_confirm_cell(hovered_cell)
 		elif moved_steps_this_turn == 0 and input_mode in ["move_select", "main_menu"] and reachable_cells.has(c) and c != current_unit.cell and _get_unit_at_cell(c).is_empty():
 			# Immediate click-to-move on any highlighted reachable tile!
 			_inspected_uid = ""
@@ -1826,22 +1827,37 @@ func _unhandled_input(event: InputEvent) -> void:
 func _pointer_cell(point: Vector2) -> Vector2i:
 	var pt := make_canvas_position_local(point)
 	var tile := screen_to_cell(pt)
-	if not _get_unit_at_cell(tile).is_empty() or fire_barrels.has(tile):
-		return tile
-	# A torso may overlap a reachable tile behind its feet. Resolve the narrow
-	# body area first, while leaving the tile surface free for movement.
-	var closest := INF
+	# A rear foot or barrel may project exactly onto a foreground torso.
+	# Keep both candidates, including the floor at the exposed sides.
+	var cells: Array[Vector2i] = [tile]
 	for u in units:
 		if not u.alive:
 			continue
 		var delta := pt - cell_to_screen(u.cell)
-		if absf(delta.x) > 24.0 or delta.y < -80.0 or delta.y > -25.0:
-			continue
-		var d := Vector2(delta.x, (delta.y + 52.0) * 0.70).length()
-		if d < closest:
-			closest = d
-			tile = u.cell
-	return tile
+		if absf(delta.x) <= 24.0 and delta.y >= -80.0 and delta.y <= -25.0 and u.cell != tile:
+			cells.append(u.cell)
+	for cell in fire_barrels:
+		var barrel: Sprite2D = fire_barrels[cell].get_node("Barrel")
+		if cell != tile and barrel.texture != null and barrel.is_pixel_opaque(barrel.to_local(to_global(pt))):
+			cells.append(cell)
+	if cells.size() == 1:
+		return tile
+
+	# Prefer a legal cast, then the frontmost body in the same Y order as
+	# the board. A bare tile is only the fallback, including during movement.
+	var best := tile
+	var aiming := input_mode == "target_select"
+	var best_legal := aiming and _can_target(tile)
+	var depth := -INF
+	for i in range(1, cells.size()):
+		var cell := cells[i]
+		var legal := aiming and _can_target(cell)
+		var foot_y := cell_to_screen(cell).y
+		if (legal and not best_legal) or (legal == best_legal and foot_y > depth):
+			best = cell
+			best_legal = legal
+			depth = foot_y
+	return best
 
 func _back_or_open(at: Vector2, right_click: bool) -> void:
 	match input_mode:
@@ -1942,6 +1958,8 @@ func _input(event: InputEvent) -> void:
 			return
 
 func _point_at_cell(c: Vector2i) -> void:
+	if minimap_focus_cell != c:
+		minimap_focus_cell = Vector2i(-1, -1)
 	hovered_cell = c
 	if input_mode == "move_select" and moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit.cell and _get_unit_at_cell(c).is_empty():
 		_hover_path_cells = _compute_move_path(current_unit.cell, c)
@@ -1956,6 +1974,9 @@ func _point_at_cell(c: Vector2i) -> void:
 		if not u.is_empty():
 			_actor_panel.visible = true
 			_inspector.visible = false
+		elif fire_barrels.has(c):
+			_actor_panel.visible = false
+			_inspector.visible = true
 		elif _inspected_uid != "":
 			for pu in units:
 				if bool(pu.get("alive", false)) and String(pu.get("uid", "")) == _inspected_uid:
@@ -1963,9 +1984,6 @@ func _point_at_cell(c: Vector2i) -> void:
 					break
 			_actor_panel.visible = true
 			_inspector.visible = false
-		elif fire_barrels.has(c):
-			_actor_panel.visible = false
-			_inspector.visible = true
 		else:
 			_actor_panel.visible = false
 			_inspector.visible = false

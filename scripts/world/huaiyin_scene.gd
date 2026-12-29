@@ -86,14 +86,26 @@ func _speaker_position(speaker: String) -> Vector2:
 			actor = _speaker
 	return get_canvas_transform() * (actor.position - Vector2(0, actor.sprite_scale * 219))
 
+func _nearby_action() -> Dictionary:
+	# A click commits to an approach, never to an action. Don't offer a
+	# different door or resident along the route. Walking clears the intent.
+	if not pending_interact_id.is_empty():
+		var chosen := _find_action(pending_interact_id)
+		if not chosen.is_empty() or click_target.x >= 0 or _portal_grace_timer > 0.0:
+			return chosen
+	return super._nearby_action()
+
 func _interact_nearest() -> void:
 	_speaker = null
 	var id: String = _nearby_action().get("id", "")
 	for it in interactables:
 		if it.id == id:
 			_speaker = it.node
+			player.set_facing_vec(Vector2(it.pos) - player.position)
+			# A story checkpoint can be written during the dialogue, before
+			# movement processing resumes and copies this new facing.
+			GameState.player_dir = player.visual.logical_dir
 			if _speaker:
-				player.set_facing_vec(_speaker.position - player.position)
 				_speaker.set_facing_vec(player.position - _speaker.position)
 			break
 	super._interact_nearest()
@@ -184,8 +196,8 @@ func _prepare_paths() -> void:
 	for y in _grid.region.size.y:
 		for x in _grid.region.size.x:
 			var c := Vector2i(x, y)
-			if _is_blocked(_grid.get_point_position(c)):
-				_grid.set_point_solid(c)
+			# Rebuilding after a resident leaves must also free their old cells.
+			_grid.set_point_solid(c, _is_blocked(_grid.get_point_position(c)))
 
 func _nearest_cell(pt: Vector2) -> Vector2i:
 	var origin := Vector2i(((pt - _grid.offset) / _grid.cell_size).round()).clamp(Vector2i.ZERO, _grid.region.size - Vector2i.ONE)
@@ -213,6 +225,38 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 			return false
 	return true
 
+func _safe_approach(pt: Vector2) -> bool:
+	if not map_bounds.has_point(pt) or _is_blocked(pt):
+		return false
+	for door in portals:
+		if _in_doorway(door, pt, arrival_tolerance):
+			return false
+	return true
+
+func _approach_point(it: Dictionary) -> Vector2:
+	var center: Vector2 = it.pos
+	var preferred := super._approach_point(it)
+	if it.has("approach") and _safe_approach(preferred):
+		return preferred
+	if player.position.distance_to(center) < interaction_range and _safe_approach(player.position):
+		return player.position
+	if _safe_approach(preferred):
+		return preferred
+	# Try other sides of a person or prop when a sill, wall or another
+	# resident occupies the near side. Keep the entire arrival disk in E range.
+	var best := preferred
+	var cost := INF
+	for radius in [approach_distance, interaction_range - arrival_tolerance - 1.0]:
+		for i in 16:
+			var pt := center + Vector2.from_angle(TAU * i / 16.0) * float(radius)
+			if not _safe_approach(pt):
+				continue
+			var d := pt.distance_squared_to(preferred)
+			if d < cost:
+				cost = d
+				best = pt
+	return best
+
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
@@ -229,6 +273,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var path := _grid.get_point_path(_nearest_cell(player.position), _nearest_cell(click_target))
 	if path.is_empty():
 		click_target = Vector2(-1, -1)
+		pending_interact_id = ""
 		return
 	if _clear_line(path[-1], click_target):
 		path.append(click_target)
@@ -258,7 +303,7 @@ func _process(delta: float) -> void:
 	var exploring := not dialogue.is_open() and not hud.is_modal_open()
 	for door in portals:
 		if door.has("sign"):
-			var nearby := _portal_grace_timer <= 0 and Rect2(door.rect).grow(5).has_point(player.position)
+			var nearby := _portal_grace_timer <= 0 and _in_doorway(door, player.position)
 			door.sign.visible = exploring and not nearby
 
 	if is_inside_tree() and not _facades.is_empty():

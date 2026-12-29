@@ -340,6 +340,8 @@ func _on_portal_entered(portal_id: String) -> void:
 	elif portal_id == "enter_potter":
 		GameState.player_dir = "NW"
 		SceneRouter.enter_subscene("huaiyin_potter_yard", PotterYard.SPAWN, "huaiyin_town", PotterYard.street_return(), "SE", "potter_door")
+		# Checkpoint only after the router has pushed the street and set the yard spawn.
+		PotterYard.House.revisit_from_street()
 	elif portal_id == "enter_forge":
 		SceneRouter.enter_subscene("huaiyin_forge_interior", Vector2(543, 520), "huaiyin_town", _p(1850, 727), "SW", "forge_door")
 	elif portal_id == "enter_shop":

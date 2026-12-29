@@ -18,6 +18,8 @@
 
 R48 复命先读 `gudu_roll_call`。许褚未入队时读 `alone` 提示酒肆。已入队且 `world_flags.gudu_xu_fought` 为真才读 `xuchu_post_victory_banter`，待命、战后补邀或缺少记录的旧档读 `xuchu_at_home`。周伯的 `thanks` 和谢礼明细只在首次领取 `zhou_victory_reward` 时追加。
 
+R55 [缪家留座](../../scripts/world/huaiyin_potter_house.gd)沿用 `world_flags.huaiyin_potter_guest` 的空值、`noticed`、`invited`、`table`、`mat`。选“再看看别处”不改变进度。战前摆碗等护粮成功，战后才摆则同次存入 `huaiyin_potter_waiting`。从正屋回院仍是等客，再从西巷进院才清标记并在压入返回点后写剧情自动档。加载场景本身不推进。旧档缺等待标记时保留原来座位与护粮结果，不补发奖励。父女回话、泥珠去处、碗中陈设共用同一判断。
+
 - 后续扩展命名规范：
   - 人物篇：`hero_<char_id>.json`（含初遇困境、双解法、归位对话、正式入队、队伍联动彩蛋、闲谈）
   - 城市篇：`city_<city_id>.json`（含本地商铺、民生支线、传闻更新、隐藏调查点）
