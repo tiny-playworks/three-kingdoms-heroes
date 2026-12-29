@@ -10,7 +10,7 @@ var _cart_bowls: Array[Sprite2D] = []
 var _well_bowls: Array[Sprite2D] = []
 var _well_record: Dictionary
 var _heer: CharacterActor
-var _letter_knot: Line2D
+var _letter_prop: Sprite2D
 var _letter_record: Dictionary
 
 func _p(u: float, v: float) -> Vector2:
@@ -210,12 +210,12 @@ func _build_yards() -> void:
 	_spot("letters", "案头的家书", desk.position - Vector2(0, 52), 58)
 	_letter_record = interactables.back()
 	if GameState.quest_stage >= 3:
-		_letter_knot = Line2D.new()
-		_letter_knot.position = desk.offset + Vector2(154, 123)
-		_letter_knot.points = PackedVector2Array([Vector2(-18, 8), Vector2.ZERO, Vector2(-6, -10), Vector2(5, -12), Vector2.ZERO, Vector2(14, -7)])
-		_letter_knot.width = 4.0
-		_letter_knot.default_color = Color("c33829")
-		desk.add_child(_letter_knot)
+		desk.texture = preload("res://assets/art_han25d/huaiyin_hd/letter_event/zhao_empty_desk.webp")
+		_letter_prop = Sprite2D.new()
+		# Original letter's center on the source 360x220 tabletop.
+		_letter_prop.position = desk.offset + Vector2(217, 134)
+		_letter_prop.scale = Vector2.ONE * 0.79
+		desk.add_child(_letter_prop)
 		# Additional red ties appear on the tabletop after the caravan returns.
 		for at in [Vector2(185, 114), Vector2(201, 122), Vector2(217, 130)]:
 			var cord := Line2D.new()
@@ -331,9 +331,11 @@ func _refresh_well() -> void:
 	_well_record.hint = "井沿上有两只碗" if returned else "井沿上搁着一只碗"
 
 func _refresh_letter() -> void:
-	if _letter_knot != null:
-		_letter_knot.visible = Letter.on_desk()
-		_letter_record.hint = "系好红线的信" if _letter_knot.visible else "案头的家书"
+	if _letter_prop != null:
+		var folded := Letter.on_desk()
+		_letter_prop.visible = not Letter.state().has("route")
+		_letter_prop.texture = preload("res://assets/art_han25d/huaiyin_hd/letter_event/letter_folded_redcord.webp") if folded else preload("res://assets/art_han25d/huaiyin_hd/letter_event/letter_unfolded_redcord.webp")
+		_letter_record.hint = "系好红线的信" if folded else "案头的家书"
 
 func _refresh_world_visuals() -> void:
 	_refresh_letter()
