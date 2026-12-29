@@ -1,6 +1,8 @@
 extends ExplorationScene
 
-# Only the Huaiyin street and its three rooms use this layout.
+# Shared by the Huaiyin street, shops and residential courtyard.
+const BowlRack := preload("res://scripts/world/huaiyin_bowl_rack.gd")
+var _facades: Array[Sprite2D] = []
 var _grid := AStarGrid2D.new()
 var _route := PackedVector2Array()
 var _locals: Dictionary = {}
@@ -247,6 +249,49 @@ func _process(delta: float) -> void:
 		if door.has("sign"):
 			var nearby := _portal_grace_timer <= 0 and Rect2(door.rect).grow(5).has_point(player.position)
 			door.sign.visible = exploring and not nearby
+
+	if is_inside_tree() and not _facades.is_empty():
+		_fade_foreground(delta)
+
+func _fade_foreground(delta: float) -> void:
+	# Keep the near street legible behind the opposite eaves. Only the
+	# foreground painted area is involved, never its transparent padding.
+	var targets: Array[Vector2] = [player.position]
+	for it in interactables:
+		if it.node != null and player.position.distance_squared_to(it.pos) < interaction_range * interaction_range:
+			targets.append(it.pos)
+	for facade in _facades:
+		if not facade:
+			continue
+		var fade := false
+		for feet in targets:
+			if feet.y >= facade.position.y:
+				continue
+			var chest := facade.to_local(feet - Vector2(0, 52 if _street else 35))
+			if facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest):
+				fade = true
+				break
+		facade.modulate.a = move_toward(facade.modulate.a, 0.36 if fade else 1.0, delta * 4.0)
+
+# Broad, soft shade on the ground only. The occluding objects keep their
+# own sort pivots, contact shadows and collision footprints.
+func _shade(at: Vector2, size: Vector2, angle: float) -> void:
+	var shade := Sprite2D.new()
+	shade.texture = _contact_shadow_texture
+	shade.position = at
+	shade.scale = size / 128.0
+	shade.rotation = angle
+	shade.modulate.a = 0.74
+	shadow_layer.add_child(shade)
+
+func _bowl_rack(at: Vector2, factor: float) -> BowlRack:
+	_shade(at + Vector2(5, 1), Vector2(171, 51) * factor, atan(0.5))
+	var rack := BowlRack.new()
+	rack.position = at
+	rack.scale = Vector2.ONE * factor
+	ysort_world.add_child(rack)
+	obstacle_polygons.append(make_iso_diamond(at, 51 * factor, 19 * factor))
+	return rack
 
 func _resident(id: String, title: String, skin: String, at: Vector2, dir: String, tint: Color, question: String, reply: String, after := "") -> void:
 	var path := "res://assets/art_han25d/chars/%s/idle_%s.webp" % [skin, dir]

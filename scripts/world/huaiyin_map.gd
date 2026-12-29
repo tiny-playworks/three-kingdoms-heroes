@@ -46,10 +46,10 @@ func _polygon(poly: PackedVector2Array) -> PackedVector2Array:
 func _draw() -> void:
 	var font := UITheme.get_body_font()
 	draw_style_box(frame, Rect2(Vector2.ZERO, size))
-	draw_string(font, Vector2(12, 23), "槐荫镇街" if street else "店内 · 通往镇街", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+	draw_string(font, Vector2(12, 23), "槐荫镇街" if street else GameState.get_scene_display_name(GameState.current_scene), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 	draw_string(font, Vector2(199, 23), "青点为你   M 收起", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("92e7d9"))
 	if street:
-		for lane in [Vector4(-256,800,2400,800), Vector4(450,-76,450,1640), Vector4(1425,-76,1425,1640), Vector4(450,1640,1425,1640), Vector4(450,-76,1425,-76), Vector4(1850,800,1850,640)]:
+		for lane in [Vector4(-256,800,2400,800), Vector4(450,-76,450,1640), Vector4(1425,-76,1425,1640), Vector4(450,1640,1425,1640), Vector4(450,-76,1425,-76)] + Paving.APRONS:
 			draw_line(_point(Paving.point(lane.x,lane.y)), _point(Paving.point(lane.z,lane.w)), Color("91836a"), 9, true)
 	else:
 		for floor_poly in scene.walkable_polygons:
@@ -66,7 +66,9 @@ func _draw() -> void:
 		var caption := String(door.label).replace("出镇上官道", "官道出口").replace("南郊古渡", "古渡")
 		draw_circle(p, 5, INK)
 		var offset := Vector2(8, -6) if street else Vector2(6, 18)
-		if door.id == "go_gudu_battle":
+		if door.id == "enter_potter":
+			offset = Vector2(-54, 21)
+		elif door.id == "go_gudu_battle":
 			offset = Vector2(-36, 20)
 		draw_string(font, p + offset, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 	var here := _point(scene.player.position)

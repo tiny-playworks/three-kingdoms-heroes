@@ -1,6 +1,9 @@
 extends Node2D
 
 # Coordinates are distances along the two 2:1 street axes.
+# Short spurs on the same axes as the alley stones and the M sketch.
+const APRONS := [Vector4(256,318,450,318), Vector4(256,1232,450,1232),
+		Vector4(1240,274,1425,274), Vector4(1850,608,1850,800)]
 const ORIGIN := Vector2(4250, 575)
 const EARTH := preload("res://assets/art_han25d/terrain/loess_dirt.webp")
 const VERGE := preload("res://assets/art_han25d/terrain/grass_dirt.webp")
@@ -9,13 +12,24 @@ const STONE := preload("res://assets/art_han25d/terrain/gravel.webp")
 static func point(u: float, v: float) -> Vector2:
 	return ORIGIN + Vector2(u - v, (u + v) * 0.5)
 
+static func _on_apron(u: float, v: float) -> bool:
+	for link: Vector4 in APRONS:
+		if u >= link.x - 48 and u <= link.z + 48 and v >= link.y - 48 and v <= link.w + 48:
+			return true
+	return false
+
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
+var courtyard := false
+
 func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4309
+	if courtyard:
+		_draw_courtyard(rng)
+		return
 	draw_texture_rect(VERGE, Rect2(1100, -240, 6900, 3650), true, Color("e4daae"))
 	# Worn aprons around houses and yards, leaving the edges grassy.
 	for row in range(-3, 14):
@@ -42,27 +56,49 @@ func _draw() -> void:
 			var main := absf(v - 800) <= 100
 			var lane := absf(u - 450) <= 81 or absf(u - 1425) <= 81
 			var yard := (absf(v - 1640) <= 49 and u > 375 and u < 1990) or (absf(v + 76) <= 40 and u > 180 and u < 1530)
-			if not main and not lane and not yard:
+			var apron := _on_apron(u, v)
+			if not main and not lane and not yard and not apron:
 				continue
-			var side := main and absf(v - 800) > 78 and not lane
+			var side := main and absf(v - 800) > 78 and not lane and not apron
 			var c := point(u, v)
 			var wear := (sin(u * 0.014 + v * 0.024) + 1.0) * 0.5
 			if (side or yard) and rng.randf() < 0.06 + wear * 0.21:
 				continue
-			var a := Vector2(1, 0.5) * (span * 0.5 - rng.randf_range(0.5, 1.6))
-			var b := Vector2(-10.6, 5.3)
-			var poly := PackedVector2Array([c-a-b, c+a-b, c+a+b, c-a+b])
-			for corner in poly.size():
-				poly[corner] += Vector2(rng.randf_range(-1.6,1.6), rng.randf_range(-0.9,0.9))
-			var hue := rng.randf_range(0.93, 1.06)
-			var stone := Color("bdab8b") if side or yard else Color("d1c3a7")
-			stone = Color(stone.r * hue, stone.g * hue, stone.b * hue, 0.91 - wear * (0.5 if side or yard else 0.23))
-			draw_colored_polygon(poly, stone)
-			var uv := PackedVector2Array()
-			for pt in poly:
-				uv.append(pt / 290.0)
-			draw_colored_polygon(poly, Color(1,1,1,0.17), uv, STONE)
-			draw_line(poly[3], poly[0], Color(1,0.96,0.8,0.28), 0.85)
-			draw_line(poly[2], poly[1], Color(0.28,0.20,0.14,0.31), 1.1)
-			if rng.randf() < 0.13:
-				draw_line(poly[0], c + Vector2(2, -4), Color(0.41,0.35,0.27,0.32), 0.9)
+			_slab(c, span, side or yard, wear, rng, Color("c49568") if apron and not lane else Color("d1c3a7"))
+
+func _slab(c: Vector2, span: float, worn: bool, wear: float, rng: RandomNumberGenerator, base: Color) -> void:
+	var a := Vector2(1, 0.5) * (span * 0.5 - rng.randf_range(0.5, 1.6))
+	var b := Vector2(-10.6, 5.3)
+	var poly := PackedVector2Array([c-a-b, c+a-b, c+a+b, c-a+b])
+	for corner in poly.size():
+		poly[corner] += Vector2(rng.randf_range(-1.6,1.6), rng.randf_range(-0.9,0.9))
+	var hue := rng.randf_range(0.93, 1.06)
+	var stone := Color("bdab8b") if worn else base
+	stone = Color(stone.r * hue, stone.g * hue, stone.b * hue, 0.91 - wear * (0.5 if worn else 0.23))
+	draw_colored_polygon(poly, stone)
+	var uv := PackedVector2Array()
+	for pt in poly:
+		uv.append(pt / 290.0)
+	draw_colored_polygon(poly, Color(1,1,1,0.17), uv, STONE)
+	draw_line(poly[3], poly[0], Color(1,0.96,0.8,0.28), 0.85)
+	draw_line(poly[2], poly[1], Color(0.28,0.20,0.14,0.31), 1.1)
+	if rng.randf() < 0.13:
+		draw_line(poly[0], c + Vector2(2, -4), Color(0.41,0.35,0.27,0.32), 0.9)
+
+func _draw_courtyard(rng: RandomNumberGenerator) -> void:
+	draw_texture_rect(VERGE, Rect2(-560, -330, 1120, 820), true, Color("b9b38b"))
+	var border := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for corner in [Vector2(0,-14), Vector2(316,144), Vector2(0,302), Vector2(-316,144)]:
+		border.append(corner)
+		uv.append(corner / 380.0)
+	draw_colored_polygon(border, Color("eed8b4"), uv, EARTH)
+	# Fired tiles from the gate to the family steps. Bare earth on either side.
+	for row in range(-2, 3):
+		var v := 144 + row * 22
+		for col in range(-1, 9):
+			var u := col * 43 + (row & 1) * 21
+			var worn := absi(row) == 2
+			if worn and rng.randf() < 0.23:
+				continue
+			_slab(Vector2(u - v, (u + v) * 0.5), 43, worn, rng.randf(), rng, Color("c89e76"))

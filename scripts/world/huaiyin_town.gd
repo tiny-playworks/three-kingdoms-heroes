@@ -1,9 +1,9 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const PotterYard := preload("res://scripts/world/huaiyin_potter_yard.gd")
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 
-var _facades: Array[Sprite2D] = []
 var _npc_zhou: CharacterActor
 var _npc_chen: CharacterActor
 var _npc_refugee: CharacterActor
@@ -55,6 +55,7 @@ func _build_scene() -> void:
 	_neighbors()
 
 	_door("enter_tavern", "醉月酒肆", _p(328, 318), Vector2(136, 76))
+	_door("enter_potter", "缪家陶院", _p(292, 1232), Vector2(128, 72))
 	_door("enter_shop", "百工药肆", _p(1278, 274), Vector2(156, 82))
 	_door("enter_forge", "鲁记铁铺", _p(1850, 638), Vector2(148, 88))
 	_door("exit_to_overworld", "出镇上官道", _p(-256, 800), Vector2(154, 100))
@@ -66,6 +67,9 @@ func _door(id: String, title: String, at: Vector2, extent: Vector2) -> void:
 	var door: Dictionary = portals.back()
 	door.landing = at
 	door.hit = Rect2(door.rect).expand(at - Vector2(0, 114))
+	if id == "enter_potter":
+		# The open leaf is uphill and left of the accessible stair landing.
+		door.hit = Rect2(door.hit).expand(at - Vector2(130, 226))
 	if id in ["exit_to_overworld", "go_gudu_battle"]:
 		# Include the adjacent timber guidepost in the mouse approach area only.
 		door.hit = Rect2(door.hit).expand(at + Vector2(90, -193))
@@ -78,7 +82,7 @@ func _door(id: String, title: String, at: Vector2, extent: Vector2) -> void:
 
 # Pivot at the footprint centre. Source pixels for the footprint are
 # independent of the roof height and the buildings' different art anchors.
-func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int, b: int) -> void:
+func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int, b: int) -> Sprite2D:
 	var origin := _p(u, v)
 	var meta: Dictionary = DirectionalSprite2D.load_manifest().buildings[key]
 	var offset := Vector2(meta.anchor_x, meta.anchor_y) - centre
@@ -86,14 +90,17 @@ func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int
 	var facade := add_iso_building(key, origin, scale_v, footprint, offset)
 	_use_hd(facade, key)
 	_facades.append(facade)
+	return facade
 
 func _build_blocks() -> void:
-	# The tea house fronts the west alley. Across it, the drying yard leads
+	# The tavern fronts the west alley. Across it, the drying yard leads
 	# through to the apothecary. The forge opens directly on the old road.
-	_house("tea_tavern", 75, 315, 1.38, Vector2(260, 345), 174, 213)
+	var tavern := _house("tea_tavern", 75, 315, 1.38, Vector2(260, 345), 174, 213)
+	_hang_wine_banner(tavern)
 	_house("apothecary", 1050, 280, 1.36, Vector2(265, 400), 183, 218)
 	_house("weapon_shop", 1870, 430, 1.34, Vector2(270, 364), 182, 175)
-	_house("residence", 80, 1230, 1.27, Vector2(279, 394), 168, 205)
+	var home := _house("residence", 80, 1230, 1.27, Vector2(279, 394), 168, 205)
+	_open_courtyard_gate(home)
 	_house("nanyang_residence", 1000, 1210, 1.28, Vector2(280, 301), 190, 178)
 	_house("chaisang_residence", 1940, 1200, 1.24, Vector2(196, 406), 139, 139)
 	_house("residence", 1870, -104, 1.17, Vector2(279, 394), 158, 190)
@@ -145,6 +152,19 @@ func _build_yards() -> void:
 		bowl.region_enabled = true
 		bowl.region_rect = Rect2(96 * i, 0, 96, 80)
 		_cart_bowls.append(bowl)
+	# At street zoom the high pennant can leave the frame near the steps.
+	# A low paper seal on a cloth-covered cask repeats the sign at eye level.
+	_object("oil_barrel", 274, 136, 0.52, 22, 21)
+	var cask := _object("oil_barrel", 287, 197, 0.67, 27, 26)
+	var seal := Node2D.new()
+	seal.position = Vector2(0, -53)
+	cask.add_child(seal)
+	var paper := Polygon2D.new()
+	paper.polygon = PackedVector2Array([Vector2(0,-26),Vector2(27,0),Vector2(0,26),Vector2(-27,0)])
+	paper.color = Color("a7301b")
+	seal.add_child(paper)
+	_wine_character(seal, Vector2(-15.5, -27))
+	_bowl_rack(_p(319, 1360), 1.34)
 	var well := _p(1325, 1270)
 	_object("village_well", 1325, 1270, 0.91, 50, 55)
 	for i in 2:
@@ -186,11 +206,14 @@ func _people() -> void:
 func _neighbors() -> void:
 	# Use the available idle poses at work stations. Keep the road and steps clear.
 	_resident("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"),
-		"进镇可有歇脚的地方？", "顺着这条石板路，见五只碗就往右上手看。挑着茶旗、挂两盏灯的，便是醉月酒肆。", "那五个孩子都回来了。周伯还留着一排碗，谁路过都能讨口热的。")
+		"进镇可有歇脚的地方？", "顺着这条石板路，见五只碗就往右上手看。挑着红酒幌、檐下挂灯的，便是醉月酒肆。", "那五个孩子都回来了。周伯还留着一排碗，谁路过都能讨口热的。")
 	_resident("basket", "送菜的阿绫", "courier_ashun", _p(359, 491), "SE", Color("6e925e"),
 		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。")
-	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(308, 1224), "SE", Color("9b633b"),
-		"那五只碗，是你烧的？", "底下有个歪月牙的才是我的。井边那只缺口的，可比我这窑还老。", "五只碗都盛上饭了！这回该我添几只大的。")
+	var marked := PotterYard.turned()
+	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(293, 1110), "SE", Color("9b633b"),
+		"缪伯，您家的月牙怎么有大有小？" if marked else "那五只碗，是你烧的？",
+		"小的那弯是我闺女按的。井边那只豁口碗可没这印子，比我这窑还老呢。" if marked else "我家碗底都有个歪月牙。进院瞧瞧？井边那只缺口的，可比我这窑还老。",
+		"小的那弯是我闺女按的。那五个孩子见了，一个个都要来学！" if marked else "五只碗都盛上饭了！这回该我添几只大的。进院瞧瞧，小满在晾碗呢。")
 	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(493, 1492), "SW", Color("465d91"),
 		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。绕过车棚那道矮栏就是我家。")
 	_resident("axle", "修车的阎五", "sandbar_oarsman", _p(728, 1498), "NE", Color("a55b36"),
@@ -218,29 +241,6 @@ func _neighbors() -> void:
 	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2295, 1154), "SW", Color("6f5248"),
 		"今日还有船吗？", "船在，人不敢去。想听渡上的动静，问那边守石灯的。", "赶得巧，傍晚我就去撑第一班。")
 
-func _process(delta: float) -> void:
-	super._process(delta)
-	if not is_inside_tree():
-		return
-	# Keep the near street legible behind the opposite eaves. Only the
-	# foreground painted area is involved, never its transparent padding.
-	var targets: Array[Vector2] = [player.position]
-	for it in interactables:
-		if it.node != null and player.position.distance_squared_to(it.pos) < interaction_range * interaction_range:
-			targets.append(it.pos)
-	for facade in _facades:
-		if not facade:
-			continue
-		var fade := false
-		for feet in targets:
-			if feet.y >= facade.position.y:
-				continue
-			var chest := facade.to_local(feet - Vector2(0, 52))
-			if facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest):
-				fade = true
-				break
-		facade.self_modulate.a = move_toward(facade.self_modulate.a, 0.36 if fade else 1.0, delta * 4.0)
-
 func _refresh_well() -> void:
 	var returned := GameState.claimed_rewards.has("bowl_return")
 	_well_bowls[1].visible = returned
@@ -267,6 +267,9 @@ func _on_portal_entered(portal_id: String) -> void:
 		SceneRouter.leave_subscene("overworld_map", Vector2(6855, 3575), "SW")
 	elif portal_id == "enter_tavern":
 		SceneRouter.enter_subscene("zuiyue_tavern", Vector2(565, 490), "huaiyin_town", _p(422, 336), "SE", "tavern_door")
+	elif portal_id == "enter_potter":
+		GameState.player_dir = "NW"
+		SceneRouter.enter_subscene("huaiyin_potter_yard", PotterYard.SPAWN, "huaiyin_town", PotterYard.street_return(), "SE", "potter_door")
 	elif portal_id == "enter_forge":
 		SceneRouter.enter_subscene("huaiyin_forge_interior", Vector2(543, 520), "huaiyin_town", _p(1850, 727), "SW", "forge_door")
 	elif portal_id == "enter_shop":
@@ -546,3 +549,51 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				"return_scene": "huaiyin_town",
 				"return_pos": _p(2210, 800)
 			})
+
+# Work in the original 560 px facade coordinates, including on the 2x art.
+# These details inherit the building's depth and fade when it hides the player.
+func _front(sp: Sprite2D, origin: Vector2, slope: float) -> Node2D:
+	var front := Node2D.new()
+	var ratio := sp.texture.get_width() / 560.0
+	front.transform = Transform2D(Vector2(1, slope) * ratio, Vector2.DOWN * ratio, sp.offset + origin * ratio)
+	sp.add_child(front)
+	return front
+
+func _panel(parent: Node2D, rect: Rect2, tint: Color) -> void:
+	var piece := Polygon2D.new()
+	piece.polygon = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	piece.color = tint
+	parent.add_child(piece)
+
+func _hang_wine_banner(tavern: Sprite2D) -> void:
+	# Retain the original pole, piping and tassels. Replace the tea lettering.
+	var cloth := _front(tavern, Vector2(513, 184), 0.41)
+	_panel(cloth, Rect2(0, 0, 31, 56), Color("77241b"))
+	_panel(cloth, Rect2(1, 1, 29, 53), Color("af3925"))
+	for y in [4, 49]:
+		_panel(cloth, Rect2(2, y, 27, 1), Color("e3b365"))
+	_wine_character(cloth, Vector2.ZERO)
+
+func _wine_character(parent: Node2D, offset: Vector2) -> void:
+	var ink := Label.new()
+	ink.position = offset
+	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink.text = "酒"
+	ink.size = Vector2(31, 54)
+	ink.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ink.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ink.add_theme_font_override("font", UITheme.get_title_font())
+	ink.add_theme_font_size_override("font_size", 26)
+	ink.add_theme_color_override("font_color", Color("ffedbc"))
+	ink.add_theme_color_override("font_outline_color", Color("5f2119"))
+	ink.add_theme_constant_override("outline_size", 2)
+	parent.add_child(ink)
+
+func _open_courtyard_gate(home: Sprite2D) -> void:
+	# Open just the left leaf. Leave the original lintel, right ring and sill.
+	var jamb := _front(home, Vector2(346, 318), -0.5)
+	_panel(jamb, Rect2(0, 0, 30, 101), Color("221914"))
+	_panel(jamb, Rect2(1, 8, 25, 87), Color("342920"))
+	_panel(jamb, Rect2(1, 10, 5, 85), Color("503524"))
+	_panel(jamb, Rect2(0, 95, 30, 5), Color("766049"))
+	_panel(jamb, Rect2(0, 99, 30, 1), Color("bc9569"))
