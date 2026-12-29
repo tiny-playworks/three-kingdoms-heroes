@@ -38,7 +38,7 @@ var hovered_cell: Vector2i = Vector2i(-1, -1)
 
 # battle_phase: intro | player_input | animating | enemy_turn | victory | defeat | retreated
 var battle_phase: String = "intro"
-# idle | main_menu | submenu_skill | submenu_item | move_select | target_select
+# idle | main_menu | submenu_skill | submenu_item | confirm_retreat | move_select | target_select
 var input_mode := "idle"
 var _menu_anchor := Vector2.ZERO
 var _inspected_uid := ""
@@ -65,7 +65,6 @@ var _mode_hint_lbl: Label
 var _cmd_menu_panel: PanelContainer
 var _cmd_menu_vbox: VBoxContainer
 var _cmd_buttons: Array[Button] = []
-var _cmd_focus_idx: int = 0
 
 var _submenu_panel: PanelContainer
 var _submenu_title: Label
@@ -73,7 +72,6 @@ var _target_step: Label
 var _submenu_vbox: VBoxContainer
 var _submenu_desc_lbl: Label
 var _submenu_buttons: Array[Button] = []
-var _submenu_focus_idx: int = 0
 var _hover_path_cells: Array[Vector2i] = []
 
 var _result_modal: PanelContainer
@@ -558,6 +556,7 @@ func _build_ui() -> void:
 	mid_hint_box.add_theme_constant_override("separation", 2)
 	_inspector.add_child(mid_hint_box)
 	_target_step = Label.new()
+	_target_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_step.add_theme_font_size_override("font_size", 15)
 	_target_step.add_theme_color_override("font_color", Color("24544b"))
 	_target_step.hide()
@@ -634,6 +633,7 @@ func _build_ui() -> void:
 	sub_hdr.add_child(_submenu_title)
 
 	var sub_back := Button.new()
+	sub_back.focus_mode = Control.FOCUS_NONE
 	sub_back.text = "◀ 返回"
 	sub_back.custom_minimum_size = Vector2(68, 26)
 	sub_back.add_theme_font_size_override("font_size", 12)
@@ -719,6 +719,7 @@ func _build_ui() -> void:
 
 	_mode_badge_lbl = Label.new()
 	_mode_badge_lbl.text = "【主指令】"
+	_mode_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_badge_lbl.add_theme_font_override("font", UITheme.get_title_font())
 	_mode_badge_lbl.add_theme_font_size_override("font_size", 14)
 	_mode_badge_lbl.add_theme_color_override("font_color", Color(0.56, 0.18, 0.10))
@@ -845,10 +846,13 @@ func set_minimap_collapsed(collapsed: bool) -> void:
 			_minimap_panel.position = Vector2(1092, 486)
 
 func focus_cell_from_minimap(c: Vector2i) -> void:
+	if battle_phase != "player_input" or _dialogue.is_open():
+		return
 	if c.x < 0 or c.y < 0 or c.x >= GRID_W or c.y >= GRID_H:
 		return
 	minimap_focus_cell = c
-	if input_mode == "target_select" and battle_phase == "player_input":
+	if input_mode in ["target_select", "move_select"]:
+		AudioManager.play_sfx("click")
 		_point_at_cell(c)
 		return
 	hovered_cell = c
@@ -911,11 +915,11 @@ func _play_route_intro() -> void:
 	if battle_mode == "tutorial":
 		_dialogue.start_dialogue([
 			{"speaker": "左慈", "title": "云谷演武指点", "portrait": p_zuoci,
-			 "text": "{player_name}，临阵较技贵在审度先后：走动步数与不同招式皆会左右顶部行动顺位。选好移动、招式、道具、待机或休息——若遇强敌不敌，亦可「撤退」保命。"},
+			 "text": "{player_name}，先点金色地格走近木桩。点自己或按右键叫出指令，选「攻击」再挑一招。看准木桩脚下的准星，点下去才出手。"},
 			{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
-			 "text": "明白了！我先拿眼前这座演武木桩试试手，熟悉顺位变化后再出谷游历！"}
+			 "text": "我看见上头的顺位了。多走几步，或是换一记重招，下回轮到我就得晚些。"}
 		])
-		_add_log("【云谷演武】击破演武木桩或随时点击「撤退」均可结束试招返回观星台。")
+		_add_log("【云谷演武】击破木桩或选择「结束演武」并确认，即可返回观星台。")
 		return
 	var lines: Array = []
 	if GameState.route_choice == "diplomacy":
@@ -1129,40 +1133,53 @@ func _update_hover_inspector(c: Vector2i) -> void:
 			_set_mode_prompt("【火油桶】", "引爆波及周 1 格：灼伤 36 · 时序 +38")
 		return
 	if input_mode == "target_select":
-		var sk := DataRegistry.get_skill(selected_skill_id)
-		_preview_skill(sk, c)
-		var sk_name := String(sk.get("name", selected_skill_id))
-		var rng := int(sk.get("range", 1))
-		var ttype := String(sk.get("target_type", "enemy"))
-		if ttype in ["self_aoe", "ally_aoe"]:
-			var count := _skill_targets(units, current_unit, sk, current_unit.cell).size()
-			_set_mode_prompt("【%s · 波及 %d 人】" % [sk_name, count], "点击自身施放" if count > 0 else "范围内无目标")
-			return
-		var d := BattleAI.manhattan(current_unit["cell"], c)
-		if not u.is_empty():
-			var valid_team := (ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally")
-			if valid_team and d <= rng:
-				if ttype == "enemy":
-					var est := _estimate_skill_damage(current_unit, sk, u, units)
-					var lethal := " ★可击破" if est >= int(u["hp"]) else ""
-					_set_mode_prompt("【%s · 预计伤害 %d%s】" % [String(u["name"]), est, lethal], "血 %d/%d · 防 %d · 速 %d" % [
-						int(u["hp"]), int(u["max_hp"]), int(u["def"]), int(round(TimelineEngine.get_effective_speed(u)))
-					])
-				else:
-					_set_mode_prompt("【援护 · %s】" % String(u["name"]), "血 %d/%d · 蓝 %d/%d" % [
-						int(u["hp"]), int(u["max_hp"]), int(u["mp"]), int(u["max_mp"])
-					])
-				return
-			_refresh_status_strip(u)
-			return
-		elif ttype == "enemy" and fire_barrels.has(c) and d <= rng:
-			_set_mode_prompt("【引爆火油桶】", "周 1 格敌军灼伤 36 · 时序 +38")
-			return
+		_update_target_prompt(c, u)
 		return
 	if not u.is_empty():
 		_refresh_status_strip(u)
 	elif fire_barrels.has(c):
 		_set_mode_prompt("【火油桶】", "引爆波及周 1 格：灼伤 36 · 时序 +38")
+
+func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
+	var sk := DataRegistry.get_skill(selected_skill_id)
+	var kind := String(sk.get("target_type", "enemy"))
+	var targets := _legal_targets()
+	if targets.is_empty():
+		_update_timeline_ui(0, 0, false)
+		_preview_lbl.text = "还未出招 · 可返回换招或调整站位"
+		_set_mode_prompt("范围内没有可选目标", "按 Esc 换招，再按一次返回指令。")
+		return
+	_preview_skill(sk, c)
+	if kind in ["self_aoe", "ally_aoe"]:
+		var count := _skill_targets(units, current_unit, sk, current_unit.cell).size()
+		var team := "友军" if kind == "ally_aoe" else "敌军"
+		_set_mode_prompt("以自身为中心 · %s %d 人" % [team, count],
+			"点击自己或按回车施放。" if c == current_unit.cell else "请点自己，或用方向键选回自身。")
+		return
+	var index := targets.find(c)
+	if index < 0:
+		var who := "友军" if kind == "ally" else "敌军或火油桶"
+		var hint := "请选择%s" % who
+		if not u.is_empty() and u.team != kind:
+			hint = "这招只能选择%s" % who
+		elif not u.is_empty() or (kind == "enemy" and fire_barrels.has(c)):
+			hint = "超出射程 · 相距 %d 格 / 射程 %d 格" % [BattleAI.manhattan(current_unit.cell, c), sk.get("range", 1)]
+		_set_mode_prompt(hint, "点准星或按方向键选目标，回车确认。")
+		return
+	var controls := "%d/%d　方向键切换 · 点击或回车" % [index + 1, targets.size()]
+	if fire_barrels.has(c):
+		var hits := 0
+		for unit in units:
+			if _in_blast(unit, c):
+				hits += 1
+		_set_mode_prompt("油桶 · 波及 %d 人 · 伤 36 / 时序 +38" % hits, controls)
+	elif kind == "ally":
+		_set_mode_prompt("援护 %s · 血 %d/%d · 蓝 %d/%d" % [u.name, u.hp, u.max_hp, u.mp, u.max_mp], controls)
+	else:
+		var damage := _estimate_skill_damage(current_unit, sk, u, units)
+		var lethal := " · 可击破" if damage >= int(u.hp) else ""
+		var stats := "血 %d/%d · 防 %d · 速 %d" % [u.hp, u.max_hp, u.def, int(round(TimelineEngine.get_effective_speed(u)))]
+		_set_mode_prompt("%s · 预计伤 %d%s" % [u.name, damage, lethal], stats + "\n" + controls)
 
 func _enter_move_ready() -> void:
 	input_mode = "move_select"
@@ -1183,6 +1200,7 @@ func _idle_board() -> void:
 	_redraw_grid()
 
 func _hide_action_menus() -> void:
+	minimap_focus_cell = Vector2i(-1, -1)
 	_inspector.hide()
 	_actor_panel.hide()
 	if _cmd_menu_panel:
@@ -1244,7 +1262,31 @@ func _item_delay(item_id: String) -> int:
 	push_error("Missing battle item delay: " + item_id)
 	return TimelineEngine.BASE_SIM_DELAY
 
+# The focused button owns both the forecast and keyboard confirmation.
+# A second index can drift when the player swaps between pointer and keys.
+func _focus_menu(buttons: Array[Button], preferred: int) -> void:
+	var outline := StyleBoxFlat.new()
+	outline.draw_center = false
+	outline.border_color = Color("ffe8a1")
+	outline.set_border_width_all(2)
+	outline.set_corner_radius_all(4)
+	for button in buttons:
+		button.add_theme_stylebox_override("focus", outline)
+		button.gui_input.connect(_focus_on_motion.bind(button))
+	if not buttons.is_empty():
+		buttons[preferred].grab_focus()
+
+func _focus_on_motion(event: InputEvent, button: Button) -> void:
+	# A menu reopening beneath a stationary mouse must keep its restored row.
+	if not event is InputEventMouseMotion or event.relative == Vector2.ZERO:
+		return
+	if button.disabled:
+		get_viewport().gui_release_focus()
+	elif not button.has_focus():
+		button.grab_focus()
+
 func _open_main_menu() -> void:
+	var previous := input_mode
 	_inspector.hide()
 	_actor_panel.hide()
 	input_mode = "main_menu"
@@ -1269,7 +1311,6 @@ func _open_main_menu() -> void:
 	b_move.custom_minimum_size = Vector2(162, 32)
 	b_move.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_move.add_theme_font_size_override("font_size", 14)
-	b_move.mouse_entered.connect(func(): _preview_basic_attack(0))
 	b_move.focus_entered.connect(func(): _preview_basic_attack(0))
 	b_move.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -1288,7 +1329,6 @@ func _open_main_menu() -> void:
 	b_atk.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_atk.add_theme_font_size_override("font_size", 14)
 	UITheme.style_crimson_button(b_atk)
-	b_atk.mouse_entered.connect(func(): _preview_basic_attack(moved_steps_this_turn))
 	b_atk.focus_entered.connect(func(): _preview_basic_attack(moved_steps_this_turn))
 	b_atk.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -1304,7 +1344,6 @@ func _open_main_menu() -> void:
 	b_item.custom_minimum_size = Vector2(162, 32)
 	b_item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_item.add_theme_font_size_override("font_size", 14)
-	b_item.mouse_entered.connect(_preview_first_item)
 	b_item.focus_entered.connect(_preview_first_item)
 	b_item.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -1319,7 +1358,6 @@ func _open_main_menu() -> void:
 	b_wait.custom_minimum_size = Vector2(162, 32)
 	b_wait.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_wait.add_theme_font_size_override("font_size", 14)
-	b_wait.mouse_entered.connect(func(): _preview_skill(DataRegistry.get_skill("rest_wait")))
 	b_wait.focus_entered.connect(func(): _preview_skill(DataRegistry.get_skill("rest_wait")))
 	b_wait.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -1335,7 +1373,6 @@ func _open_main_menu() -> void:
 	b_rest.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_rest.add_theme_font_size_override("font_size", 14)
 	UITheme.style_jade_button(b_rest)
-	b_rest.mouse_entered.connect(func(): _preview_skill(DataRegistry.get_skill("combat_rest")))
 	b_rest.focus_entered.connect(func(): _preview_skill(DataRegistry.get_skill("combat_rest")))
 	b_rest.pressed.connect(func():
 		AudioManager.play_sfx("click")
@@ -1349,23 +1386,33 @@ func _open_main_menu() -> void:
 	b_retreat.custom_minimum_size = Vector2(162, 32)
 	b_retreat.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b_retreat.add_theme_font_size_override("font_size", 14)
+	b_retreat.focus_entered.connect(func():
+		_update_timeline_ui(0, 0, false)
+		_preview_lbl.text = "结束演武，返回云谷" if battle_mode == "tutorial" else "撤离战场，返回遭遇地点"
+	)
 	if is_story_battle:
 		b_retreat.text = "6. 撤退（禁用）"
 		b_retreat.disabled = true
 		b_retreat.tooltip_text = "乡亲与粮车仍在黑风寨手中，本场剧情战不可撤退。"
 	else:
-		b_retreat.text = "6. 撤  退"
+		b_retreat.text = "6. 结束演武 ▸" if battle_mode == "tutorial" else "6. 撤  退 ▸"
 		b_retreat.pressed.connect(func():
 			AudioManager.play_sfx("click")
-			_execute_retreat()
+			_open_retreat_confirmation()
 		)
 	_cmd_menu_vbox.add_child(b_retreat)
 	_cmd_buttons.append(b_retreat)
 
 	_position_vertical_menu()
 	_cmd_menu_panel.visible = true
-	_cmd_focus_idx = 0
-	_preview_basic_attack(moved_steps_this_turn)
+	var preferred := 0
+	if previous == "submenu_skill" or moved_steps_this_turn > 0:
+		preferred = 1
+	if previous == "submenu_item":
+		preferred = 2
+	elif previous == "confirm_retreat":
+		preferred = 5
+	_focus_menu(_cmd_buttons, preferred)
 	_redraw_grid()
 
 func _position_submenu() -> void:
@@ -1433,21 +1480,46 @@ func _make_submenu_entry_button(ic: HanIconBadge, title_txt: String, badge_txt: 
 	vb.add_child(s_lbl)
 	return btn
 
-func _open_skill_submenu() -> void:
+func _prepare_submenu(mode: String, title: String) -> void:
 	_hover_path_cells.clear()
-	input_mode = "submenu_skill"
-	_cmd_menu_panel.visible = false
-	_submenu_title.text = "① 选招式 → ② 选目标"
+	hovered_cell = Vector2i(-1, -1)
+	minimap_focus_cell = Vector2i(-1, -1)
+	input_mode = mode
+	_cmd_menu_panel.hide()
+	_submenu_title.text = title
 	for c in _submenu_vbox.get_children():
 		_submenu_vbox.remove_child(c)
 		c.queue_free()
 	_submenu_buttons.clear()
 
+func _open_retreat_confirmation() -> void:
+	var tutorial := battle_mode == "tutorial"
+	_prepare_submenu("confirm_retreat", "结束演武？" if tutorial else "撤离战场？")
+	_submenu_desc_lbl.text = "返回云谷观星台，结束本次试招。" if tutorial else "全队返回遭遇地点，获得 14 步避敌保护。"
+	var stay := Button.new()
+	stay.text = "继续战斗"
+	stay.pressed.connect(_open_main_menu)
+	var leave := Button.new()
+	leave.text = "结束演武" if tutorial else "确认撤退"
+	UITheme.style_crimson_button(leave)
+	leave.pressed.connect(_execute_retreat)
+	for button: Button in [stay, leave]:
+		button.custom_minimum_size = Vector2(248, 36)
+		_submenu_vbox.add_child(button)
+		_submenu_buttons.append(button)
+	_submenu_panel.show()
+	_focus_menu(_submenu_buttons, 0)
+	_position_submenu()
+	_redraw_grid()
+
+func _open_skill_submenu() -> void:
+	var restore := selected_skill_id if input_mode == "target_select" else "basic_attack"
+	var preferred := 0
+	_prepare_submenu("submenu_skill", "① 选招式 → ② 选目标")
 	var skill_list: Array[String] = ["basic_attack"]
 	for sid in current_unit.get("equipped_active", []):
 		skill_list.append(String(sid))
 
-	var first_desc := ""
 	for sid in skill_list:
 		var sk := DataRegistry.get_skill(sid)
 		if sk.is_empty():
@@ -1461,51 +1533,39 @@ func _open_skill_submenu() -> void:
 		var badge := "蓝 %d" % mp_cost if mp_cost > 0 else "无耗"
 		var icon_badge := HanIconBadge.for_skill(sk, 28.0)
 		var desc_s := String(sk.get("description", "常规兵器出招。"))
-		if first_desc == "":
-			first_desc = desc_s
 		var accent := "jade" if (ttype == "ally" or ttype == "ally_aoe") else ("crimson" if sid != "basic_attack" else "")
 		var btn := _make_submenu_entry_button(icon_badge, String(sk.get("name", sid)), badge, "耗时 %d  ·  %s" % [delay_v, rng_str], int(current_unit["mp"]) < mp_cost, accent)
-		btn.mouse_entered.connect(func():
-			selected_skill_id = sid
-			if _submenu_desc_lbl:
-				_submenu_desc_lbl.text = desc_s
-			_preview_skill(sk)
-			_redraw_grid()
-		)
+		if sid == restore and not btn.disabled:
+			preferred = _submenu_buttons.size()
+		if btn.disabled:
+			btn.tooltip_text = "内力不足，还差 %d 点。%s" % [mp_cost - int(current_unit.mp), desc_s]
 		btn.focus_entered.connect(func():
 			selected_skill_id = sid
-			if _submenu_desc_lbl:
-				_submenu_desc_lbl.text = desc_s
+			var count := _legal_targets().size()
+			var summary := "射程内无目标"
+			if count > 0:
+				if ttype in ["self_aoe", "ally_aoe"]:
+					summary = "点自身 · 波及 %d 人" % _skill_targets(units, current_unit, sk, current_unit.cell).size()
+				else:
+					summary = "可选目标 %d" % count
+			_submenu_desc_lbl.text = "%s　%s" % [summary, desc_s]
 			_preview_skill(sk)
 			_redraw_grid()
 		)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
-			selected_skill_id = sid
 			_enter_target_select(sid)
 		)
 		_submenu_vbox.add_child(btn)
 		_submenu_buttons.append(btn)
 
-	if _submenu_desc_lbl:
-		_submenu_desc_lbl.text = first_desc
-	_position_submenu()
 	_submenu_panel.visible = true
-	_submenu_focus_idx = 0
-	if not _submenu_buttons.is_empty():
-		_submenu_buttons[0].grab_focus()
+	_focus_menu(_submenu_buttons, preferred)
+	_position_submenu()
 	_redraw_grid()
 
 func _open_item_submenu() -> void:
-	_hover_path_cells.clear()
-	input_mode = "submenu_item"
-	_cmd_menu_panel.visible = false
-	_submenu_title.text = "战中道具"
-	for c in _submenu_vbox.get_children():
-		_submenu_vbox.remove_child(c)
-		c.queue_free()
-	_submenu_buttons.clear()
-
+	_prepare_submenu("submenu_item", "战中道具")
 	var first_desc := "行囊中暂无战中可用道具。"
 	for cfg in BATTLE_ITEMS:
 		var iid := String(cfg["id"])
@@ -1521,7 +1581,6 @@ func _open_item_submenu() -> void:
 			if _submenu_desc_lbl:
 				_submenu_desc_lbl.text = desc_s
 			_update_timeline_ui(moved_steps_this_turn, int(cfg["delay"]), true, String(cfg["name"]))
-		btn.mouse_entered.connect(preview_item)
 		btn.focus_entered.connect(preview_item)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
@@ -1543,9 +1602,7 @@ func _open_item_submenu() -> void:
 		_submenu_desc_lbl.text = first_desc
 	_position_submenu()
 	_submenu_panel.visible = true
-	_submenu_focus_idx = 0
-	if not _submenu_buttons.is_empty():
-		_submenu_buttons[0].grab_focus()
+	_focus_menu(_submenu_buttons, 0)
 	_redraw_grid()
 
 func _enter_move_select(with_commands := false) -> void:
@@ -1566,9 +1623,10 @@ func _enter_target_select(skill_id: String) -> void:
 	_hide_action_menus()
 	var sk := DataRegistry.get_skill(skill_id)
 	_target_step.text = "② 选目标 · %s　右键/Esc 换招" % sk.get("name", "攻击")
-	hovered_cell = Vector2i(-1, -1)
-	_point_at_cell(current_unit.cell if sk.get("target_type") in ["self_aoe", "ally_aoe"] else Vector2i(-1, -1))
-	_redraw_grid()
+	var targets := _legal_targets()
+	# Focus one legal cell without spending the turn. Area skills have just
+	# the caster as their confirmation cell. Barrels follow actual units.
+	_point_at_cell(targets[0] if not targets.is_empty() else Vector2i(-1, -1))
 
 func _undo_move() -> void:
 	current_unit["cell"] = turn_start_cell
@@ -1735,6 +1793,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var c := _pointer_cell(event.position)
 		if input_mode == "target_select":
+			if c != hovered_cell:
+				_point_at_cell(c)
 			_confirm_cell(c)
 		elif moved_steps_this_turn == 0 and input_mode in ["move_select", "main_menu"] and reachable_cells.has(c) and c != current_unit.cell and _get_unit_at_cell(c).is_empty():
 			# Immediate click-to-move on any highlighted reachable tile!
@@ -1766,7 +1826,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _pointer_cell(point: Vector2) -> Vector2i:
 	var pt := make_canvas_position_local(point)
 	var tile := screen_to_cell(pt)
-	if input_mode == "move_select" and moved_steps_this_turn == 0 and reachable_cells.has(tile) and _get_unit_at_cell(tile).is_empty():
+	if input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0 and reachable_cells.has(tile) and _get_unit_at_cell(tile).is_empty():
 		return tile
 	if not _get_unit_at_cell(tile).is_empty() or fire_barrels.has(tile):
 		return tile
@@ -1787,7 +1847,7 @@ func _back_or_open(at: Vector2, right_click: bool) -> void:
 		"target_select":
 			AudioManager.play_sfx("click")
 			_open_skill_submenu()
-		"submenu_skill", "submenu_item":
+		"submenu_skill", "submenu_item", "confirm_retreat":
 			AudioManager.play_sfx("click")
 			_open_main_menu()
 		"main_menu":
@@ -1837,11 +1897,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if input_mode in ["move_select", "target_select"]:
 		if accept:
-			_confirm_cell(hovered_cell)
+			if input_mode == "move_select" and (hovered_cell == current_unit.cell or not astar.region.has_point(hovered_cell)):
+				_menu_anchor = cell_to_screen(current_unit.cell)
+				_open_main_menu()
+			else:
+				_confirm_cell(hovered_cell)
 		elif input_mode == "target_select":
 			var choices := _legal_targets()
 			if choices.is_empty():
-				_set_mode_prompt("【暂无目标】", "射程内没有可选目标，按 Esc 返回招式单。")
 				return
 			var at := choices.find(hovered_cell)
 			var idx := (0 if forward else -1) if at < 0 else posmod(at + (1 if forward else -1), choices.size())
@@ -1853,7 +1916,7 @@ func _input(event: InputEvent) -> void:
 				KEY_S, KEY_DOWN: delta = Vector2i.DOWN
 				KEY_A, KEY_LEFT: delta = Vector2i.LEFT
 				KEY_D, KEY_RIGHT: delta = Vector2i.RIGHT
-			var start: Vector2i = hovered_cell if hovered_cell.x >= 0 else current_unit.cell
+			var start: Vector2i = hovered_cell if astar.region.has_point(hovered_cell) else current_unit.cell
 			var dest := start + delta
 			if astar.region.has_point(dest):
 				_point_at_cell(dest)
@@ -1862,7 +1925,11 @@ func _input(event: InputEvent) -> void:
 	var buttons := _cmd_buttons if main else _submenu_buttons
 	if buttons.is_empty():
 		return
-	var index := _cmd_focus_idx if main else _submenu_focus_idx
+	var focus := get_viewport().gui_get_focus_owner()
+	var index := buttons.find(focus) if focus is Button else -1
+	if index < 0:
+		buttons[0].grab_focus()
+		return
 	if accept:
 		if not buttons[index].disabled:
 			buttons[index].pressed.emit()
@@ -1870,10 +1937,6 @@ func _input(event: InputEvent) -> void:
 	for i in buttons.size():
 		index = posmod(index + (1 if forward else -1), buttons.size())
 		if not buttons[index].disabled:
-			if main:
-				_cmd_focus_idx = index
-			else:
-				_submenu_focus_idx = index
 			buttons[index].grab_focus()
 			return
 
@@ -1886,19 +1949,8 @@ func _point_at_cell(c: Vector2i) -> void:
 	_update_hover_inspector(c)
 	var u := _get_unit_at_cell(c)
 	if input_mode == "target_select":
-		var sk := DataRegistry.get_skill(selected_skill_id)
-		var ttype := String(sk.get("target_type", "enemy"))
-		var is_aoe := ttype in ["self_aoe", "ally_aoe"]
-		var in_rng := BattleAI.manhattan(current_unit.cell, c) <= int(sk.get("range", 1))
-		var valid_u := not u.is_empty() and in_rng and ((ttype == "enemy" and String(u["team"]) == "enemy") or (ttype == "ally" and String(u["team"]) == "ally"))
-		var valid_barrel := ttype == "enemy" and fire_barrels.has(c) and in_rng
 		_inspector.show()
 		_actor_panel.hide()
-		if _legal_targets().is_empty():
-			_set_mode_prompt("当前没有可选目标", "换用其他招式，或返回后调整站位。")
-		elif not (is_aoe or valid_u or valid_barrel):
-			var who := "友军" if ttype == "ally" else "敌方"
-			_set_mode_prompt("点击带瞄准标记的%s目标" % who, "方向键切换目标，回车确认。")
 	elif input_mode in ["move_select", "idle"]:
 		if not u.is_empty():
 			_actor_panel.visible = true
@@ -1968,10 +2020,8 @@ func _move_unit_visual(u: Dictionary, dest: Vector2i, steps: int) -> void:
 		return
 	var allied: bool = u.team == "ally"
 	if allied:
-		battle_phase = "animating"
 		moved_steps_this_turn = steps
-	_hide_action_menus()
-	_redraw_grid()
+		_begin_player_action()
 	var node: Node2D = unit_nodes[String(u["uid"])]
 	var ds: DirectionalSprite2D = node.get_node("DirSprite")
 	ds.set_anim_state("walk")
@@ -1995,8 +2045,7 @@ func _use_balm_on_self() -> void:
 func _use_healing_item(item_id: String, item_name: String, heal: int) -> void:
 	if not GameState.remove_item(item_id, 1):
 		return
-	battle_phase = "animating"
-	_hide_action_menus()
+	_begin_player_action()
 	current_unit["hp"] = mini(int(current_unit["max_hp"]), int(current_unit["hp"]) + heal)
 	_refresh_unit_visual(current_unit)
 	_spawn_floating_text(cell_to_screen(current_unit["cell"]) - Vector2(0, 80), "+%d 气血" % heal, Color(0.45, 0.98, 0.56))
@@ -2008,8 +2057,7 @@ func _use_healing_item(item_id: String, item_name: String, heal: int) -> void:
 func _use_mp_item(item_id: String, item_name: String, mp_gain: int) -> void:
 	if not GameState.remove_item(item_id, 1):
 		return
-	battle_phase = "animating"
-	_hide_action_menus()
+	_begin_player_action()
 	current_unit["mp"] = mini(int(current_unit["max_mp"]), int(current_unit["mp"]) + mp_gain)
 	_refresh_unit_visual(current_unit)
 	_spawn_floating_text(cell_to_screen(current_unit["cell"]) - Vector2(0, 80), "+%d 内力" % mp_gain, Color(0.48, 0.82, 1.0))
@@ -2018,9 +2066,14 @@ func _use_mp_item(item_id: String, item_name: String, mp_gain: int) -> void:
 	await get_tree().create_timer(0.30).timeout
 	_advance_to_next_turn()
 
-func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
+func _begin_player_action() -> void:
 	battle_phase = "animating"
 	_hide_action_menus()
+	_update_timeline_ui(0, 0, false)
+	_redraw_grid()
+
+func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
+	_begin_player_action()
 	var sk := DataRegistry.get_skill(skill_id)
 	var mp_cost := int(sk.get("mp_cost", 0))
 	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
@@ -2207,9 +2260,7 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 	var heavy := sound_family == "hammer"
 	var physical := float(sk.get("power_mult", 0.0)) > 0.0
 	var forward := origin.direction_to(aim)
-	_set_mode_prompt("【%s】" % sk_name, "%s 出招" % attacker.name)
-	_update_timeline_ui(0, 0, false)
-	_redraw_grid()
+	_preview_lbl.text = "%s · %s" % [attacker.name, sk_name]
 	# Keep a foreground ally's nameplate out of the action in stacked rows.
 	var obscuring: Array[Node2D] = []
 	var labels: Array[Control] = []
@@ -2813,17 +2864,26 @@ func _redraw_grid() -> void:
 		_minimap_view.queue_redraw()
 
 func _draw_tactical_grid() -> void:
+	if battle_phase != "player_input" or current_unit.is_empty():
+		return
 	var sk := DataRegistry.get_skill(selected_skill_id)
 	var sk_range := int(sk.get("range", 1))
 	var sk_aoe := int(sk.get("aoe_radius", 0))
 	var ttype := String(sk.get("target_type", "enemy"))
 	var hx := STEP_X * 0.48
 	var hy := STEP_Y * 0.48
-	var is_player_turn := (battle_phase == "player_input" and not current_unit.is_empty())
+	var aiming := input_mode in ["target_select", "submenu_skill"]
+	var radius := sk_aoe if ttype in ["self_aoe", "ally_aoe"] else sk_range
+	var moving := input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0
 
 	for y in range(GRID_H):
 		for x in range(GRID_W):
 			var c := Vector2i(x, y)
+			var dist_from_cur := BattleAI.manhattan(current_unit.cell, c)
+			var in_range := aiming and dist_from_cur <= radius
+			var movable := moving and reachable_cells.has(c)
+			if not in_range and not movable and c != current_unit.cell and c != minimap_focus_cell:
+				continue
 			var ctr := cell_to_screen(c)
 			var poly := PackedVector2Array([
 				ctr - hx - hy,
@@ -2835,7 +2895,6 @@ func _draw_tactical_grid() -> void:
 			var fill_col := Color(0.96, 0.92, 0.78, 0.13)
 			var line_col := Color(0.28, 0.21, 0.14, 0.36)
 			var line_w := 1.2
-			var is_valid_target_cell := false
 
 			if fire_barrels.has(c):
 				fill_col = Color(0.95, 0.44, 0.14, 0.36)
@@ -2843,13 +2902,12 @@ func _draw_tactical_grid() -> void:
 				line_w = 2.0
 			elif obstacles.has(c):
 				fill_col = Color(0.20, 0.16, 0.12, 0.24)
-			elif is_player_turn:
-				var dist_from_cur := BattleAI.manhattan(current_unit["cell"], c)
-				if input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0 and reachable_cells.has(c) and c != current_unit["cell"]:
-					fill_col = Color(0.14, 0.68, 0.58, 0.36)
-					line_col = Color(0.68, 1.0, 0.92, 0.88)
+			else:
+				if movable and c != current_unit.cell:
+					fill_col = Color(0.98, 0.73, 0.20, 0.32)
+					line_col = Color(1.0, 0.87, 0.45, 0.86)
 					line_w = 2.0
-				elif input_mode == "target_select" or input_mode == "submenu_skill":
+				elif in_range:
 					if ttype == "self_aoe" and dist_from_cur <= sk_aoe and dist_from_cur >= 1:
 						fill_col = Color(0.88, 0.26, 0.18, 0.36)
 						line_col = Color(1.0, 0.68, 0.42, 0.90)
@@ -2871,10 +2929,12 @@ func _draw_tactical_grid() -> void:
 					line_col = Color(1.0, 0.99, 0.84, 1.0)
 					line_w = 2.8
 
-			if is_player_turn and input_mode in ["target_select", "submenu_skill"]:
-				is_valid_target_cell = _can_target(c)
-			elif not (is_player_turn and input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0 and reachable_cells.has(c)) and not fire_barrels.has(c) and c != current_unit.get("cell") and c != minimap_focus_cell:
-				continue
+			var is_valid_target_cell := in_range and _can_target(c)
+			var focused := is_valid_target_cell and input_mode == "target_select" and c == hovered_cell
+			if focused:
+				fill_col.a = 0.66
+				line_col = Color("fff4bc")
+				line_w = 3.5
 			_grid_overlay.draw_colored_polygon(poly, fill_col)
 			var closed := poly.duplicate()
 			closed.append(poly[0])
@@ -2887,9 +2947,15 @@ func _draw_tactical_grid() -> void:
 				var inner := PackedVector2Array([
 					ctr - ihx - ihy, ctr + ihx - ihy, ctr + ihx + ihy, ctr - ihx + ihy, ctr - ihx - ihy
 				])
-				var rcol := Color(1.0, 0.92, 0.34, 0.96) if ttype == "enemy" else Color(0.74, 1.0, 0.84, 0.96)
+				var rcol := Color(1.0, 0.92, 0.34, 0.96) if ttype in ["enemy", "self_aoe"] else Color(0.74, 1.0, 0.84, 0.96)
 				_grid_overlay.draw_polyline(inner, rcol, 2.4)
 				_grid_overlay.draw_arc(ctr, 18.0, 0.0, TAU, 24, rcol, 2.2)
+				if focused:
+					# Outside the feet so a large sprite cannot cover both pointers.
+					for side in [-1, 1]:
+						var tip := ctr + Vector2(42 * side, 0)
+						var wing := Vector2(12 * side, 8)
+						_grid_overlay.draw_colored_polygon(PackedVector2Array([tip, tip + wing, tip + Vector2(wing.x, -wing.y)]), Color("fff4bc"))
 
 			if c == minimap_focus_cell:
 				_grid_overlay.draw_arc(ctr, 28.0, 0.0, TAU, 24, Color(1.0, 0.92, 0.34, 0.92), 2.8)
@@ -2906,7 +2972,7 @@ func _draw_tactical_grid() -> void:
 			_draw_iso_ellipse(_grid_overlay, uctr, 34.0, 16.0, Color(1.0, 0.92, 0.36, 0.95), 2.8)
 
 	# Glowing step-by-step A* path preview during move_select!
-	if is_player_turn and input_mode == "move_select" and _hover_path_cells.size() >= 2:
+	if input_mode == "move_select" and _hover_path_cells.size() >= 2:
 		var pts := PackedVector2Array()
 		for pc in _hover_path_cells:
 			pts.append(cell_to_screen(pc))
