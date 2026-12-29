@@ -10,6 +10,7 @@ const SCENES := {
 	"huaiyin_shop_interior": "res://scenes/huaiyin_shop_interior.tscn",
 	"huaiyin_forge_interior": "res://scenes/huaiyin_forge_interior.tscn",
 	"huaiyin_potter_yard": "res://scenes/huaiyin_potter_yard.tscn",
+	"huaiyin_potter_house": "res://scenes/huaiyin_potter_house.tscn",
 	"xuchang_main_street": "res://scenes/xuchang_main_street.tscn",
 	"xuchang_bookshop_interior": "res://scenes/xuchang_bookshop_interior.tscn",
 	"xuchang_granary_yard": "res://scenes/xuchang_granary_yard.tscn",

@@ -369,13 +369,16 @@ void fragment() {
 	actor.visual._sprite.material = dye
 	return record
 
-func _talk_neighbor(id: String) -> bool:
+func _talk_neighbor(id: String, follow_up: String = "") -> bool:
 	if not _locals.has(id):
 		return false
 	var local: Dictionary = _locals[id]
 	var actor: CharacterActor = local.record.node
 	var answer: String = local.after if GameState.quest_stage >= 3 and local.after != "" else local.reply
-	dialogue.start_dialogue([DialogueBox.player_line(local.question), {"speaker": actor.display_name, "text": answer}])
+	var lines := [DialogueBox.player_line(local.question), {"speaker": actor.display_name, "text": answer}]
+	if not follow_up.is_empty():
+		lines.append({"speaker": actor.display_name, "text": follow_up})
+	dialogue.start_dialogue(lines)
 	return true
 
 # Chen found one ledger in the medicine shipment. Either witness may hand it

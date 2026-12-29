@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
+const House := preload("res://scripts/world/huaiyin_potter_house.gd")
 const ORIGIN := Vector2(640, 318)
 const SPAWN := ORIGIN + Vector2(58, 173)
 const MARK := "huaiyin_potter_moon"
@@ -31,6 +32,13 @@ func _build_scene() -> void:
 	var base := _p(-94, 144)
 	var house := add_iso_building("residence", base, 0.9, make_iso_diamond(base, 103, 144), Vector2(-77, 132))
 	_use_hd(house, "residence")
+	house.texture = preload("res://assets/art_han25d/huaiyin_hd/residence_half_open_muse.webp")
+	var steps := _p(24, 155)
+	add_portal("enter_potter_house", Rect2(steps - Vector2(23, 12), Vector2(46, 24)), "缪家正屋")
+	var entrance: Dictionary = portals.back()
+	entrance.landing = steps
+	entrance.hit = Rect2(450, 260, 82, 157)
+	_mark_threshold(entrance, "↖ 正屋", Vector2(-20, -27))
 	_shade(_p(12, 133), Vector2(499, 137), -atan(0.5))
 	for i in 4:
 		var edge := (i + 1) * 72
@@ -76,18 +84,31 @@ func _rail(at: Vector2, along_v: bool) -> void:
 	_facades.append(rail)
 
 func _on_portal_entered(id: String) -> void:
-	if id == "exit_to_town":
+	if id == "enter_potter_house":
+		GameState.player_dir = "NW"
+		SceneRouter.enter_subscene("huaiyin_potter_house", House.arrival(), "huaiyin_potter_yard", House.YARD_RETURN, "SE", "house_steps")
+	elif id == "exit_to_town":
 		SceneRouter.leave_subscene("huaiyin_town", street_return(), "SE")
+
+func _ask_about_rack() -> void:
+	if not turned():
+		_talk_neighbor("potter_daughter")
+		return
+	var reply := "我小时候照着爹的手比划，按歪了。他舍不得抹掉，后来每只大碗都让我按一下。"
+	if GameState.quest_stage >= 3:
+		reply = "赶车的大叔认得我的月牙，今早喝完粥，特意把碗送回来给我瞧。"
+	dialogue.start_dialogue([DialogueBox.player_line("小月牙是你印的？"), {"speaker": "缪小满", "text": reply}])
 
 func _trigger_interact(id: String) -> void:
 	if id == "potter_daughter":
-		if not turned():
-			_talk_neighbor(id)
+		if House.place().is_empty():
+			_ask_about_rack()
 			return
-		var reply := "我小时候照着爹的手比划，按歪了。他舍不得抹掉，后来每只大碗都让我按一下。"
-		if GameState.quest_stage >= 3:
-			reply = "赶车的大叔认得我的月牙，今早喝完粥，特意把碗送回来给我瞧。"
-		dialogue.start_dialogue([DialogueBox.player_line("小月牙是你印的？"), {"speaker": "缪小满", "text": reply}])
+		dialogue.start_dialogue([{"speaker": "缪小满", "text": "你也想学捏陶？先把手沾湿，泥才不粘手。", "choices": [
+			{"id": "potter_guest", "label": "聊聊那只带小雀的碗"},
+			{"id": "potter_rack", "label": "问问晾架上的碗"},
+			{"id": "potter_leave", "label": "不耽搁你了"}
+		]}])
 	elif id == "potter_bowls":
 		if turned():
 			dialogue.start_dialogue([DialogueBox.player_line("碗底两弯月牙，一大一小，像两枚指甲印。")])
@@ -97,6 +118,12 @@ func _trigger_interact(id: String) -> void:
 		dialogue.start_dialogue([line])
 
 func _on_dialogue_choice(id: String) -> void:
+	if id == "potter_rack":
+		_ask_about_rack()
+		return
+	if id == "potter_guest":
+		dialogue.start_dialogue(House.ask_daughter())
+		return
 	if id != "potter_turn" or turned():
 		return
 	_rack.turn_center(true)

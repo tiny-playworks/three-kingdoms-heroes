@@ -371,12 +371,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
 				continue
 			var p: Vector2 = it.pos
-			var aim := p if it.node == null else p - Vector2(0, 35)
+			# Tall furniture can have a click point above its footprint and
+			# a guaranteed walkable approach on the exposed side.
+			var aim: Vector2 = it.get("aim", p if it.node == null else p - Vector2(0, 35))
 			var distance := world_pt.distance_to(aim)
 			if distance <= float(it.radius) and distance < closest:
 				closest = distance
 				pending_interact_id = String(it.id)
-				click_target = p + (player.position - p).normalized() * approach_distance
+				click_target = it.get("approach", p + (player.position - p).normalized() * approach_distance)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
 			get_viewport().set_input_as_handled()
@@ -419,7 +421,7 @@ func _interact_nearest() -> void:
 		var portal_id := String(action.id)
 		if portal_id.begins_with("enter_"):
 			AudioManager.play_sfx("door_open")
-		elif portal_id in ["exit_shop", "exit_forge", "exit_to_town"]:
+		elif portal_id in ["exit_shop", "exit_forge", "exit_to_town", "exit_to_yard"]:
 			AudioManager.play_sfx("door_close")
 		_on_portal_entered(action.id)
 	else:

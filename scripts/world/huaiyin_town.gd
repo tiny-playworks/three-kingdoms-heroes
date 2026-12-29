@@ -392,7 +392,7 @@ func _start_gudu() -> void:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
-	if _talk_neighbor(id):
+	if _talk_neighbor(id, PotterYard.House.father_reply() if id == "potter" else ""):
 		return
 	match id:
 		"well_bowl":

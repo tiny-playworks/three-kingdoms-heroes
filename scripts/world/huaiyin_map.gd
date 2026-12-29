@@ -68,6 +68,8 @@ func _draw() -> void:
 		var offset := Vector2(8, -6) if street else Vector2(6, 18)
 		if door.id == "enter_potter":
 			offset = Vector2(-54, 21)
+		elif door.id == "enter_potter_house":
+			offset = Vector2(-28, -10)
 		elif door.id == "go_gudu_battle":
 			offset = Vector2(-36, 20)
 		draw_string(font, p + offset, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
