@@ -97,12 +97,20 @@ func _draw_courtyard(rng: RandomNumberGenerator) -> void:
 		border.append(corner)
 		uv.append(corner / 380.0)
 	draw_colored_polygon(border, Color("eed8b4"), uv, EARTH)
-	# Fired tiles from the gate to the family steps. Bare earth on either side.
-	for row in range(-2, 3):
-		var v := 144 + row * 22
-		for col in range(-1, 9):
-			var u := col * 43 + (row & 1) * 21
-			var worn := absi(row) == 2
-			if worn and rng.randf() < 0.23:
-				continue
-			_slab(Vector2(u - v, (u + v) * 0.5), 43, worn, rng.randf(), rng, Color("c89e76"))
+	# A single inset threshold path, terminating at the two sills.
+	for row in 4:
+		var v := 103.0 + row * 22.0
+		var start := 12.0
+		while start < 287:
+			var end := minf(288, start + (24 if row % 2 and start == 12 else 46))
+			var slab := PackedVector2Array()
+			var coords := PackedVector2Array()
+			for corner in [Vector2(start,v), Vector2(end,v), Vector2(end,v+22), Vector2(start,v+22)]:
+				var pt := Vector2(corner.x-corner.y, (corner.x+corner.y)*0.5)
+				slab.append(pt)
+				coords.append(pt / 320.0)
+			draw_colored_polygon(slab, Color("c49e78").darkened(rng.randf_range(0.02, 0.12)))
+			draw_colored_polygon(slab, Color(1,1,1,0.13), coords, STONE)
+			draw_line(slab[0], slab[1], Color("796348"), 0.74, true)
+			draw_line(slab[0], slab[3], Color("796348"), 0.74, true)
+			start = end

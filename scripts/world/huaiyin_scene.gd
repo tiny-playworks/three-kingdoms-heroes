@@ -6,6 +6,7 @@ const HUAIYIN_ART := "res://assets/art_han25d/huaiyin_hd/"
 # Dedicated street assets are local to this vertical slice.
 const LOCAL_IDLE := {
 	"potter": "SW", "potter_daughter": "SW", "drug_porter": "SW",
+	"rope": "SW", "porter": "NE", "forge_master": "SW",
 	"mill": "SW", "heer": "SW", "writer": "SW", "watch_west": "NE", "axle": "SW", "loom": "SW"
 }
 var _facades: Array[Sprite2D] = []
@@ -18,6 +19,73 @@ const DistrictMap := preload("res://scripts/world/huaiyin_map.gd")
 var _map: DistrictMap
 var _speaker: CharacterActor
 var _feet: Array[Rect2] = []
+# R57: custom cursors share one hotspot. Use a different shape only for a
+# real interactable; NPCs still require E, even when clicked.
+const CURSOR_DIR := "res://assets/art_han25d/cursors/"
+const CURSOR_HOTSPOT := Vector2(6, 4)
+var _cursor_kind := ""
+var _cursor_textures := {}
+
+func _set_world_cursor(kind: String) -> void:
+	if _cursor_kind == kind:
+		return
+	_cursor_kind = kind
+	if not _cursor_textures.has(kind):
+		_cursor_textures[kind] = load(CURSOR_DIR + kind + ".png")
+	Input.set_custom_mouse_cursor(_cursor_textures[kind], Input.CURSOR_ARROW, CURSOR_HOTSPOT)
+
+func _exit_tree() -> void:
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+
+func _pointer_entity(at: Vector2) -> Dictionary:
+	var facade := {}
+	for door in portals:
+		if Rect2(door.rect).has_point(at) or (door.has("sign") and door.sign.visible and door.sign.get_rect().has_point(at)):
+			return {"door": true, "id": door.id}
+		if door.has("hit") and Rect2(door.hit).has_point(at):
+			facade = {"door": true, "id": door.id}
+	var closest := INF
+	var picked := {}
+	for it in interactables:
+		if is_instance_valid(it.node) and not it.node.visible:
+			continue
+		var pos: Vector2 = it.pos
+		var aim: Vector2 = it.get("aim", pos if it.node == null else pos - Vector2(0, 35))
+		var d := at.distance_to(aim)
+		if d <= float(it.radius) and d < closest:
+			closest = d
+			picked = it
+	return picked if not picked.is_empty() else facade
+
+func _hidden_unclaimed(id: String) -> bool:
+	if id == "shrine_scroll":
+		return not GameState.collected_spots.has("huaiyin_shrine_scroll")
+	if id == "curio_desk":
+		return not GameState.claimed_rewards.has("collect_star_rubbing_2")
+	return false
+
+func _cursor_for(at: Vector2) -> String:
+	var entity := _pointer_entity(at)
+	if entity.get("door", false):
+		return "door"
+	if not entity.is_empty():
+		if entity.get("node") != null:
+			return "default_hand"
+		if _hidden_unclaimed(String(entity.id)):
+			return "treasure"
+		return "inspect"
+	return "forbidden" if _is_blocked(at) else "default_hand"
+
+func _update_world_cursor() -> void:
+	if dialogue.is_open() or hud.is_modal_open():
+		_set_world_cursor("default_hand")
+		return
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered != null and hovered.mouse_filter == Control.MOUSE_FILTER_STOP:
+		_set_world_cursor("default_hand")
+		return
+	_set_world_cursor(_cursor_for(get_local_mouse_position()))
+
 
 func _zoom() -> float:
 	return 1.55 if _street else 2.32
@@ -199,6 +267,31 @@ func _prepare_paths() -> void:
 			# Rebuilding after a resident leaves must also free their old cells.
 			_grid.set_point_solid(c, _is_blocked(_grid.get_point_position(c)))
 
+	# A sharp corner can cross an edge between two free grid centres. Keep
+	# route waypoints outside a half-cell apron. Actual WASD collision and
+	# the final short approach to a door still use the exact footprint.
+	for poly in obstacle_polygons:
+		if poly.size() < 3:
+			continue
+		for padded in Geometry2D.offset_polygon(poly, pitch * 0.58, Geometry2D.JOIN_ROUND):
+			var bounds := Rect2(padded[0],Vector2.ZERO)
+			for vertex in padded:
+				bounds = bounds.expand(vertex)
+			var start := Vector2i(((bounds.position - _grid.offset) / pitch).floor())
+			var end := Vector2i(((bounds.end - _grid.offset) / pitch).ceil())
+			for y in range(start.y, end.y+1):
+				for x in range(start.x, end.x+1):
+					var cell := Vector2i(x,y)
+					if _grid.region.has_point(cell) and Geometry2D.is_point_in_polygon(_grid.get_point_position(cell), padded):
+						_grid.set_point_solid(cell)
+	for foot in _feet:
+		var center := Vector2i(((foot.get_center()-_grid.offset)/pitch).round())
+		for x in range(center.x-4,center.x+5):
+			for y in range(center.y-4,center.y+5):
+				var cell := Vector2i(x,y)
+				if _grid.region.has_point(cell) and foot.grow(3).has_point(_grid.get_point_position(cell)):
+					_grid.set_point_solid(cell)
+
 func _nearest_cell(pt: Vector2) -> Vector2i:
 	var origin := Vector2i(((pt - _grid.offset) / _grid.cell_size).round()).clamp(Vector2i.ZERO, _grid.region.size - Vector2i.ONE)
 	for radius in range(maxi(_grid.region.size.x, _grid.region.size.y)):
@@ -264,6 +357,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		_map.enabled = not _map.enabled
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var entity := _pointer_entity(make_canvas_position_local(event.position))
+		# Only a genuine undiscovered secret may be opened by a nearby click.
+		# Clicking from afar approaches it, and never triggers dialogue on arrival.
+		if not entity.is_empty() and not entity.get("door", false) and _hidden_unclaimed(String(entity.id)):
+			if player.position.distance_to(Vector2(entity.pos)) < interaction_range:
+				_route.clear()
+				pending_interact_id = String(entity.id)
+				_interact_nearest()
+				get_viewport().set_input_as_handled()
+				return
 	super._unhandled_input(event)
 	if not is_inside_tree() or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -297,9 +401,12 @@ func _process(delta: float) -> void:
 	if not dialogue.is_open() and not hud.is_modal_open():
 		if click_target.x < 0:
 			_route.clear()
-		elif not _route.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance:
+		elif not _route.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance and _clear_line(player.position, _route[0]):
 			_next_corner()
 	super._process(delta)
+	_update_world_cursor()
+	if _hidden_unclaimed(String(_nearby_action().get("id", ""))):
+		hud.show_interaction("", Vector2.ZERO)
 	var exploring := not dialogue.is_open() and not hud.is_modal_open()
 	for door in portals:
 		if door.has("sign"):
@@ -386,6 +493,8 @@ func _worker(id: String, title: String, skin: String, at: Vector2, dir: String, 
 		# Only use the real directions in the asset manifest; no fake SE or mirroring.
 		skin = "huaiyin_axle_labor" if id == "axle" and _street else "huaiyin_" + id
 		dir = LOCAL_IDLE[id]
+		var frames: Dictionary = DirectionalSprite2D.load_manifest().characters[skin].idle
+		path = frames[dir].path
 		scale_v = 0.45 if _street else 0.31
 	var actor := add_npc(skin, title, path, at, "", dir, scale_v)
 	actor.actor_id = id
@@ -436,7 +545,7 @@ func _give_ledger(witness: String, reply: String) -> void:
 		return
 	GameState.collected_spots["chen_salt_ledger"] = true
 	GameState.add_item("salt_ledger", 1)
-	GameState.add_virtues(5, 0, 0)
+	GameState.save_story_checkpoint()
 	dialogue.start_dialogue([DialogueBox.player_line("黑风寨的私盐，跟你们这车药有什么关系？"),
 		{"speaker": witness, "text": reply}])
-	hud.show_toast("收下盐铁密账，智 +5。")
+	hud.show_toast("收下盐铁密账，古渡可用来离间弓手。")

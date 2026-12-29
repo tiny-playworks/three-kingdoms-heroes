@@ -21,11 +21,11 @@ static func journal() -> String:
 	if s.has("delivered"):
 		return "禾儿把「归」字亲手交给了娘。她也回了一个字。" if s.route == "own" else "替禾儿送了信。阿婆在纸背上给他回了一个字。"
 	if s.has("route"):
-		return "陪禾儿去见他娘，听他亲口念信。" if s.route == "own" else "禾儿托我把红线系的信送给他娘。她在井右边的树下。"
+		return "陪禾儿去见他娘，听他亲口念信。" if s.route == "own" else "禾儿托我把红线系的信送给他娘。她在车棚东边石栏尽头的屋檐下。"
 	if s.has("folded"):
-		return "信已系好，回井右边的树旁问禾儿打算怎么送。"
+		return "信已系好，回车棚下的粮车旁问禾儿打算怎么送。"
 	if not s.has("asked"):
-		return "井右边的树旁，写「归」字的禾儿就在他娘身旁。先问他想怎么处置那张纸。"
+		return "写「归」字的禾儿在车棚的粮车旁。先问他想怎么处置那张纸。"
 	if not s.has("paper"):
 		return "禾儿怕墨迹一折就花。去西巷找代笔的赵翁问问。"
 	if not s.has("thread"):

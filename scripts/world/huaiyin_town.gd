@@ -119,7 +119,7 @@ func _build_blocks() -> void:
 	for v in [194, 723, 1240, 1860]:
 		_house("nanyang_residence", -645, v, 1.24, Vector2(280, 301), 180, 174)
 	for pt in [Vector2(610, 75), Vector2(2150, 1100), Vector2(1308, 1038), Vector2(149, 1668),
-			Vector2(280, 1885), Vector2(2170, 1780), Vector2(1760, 1580), Vector2(-180, 486),
+			Vector2(280, 1885), Vector2(2130, 1910), Vector2(1760, 1580), Vector2(-180, 486),
 			Vector2(-230, 1035), Vector2(735, -243), Vector2(2210, 581), Vector2(1200, 1770)]:
 		_tree(_p(pt.x, pt.y))
 	for u in range(-324, 3000, 284):
@@ -180,12 +180,13 @@ func _build_yards() -> void:
 	var seal := Node2D.new()
 	seal.position = Vector2(0, -53)
 	cask.add_child(seal)
+	_spot("wine_seal", "酒坛封泥", cask.position, 55)
 	var paper := Polygon2D.new()
 	paper.polygon = PackedVector2Array([Vector2(0,-26),Vector2(27,0),Vector2(0,26),Vector2(-27,0)])
 	paper.color = Color("a7301b")
 	seal.add_child(paper)
 	_wine_character(seal, Vector2(-15.5, -27))
-	_bowl_rack(_p(319, 1360), 1.34)
+	_spot("five_bowls", "周伯的五只碗", _p(360, 1008), 50)
 	var well := _p(1325, 1270)
 	_object("village_well", 1325, 1270, 0.91, 50, 55)
 	for i in 2:
@@ -280,8 +281,8 @@ func _people() -> void:
 	add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", _p(357, 901), "", "SE", 0.47)
 	_worker("drug_porter", "药行脚夫 · 陆九", "sandbar_oarsman", _p(1335, 433), "SW", Color("436851"))
 	if GameState.quest_stage >= 3:
-		_heer = _worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(1494, 1023), "SE", Color("a45338")).node
-	add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1400, 1090), "", "SW", 0.47)
+		_heer = _worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(671, 1525), "SE", Color("a45338")).node
+	add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1177, 1434), "", "SW", 0.47)
 	add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
 	for it in interactables:
 		if it.node != null:
@@ -305,9 +306,9 @@ func _neighbors() -> void:
 	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),
 		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。", "禾儿拿他爹那条旧绳来，让我补个头。说是还要走古渡呢。")
 	_worker("writer", "代笔人 · 赵翁", "elder_zhou", _p(557, 999), "SE", Color("364d63"))
-	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1003, 672), "SE", Color("86713a"),
-		"这小包是药种？", "紫苏。上头晒药的铺子也收。循着檐下那串干叶子去找。")
-	_resident("apprentice", "采药人 · 陶青", "liu_erniang", _p(1078, 551), "SE", Color("337167"),
+	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1084, 900), "SE", Color("86713a"),
+		"这小包是药种？", "紫苏。你捎去的那包已经卖完，剩下这些留着自家播种。")
+	_resident("apprentice", "采药人 · 陶青", "liu_erniang", _p(1600, 207), "SE", Color("337167"),
 		"手里怎么净是些碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
 	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1184, 553), "SW", Color("834c47"),
 		"这药袋上绣了几个小疙瘩？", "孙儿缝的。阴天眼神不好，摸一摸就知道是哪味药。")
@@ -315,7 +316,7 @@ func _neighbors() -> void:
 		"这铁铺可修兵刃？", "阎五要了五枚车钉。师傅在屋里守炉，沿石阶进去就成。", "五个赶车的在新辕上各划了一道，阎五嘱咐我们别磨掉。你带回的饰物，也能拿到铺里铁砧上比比。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
 		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。")
-	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1938, 1570), "NE", Color("525b7c"),
+	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(2066, 1475), "NE", Color("525b7c"),
 		"这批货是往哪儿送？", "柴桑。药得先晾着，渡口不通，可别捂坏了。", "今儿就装船去柴桑。回来捎点银鱼，给守渡的老申下酒。")
 	_resident("wash", "浣衣人 · 杏儿", "liu_erniang", _p(1490, 1454), "SE", Color("418477"),
 		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
@@ -341,7 +342,7 @@ func _refresh_world_visuals() -> void:
 	_refresh_letter()
 	_refresh_well()
 	var post_victory := GameState.quest_stage >= 3
-	var filled: bool = post_victory or GameState.world_flags.get("huaiyin_cart") == "pot"
+	var filled: bool = post_victory
 	var bowls := preload("res://assets/art_han25d/props/zhou_empty.webp")
 	if filled:
 		bowls = preload("res://assets/art_han25d/props/zhou_millet.webp")
@@ -351,7 +352,6 @@ func _refresh_world_visuals() -> void:
 		_grain_cart_prop.visible = post_victory
 
 func _on_portal_entered(portal_id: String) -> void:
-	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if portal_id == "exit_to_overworld":
 		SceneRouter.leave_subscene("overworld_map", Vector2(6855, 3575), "SW")
 	elif portal_id == "enter_tavern":
@@ -366,54 +366,10 @@ func _on_portal_entered(portal_id: String) -> void:
 	elif portal_id == "enter_shop":
 		SceneRouter.enter_subscene("huaiyin_shop_interior", Vector2(548, 502), "huaiyin_town", _p(1404, 280), "SW", "shop_door")
 	elif portal_id == "go_gudu_battle":
-		if GameState.quest_stage >= 3:
-			player.position = _p(2270, 800)
-			dialogue.start_dialogue([{
-				"speaker": "{player_name}",
-				"title": "浑仪游侠",
-				"portrait": p_lin,
-				"text": "古渡枯林的黑风寨已被肃清，粮车也已平安运回槐荫镇。不妨先在镇中叙话整备，或从西北官道返回大地图重访云谷。"
-			}])
-		elif not GameState.has_hero("xu_chu"):
-			player.position = _p(2270, 800)
-			var alone := GameState.get_battle_squad().size() == 1
-			var approach := "独自去古渡" if alone else "和眼下的同伴去古渡"
-			dialogue.start_dialogue([{
-				"speaker": "{player_name}", "title": "南郊古渡", "portrait": p_lin,
-				"text": "听说醉月酒肆里有位许壮士，也想救人。要先去找他商量，还是%s？" % approach,
-				"choices": [
-					{"id": "town_gudu_solo", "label": "%s（可撤退）" % approach, "style": "crimson"},
-					{"id": "town_gudu_back", "label": "先回镇里看看", "style": "jade"}
-				]
-			}])
-		elif not GameState.is_in_battle_squad("xu_chu"):
-			player.position = _p(2270, 800)
-			dialogue.start_dialogue([{
-				"speaker": "{player_name}", "title": "南郊古渡", "portrait": p_lin,
-				"text": "许褚还在镇里待命。若要他一起救人，得先在「队伍」里调他出战。",
-				"choices": [
-					{"id": "town_gudu_back", "label": "先回镇整队"},
-					{"id": "town_gudu_current", "label": "按当前阵容出战（不可撤退）"}
-				]
-			}])
-		else:
-			_start_gudu()
-
-func _start_gudu() -> void:
-	if GameState.quest_stage >= 3 or SceneRouter.is_in_battle:
-		return
-	var committed := GameState.has_hero("xu_chu")
-	if not committed:
-		GameState.route_choice = "assault"
-	AudioManager.play_sfx("click")
-	SceneRouter.start_battle({
-		"mode": "story", "is_story_battle": committed,
-		"return_scene": "huaiyin_town", "return_pos": Paving.gudu_return()
-	})
+		GameState.player_dir = "SE"
+		SceneRouter.go_to("gudu_ford")
 
 func _speaker_position(speaker: String) -> Vector2:
-	# Son and mother stand a few paces apart by the tree near the well. During the
-	# handover he speaks from his own place, not from the player's feet.
 	if speaker == "赶车人 · 禾儿" and is_instance_valid(_heer):
 		return get_canvas_transform() * (_heer.position - Vector2(0, _heer.sprite_scale * 219))
 	return super._speaker_position(speaker)
@@ -432,9 +388,18 @@ func _trigger_interact(id: String) -> void:
 		"basket":
 			if GameState.quest_stage >= 3:
 				follow_up = "喜子总算把最后那碗汤端出去了。" if GameState.world_flags.get("huaiyin_tavern_knock", false) else "倒还有个送夜车的等汤。喜子在里头忙，连声招呼也听不清。"
+	if id == "wine_seal":
+		dialogue.start_dialogue([DialogueBox.player_line("封泥上印着一轮弯月。酒香从台阶上飘来，柳二娘的客房也该在这家。")])
+		return
+	if id in ["seeds", "apprentice", "weigher"] and not GameState.claimed_rewards.has("huaiyin_perilla"):
+		_perilla(id)
+		return
 	if _talk_neighbor(id, follow_up):
 		return
 	match id:
+		"five_bowls":
+			var meaning := "一只碗等一个赶车人。五只空碗，等的就是古渡失踪的五个人。" if GameState.quest_stage < 3 else "五只碗都盛上了热饭。石生、满仓、田七、阿禄、禾儿，一个不少。"
+			dialogue.start_dialogue([DialogueBox.player_line(meaning)])
 		"well_bowl":
 			var was_returned := GameState.claimed_rewards.has("bowl_return")
 			dialogue.start_dialogue(BorrowedBowl.well())
@@ -459,6 +424,27 @@ func _trigger_interact(id: String) -> void:
 			_inspect_shrine()
 		"smith", "weapon_shop_rack":
 			_inspect_weapon_shop()
+
+func _perilla(id: String) -> void:
+	var entry := {"speaker": _locals[id].record.node.display_name, "choices":[]}
+	var packet := GameState.has_item("perilla_seed")
+	match id:
+		"seeds":
+			entry.text = "这是罗婆婆要的那包苏子。她怕掺了陈货，拿去让东边路牌旁的陶青验验。" if packet else "最后一包紫苏子，六两。药肆门前罗婆婆正收，得先让东边路牌旁的陶青验一验。"
+			if not packet:
+				entry.choices.append({"id":"seed_buy","label":"买下这包苏子 · 6 两"})
+		"apprentice":
+			entry.text = "采苏子要趁穗子发褐，回来摊在阴凉处。指尖一捻，油润带香才是新货。"
+			if packet:
+				entry.choices.append({"id":"seed_test","label":"请帮忙验一验荆嫂的苏子"})
+		"weigher":
+			entry.text = "我只收一包新苏子，付十六两。街心荆嫂有种，东头路牌旁的陶青认得新陈。"
+			if packet and GameState.world_flags.get("seed_checked", false):
+				entry.text = "陶青验过了？那就考考你。两包苏子倒在案头，怎么挑出新货？"
+				entry.choices.append({"id":"seed_old","label":"挑颜色最深、捻开干涩的那包"})
+				entry.choices.append({"id":"seed_sell","label":"选捻开油润带香的，交货 · 得 16 两"})
+	entry.choices.append({"id":"seed_leave","label":"告辞"})
+	dialogue.start_dialogue([entry])
 
 func _inspect_weapon_shop() -> void:
 	dialogue.start_dialogue([DialogueBox.player_line("师傅，可有趁手的兵器和护身衣？"), {
@@ -489,7 +475,6 @@ func _report_gudu() -> void:
 		home.append({"speaker": "护粮谢礼", "text": "银两 +%d　仁 +%d　%s ×1 已入行囊。%s" % [
 			GameState.gold - silver, GameState.benevolence - virtue, token.name, token.description]})
 	GameState.quest_stage = 4
-	GameState.heal_party_full()
 	GameState.save_story_checkpoint()
 	_refresh_world_visuals()
 	dialogue.start_dialogue(home)
@@ -610,16 +595,14 @@ func _inspect_shrine() -> void:
 			"text": "石龛内只余陈旧香灰，那卷《疾行步要诀》已被你妥善收入行囊并领悟。"
 		}])
 		return
-	GameState.collected_spots["huaiyin_shrine_scroll"] = true
-	GameState.add_item("jixing_scroll", 1)
-	GameState.learn_skill("lin_qingyun", "jifeng_combo")
-	GameState.learn_skill("lin_qingyun", "passive_jifeng")
-	GameState.add_virtues(4, 0, 0)
+	if not GameState.claim_huaiyin_scroll():
+		return
+	GameState.save_story_checkpoint()
 	AudioManager.play_sfx("fanfare")
 	_refresh_world_visuals()
 	dialogue.start_dialogue([{
 		"speaker": "{player_name}", "title": "隐藏发现", "portrait": p_lin,
-		"text": "咦，古槐根下的石龛缝里竟藏着一卷油纸包好的《疾行步要诀》！细细翻阅后，已习得主动技「疾风连刺」与被动技「疾风步」——快去「技能」页装配试试吧！"
+		"text": "石龛里藏着《疾行步要诀》！卷里直授我「疾风连刺」和心法「疾风步」，无需前置，也不花 JP。「流云身法」仍须另学。"
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
@@ -633,6 +616,28 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		BorrowedBowl.choose(self, choice_id)
 		return
 	match choice_id:
+		"seed_buy":
+			if GameState.has_item("perilla_seed") or GameState.claimed_rewards.has("huaiyin_perilla"):
+				return
+			if GameState.gold < 6:
+				hud.show_toast("买种还差 %d 两。" % (6 - GameState.gold))
+				return
+			GameState.gold -= 6
+			GameState.add_item("perilla_seed")
+			GameState.save_story_checkpoint()
+			hud.show_toast("买下紫苏子 · 去东头路牌旁找陶青验种。")
+		"seed_test":
+			if GameState.has_item("perilla_seed"):
+				GameState.world_flags["seed_checked"] = true
+				GameState.save_story_checkpoint()
+				dialogue.start_dialogue([{"speaker":"采药人 · 陶青","text":"闻到了么？捻开油润带香，没掺陈货。带给药肆前的罗婆婆吧。"}])
+		"seed_old":
+			dialogue.start_dialogue([{"speaker":"收药的罗婆婆","text":"放久了才干涩呢。先别急着交货，再问问陶青。"}])
+		"seed_sell":
+			if not GameState.claimed_rewards.has("huaiyin_perilla") and GameState.world_flags.get("seed_checked", false) and GameState.remove_item("perilla_seed"):
+				GameState.claim_reward_once("huaiyin_perilla", {"gold":16})
+				GameState.save_story_checkpoint()
+				dialogue.start_dialogue([{"speaker":"收药的罗婆婆","text":"这股香气对了。十六两，收好！这包正够我用到秋天。"}])
 		"zhou_give_counterfoil":
 			if GameState.claim_reward_once("huaiyin_runan_counterfoil", {"item": "runan_land_counterfoil", "benevolence": 3}):
 				AudioManager.play_sfx("fanfare")
@@ -644,6 +649,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.quest_stage = 1
 			var delta := DataRegistry.huaiyin_virtues("zhou_quest_start", choice_id)
 			GameState.add_virtues(delta.x, delta.y, delta.z)
+			GameState.save_story_checkpoint()
 			_refresh_world_visuals()
 		"chen_ask_intel":
 			_give_ledger("药行脚夫 · 陆九", "卸药时从夹层里掉出这页盐铁密账。陈掌柜让我交给去救人的。铁爪熊领了三份钱，画押的却全是树上放哨的弓手。")
@@ -680,8 +686,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				hud.show_toast("购得【青布护身侠衣】×1（可在「装备」页穿戴！）")
 			else:
 				hud.show_toast("银两不足（需 80 两）。")
-		"town_gudu_solo", "town_gudu_current":
-			_start_gudu()
+
 
 func _hang_wine_banner(tavern: Sprite2D) -> void:
 	# Original painted tea flag occupies only this isolated right strip.

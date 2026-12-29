@@ -126,7 +126,7 @@ func _open_shop_dialogue() -> void:
 		{"id": "buy_qingxin", "label": "购「清心避尘佩」（145两，饰品：速+6、暗雷减半）", "style": "crimson"},
 		{"id": "buy_jade_slip", "label": "购「悟武玉简」（120两，饰品：JP获取+25%、速+4）", "style": "crimson"},
 		{"id": "buy_iron_charm", "label": "购「护身铁佩」（90两，饰品：气血+18、防+5）"},
-		{"id": "shop_rest", "label": "【药肆歇脚】煎服粗茶歇息（全队免费回满气血内力）", "style": "jade"},
+		{"id": "shop_rest", "label": "打听住宿", "style": "jade"},
 		{"id": "shop_leave", "label": "收起货单，再聊几句"}
 	]
 	var news := "古渡通了，连南边来的药车也敢走夜路了。" if GameState.quest_stage >= 3 else "古渡那头不太平。我的货还在路上，周伯也急着等消息呢。"
@@ -207,9 +207,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"buy_qingxin":
 			_buy_item("qingxin_pendant", "清心避尘佩", 145)
 		"shop_rest":
-			GameState.heal_party_full()
-			AudioManager.play_sfx("click")
-			hud.show_toast("在百工药肆歇息片刻，全队气血与内力已回满！")
+			dialogue.start_dialogue([{"speaker":"陈货郎", "text":"认准西边那面红酒幌。醉月酒肆的柳二娘管客房，二十两住一晚。"}])
 		"buy_herbs":
 			_buy_item("cloud_valley_herbs", "云谷草药散", _herb_price())
 		"buy_jade_slip":

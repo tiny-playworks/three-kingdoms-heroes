@@ -63,7 +63,7 @@ func _build_scene() -> void:
 func _refresh_tavern_visuals() -> void:
 	var was_visible := _npc_xuchu.visible
 	if GameState.quest_stage >= 3:
-		_npc_liu.set_bubble("免费歇息")
+		_npc_liu.set_bubble("客房歇息")
 		_npc_xuchu.visible = not GameState.has_hero("xu_chu")
 		_npc_xuchu.set_bubble("！候你多时")
 	elif GameState.has_hero("xu_chu"):
@@ -139,15 +139,56 @@ func _tap(short_beat: bool) -> void:
 	var answer := "后厨传来一声「添一碗！」喜子端着热汤，从人缝里挤了过去。" if matched else "后厨只当是客人搁筷。喜子伸出两根指头，又在空中慢慢划了一道。"
 	dialogue.start_dialogue([DialogueBox.player_line(pattern + "。　" + answer)])
 
+func _room_fee() -> int:
+	if GameState.world_flags.get("bowl_route", "") == "pot" or GameState.gold < 20:
+		return 0
+	return 20
+
 func _talk_liu() -> void:
+	var fee := _room_fee()
+	var offer := "后院还空着几间房。住一晚，全队气血和内力都能养足。"
+	if fee == 0:
+		offer += "你帮井边支起了粥锅，往后住店免钱。" if GameState.world_flags.get("bowl_route", "") == "pot" else "手头紧？柴房有铺盖，我不收钱。"
+	dialogue.start_dialogue([{"speaker":"掌柜柳二娘", "text":offer, "choices":[
+		{"id":"liu_talk","label":"问问镇里的事和药酒"},
+		{"id":"liu_rest","label":"留宿一晚 · 全队 %d 两（身上 %d 两）" % [fee, GameState.gold]},
+		{"id":"liu_leave","label":"告辞"}]}])
+
+func _rest() -> void:
+	var injured := false
+	for cid in GameState.party_order:
+		var m: Dictionary = GameState.party[cid]
+		var stats := GameState.get_effective_stats(cid)
+		if m.hp < stats.max_hp or m.mp < stats.max_mp:
+			injured = true
+	if not injured:
+		hud.show_toast("全队气血内力已满，无需住店，未收银两。")
+		return
+	var fee := _room_fee()
+	GameState.gold -= fee
+	GameState.heal_party_full()
+	GameState.save_story_checkpoint()
+	dialogue.start_dialogue([{"speaker":"掌柜柳二娘", "text":"楼梯在柜后。灶上还有热水，伤口洗干净些。"},
+		{"speaker":"次日清晨", "text":"全队气血、内力恢复。房钱 %d 两，余 %d 两。" % [fee, GameState.gold]}])
+	var night := ColorRect.new()
+	night.set_anchors_preset(Control.PRESET_FULL_RECT)
+	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	night.color = Color(0.02, 0.03, 0.06, 0)
+	hud.add_child(night)
+	var fade := create_tween()
+	fade.tween_property(night, "color:a", 0.95, 0.45)
+	fade.tween_interval(0.35)
+	fade.tween_property(night, "color:a", 0.0, 0.6)
+	fade.tween_callback(night.queue_free)
+
+func _liu_news() -> void:
 	var p_liu := "res://assets/art_han25d/portraits/liu_erniang.webp"
 	if GameState.quest_stage >= 3:
-		GameState.heal_party_full()
 		var lines := DataRegistry.huaiyin_lines("pot_liu") if GameState.world_flags.get("huaiyin_cart") == "pot" else [{"speaker": "掌柜柳二娘", "portrait": p_liu, "text": "如今谁推门进来，我都先数人头。今儿五口大碗，一口也没白摆。"}]
 		var news := "抱锤那位还在等你呢。他把跟你一道上路的话，在我这儿练了三遍。"
 		if GameState.has_hero("xu_chu"):
 			news = "许壮士回来把那条险路又摆了一遍。这回酒碗从头到尾没倒。" if GameState.world_flags.get("gudu_xu_fought", false) else "许壮士托我留句话。日后要赶远路，他愿替你们扛最重的包袱。"
-		lines.append({"speaker": "掌柜柳二娘", "text": news + "　茶汤已备好，全队气血、内力回满。"})
+		lines.append({"speaker": "掌柜柳二娘", "text": news})
 		dialogue.start_dialogue(lines)
 		return
 
@@ -168,7 +209,7 @@ func _talk_liu() -> void:
 	else:
 		dialogue.start_dialogue([{
 			"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
-			"text": "那坛【陈年药酒】已交给你了，快去左桌与许褚壮士定下破敌之策吧！要歇脚，百工药肆备有热茶。"
+			"text": "那坛【陈年药酒】已交给你了，快去左桌与许褚壮士定下破敌之策吧！若要住店，再来找我。"
 		}])
 
 func _talk_xuchu() -> void:
@@ -177,11 +218,14 @@ func _talk_xuchu() -> void:
 	if GameState.quest_stage >= 3:
 		dialogue.start_dialogue(DataRegistry.huaiyin_lines("late_invite"))
 		return
-	GameState.quest_stage = maxi(GameState.quest_stage, 1)
 	dialogue.start_dialogue(DataRegistry.huaiyin_lines("xuchu_tavern_dual_route"))
 
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
+		"liu_talk":
+			_liu_news()
+		"liu_rest":
+			_rest()
 		"tap_short", "tap_long":
 			_tap(choice_id == "tap_short")
 		"tap_leave":
@@ -191,10 +235,9 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				return
 			GameState.collected_spots["liu_herbal_wine"] = true
 			GameState.add_item("aged_herbal_wine", 1)
-			GameState.add_virtues(4, 0, 0)
 			_refresh_tavern_visuals()
 			GameState.save_story_checkpoint()
-			hud.show_toast("陈年药酒已入行囊，智 +4。")
+			hud.show_toast("陈年药酒已入行囊，可与许褚商量智取。")
 		"route_diplomacy", "route_assault", "invite_after_gudu":
 			var late := GameState.quest_stage >= 3
 			if late != (choice_id == "invite_after_gudu") or GameState.has_hero("xu_chu"):

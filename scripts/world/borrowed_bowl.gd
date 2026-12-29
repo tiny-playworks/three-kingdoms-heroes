@@ -2,7 +2,7 @@ extends RefCounted
 
 # Clues survive revisits independently of the cart quest. Only the well pays out.
 const BENEFITS := {
-	"pot": "井边粥锅可歇脚",
+	"pot": "井边施粥，醉月酒肆免房钱",
 	"herbs": "百工药肆草药散每包 25 两",
 	"escort": "井边可约脚夫同路"
 }
@@ -91,8 +91,7 @@ static func choose(scene: ExplorationScene, id: String) -> void:
 			scene.dialogue.start_dialogue(_lines(key))
 		"rest":
 			if route() == "pot":
-				GameState.heal_party_full()
-				scene.hud.show_toast("粥暖人心，全队气血与内力已回满。")
+				scene.dialogue.start_dialogue([DialogueBox.player_line("喝过热粥，把碗洗净放好。二娘捎话，往后去醉月酒肆住店，房钱都免了。")])
 		"join":
 			if route() == "escort":
 				GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 12)

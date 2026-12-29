@@ -295,9 +295,9 @@
 			"idle": {
 				"SW": {
 					"foot_x": 80,
-					"foot_y": 226,
-					"height": 232,
-					"path": "res://assets/art_han25d/huaiyin_hd/heer_SW_candidate.webp",
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/residents/heer_SW.webp",
 					"width": 160
 				}
 			},
@@ -330,10 +330,118 @@
 			"asset_tier": "real_han25d",
 			"idle": {
 				"SW": {
-					"foot_x": 80,
-					"foot_y": 226,
-					"height": 232,
-					"path": "res://assets/art_han25d/huaiyin_hd/zhaoweng_SW_candidate.webp",
+					"foot_x": 88,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/residents/zhaoweng_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_rope": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 83,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/residents/rope_ayu_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_porter": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 81,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/residents/porter_zhuangqi_NE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"E",
+				"SE",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"NE"
+			],
+			"native_idle_directions": [
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_forge_master": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 90,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/residents/forge_master_SW.webp",
 					"width": 160
 				}
 			},

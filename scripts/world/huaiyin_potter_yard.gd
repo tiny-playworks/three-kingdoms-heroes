@@ -55,16 +55,18 @@ func _build_scene() -> void:
 	_facades.append(add_iso_prop("stone_lantern", lamp, 0.29, make_iso_diamond(lamp - Vector2(0, 6), 12, 12)))
 
 	# Leave the central bowl visible above the near rail, off the tiled walk.
-	var bench := _p(119, 211)
+	var bench := _p(159, 237)
 	_rack = _bowl_rack(bench, 1.0)
 	_rack.turn_center(turned())
-	var clay_at := _p(44, 231)
-	_local_prop("pottery_workbench_muse", clay_at, 0.24, Vector2(192, 232),
-		make_iso_diamond(clay_at - Vector2(0, 5), 21, 16))
+	var clay_at := _p(63, 230)
+	_local_prop("pottery_workbench_muse", clay_at, 0.26, Vector2(192, 161),
+		make_iso_diamond(clay_at, 23, 22))
+	add_spot_interactable("workbench", clay_at, 37)
+	interactables.back()["hint"] = "修坯矮案"
 	_ground_detail("ground_moss_stone_muse", _p(211, 252), 0.19, 0.64)
 	add_spot_interactable("potter_bowls", bench - Vector2(0, 15), 43)
 	interactables.back()["hint"] = "晾架上的碗"
-	_resident("potter_daughter", "缪小满", "liu_erniang", _p(55, 125), "SE", Color("9b5340"),
+	_resident("potter_daughter", "缪小满", "liu_erniang", _p(91, 176), "SE", Color("9b5340"),
 		"姑娘，这些碗也要送去周伯那儿？", "爹说等那五个孩子回来，得有只大碗给赶车的人。架上朝天那只，劳烦你帮我翻过来晾晾底。",
 		"今早那五个孩子争着来洗碗，倒把赶车人的大碗落下了。架上那只还得翻过来晾晾底。")
 
@@ -100,7 +102,9 @@ func _ask_about_rack() -> void:
 	dialogue.start_dialogue([DialogueBox.player_line("小月牙是你印的？"), {"speaker": "缪小满", "text": reply}])
 
 func _trigger_interact(id: String) -> void:
-	if id == "potter_daughter":
+	if id == "workbench":
+		dialogue.start_dialogue([DialogueBox.player_line("案边几粒泥珠穿着细孔。小满把修坯剩下的泥搓成了珠子，正搁在这儿晾。")])
+	elif id == "potter_daughter":
 		if House.place().is_empty():
 			_ask_about_rack()
 			return

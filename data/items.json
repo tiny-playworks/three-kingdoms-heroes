@@ -72,6 +72,12 @@
       "bonuses": {},
       "description": "云谷三隐士交付的青铜九曜浑仪残片，能在星枢共鸣时微微发热，亦是返乡之钥。"
     },
+    "perilla_seed": {
+      "id": "perilla_seed",
+      "name": "紫苏子",
+      "slot": "quest",
+      "description": "荆嫂的药种。请东头路牌旁的陶青验种，带给药肆门前的罗婆婆。"
+    },
     "cloud_valley_herbs": {
       "id": "cloud_valley_herbs",
       "name": "云谷草药散",

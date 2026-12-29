@@ -301,6 +301,11 @@ func _show_current() -> void:
 	else:
 		_continue_hint.text = "点击或按【空格/回车】继续 ▸"
 	_layout_entry()
+	if _bubble and not _text_label.text.contains("["):
+		var marked := _text_label.text
+		for word in ["古渡", "醉月酒肆", "百工药肆", "周伯", "许褚", "五只碗", "五个人", "铁爪熊", "陈年药酒", "盐铁密账", "紫苏子", "石龛", "罗婆婆", "陶青", "粮车"]:
+			marked = marked.replace(word, "[color=#ffd17c]" + word + "[/color]")
+		_text_label.text = marked
 	_fit_text.call_deferred()
 
 func _fit_text() -> void:
@@ -324,9 +329,19 @@ func _choose(cid: String) -> void:
 		if topic.id != cid or not topic.has("reply"):
 			continue
 		var reply := entry.duplicate()
+		reply.erase("choices")
 		reply.text = topic.reply
-		reply.choices = topic.get("options", entry.choices)
-		start_dialogue([player_line(topic.ask), reply])
+		var follow := entry.duplicate(true)
+		follow.text = "还想问些什么？"
+		follow.choices = topic.get("options", entry.choices).duplicate(true)
+		for option in follow.choices:
+			if option.id == cid and not String(option.label).begins_with("已问"):
+				option.label = "已问 · " + option.label
+		var next := [player_line(topic.ask), reply]
+		if not follow.choices.is_empty():
+			next.append(follow)
+		next.append_array(_lines.slice(_index + 1))
+		start_dialogue(next)
 		return
 	_close()
 	choice_selected.emit(cid)

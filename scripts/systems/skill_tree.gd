@@ -10,12 +10,19 @@ extends RefCounted
 
 const MAX_JP_BONUS_PCT := 35
 
-static func evaluate_node(member: Dictionary, skill_id: String, world_flags: Dictionary, inventory: Dictionary = {}) -> Dictionary:
+static func evaluate_node(member: Dictionary, skill_id: String, world_flags: Dictionary, _inventory: Dictionary = {}) -> Dictionary:
 	var sk: Dictionary = DataRegistry.get_skill(skill_id)
 	if sk.is_empty():
 		return {"ok": false, "status": "invalid", "reason": "未知技能节点"}
 
+	var cid := String(member.get("id", ""))
+	var owner := String(sk.get("owner", "any"))
+	var template := DataRegistry.get_party_template(cid)
+	if template.is_empty() or owner not in ["any", cid]:
+		return {"ok": false, "status": "invalid", "reason": "此人不能研习这门武学"}
 	var learned: Array = member.get("learned_skills", [])
+	if skill_id not in learned and (skill_id not in template.get("learnable_skills", []) or skill_id not in member.get("learnable_skills", [])):
+		return {"ok": false, "status": "invalid", "reason": "不在此人的研习谱内"}
 	var jp_cost: int = int(sk.get("jp_cost", 100))
 	var min_lv: int = int(sk.get("min_level", 1))
 	var prereqs: Array = Array(sk.get("prereqs", []))
@@ -44,9 +51,6 @@ static func evaluate_node(member: Dictionary, skill_id: String, world_flags: Dic
 	var qual_ok := true
 	if req_qual != "":
 		qual_ok = bool(world_flags.get("qual_" + req_qual, false))
-		# Also allow legacy scroll item for jifeng_combo if player found shrine scroll
-		if not qual_ok and req_qual == "jixing_scroll" and int(inventory.get("jixing_scroll", 0)) > 0:
-			qual_ok = true
 
 	var cur_lv: int = int(member.get("level", 1))
 	var cur_jp: int = int(member.get("jp", 0))

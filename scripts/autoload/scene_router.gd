@@ -18,6 +18,7 @@ const SCENES := {
 	"nanyang_west_post": "res://scenes/nanyang_west_post.tscn",
 	"chaisang_main_street": "res://scenes/chaisang_main_street.tscn",
 	"chaisang_dock_pier": "res://scenes/chaisang_dock_pier.tscn",
+	"gudu_ford": "res://scenes/gudu_ford.tscn",
 	"gudu_battle": "res://scenes/gudu_battle.tscn"
 }
 

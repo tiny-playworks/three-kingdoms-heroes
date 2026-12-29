@@ -748,24 +748,8 @@ func trigger_location(node_id: String) -> void:
 		"runan_star_stele":
 			_inspect_runan_star_stele()
 		"gudu_battle":
-			if GameState.quest_stage >= 3:
-				dialogue.start_dialogue([{
-					"speaker": "{player_name}", "title": "南郊古渡口", "portrait": p_lin,
-					"text": "古渡枯林的黑风寨主力已被肃清，汝南南道恢复畅通。若想切磋历练赚取 JP，可沿林间水岸继续巡查遭遇游散流寇。"
-				}])
-			elif not GameState.has_hero("xu_chu"):
-				dialogue.start_dialogue([{
-					"speaker": "{player_name}", "title": "强敌预警 · 古渡枯林", "portrait": p_lin,
-					"text": "前方古渡口盘踞着黑风寨满编贼寇（推荐 2 人小队；槐荫镇醉月酒肆似乎有一位豪壮侠士正待同袍）。要孤身试探，还是先转道槐荫镇？",
-					"choices": [
-						{"id": "gudu_enter_solo", "label": "【自由冒险】孤身闯入古渡枯林试探（允许撤退）", "style": "crimson"},
-						{"id": "gudu_go_huaiyin", "label": "先折返「汝南 · 槐荫镇」打听情势", "style": "jade"},
-						{"id": "gudu_cancel", "label": "留在大地图再看看"}
-					]
-				}])
-			else:
-				EncounterSystem.snapshot_return_point("overworld_map", player.position, GameState.player_dir)
-				SceneRouter.go_to("gudu_battle")
+			GameState.player_dir = "NE"
+			SceneRouter.go_to("gudu_ford", Vector2(544,1124))
 		_:
 			for pc in WorldRegistry.PLANNED_CITIES:
 				if String(pc["id"]) == node_id:
@@ -796,17 +780,6 @@ func _inspect_runan_star_stele() -> void:
 
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
-		"gudu_enter_solo":
-			GameState.route_choice = "assault"
-			EncounterSystem.snapshot_return_point("overworld_map", player.position, GameState.player_dir)
-			SceneRouter.start_battle({
-				"mode": "story",
-				"is_story_battle": false,
-				"return_scene": "overworld_map",
-				"return_pos": player.position
-			})
-		"gudu_go_huaiyin":
-			SceneRouter.enter_subscene("huaiyin_town", Vector2(930, 650), "overworld_map", Vector2(6855, 3575), "SW", "huaiyin_gate")
 		"wild_skirmish_now":
 			launch_wild_encounter(["blade_bandit", "forest_archer"], "mountain_woodland")
 		"enc_fight":

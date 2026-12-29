@@ -22,9 +22,6 @@ const TABS := [
 	{"id": "system", "label": "系统"}
 ]
 
-const SKILLS_PER_PAGE := 7
-const EQUIP_PER_PAGE := 6
-const ITEMS_PER_PAGE := 10
 const BENCH_PER_PAGE := 4
 
 var active_tab: String = "status"
@@ -36,19 +33,12 @@ static var _persisted_char_id: String = "lin_qingyun"
 var _status_show_bio: bool = false
 var _char_page: int = 0
 
-var _skill_mode: String = "equip" # "equip" | "learn"
 var _skill_cat: String = "all"
-var _skill_page: int = 0
 var _selected_skill_id: String = ""
 
-var _equip_slot: String = "weapon" # "weapon" | "armor" | "accessory"
-var _equip_page: int = 0
 var _selected_equip_item_id: String = ""
 
 var _item_cat: String = "all" # "all" | "consumable" | "gear" | "accessory" | "trade" | "quest"
-var _item_page: int = 0
-var _selected_item_id: String = ""
-var _item_use_target_id: String = "lin_qingyun"
 
 var _party_bench_page: int = 0
 var _party_selected_id: String = "lin_qingyun"
@@ -195,8 +185,6 @@ func _ensure_valid_char() -> void:
 		selected_char_id = GameState.party_order[0]
 	if not GameState.party.has(_party_selected_id) and not GameState.party_order.is_empty():
 		_party_selected_id = GameState.party_order[0]
-	if not GameState.party.has(_item_use_target_id) and not GameState.party_order.is_empty():
-		_item_use_target_id = GameState.party_order[0]
 
 func _style_nav_tabs() -> void:
 	for tid in _tab_buttons.keys():
@@ -313,9 +301,7 @@ func _add_character_strip() -> void:
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			selected_char_id = cid
-			_skill_page = 0
 			_selected_skill_id = ""
-			_equip_page = 0
 			_selected_equip_item_id = ""
 			rebuild()
 		)
@@ -516,7 +502,8 @@ func _build_status_page() -> void:
 	rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rvb.add_theme_constant_override("separation", 8)
-	right_folio.add_child(rvb)
+	var status_scroll := _scroll(right_folio)
+	status_scroll.add_child(rvb)
 
 	# Section 1: Vitals + Single Ink-Ruled Stat Ledger (NO 4 separate rounded stat cards!)
 	var sec1_t := Label.new()
@@ -572,7 +559,7 @@ func _build_status_page() -> void:
 	eq_t.add_theme_color_override("font_color", Color(0.45, 0.16, 0.10))
 	rvb.add_child(eq_t)
 
-	var eq_row := HBoxContainer.new()
+	var eq_row := VBoxContainer.new()
 	eq_row.add_theme_constant_override("separation", 8)
 	rvb.add_child(eq_row)
 	for slot_def in [{"key": "weapon", "label": "兵"}, {"key": "armor", "label": "甲"}, {"key": "accessory", "label": "佩"}]:
@@ -586,30 +573,34 @@ func _build_status_page() -> void:
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 6)
 		row_p.add_child(hb)
-		hb.add_child(HanIconBadge.for_item(item, 30.0) if not item.is_empty() else HanIconBadge.for_slot_name(skey, 30.0))
-		var tv := VBoxContainer.new()
+		hb.add_child(HanIconBadge.for_item(item, 42.0) if not item.is_empty() else HanIconBadge.for_slot_name(skey, 42.0))
+		var tv := HBoxContainer.new()
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_theme_constant_override("separation", 0)
 		hb.add_child(tv)
 		var l1 := Label.new()
 		l1.text = "%s·%s" % [String(slot_def["label"]), String(item.get("name", "空"))]
+		l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l1.clip_text = true
 		l1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		l1.add_theme_font_size_override("font_size", 14)
+		l1.add_theme_font_size_override("font_size", 18)
 		tv.add_child(l1)
 		var l2 := Label.new()
 		l2.text = _format_item_bonuses_short(item) if not item.is_empty() else "未穿戴"
+		l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l2.clip_text = true
 		l2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		l2.add_theme_font_size_override("font_size", 11)
+		l2.add_theme_font_size_override("font_size", 15)
 		l2.add_theme_color_override("font_color", Color(0.22, 0.44, 0.28) if not item.is_empty() else Color(0.50, 0.42, 0.32))
 		tv.add_child(l2)
 		_bind_row(row_p, func():
 			AudioManager.play_sfx("click")
-			_equip_slot = skey
-			_equip_page = 0
 			_selected_equip_item_id = ""
-			switch_tab("equip")
+			switch_tab("equip"), func(at: Vector2):
+			if iid != "":
+				_goods_popup(at, iid, skey, true)
+			else:
+				switch_tab("equip")
 		)
 
 	rvb.add_child(_make_divider(false))
@@ -628,7 +619,7 @@ func _build_status_page() -> void:
 	rvb.add_child(sk_t)
 
 	var sk_grid := GridContainer.new()
-	sk_grid.columns = 2
+	sk_grid.columns = 1
 	sk_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sk_grid.add_theme_constant_override("h_separation", 8)
 	sk_grid.add_theme_constant_override("v_separation", 5)
@@ -672,10 +663,8 @@ func _build_status_page() -> void:
 		var slot_kind := String(sp["kind"])
 		_bind_row(row_s, func():
 			AudioManager.play_sfx("click")
-			_skill_mode = "equip"
 			_skill_cat = "all" if sid != "" else slot_kind
 			_selected_skill_id = sid
-			_skill_page = maxi(0, _get_filtered_skill_ids(m).find(sid)) / SKILLS_PER_PAGE if sid != "" else 0
 			switch_tab("skills")
 		)
 
@@ -684,27 +673,14 @@ func _build_status_page() -> void:
 # =============================================================================
 func _get_filtered_skill_ids(m: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	if _skill_mode == "equip":
-		for sid_raw in m.get("learned_skills", []):
-			var sid := String(sid_raw)
-			var sk := DataRegistry.get_skill(sid)
-			if sk.is_empty(): continue
-			var k := String(sk.get("kind", "active"))
-			if _skill_cat == "all" or _skill_cat == k:
-				out.append(sid)
-	else:
-		for sid_raw in SkillTree.study_order(m, GameState.world_flags, GameState.inventory):
-			var sid := String(sid_raw)
-			var sk := DataRegistry.get_skill(sid)
-			if sk.is_empty(): continue
-			var owner := String(sk.get("owner", "any"))
-			var has_qual := String(sk.get("requires_qualification", "")) != ""
-			var ok_cat := _skill_cat == "all"
-			if _skill_cat == "exclusive": ok_cat = (owner != "any" and not has_qual)
-			elif _skill_cat == "secret": ok_cat = has_qual
-			elif _skill_cat == "common": ok_cat = (owner == "any" and not has_qual)
-			if ok_cat:
-				out.append(sid)
+	var ids := SkillTree.study_order(m, GameState.world_flags, GameState.inventory)
+	for sid in m.learned_skills:
+		if sid not in ids:
+			ids.append(sid)
+	for sid in ids:
+		var sk := DataRegistry.get_skill(sid)
+		if not sk.is_empty() and (_skill_cat == "all" or _skill_cat == sk.kind):
+			out.append(sid)
 	return out
 
 func _find_direct_upgrade_skill(m: Dictionary, sid: String) -> String:
@@ -725,11 +701,9 @@ func _is_skill_equipped(m: Dictionary, sid: String) -> bool:
 	if k == "movement": return String(m.get("equipped_movement", "")) == sid
 	return Array(m.get("equipped_active", [])).has(sid)
 
-func _show_skill_slot(m: Dictionary, sid: String) -> void:
-	_skill_mode = "equip"
+func _show_skill_slot(_m: Dictionary, sid: String) -> void:
 	_skill_cat = "all"
 	_selected_skill_id = sid
-	_skill_page = maxi(0, _get_filtered_skill_ids(m).find(sid)) / SKILLS_PER_PAGE
 	rebuild()
 
 func _build_skills_page() -> void:
@@ -741,37 +715,8 @@ func _build_skills_page() -> void:
 	top_bar.add_theme_constant_override("separation", 6)
 	_body_host.add_child(top_bar)
 
-	for md in [{"id": "equip", "label": "已习装配"}, {"id": "learn", "label": "研习进修"}]:
-		var mid := String(md["id"])
-		var b := Button.new()
-		b.text = String(md["label"])
-		b.custom_minimum_size = Vector2(106, 30)
-		b.add_theme_font_size_override("font_size", 14)
-		if _skill_mode == mid:
-			UITheme.style_crimson_button(b)
-		b.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			_skill_mode = mid
-			_skill_cat = "all"
-			_skill_page = 0
-			_selected_skill_id = ""
-			rebuild()
-		)
-		top_bar.add_child(b)
-
-	top_bar.add_child(_make_vdivider(true))
-
-	var cats: Array = [
-		{"id": "all", "label": "全部"},
-		{"id": "active", "label": "主动"},
-		{"id": "passive", "label": "心法"},
-		{"id": "movement", "label": "身法"}
-	] if _skill_mode == "equip" else [
-		{"id": "all", "label": "全部"},
-		{"id": "exclusive", "label": "专属·升阶"},
-		{"id": "secret", "label": "师承·秘技"},
-		{"id": "common", "label": "通用"}
-	]
+	var cats := [{"id":"all","label":"全部武学"}, {"id":"active","label":"招式"},
+		{"id":"passive","label":"心法"}, {"id":"movement","label":"身法"}]
 	for ct in cats:
 		var cid := String(ct["id"])
 		var cb := Button.new()
@@ -783,7 +728,6 @@ func _build_skills_page() -> void:
 		cb.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			_skill_cat = cid
-			_skill_page = 0
 			_selected_skill_id = ""
 			rebuild()
 		)
@@ -843,65 +787,32 @@ func _build_skills_page() -> void:
 			rb.text = "%s·空" % String(rd["label"])
 			rb.pressed.connect(func():
 				AudioManager.play_sfx("click")
-				_skill_mode = "equip"
 				_skill_cat = rkind
-				_skill_page = 0
 				_selected_skill_id = ""
 				rebuild()
 			)
 		rail_hb.add_child(rb)
 
-	# Master-Detail Split: Left Parchment Ledger + Right Lacquer Folio
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 10)
-	_body_host.add_child(split)
-
-	var left_folio := PanelContainer.new()
-	left_folio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_folio.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_folio.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(8, 7))
-	split.add_child(left_folio)
-
-	var left_vb := VBoxContainer.new()
-	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vb.add_theme_constant_override("separation", 4)
-	left_folio.add_child(left_vb)
-
+	var rows := _ledger()
 	var ids := _get_filtered_skill_ids(m)
-	var total_pages := maxi(1, int(ceil(float(ids.size()) / float(SKILLS_PER_PAGE))))
-	_skill_page = clampi(_skill_page, 0, total_pages - 1)
-	var first := _skill_page * SKILLS_PER_PAGE
-	var sel_idx := ids.find(_selected_skill_id)
-	if sel_idx < first or sel_idx >= first + SKILLS_PER_PAGE:
-		_selected_skill_id = "" if ids.is_empty() else ids[first]
-
-	var rows_vb := VBoxContainer.new()
-	rows_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rows_vb.add_theme_constant_override("separation", 3)
-	left_vb.add_child(rows_vb)
-
 	if ids.is_empty():
-		var empty_l := Label.new()
-		empty_l.text = "当前分类暂无武学。"
-		empty_l.add_theme_font_size_override("font_size", 14)
-		rows_vb.add_child(empty_l)
-	else:
-		var s_i := _skill_page * SKILLS_PER_PAGE
-		var e_i := mini(ids.size(), s_i + SKILLS_PER_PAGE)
-		for i in range(s_i, e_i):
-			var sid := ids[i]
-			rows_vb.add_child(_build_skill_ledger_row(m, sid, DataRegistry.get_skill(sid)))
+		rows.add_child(_ink("此人尚无这类武学线索。"))
+	for sid in ids:
+		var row := _build_skill_ledger_row(m, sid, DataRegistry.get_skill(sid))
+		rows.add_child(row)
+		if sid == _selected_skill_id:
+			rows.get_parent().call_deferred("ensure_control_visible", row)
 
-	left_vb.add_child(_build_pager_bar(_skill_page, total_pages, func(new_p: int):
-		_skill_page = new_p
-		rebuild()
-	))
-
-	# Right Compact Detail Folio
-	split.add_child(_build_skill_detail_panel(m, _selected_skill_id))
+func _shrine_note(m: Dictionary, sid: String) -> String:
+	if m.id != GameState.PROTAGONIST_ID or sid not in GameState.SHRINE_SKILLS:
+		return ""
+	if sid not in m.learned_skills:
+		return "另可寻古槐石龛秘卷直授"
+	if sid in m.get("shrine_taught", []):
+		return "石龛秘卷直授 · 不耗 JP"
+	if not m.has("shrine_taught") and GameState.collected_spots.has("huaiyin_shrine_scroll"):
+		return "已得石龛秘卷 · 可免前置"
+	return ""
 
 func _build_skill_ledger_row(m: Dictionary, sid: String, sk: Dictionary) -> PanelContainer:
 	var is_sel := sid == _selected_skill_id
@@ -915,7 +826,7 @@ func _build_skill_ledger_row(m: Dictionary, sid: String, sk: Dictionary) -> Pane
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
 	row.add_child(hb)
-	hb.add_child(HanIconBadge.for_skill(sk, 28.0))
+	hb.add_child(HanIconBadge.for_skill(sk, 46.0))
 
 	var name_l := Label.new()
 	var upg_id := _find_direct_upgrade_skill(m, sid) if learned else ""
@@ -924,211 +835,33 @@ func _build_skill_ledger_row(m: Dictionary, sid: String, sk: Dictionary) -> Pane
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.add_theme_font_size_override("font_size", 15)
+	name_l.add_theme_font_size_override("font_size", 19)
 	name_l.add_theme_color_override("font_color", Color(0.50, 0.14, 0.08) if is_sel else Color(0.20, 0.12, 0.07))
 	hb.add_child(name_l)
 
-	var kind := String(sk.get("kind", "active"))
-	var stat_l := Label.new()
-	stat_l.custom_minimum_size = Vector2(118, 0)
-	stat_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	stat_l.add_theme_font_size_override("font_size", 12)
-	stat_l.add_theme_color_override("font_color", Color(0.38, 0.27, 0.16))
-	if kind == "active":
-		stat_l.text = "蓝%d · 耗%d · 距%d" % [int(sk.get("mp_cost", 0)), int(sk.get("delay", 95)), int(sk.get("range", 1))]
-	else:
-		stat_l.text = "心法" if kind == "passive" else "身法"
-	hb.add_child(stat_l)
-
-	var tag_l := Label.new()
-	tag_l.custom_minimum_size = Vector2(92, 0)
-	tag_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tag_l.add_theme_font_size_override("font_size", 13)
-	if learned:
-		tag_l.text = "已装配" if eq else "未装配"
-		tag_l.add_theme_color_override("font_color", Color(0.14, 0.46, 0.28) if eq else Color(0.46, 0.34, 0.22))
-	else:
-		var ev := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
-		var st := String(ev.get("status", "locked"))
-		if st == "learnable":
-			tag_l.text = "可研 %d JP" % int(ev.get("jp_cost", 0))
-			tag_l.add_theme_color_override("font_color", Color(0.64, 0.18, 0.10))
-		else:
-			tag_l.text = "未解 %d JP" % int(ev.get("jp_cost", 0))
-			tag_l.add_theme_color_override("font_color", Color(0.48, 0.40, 0.32))
-	hb.add_child(tag_l)
-
-	_bind_row(row,
-		func():
-			AudioManager.play_sfx("click")
-			_selected_skill_id = sid
-			rebuild(),
-		func(pos: Vector2):
-			AudioManager.play_sfx("click")
-			_selected_skill_id = sid
-			_show_skill_context_popup(pos, m, sid)
-	)
-	return row
-
-func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(382, 0)
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UITheme.make_lacquer_folio(12, 10))
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 8)
-	panel.add_child(vb)
-
-	var sk := DataRegistry.get_skill(sid) if sid != "" else {}
-	if sk.is_empty():
-		var nl := Label.new()
-		nl.text = "择一招式观其详情。\n右键招式可就近装配、卸下或升阶。"
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.add_theme_font_size_override("font_size", 14)
-		nl.add_theme_color_override("font_color", Color(0.88, 0.82, 0.68))
-		vb.add_child(nl)
-		return panel
-
-	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 10)
-	vb.add_child(hdr)
-	hdr.add_child(HanIconBadge.for_skill(sk, 42.0))
-	var hvb := VBoxContainer.new()
-	hvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(hvb)
-	var t_lbl := Label.new()
-	t_lbl.text = String(sk.get("name", sid))
-	t_lbl.add_theme_font_override("font", UITheme.get_title_font())
-	t_lbl.add_theme_font_size_override("font_size", 20)
-	t_lbl.add_theme_color_override("font_color", Color(0.99, 0.89, 0.54))
-	hvb.add_child(t_lbl)
-
-	var k := String(sk.get("kind", "active"))
-	var k_cn := "主动招式" if k == "active" else ("被动心法" if k == "passive" else "身法步技")
-	var k_lbl := Label.new()
-	k_lbl.text = "%s · 品阶 %d" % [k_cn, int(sk.get("rank", 1))]
-	k_lbl.add_theme_font_size_override("font_size", 12)
-	k_lbl.add_theme_color_override("font_color", Color(0.84, 0.76, 0.62))
-	hvb.add_child(k_lbl)
-
-	vb.add_child(_make_divider(true))
-
-	var num_lbl := Label.new()
-	if k == "active":
-		var rng := int(sk.get("range", 1))
-		var aoe := int(sk.get("aoe_radius", 0))
-		var rtxt := "周身 %d 格" % aoe if aoe > 0 else "射程 %d 格" % rng
-		var pmult := float(sk.get("power_mult", 0.0))
-		var ptxt := "威力 %.0f%%" % (pmult * 100.0) if pmult > 0.0 else "辅助/策术"
-		num_lbl.text = "内力 %d   ·   耗时 %d\n%s   ·   %s" % [int(sk.get("mp_cost", 0)), int(sk.get("delay", 95)), rtxt, ptxt]
-	else:
-		num_lbl.text = "装配加成：%s" % _format_item_bonuses_short(sk)
-	num_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	num_lbl.add_theme_font_size_override("font_size", 14)
-	num_lbl.add_theme_color_override("font_color", Color(0.97, 0.90, 0.72))
-	vb.add_child(num_lbl)
-
-	var desc := Label.new()
-	desc.text = String(sk.get("description", ""))
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 13)
-	desc.add_theme_color_override("font_color", Color(0.91, 0.86, 0.74))
-	vb.add_child(desc)
-
-	var followups: Array[String] = []
-	for next_id in m.get("learnable_skills", []):
-		var next := DataRegistry.get_skill(next_id)
-		if sid in next.get("prereqs", []) and next_id not in m.learned_skills:
-			followups.append("%s (%d JP)" % [next.name, int(next.get("jp_cost", 0))])
-	if not followups.is_empty():
-		var upcoming := Label.new()
-		upcoming.text = "后续可研：" + "、".join(followups)
-		upcoming.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		upcoming.add_theme_font_size_override("font_size", 13)
-		upcoming.add_theme_color_override("font_color", Color(1.0, 0.85, 0.48))
-		vb.add_child(upcoming)
-
-	if m.get("learned_skills", []).has("guamu_xiangkan"):
-		var growth := Label.new()
-		var layers := GameState.guamu_stacks(m)
-		growth.text = "刮目相看 · %d/6 层" % layers
-		if m.get("equipped_passive") != "guamu_xiangkan":
-			growth.text += "（未装配，层数保留）"
-		else:
-			var stats := GameState.stats_for_member(m)
-			var base := GameState.stats_for_member(m, false)
-			growth.text += "  攻+%d 防+%d 速+%d 血+%d" % [stats.atk - base.atk, stats.def - base.def, stats.spd - base.spd, stats.max_hp - base.max_hp]
-		growth.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		growth.add_theme_font_size_override("font_size", 13)
-		growth.add_theme_color_override("font_color", Color(0.64, 0.90, 0.70))
-		vb.add_child(growth)
-
-	var learned := Array(m.get("learned_skills", [])).has(sid)
+	var ev := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
+	var note := _shrine_note(m, sid)
+	var status := "已装配" if eq else "已习得"
 	if not learned:
-		vb.add_child(_make_divider(true))
-		var ev := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
-		var rlines := _build_skill_req_lines(m, sk, ev)
-		var rl := Label.new()
-		rl.text = "\n".join(rlines)
-		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rl.add_theme_font_size_override("font_size", 13)
-		rl.add_theme_color_override("font_color", Color(0.95, 0.86, 0.64))
-		vb.add_child(rl)
-
-	var sp := Control.new()
-	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(sp)
-
-	# Direct Action Footer (Equip/Unequip + Direct Upgrade if available, OR Learn)
-	var btn_box := VBoxContainer.new()
-	btn_box.add_theme_constant_override("separation", 6)
-	vb.add_child(btn_box)
-
-	if learned:
-		var eq := _is_skill_equipped(m, sid)
-		var act := Button.new()
-		act.custom_minimum_size = Vector2(0, 38)
-		act.clip_text = true
-		act.add_theme_font_size_override("font_size", 15)
-		act.text = "从技能槽卸下" if eq else ("选择换下一招" if _needs_active_swap(m, sid) else "装配至技能槽")
-		if eq: UITheme.style_jade_button(act)
-		else: UITheme.style_crimson_button(act)
-		act.pressed.connect(_toggle_skill.bind(sid))
-		btn_box.add_child(act)
-
-		var upg_id := _find_direct_upgrade_skill(m, sid)
-		if upg_id != "":
-			var uev := SkillTree.evaluate_node(m, upg_id, GameState.world_flags, GameState.inventory)
-			var usk := DataRegistry.get_skill(upg_id)
-			var ub := Button.new()
-			ub.custom_minimum_size = Vector2(0, 34)
-			ub.clip_text = true
-			ub.add_theme_font_size_override("font_size", 14)
-			if String(uev.get("status", "locked")) == "learnable":
-				ub.text = "升阶：%s（%d JP）" % [String(usk.get("name", upg_id)), int(uev.get("jp_cost", 0))]
-				UITheme.style_crimson_button(ub)
-				ub.pressed.connect(_learn.bind(upg_id))
-			else:
-				ub.text = "升阶需 %d JP（%s）" % [int(uev.get("jp_cost", 0)), String(usk.get("name", upg_id))]
-				ub.disabled = true
-			btn_box.add_child(ub)
-	else:
-		var ev2 := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
-		var act2 := Button.new()
-		act2.custom_minimum_size = Vector2(0, 38)
-		act2.clip_text = true
-		act2.add_theme_font_size_override("font_size", 15)
-		if String(ev2.get("status", "locked")) == "learnable":
-			act2.text = "消耗 %d JP 研习此技" % int(ev2.get("jp_cost", 0))
-			UITheme.style_crimson_button(act2)
-			act2.pressed.connect(_learn.bind(sid))
-		else:
-			act2.text = "条件未满"
-			act2.disabled = true
-		btn_box.add_child(act2)
-	return panel
+		status = "可研习 · %d JP" % ev.jp_cost if ev.ok else "未解锁"
+		if not ev.ok:
+			note = ev.reason + ("　" + note if note != "" else "")
+	if note.is_empty():
+		note = {"movement":"身法", "active":"招式", "passive":"心法"}.get(sk.kind, "")
+	var hint := _ink(note, 16)
+	hint.custom_minimum_size.x = 382
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hb.add_child(hint)
+	var tag := _ink(status, 17)
+	tag.custom_minimum_size.x = 142
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tag.add_theme_color_override("font_color", Color("236347") if eq or ev.ok else Color("754825"))
+	hb.add_child(tag)
+	var open := func(pos: Vector2):
+		_selected_skill_id = sid
+		_show_skill_context_popup(pos, m, sid)
+	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()), open)
+	return row
 
 func _build_skill_req_lines(m: Dictionary, sk: Dictionary, ev: Dictionary) -> Array[String]:
 	var rlines: Array[String] = []
@@ -1153,10 +886,10 @@ func _build_skill_req_lines(m: Dictionary, sk: Dictionary, ev: Dictionary) -> Ar
 func _show_skill_context_popup(at: Vector2, m: Dictionary, sid: String) -> void:
 	_dismiss_popup()
 	var sk := DataRegistry.get_skill(sid)
-	if sk.is_empty():
+	if sk.is_empty() or m.id != selected_char_id:
 		return
 	_popup = PanelContainer.new()
-	_popup.custom_minimum_size = Vector2(288, 0)
+	_popup.custom_minimum_size = Vector2(365, 0)
 	_popup.add_theme_stylebox_override("panel", UITheme.make_lacquer_folio(10, 8))
 	add_child(_popup)
 
@@ -1191,27 +924,62 @@ func _show_skill_context_popup(at: Vector2, m: Dictionary, sid: String) -> void:
 		stat_l.text = "蓝%d · 耗%d · %s · %s" % [int(sk.get("mp_cost", 0)), int(sk.get("delay", 95)), rtxt, ptxt]
 	else:
 		stat_l.text = "%s · %s" % ["心法" if k == "passive" else "身法", _format_item_bonuses_short(sk)]
-	stat_l.add_theme_font_size_override("font_size", 12)
+	stat_l.add_theme_font_size_override("font_size", 16)
 	stat_l.add_theme_color_override("font_color", Color(0.94, 0.86, 0.68))
 	hvb.add_child(stat_l)
 
 	# Concise Local Description
 	var desc := Label.new()
-	desc.custom_minimum_size = Vector2(264, 0)
+	desc.custom_minimum_size = Vector2(343, 0)
 	desc.text = String(sk.get("description", ""))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 12)
+	desc.add_theme_font_size_override("font_size", 16)
 	desc.add_theme_color_override("font_color", Color(0.89, 0.84, 0.72))
 	vb.add_child(desc)
 
 	var learned := Array(m.get("learned_skills", [])).has(sid)
 	var ev := SkillTree.evaluate_node(m, sid, GameState.world_flags, GameState.inventory)
+	var note := _shrine_note(m, sid)
+	if ev.status == "locked":
+		stat_l.hide()
+		desc.visible = not note.is_empty()
+		desc.text = note
+	elif not note.is_empty():
+		desc.text += "\n" + note
+	if learned:
+		var followups: Array[String] = []
+		for next_id in m.get("learnable_skills", []):
+			var next := DataRegistry.get_skill(next_id)
+			if sid in next.get("prereqs", []) and next_id not in m.learned_skills:
+				followups.append("%s (%d JP)" % [next.name, int(next.get("jp_cost", 0))])
+		if not followups.is_empty():
+			var upcoming := Label.new()
+			upcoming.text = "后续可研：" + "、".join(followups)
+			upcoming.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			upcoming.add_theme_font_size_override("font_size", 13)
+			upcoming.add_theme_color_override("font_color", Color(1.0, 0.85, 0.48))
+			vb.add_child(upcoming)
+
+		if m.get("learned_skills", []).has("guamu_xiangkan"):
+			var growth := Label.new()
+			var layers := GameState.guamu_stacks(m)
+			growth.text = "刮目相看 · %d/6 层" % layers
+			if m.get("equipped_passive") != "guamu_xiangkan":
+				growth.text += "（未装配，层数保留）"
+			else:
+				var stats := GameState.stats_for_member(m)
+				var base := GameState.stats_for_member(m, false)
+				growth.text += "  攻+%d 防+%d 速+%d 血+%d" % [stats.atk - base.atk, stats.def - base.def, stats.spd - base.spd, stats.max_hp - base.max_hp]
+			growth.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			growth.add_theme_font_size_override("font_size", 13)
+			growth.add_theme_color_override("font_color", Color(0.64, 0.90, 0.70))
+			vb.add_child(growth)
 	if not learned:
 		var req_l := Label.new()
-		req_l.custom_minimum_size = Vector2(264, 0)
+		req_l.custom_minimum_size = Vector2(343, 0)
 		req_l.text = "\n".join(_build_skill_req_lines(m, sk, ev))
 		req_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		req_l.add_theme_font_size_override("font_size", 12)
+		req_l.add_theme_font_size_override("font_size", 16)
 		req_l.add_theme_color_override("font_color", Color(0.95, 0.84, 0.56))
 		vb.add_child(req_l)
 
@@ -1251,7 +1019,7 @@ func _show_skill_context_popup(at: Vector2, m: Dictionary, sid: String) -> void:
 				UITheme.style_crimson_button(upg_btn)
 				upg_btn.pressed.connect(func():
 					_dismiss_popup()
-					_learn(upg_id)
+					_learn(upg_id, m.id)
 				)
 			else:
 				var min_lv := int(usk.get("min_level", 1))
@@ -1272,7 +1040,7 @@ func _show_skill_context_popup(at: Vector2, m: Dictionary, sid: String) -> void:
 			UITheme.style_crimson_button(l_btn)
 			l_btn.pressed.connect(func():
 				_dismiss_popup()
-				_learn(sid)
+				_learn(sid, m.id)
 			)
 		else:
 			l_btn.text = "条件未满"
@@ -1282,7 +1050,7 @@ func _show_skill_context_popup(at: Vector2, m: Dictionary, sid: String) -> void:
 	_place_popup(at)
 
 # =============================================================================
-# PAGE 3: 装备 (Compact 3-Column Classical Armory Ledger — Zero Redundant Buttons!)
+# PAGE 3: 装备 (单列穿戴与换装对比)
 # =============================================================================
 func _get_compatible_bag_items(char_id: String, slot_key: String) -> Array[String]:
 	var out: Array[String] = []
@@ -1303,290 +1071,104 @@ func _preview_stats_with_item(char_id: String, slot_key: String, candidate_item_
 	out["jp_bonus_pct"] = SkillTree.get_jp_bonus_pct(preview)
 	return out
 
+func _scroll(parent: Control) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(sc)
+	return sc
+
+func _ledger() -> VBoxContainer:
+	var paper := PanelContainer.new()
+	paper.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(10, 8))
+	paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body_host.add_child(paper)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll(paper).add_child(rows)
+	return rows
+
+func _ink(words: String, px := 19) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_color_override("font_color", Color("432a18"))
+	return label
+
+const SLOTS := {"weapon":"兵器", "armor":"护甲", "accessory":"佩饰"}
+
 func _build_equip_page() -> void:
 	_add_character_strip()
-	var m: Dictionary = GameState.party[selected_char_id]
+	var rows := _ledger()
+	rows.add_child(_ink("随身穿戴　·　" + String(GameState.party[selected_char_id].name)))
+	for key in SLOTS:
+		var iid := String(GameState.party[selected_char_id].get(key, ""))
+		_goods_row(rows, iid, key, true)
+	rows.add_child(_make_divider(false))
+	rows.add_child(_ink("行囊中可换装"))
+	var count := 0
+	for key in SLOTS:
+		for iid in _get_compatible_bag_items(selected_char_id, key):
+			_goods_row(rows, iid, key, false)
+			count += 1
+	if count == 0:
+		rows.add_child(_ink("暂无可替换的兵甲或佩饰。", 17))
 
-	var cols := HBoxContainer.new()
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 10)
-	_body_host.add_child(cols)
+func _goods_row(rows: VBoxContainer, iid: String, slot: String, worn: bool) -> void:
+	var item := DataRegistry.get_item(iid) if iid != "" else {}
+	var row := PanelContainer.new()
+	row.add_theme_stylebox_override("panel", UITheme.make_ledger_row(false, worn))
+	rows.add_child(row)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 14)
+	row.add_child(line)
+	line.add_child(HanIconBadge.for_item(item, 48.0) if iid != "" else HanIconBadge.for_slot_name(slot, 48.0))
+	var title := _ink(String(SLOTS.get(slot, "")) + ("　" if slot in SLOTS else "") + String(item.get("name", "未穿戴")), 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	line.add_child(title)
+	if iid == "":
+		return
+	if slot in SLOTS:
+		line.add_child(_ink(_format_item_bonuses_short(item), 16))
+	line.add_child(_ink("穿戴中" if worn else "× %d" % GameState.get_item_count(iid), 17))
+	var open := _goods_popup.bind(iid, slot, worn)
+	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()), open)
+	if active_tab == "equip" and not worn and iid == _selected_equip_item_id:
+		rows.get_parent().call_deferred("ensure_control_visible", row)
 
-	# COL 1 (272px, Lacquer): Mini Portrait + 3 Clickable Gear Slots
-	var col1 := PanelContainer.new()
-	col1.custom_minimum_size = Vector2(272, 0)
-	col1.add_theme_stylebox_override("panel", UITheme.make_lacquer_folio(10, 10))
-	cols.add_child(col1)
-	var c1v := VBoxContainer.new()
-	c1v.add_theme_constant_override("separation", 8)
-	col1.add_child(c1v)
+func _goods_popup(at: Vector2, iid: String, slot: String, worn: bool) -> void:
+	var item := DataRegistry.get_item(iid)
+	var info := String(item.get("description", ""))
+	var actions := {}
+	if slot in SLOTS:
+		if worn:
+			if slot != "weapon":
+				actions["卸下并放回行囊"] = _wear.bind("", slot)
+		elif active_tab == "items":
+			actions["查看换装对比"] = _open_bag_equipment.bind(iid)
+		else:
+			var before := _preview_stats_with_item(selected_char_id, slot, GameState.party[selected_char_id].get(slot, ""))
+			var after := _preview_stats_with_item(selected_char_id, slot, iid)
+			var names := {"atk":"攻","def":"防","max_hp":"气血","max_mp":"内力","spd":"速","move":"移动","jp_bonus_pct":"JP加成%"}
+			var diff: Array[String] = []
+			for k in names:
+				if before[k] != after[k]:
+					diff.append("%s %d→%d" % [names[k], before[k], after[k]])
+			info += "\n" + ("基本属性不变" if diff.is_empty() else "　".join(diff))
+			actions["给%s换上" % GameState.party[selected_char_id].name] = _wear.bind(iid, slot)
+	elif slot == "consumable" and (item.get("heal_hp", 0) > 0 or item.get("heal_mp", 0) > 0):
+		for cid in GameState.party_order:
+			var m: Dictionary = GameState.party[cid]
+			actions["给%s服用　血%d · 内%d" % [m.name, m.hp, m.mp]] = _take.bind(cid, iid)
+	actions["收起"] = _dismiss_popup
+	_show_action_popup(at, actions, String(item.name) + "\n" + info)
 
-	var mini_h := HBoxContainer.new()
-	mini_h.add_theme_constant_override("separation", 8)
-	c1v.add_child(mini_h)
-	var mp := TextureRect.new()
-	mp.custom_minimum_size = Vector2(48, 48)
-	mp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if ResourceLoader.exists(String(m.get("portrait", ""))):
-		mp.texture = load(String(m["portrait"]))
-	mini_h.add_child(mp)
-	var ml := Label.new()
-	ml.text = "%s\nLv.%d · %s" % [String(m["name"]), int(m.get("level", 1)), String(m.get("title", ""))]
-	ml.add_theme_font_size_override("font_size", 14)
-	ml.add_theme_color_override("font_color", Color(0.99, 0.89, 0.56))
-	mini_h.add_child(ml)
+func _take(cid: String, iid: String) -> void:
+	GameState.use_consumable_on_hero(cid, iid)
+	rebuild()
 
-	c1v.add_child(_make_divider(true))
-
-	for sdef in [{"key": "weapon", "label": "兵器"}, {"key": "armor", "label": "护甲"}, {"key": "accessory", "label": "饰品"}]:
-		var skey := String(sdef["key"])
-		var cur_id := String(m.get(skey, ""))
-		var cur_item := DataRegistry.get_item(cur_id) if cur_id != "" else {}
-		var active_s := (_equip_slot == skey)
-
-		var srow := PanelContainer.new()
-		srow.add_theme_stylebox_override("panel", UITheme.make_ledger_row(active_s, false))
-		c1v.add_child(srow)
-		var shb := HBoxContainer.new()
-		shb.add_theme_constant_override("separation", 7)
-		srow.add_child(shb)
-		shb.add_child(HanIconBadge.for_item(cur_item, 32.0) if not cur_item.is_empty() else HanIconBadge.for_slot_name(skey, 32.0))
-		var stv := VBoxContainer.new()
-		stv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stv.add_theme_constant_override("separation", 1)
-		shb.add_child(stv)
-		var sl1 := Label.new()
-		sl1.text = "%s：%s" % [String(sdef["label"]), String(cur_item.get("name", "空"))]
-		sl1.clip_text = true
-		sl1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		sl1.add_theme_font_size_override("font_size", 14)
-		sl1.add_theme_color_override("font_color", Color(0.48, 0.14, 0.08) if active_s else Color(0.20, 0.13, 0.07))
-		stv.add_child(sl1)
-		var sl2 := Label.new()
-		sl2.text = _format_item_bonuses_short(cur_item) if not cur_item.is_empty() else "未穿戴"
-		sl2.clip_text = true
-		sl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		sl2.add_theme_font_size_override("font_size", 11)
-		sl2.add_theme_color_override("font_color", Color(0.20, 0.44, 0.28) if not cur_item.is_empty() else Color(0.46, 0.36, 0.26))
-		stv.add_child(sl2)
-
-		var unequip_fn := Callable()
-		if skey != "weapon" and cur_id != "":
-			var un_b := Button.new()
-			un_b.text = "卸"
-			un_b.custom_minimum_size = Vector2(34, 28)
-			un_b.add_theme_font_size_override("font_size", 12)
-			unequip_fn = func():
-				AudioManager.play_sfx("click")
-				if skey == "armor": GameState.equip_armor(selected_char_id, "")
-				else: GameState.equip_accessory(selected_char_id, "")
-				toast_requested.emit("已卸下【%s】放回行囊。" % String(cur_item.get("name", cur_id)))
-				rebuild()
-			un_b.pressed.connect(unequip_fn)
-			shb.add_child(un_b)
-
-		var pick_fn := func():
-			AudioManager.play_sfx("click")
-			_equip_slot = skey
-			_equip_page = 0
-			_selected_equip_item_id = ""
-			rebuild()
-		var r_actions := {"筛选此槽": pick_fn}
-		if unequip_fn.is_valid():
-			r_actions["卸下当前装备"] = unequip_fn
-		_bind_row(srow, pick_fn, func(pos: Vector2): _show_action_popup(pos, r_actions))
-
-	# COL 2 (~392px, Parchment Ledger): Compatible Inventory Items
-	var col2_folio := PanelContainer.new()
-	col2_folio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col2_folio.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col2_folio.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(8, 8))
-	cols.add_child(col2_folio)
-
-	var col2 := VBoxContainer.new()
-	col2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col2.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col2.add_theme_constant_override("separation", 6)
-	col2_folio.add_child(col2)
-
-	var slot_cn := "兵器" if _equip_slot == "weapon" else ("护甲" if _equip_slot == "armor" else "饰品")
-	var compat := _get_compatible_bag_items(selected_char_id, _equip_slot)
-	var list_hdr := Label.new()
-	list_hdr.text = "行囊可选%s（%d）" % [slot_cn, compat.size()]
-	list_hdr.add_theme_font_override("font", UITheme.get_title_font())
-	list_hdr.add_theme_font_size_override("font_size", 16)
-	list_hdr.add_theme_color_override("font_color", Color(0.45, 0.16, 0.10))
-	col2.add_child(list_hdr)
-
-	var tot_p := maxi(1, ceili(float(compat.size()) / EQUIP_PER_PAGE))
-	_equip_page = clampi(_equip_page, 0, tot_p - 1)
-	var start_index := _equip_page * EQUIP_PER_PAGE
-	var selected_index := compat.find(_selected_equip_item_id)
-	if selected_index < start_index or selected_index >= start_index + EQUIP_PER_PAGE:
-		_selected_equip_item_id = "" if compat.is_empty() else compat[start_index]
-
-	var list_vb := VBoxContainer.new()
-	list_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list_vb.add_theme_constant_override("separation", 3)
-	col2.add_child(list_vb)
-
-	if compat.is_empty():
-		var el := Label.new()
-		el.text = "行囊暂无可替换%s。" % slot_cn
-		el.add_theme_font_size_override("font_size", 14)
-		list_vb.add_child(el)
-	else:
-		var si := _equip_page * EQUIP_PER_PAGE
-		var ei := mini(compat.size(), si + EQUIP_PER_PAGE)
-		for i in range(si, ei):
-			var iid := compat[i]
-			var item := DataRegistry.get_item(iid)
-			var is_sel := iid == _selected_equip_item_id
-			var row := PanelContainer.new()
-			row.custom_minimum_size = Vector2(0, 48)
-			row.add_theme_stylebox_override("panel", UITheme.make_ledger_row(is_sel))
-			list_vb.add_child(row)
-			var rhb := HBoxContainer.new()
-			rhb.add_theme_constant_override("separation", 8)
-			row.add_child(rhb)
-			rhb.add_child(HanIconBadge.for_item(item, 30.0))
-			var rtv := VBoxContainer.new()
-			rtv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			rtv.add_theme_constant_override("separation", 1)
-			rhb.add_child(rtv)
-			var rl1 := Label.new()
-			rl1.text = "%s  ×%d" % [String(item.get("name", iid)), GameState.get_item_count(iid)]
-			rl1.clip_text = true
-			rl1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			rl1.add_theme_font_size_override("font_size", 14)
-			rl1.add_theme_color_override("font_color", Color(0.50, 0.14, 0.08) if is_sel else Color(0.20, 0.13, 0.07))
-			rtv.add_child(rl1)
-			var rl2 := Label.new()
-			rl2.text = _format_item_bonuses_short(item)
-			rl2.clip_text = true
-			rl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			rl2.add_theme_font_size_override("font_size", 12)
-			rl2.add_theme_color_override("font_color", Color(0.18, 0.44, 0.28))
-			rtv.add_child(rl2)
-
-			var sel_fn := func():
-				AudioManager.play_sfx("click")
-				_selected_equip_item_id = iid
-				rebuild()
-			_bind_row(row, sel_fn, func(pos: Vector2):
-				_selected_equip_item_id = iid
-				_show_action_popup(pos, {"换装穿戴": _wear.bind(iid), "对比属性": sel_fn})
-			)
-
-	col2.add_child(_build_pager_bar(_equip_page, tot_p, func(np: int):
-		_equip_page = np
-		rebuild()
-	))
-
-	# COL 3 (342px, Lacquer): Before / After Stat Comparison + Equip Seal Button
-	var col3 := PanelContainer.new()
-	col3.custom_minimum_size = Vector2(342, 0)
-	col3.add_theme_stylebox_override("panel", UITheme.make_lacquer_folio(12, 10))
-	cols.add_child(col3)
-	var c3v := VBoxContainer.new()
-	c3v.add_theme_constant_override("separation", 8)
-	col3.add_child(c3v)
-
-	var cmp_hdr := Label.new()
-	cmp_hdr.text = "换装对比"
-	cmp_hdr.add_theme_font_override("font", UITheme.get_title_font())
-	cmp_hdr.add_theme_font_size_override("font_size", 18)
-	cmp_hdr.add_theme_color_override("font_color", Color(0.99, 0.89, 0.54))
-	c3v.add_child(cmp_hdr)
-
-	if _selected_equip_item_id == "":
-		var cur_id := String(m.get(_equip_slot, ""))
-		var cur_item := DataRegistry.get_item(cur_id) if cur_id != "" else {}
-		var info_l := Label.new()
-		info_l.text = ("当前穿戴：%s\n%s" % [String(cur_item.get("name", "无")), String(cur_item.get("description", ""))]) if not cur_item.is_empty() else "当前槽位空置，行囊暂无可穿戴装具。"
-		info_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info_l.add_theme_font_size_override("font_size", 14)
-		info_l.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
-		c3v.add_child(info_l)
-	else:
-		var cand := DataRegistry.get_item(_selected_equip_item_id)
-		var ch := HBoxContainer.new()
-		ch.add_theme_constant_override("separation", 8)
-		c3v.add_child(ch)
-		ch.add_child(HanIconBadge.for_item(cand, 36.0))
-		var cl := Label.new()
-		cl.text = String(cand.get("name", _selected_equip_item_id))
-		cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cl.add_theme_font_override("font", UITheme.get_title_font())
-		cl.add_theme_font_size_override("font_size", 18)
-		cl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.72))
-		ch.add_child(cl)
-
-		c3v.add_child(_make_divider(true))
-
-		var cur_eff := GameState.get_effective_stats(selected_char_id)
-		var new_eff := _preview_stats_with_item(selected_char_id, _equip_slot, _selected_equip_item_id)
-		var cmp_g := GridContainer.new()
-		cmp_g.columns = 2
-		cmp_g.add_theme_constant_override("h_separation", 10)
-		cmp_g.add_theme_constant_override("v_separation", 5)
-		c3v.add_child(cmp_g)
-
-		for st_def in [
-			{"k": "max_hp", "n": "气血"}, {"k": "max_mp", "n": "内力"},
-			{"k": "atk", "n": "攻击"}, {"k": "def", "n": "防御"},
-			{"k": "spd", "n": "速度"}, {"k": "move", "n": "移动"}
-		]:
-			var sk := String(st_def["k"])
-			var v0 := int(cur_eff[sk])
-			var v1 := int(new_eff[sk])
-			var diff := v1 - v0
-			var sl := Label.new()
-			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			sl.add_theme_font_size_override("font_size", 14)
-			if diff > 0:
-				sl.text = "%s %d→%d (+%d)" % [String(st_def["n"]), v0, v1, diff]
-				sl.add_theme_color_override("font_color", Color(0.48, 0.94, 0.62))
-			elif diff < 0:
-				sl.text = "%s %d→%d (%d)" % [String(st_def["n"]), v0, v1, diff]
-				sl.add_theme_color_override("font_color", Color(0.98, 0.48, 0.42))
-			else:
-				sl.text = "%s %d" % [String(st_def["n"]), v0]
-				sl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.68))
-			cmp_g.add_child(sl)
-
-		var jp_line := Label.new()
-		jp_line.text = "JP 加成  +%d%% → +%d%%（上限 %d%%）" % [SkillTree.get_jp_bonus_pct(m), new_eff.jp_bonus_pct, SkillTree.MAX_JP_BONUS_PCT]
-		jp_line.add_theme_font_size_override("font_size", 13)
-		jp_line.add_theme_color_override("font_color", Color(0.96, 0.85, 0.58))
-		c3v.add_child(jp_line)
-
-		c3v.add_child(_make_divider(true))
-
-		var d_lbl := Label.new()
-		d_lbl.text = String(cand.get("description", ""))
-		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d_lbl.add_theme_font_size_override("font_size", 13)
-		d_lbl.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
-		c3v.add_child(d_lbl)
-
-		var sp3 := Control.new()
-		sp3.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		c3v.add_child(sp3)
-
-		var eq_btn := Button.new()
-		eq_btn.text = "确认换装【%s】" % String(cand.get("name", _selected_equip_item_id))
-		eq_btn.custom_minimum_size = Vector2(0, 38)
-		eq_btn.clip_text = true
-		eq_btn.add_theme_font_size_override("font_size", 15)
-		UITheme.style_crimson_button(eq_btn)
-		eq_btn.pressed.connect(_wear.bind(_selected_equip_item_id))
-		c3v.add_child(eq_btn)
-
-# =============================================================================
-# PAGE 4: 物品 (Compact Categorized Ledger + Out-of-Battle Use)
-# =============================================================================
 func _get_filtered_bag_items() -> Array[String]:
 	var out: Array[String] = []
 	for iid_raw in GameState.inventory.keys():
@@ -1629,205 +1211,17 @@ func _build_items_page() -> void:
 		b.pressed.connect(func():
 			AudioManager.play_sfx("click")
 			_item_cat = cid
-			_item_page = 0
-			_selected_item_id = ""
 			rebuild()
 		)
 		cat_hb.add_child(b)
 
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 10)
-	_body_host.add_child(split)
-
-	var left_folio := PanelContainer.new()
-	left_folio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_folio.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_folio.add_theme_stylebox_override("panel", UITheme.make_parchment_folio(8, 8))
-	split.add_child(left_folio)
-
-	var left_vb := VBoxContainer.new()
-	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vb.add_theme_constant_override("separation", 6)
-	left_folio.add_child(left_vb)
-
+	var rows := _ledger()
 	var items := _get_filtered_bag_items()
-	if (_selected_item_id == "" or not items.has(_selected_item_id)) and not items.is_empty():
-		_selected_item_id = items[0]
-	elif items.is_empty():
-		_selected_item_id = ""
-
-	var tot_p := maxi(1, int(ceil(float(items.size()) / float(ITEMS_PER_PAGE))))
-	_item_page = clampi(_item_page, 0, tot_p - 1)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 4)
-	left_vb.add_child(grid)
-
 	if items.is_empty():
-		var el := Label.new()
-		el.text = "此分类下行囊空空如也。"
-		grid.add_child(el)
-	else:
-		var si := _item_page * ITEMS_PER_PAGE
-		var ei := mini(items.size(), si + ITEMS_PER_PAGE)
-		for i in range(si, ei):
-			var iid := items[i]
-			var item := DataRegistry.get_item(iid)
-			var is_sel := iid == _selected_item_id
-			var tile := PanelContainer.new()
-			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tile.custom_minimum_size = Vector2(240, 44)
-			tile.add_theme_stylebox_override("panel", UITheme.make_ledger_row(is_sel))
-			grid.add_child(tile)
-			var thb := HBoxContainer.new()
-			thb.add_theme_constant_override("separation", 7)
-			tile.add_child(thb)
-			thb.add_child(HanIconBadge.for_item(item, 28.0))
-			var nl := Label.new()
-			nl.text = String(item.get("name", iid))
-			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			nl.clip_text = true
-			nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			nl.add_theme_font_size_override("font_size", 14)
-			nl.add_theme_color_override("font_color", Color(0.50, 0.14, 0.08) if is_sel else Color(0.20, 0.13, 0.07))
-			thb.add_child(nl)
-			var cnt_l := Label.new()
-			cnt_l.text = "×%d" % GameState.get_item_count(iid)
-			cnt_l.add_theme_font_size_override("font_size", 13)
-			cnt_l.add_theme_color_override("font_color", Color(0.46, 0.20, 0.12))
-			thb.add_child(cnt_l)
-			var sel_fn := func():
-				AudioManager.play_sfx("click")
-				_selected_item_id = iid
-				rebuild()
-			_bind_row(tile, sel_fn, func(pos: Vector2):
-				_selected_item_id = iid
-				_show_action_popup(pos, _bag_actions(iid, sel_fn))
-			)
+		rows.add_child(_ink("行囊中暂无此类物品。"))
+	for iid in items:
+		_goods_row(rows, iid, String(DataRegistry.get_item(iid).get("slot", "quest")), false)
 
-	left_vb.add_child(_build_pager_bar(_item_page, tot_p, func(np: int):
-		_item_page = np
-		rebuild()
-	))
-
-	# Right Item Detail & Out-of-Battle Use Folio (388px)
-	var detail := PanelContainer.new()
-	detail.custom_minimum_size = Vector2(388, 0)
-	detail.add_theme_stylebox_override("panel", UITheme.make_lacquer_folio(12, 10))
-	split.add_child(detail)
-	var dvb := VBoxContainer.new()
-	dvb.add_theme_constant_override("separation", 8)
-	detail.add_child(dvb)
-
-	if _selected_item_id == "":
-		var empty_d := Label.new()
-		empty_d.text = "择一物品查看详情。"
-		empty_d.add_theme_color_override("font_color", Color(0.88, 0.82, 0.70))
-		dvb.add_child(empty_d)
-		return
-
-	var item := DataRegistry.get_item(_selected_item_id)
-	var sl := String(item.get("slot", "quest"))
-	var ih := HBoxContainer.new()
-	ih.add_theme_constant_override("separation", 10)
-	dvb.add_child(ih)
-	ih.add_child(HanIconBadge.for_item(item, 42.0))
-	var ivb := VBoxContainer.new()
-	ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ih.add_child(ivb)
-	var it_nm := Label.new()
-	it_nm.text = "%s（持 %d）" % [String(item.get("name", _selected_item_id)), GameState.get_item_count(_selected_item_id)]
-	it_nm.add_theme_font_override("font", UITheme.get_title_font())
-	it_nm.add_theme_font_size_override("font_size", 19)
-	it_nm.add_theme_color_override("font_color", Color(0.99, 0.89, 0.54))
-	ivb.add_child(it_nm)
-	var slot_map := {"consumable": "丹药消耗", "weapon": "兵器", "armor": "护甲", "accessory": "佩饰珍宝", "trade_good": "南北商货", "collection": "秘技藏品", "scroll": "武学秘卷", "quest": "剧情凭证"}
-	var it_cat := Label.new()
-	it_cat.text = String(slot_map.get(sl, "物品"))
-	it_cat.add_theme_font_size_override("font_size", 12)
-	it_cat.add_theme_color_override("font_color", Color(0.84, 0.76, 0.62))
-	ivb.add_child(it_cat)
-
-	dvb.add_child(_make_divider(true))
-
-	var desc_l := Label.new()
-	desc_l.text = String(item.get("description", ""))
-	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_l.add_theme_font_size_override("font_size", 13)
-	desc_l.add_theme_color_override("font_color", Color(0.92, 0.87, 0.75))
-	dvb.add_child(desc_l)
-
-	if sl == "weapon" or sl == "armor" or sl == "accessory":
-		var b_lbl := Label.new()
-		b_lbl.text = "属性：%s" % _format_item_bonuses_short(item)
-		b_lbl.add_theme_font_size_override("font_size", 14)
-		b_lbl.add_theme_color_override("font_color", Color(0.56, 0.94, 0.68))
-		dvb.add_child(b_lbl)
-		var sp_e := Control.new()
-		sp_e.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		dvb.add_child(sp_e)
-		var go_eq := Button.new()
-		go_eq.text = "前往【装备】穿戴 →"
-		go_eq.custom_minimum_size = Vector2(0, 38)
-		UITheme.style_jade_button(go_eq)
-		go_eq.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			_open_bag_equipment(_selected_item_id)
-		)
-		dvb.add_child(go_eq)
-	elif sl == "consumable" and (int(item.get("heal_hp", 0)) > 0 or int(item.get("heal_mp", 0)) > 0):
-		var tgt_hdr := Label.new()
-		tgt_hdr.text = "服用同袍："
-		tgt_hdr.add_theme_font_size_override("font_size", 13)
-		tgt_hdr.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56))
-		dvb.add_child(tgt_hdr)
-
-		var tgrid := GridContainer.new()
-		tgrid.columns = 2
-		tgrid.add_theme_constant_override("h_separation", 5)
-		tgrid.add_theme_constant_override("v_separation", 5)
-		dvb.add_child(tgrid)
-		for cid in GameState.party_order:
-			var pm: Dictionary = GameState.party[cid]
-			var peff := GameState.get_effective_stats(cid)
-			var tb := Button.new()
-			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tb.clip_text = true
-			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			tb.add_theme_font_size_override("font_size", 12)
-			tb.text = "%s %d/%d" % [String(pm["name"]), int(pm["hp"]), int(peff["max_hp"])] if int(item.get("heal_hp", 0)) > 0 else "%s 蓝%d/%d" % [String(pm["name"]), int(pm["mp"]), int(peff["max_mp"])]
-			if cid == _item_use_target_id:
-				UITheme.style_jade_button(tb)
-			tb.pressed.connect(func():
-				AudioManager.play_sfx("click")
-				_item_use_target_id = cid
-				rebuild()
-			)
-			tgrid.add_child(tb)
-
-		var sp_u := Control.new()
-		sp_u.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		dvb.add_child(sp_u)
-		var use_b := Button.new()
-		use_b.text = "为【%s】服用" % String(GameState.party[_item_use_target_id]["name"])
-		use_b.custom_minimum_size = Vector2(0, 38)
-		UITheme.style_crimson_button(use_b)
-		use_b.pressed.connect(func():
-			AudioManager.play_sfx("click")
-			GameState.use_consumable_on_hero(_item_use_target_id, _selected_item_id)
-			rebuild()
-		)
-		dvb.add_child(use_b)
-
-# =============================================================================
-# PAGE 5: 队伍 (Compact Classical Squad Ledger + Mentorship Folio!)
-# =============================================================================
 func _build_party_page() -> void:
 	var sq := GameState.get_battle_squad()
 	var top_hb := HBoxContainer.new()
@@ -2327,7 +1721,7 @@ func _build_system_page() -> void:
 	top_hb.add_child(b_title)
 
 	var guide := Label.new()
-	guide.text = "按键：WASD/左键 行走 · E 交谈/进门 · 右键/Tab 菜单 · J 纪事 · T 闲谈 · M 总图/小图 · Esc 返回"
+	guide.text = "按键：WASD/左键 行走 · E 交谈/进门 · 右键/Tab 菜单 · J 纪事 · T 闲谈 · M 地图 · Q 护粮追踪 · Esc 返回"
 	guide.add_theme_font_size_override("font_size", 13)
 	guide.add_theme_color_override("font_color", Color(0.86, 0.80, 0.66))
 	_body_host.add_child(guide)
@@ -2468,6 +1862,8 @@ func _place_popup(at: Vector2) -> void:
 	if _popup == null:
 		return
 	_popup.reset_size()
+	if not _popup.resized.is_connected(_clamp_popup):
+		_popup.resized.connect(_clamp_popup)
 	var vp := get_viewport_rect().size
 	var sz := _popup.size
 	var pos := at + Vector2(8, 6)
@@ -2477,7 +1873,11 @@ func _place_popup(at: Vector2) -> void:
 		pos.y = vp.y - sz.y - 8
 	_popup.position = pos.clamp(Vector2(8, 8), vp - sz - Vector2(8, 8))
 
-func _show_action_popup(at: Vector2, actions: Dictionary) -> void:
+func _clamp_popup() -> void:
+	if _popup and _popup.is_inside_tree():
+		_popup.position = _popup.position.clamp(Vector2(8,8), get_viewport_rect().size - _popup.size - Vector2(8,8))
+
+func _show_action_popup(at: Vector2, actions: Dictionary, details := "") -> void:
 	_dismiss_popup()
 	if actions.is_empty():
 		return
@@ -2487,12 +1887,18 @@ func _show_action_popup(at: Vector2, actions: Dictionary) -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 4)
 	_popup.add_child(list)
+	if details != "":
+		var desc := _ink(details, 17)
+		desc.add_theme_color_override("font_color", Color("fae6bb"))
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size.x = 356
+		list.add_child(desc)
 	for caption in actions:
 		var action: Callable = actions[caption]
 		var b := Button.new()
 		b.text = String(caption)
-		b.custom_minimum_size = Vector2(138, 30)
-		b.add_theme_font_size_override("font_size", 13)
+		b.custom_minimum_size = Vector2(150, 35)
+		b.add_theme_font_size_override("font_size", 16)
 		b.disabled = not action.is_valid()
 		b.pressed.connect(func():
 			_dismiss_popup()
@@ -2533,7 +1939,9 @@ func _toggle_skill(sid: String) -> void:
 		toast_requested.emit("%s %s「%s」" % [m.name, "已卸下" if eq else "已装配", DataRegistry.get_skill(sid).name])
 		rebuild()
 
-func _learn(sid: String) -> void:
+func _learn(sid: String, cid: String) -> void:
+	if cid != selected_char_id or active_tab != "skills":
+		return
 	var res := GameState.learn_skill_with_jp(selected_char_id, sid)
 	if not res.get("ok", false):
 		toast_requested.emit(String(res.get("reason", "无法习得")))
@@ -2555,31 +1963,16 @@ func _open_bag_equipment(iid: String) -> void:
 		toast_requested.emit("行囊中已无此物。")
 		return
 	selected_char_id = wearer
-	_equip_slot = slot
-	_equip_page = index / EQUIP_PER_PAGE
 	_selected_equip_item_id = iid
 	switch_tab("equip")
 
-func _wear(iid: String) -> void:
-	match _equip_slot:
+func _wear(iid: String, slot: String) -> void:
+	match slot:
 		"weapon": GameState.equip_weapon(selected_char_id, iid)
 		"armor": GameState.equip_armor(selected_char_id, iid)
 		"accessory": GameState.equip_accessory(selected_char_id, iid)
 	_selected_equip_item_id = ""
 	rebuild()
-
-func _bag_actions(iid: String, select: Callable) -> Dictionary:
-	var actions := {"查看详情": select}
-	var item := DataRegistry.get_item(iid)
-	var slot := String(item.get("slot", ""))
-	if slot in ["weapon", "armor", "accessory"]:
-		actions["前往装备"] = _open_bag_equipment.bind(iid)
-	elif slot == "consumable" and (int(item.get("heal_hp", 0)) > 0 or int(item.get("heal_mp", 0)) > 0):
-		var target := _item_use_target_id
-		actions["给%s服用" % GameState.party[target].name] = func():
-			GameState.use_consumable_on_hero(target, iid)
-			rebuild()
-	return actions
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -2600,6 +1993,11 @@ func _input(event: InputEvent) -> void:
 				continue
 			if not ctrl.get_global_rect().has_point(event.position):
 				continue
+			var parent: Node = ctrl.get_parent()
+			while parent and not parent is ScrollContainer:
+				parent = parent.get_parent()
+			if parent and not parent.get_global_rect().has_point(event.position):
+				continue
 			var bind: Dictionary = _row_bindings[ctrl]
 			if event.button_index == MOUSE_BUTTON_RIGHT:
 				var rfn: Callable = bind.get("right", Callable())
@@ -2619,31 +2017,12 @@ func _input(event: InputEvent) -> void:
 		AudioManager.play_sfx("click")
 		close_menu()
 		get_viewport().set_input_as_handled()
-	elif mouse and active_tab not in ["journal", "system"] and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+	elif mouse and active_tab == "party" and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_step_page(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 		get_viewport().set_input_as_handled()
 
 func _step_page(delta: int) -> void:
 	match active_tab:
-		"skills":
-			var m: Dictionary = GameState.party.get(selected_char_id, {})
-			var tot := maxi(1, int(ceil(float(_get_filtered_skill_ids(m).size()) / float(SKILLS_PER_PAGE))))
-			var nxt := clampi(_skill_page + delta, 0, tot - 1)
-			if nxt != _skill_page:
-				_skill_page = nxt
-				rebuild()
-		"equip":
-			var tot := maxi(1, int(ceil(float(_get_compatible_bag_items(selected_char_id, _equip_slot).size()) / float(EQUIP_PER_PAGE))))
-			var nxt := clampi(_equip_page + delta, 0, tot - 1)
-			if nxt != _equip_page:
-				_equip_page = nxt
-				rebuild()
-		"items":
-			var tot := maxi(1, int(ceil(float(_get_filtered_bag_items().size()) / float(ITEMS_PER_PAGE))))
-			var nxt := clampi(_item_page + delta, 0, tot - 1)
-			if nxt != _item_page:
-				_item_page = nxt
-				rebuild()
 		"party":
 			var sq := GameState.get_battle_squad()
 			var b_cnt := maxi(0, GameState.party_order.size() - sq.size())

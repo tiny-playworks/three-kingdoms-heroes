@@ -245,18 +245,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			AudioManager.play_sfx("click")
-			skip_opening()
 			get_viewport().set_input_as_handled()
+			skip_opening()
 		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
 			AudioManager.play_sfx("click")
-			advance_beat()
 			get_viewport().set_input_as_handled()
+			advance_beat()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var mp := get_global_mouse_position()
 		if not _skip_btn.get_global_rect().has_point(mp):
 			AudioManager.play_sfx("click")
-			advance_beat()
 			get_viewport().set_input_as_handled()
+			advance_beat()
 
 
 class _StarlightOverlay extends Control:

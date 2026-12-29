@@ -286,30 +286,34 @@ func stats_for_member(m: Dictionary, include_growth := true) -> Dictionary:
 	out["spd"] = clampi(out["spd"], 50, 165)
 	return out
 
-func learn_skill(char_id: String, skill_id: String) -> bool:
-	if not party.has(char_id):
+# Only the one-shot shrine event can bypass study requirements, and only for Lin.
+const SHRINE_SKILLS := ["jifeng_combo", "passive_jifeng"]
+
+func claim_huaiyin_scroll() -> bool:
+	if not party.has(PROTAGONIST_ID) or collected_spots.has("huaiyin_shrine_scroll"):
 		return false
-	var m: Dictionary = party[char_id]
-	var learned: Array = m["learned_skills"]
-	if learned.has(skill_id):
-		return false
-	var sk := DataRegistry.get_skill(skill_id)
-	if sk.is_empty():
-		return false
-	learned.append(skill_id)
-	# Auto-upgrade equipped lower rank if this skill replaces an already-equipped node
-	var rep_id := String(sk.get("replaces", ""))
-	if rep_id != "" and m["equipped_active"].has(rep_id):
-		var idx: int = m["equipped_active"].find(rep_id)
-		m["equipped_active"][idx] = skill_id
-	toast_requested.emit("%s 习得技能「%s」！" % [m["name"], sk.get("name", skill_id)])
+	collected_spots["huaiyin_shrine_scroll"] = true
+	var m: Dictionary = party[PROTAGONIST_ID]
+	var taught: Array = []
+	for sid in SHRINE_SKILLS:
+		if sid not in m.learned_skills:
+			m.learned_skills.append(sid)
+			taught.append(sid)
+	m["shrine_taught"] = taught
+	if not has_item("jixing_scroll"):
+		add_item("jixing_scroll", 1)
 	state_changed.emit()
 	return true
+
+func learn_skill(char_id: String, skill_id: String) -> bool:
+	return bool(learn_skill_with_jp(char_id, skill_id).ok)
 
 func learn_skill_with_jp(char_id: String, skill_id: String) -> Dictionary:
 	if not party.has(char_id):
 		return {"ok": false, "reason": "角色不在队中"}
 	var m: Dictionary = party[char_id]
+	if m.get("id", "") != char_id:
+		return {"ok": false, "reason": "人物资料不符"}
 	var ev := SkillTree.evaluate_node(m, skill_id, world_flags, inventory)
 	if not bool(ev.get("ok", false)):
 		return ev
@@ -384,6 +388,8 @@ func toggle_equip_skill(char_id: String, skill_id: String, replace_id := "") -> 
 	if not m["learned_skills"].has(skill_id):
 		return "尚未习得此技"
 	var sk := DataRegistry.get_skill(skill_id)
+	if sk.is_empty() or m.id != char_id or sk.get("owner","any") not in ["any", char_id]:
+		return "此人不能装配这门武学"
 	var kind := String(sk.get("kind", "active"))
 	if not replace_id.is_empty():
 		# One confirmed exchange, no intermediate empty slot or second JP charge.
@@ -434,16 +440,13 @@ func toggle_equip_skill(char_id: String, skill_id: String, replace_id := "") -> 
 func _sync_vitals_after_equip(char_id: String, old_eff: Dictionary) -> void:
 	var m: Dictionary = party[char_id]
 	var new_eff := get_effective_stats(char_id)
-	var hp_diff := int(new_eff["max_hp"]) - int(old_eff["max_hp"])
-	var mp_diff := int(new_eff["max_mp"]) - int(old_eff["max_mp"])
-	if hp_diff > 0:
-		m["hp"] = mini(int(new_eff["max_hp"]), int(m["hp"]) + hp_diff)
-	else:
-		m["hp"] = mini(int(new_eff["max_hp"]), int(m["hp"]))
-	if mp_diff > 0:
-		m["mp"] = mini(int(new_eff["max_mp"]), int(m["mp"]) + mp_diff)
-	else:
-		m["mp"] = mini(int(new_eff["max_mp"]), int(m["mp"]))
+	# Preserve the fraction of each gauge. Unequipping then putting a bonus
+	# back on must not heal an injured party or replenish spent MP.
+	for key in ["hp", "mp"]:
+		var cap: String = "max_" + key
+		var prev := maxi(1, int(old_eff[cap]))
+		var current := int(new_eff[cap])
+		m[key] = clampi(floori(float(m[key]) * current / prev), 1 if key == "hp" else 0, current)
 
 func can_equip_item(char_id: String, item_id: String) -> bool:
 	var item := DataRegistry.get_item(item_id)
@@ -504,6 +507,8 @@ func equip_accessory(char_id: String, item_id: String) -> bool:
 		return false
 	var old_eff := get_effective_stats(char_id)
 	# Unequip old accessory back to bag
+	if item_id != "" and (DataRegistry.get_item(item_id).get("slot", "") != "accessory" or not can_equip_item(char_id, item_id)):
+		return false
 	var old_acc := String(m.get("accessory", ""))
 	if old_acc != "":
 		add_item(old_acc, 1)
@@ -718,7 +723,18 @@ func _local_lead() -> String:
 		return "柴桑商航已通，可在集市交易或出北门游历。"
 	return ""
 
+func grain_lead() -> String:
+	if current_scene == "gudu_ford":
+		return "西北小路回槐荫，找周伯复命。" if quest_stage >= 3 else "沿车辙往东北水边，找铁爪熊救人。"
+	match quest_stage:
+		1: return "找红酒幌，进醉月酒肆见许褚。"
+		2: return "沿主街往东南，到古渡枯林救五名车夫。"
+		3: return "沿主街往西北，找五只碗旁的周伯复命。"
+		_: return ""
+
 func get_quest_objective() -> String:
+	if quest_stage in [1, 2, 3] and (current_scene.begins_with("huaiyin_") or current_scene in ["zuiyue_tavern", "gudu_ford"]):
+		return "槐荫古渡护粮记 · " + grain_lead()
 	if not prologue_completed:
 		if not claimed_rewards.has("cv_starter_kit"):
 			return "云谷初醒：与南华、于吉、左慈道长叙话并领受随身剑囊。"
@@ -909,6 +925,7 @@ func from_save_dict(d: Dictionary) -> bool:
 	# Backward compatibility for legacy saves missing jp / equipped_movement / updated DAG learnable_skills
 	for cid in party.keys():
 		var m: Dictionary = party[cid]
+		m["id"] = String(cid)
 		var tpl := DataRegistry.get_party_template(String(cid))
 		if not m.has("jp"):
 			m["jp"] = int(tpl.get("jp", 60))
@@ -988,6 +1005,7 @@ static func get_scene_display_name(scene_id: String) -> String:
 		"cloud_valley_observatory": return "云谷 · 观星台"
 		"overworld_map": return "中原大地图 · 自由探索"
 		"huaiyin_town": return "汝南 · 槐荫镇"
+		"gudu_ford": return "南郊 · 古渡枯林"
 		"zuiyue_tavern": return "槐荫 · 醉月酒肆"
 		"huaiyin_shop_interior": return "槐荫 · 百工药肆"
 		"huaiyin_forge_interior": return "槐荫 · 鲁记铁铺"

@@ -53,11 +53,8 @@ func _build_scene() -> void:
 	var bed := _p(243, 79)
 	_local_prop("miao_house_bed", bed, 0.36, Vector2(240, 200),
 		make_iso_diamond(bed, 32, 56))
-	var bench := _p(44, 237)
-	_local_prop("pottery_workbench_muse", bench, 0.25, Vector2(192, 166),
-		make_iso_diamond(bench, 25, 23))
 	var table := _p(148, 206)
-	_table = _local_prop("miao_house_table", table, 0.29, Vector2(200, 201),
+	_table = _local_prop("miao_house_table", table, 0.29, Vector2(200, 203),
 		make_iso_diamond(table, 24, 35))
 	_shade(_p(9, 149), Vector2(385, 48), -atan(0.55))
 	_shade(_p(151, 9), Vector2(385, 48), atan(0.55))
@@ -65,7 +62,6 @@ func _build_scene() -> void:
 	# Stay on the cabinet side of the gap, outside the mat's interaction range.
 	_spot("cabinet", cabinet, "柜上的小碗", cabinet + Vector2(-8, -36), _p(130, 86))
 	_spot("bed", _p(214, 101), "木榻边", bed - Vector2(16, 25), _p(189, 103))
-	_spot("workbench", bench, "修坯的矮案", bench - Vector2(0, 16), _p(92, 235))
 	_spot("table", table, "两副碗筷", table - Vector2(0, 26), _p(193, 202))
 	_spot("mat", _p(68, 106), "墙边草席", _p(68, 106), _p(91, 129))
 	_build_door()
@@ -164,8 +160,6 @@ func _arrange_bowl() -> void:
 func _trigger_interact(id: String) -> void:
 	var where := place()
 	match id:
-		"workbench":
-			dialogue.start_dialogue([DialogueBox.player_line("竹刀旁有一粒粒干泥，穿着细孔。小满把修坯剩下的泥搓成了珠子。")])
 		"bed":
 			var beads := "枕边只剩一截红线。小满把泥珠拿到席上去了。" if where == "mat" and _served() else "被子叠得方正，枕边却落了一串泥珠。穿珠的红线，一头还拴着个小泥雀。"
 			dialogue.start_dialogue([DialogueBox.player_line(beads)])

@@ -26,6 +26,10 @@ var _selected_char_id: String = "lin_qingyun":
 		if menu_modal != null:
 			menu_modal.selected_char_id = v
 
+var _lead := Button.new()
+var _folded := false
+var _last_stage := 0
+
 func _ready() -> void:
 	layer = 20
 	_root = Control.new()
@@ -35,6 +39,15 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_build_top_bar()
+	_last_stage = GameState.quest_stage
+	_folded = GameState.current_scene != "huaiyin_town"
+	_lead.hide()
+	_lead.focus_mode = Control.FOCUS_NONE
+	_lead.add_theme_font_size_override("font_size", 16)
+	_lead.add_theme_color_override("font_color", Color("ffe9bb"))
+	_lead.add_theme_stylebox_override("normal", UITheme.make_wood_panel(Color("192c35dd"), Color("a68b60"), 1))
+	_lead.pressed.connect(func(): _folded = not _folded)
+	_root.add_child(_lead)
 	_prompt = Label.new()
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt.add_theme_color_override("font_outline_color", Color(0.12, 0.075, 0.04, 0.96))
@@ -157,7 +170,28 @@ func show_toast(msg: String) -> void:
 	_toast_panel.visible = true
 	_toast_timer = 3.2
 
+func _update_lead() -> void:
+	var free := quiet_street and _prompt_allowed and not is_modal_open() and _can_open_menu_now()
+	var stage := GameState.quest_stage
+	_lead.visible = free and stage in [1,2,3] and not GameState.world_flags.get("hide_grain_lead", false)
+	if not free:
+		return
+	var objective := GameState.grain_lead()
+	if stage != _last_stage:
+		if stage == 4:
+			show_toast("已完成 · 古渡护粮　五人归来，粮车已到。")
+		elif stage in [1,2,3]:
+			show_toast(("接下委托" if _last_stage == 0 else "任务更新") + " · 古渡护粮　" + objective)
+		_last_stage = stage
+	if _lead.visible:
+		var caption := "护粮  ◂" if _folded else "古渡护粮　▸　Q 隐藏\n" + objective
+		if caption != _lead.text:
+			_lead.text = caption
+			_lead.reset_size()
+			_lead.position = Vector2(1264 - _lead.size.x, 68)
+
 func _process(delta: float) -> void:
+	_update_lead()
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
@@ -210,7 +244,10 @@ func refresh() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
+		if event.keycode == KEY_Q and quiet_street and _prompt_allowed and GameState.quest_stage in [1,2,3] and not is_modal_open() and _can_open_menu_now():
+			GameState.world_flags["hide_grain_lead"] = not GameState.world_flags.get("hide_grain_lead", false)
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_ESCAPE:
 			if is_modal_open():
 				close_modals()
 				get_viewport().set_input_as_handled()

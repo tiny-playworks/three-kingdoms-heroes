@@ -21,7 +21,7 @@ func _build_scene() -> void:
 	obstacle_polygons.append(make_iso_diamond(Vector2(768, 509), 51, 31))
 	_foreground(bg, 448, PackedVector2Array([Vector2(588, 405), Vector2(646, 423), Vector2(646, 463), Vector2(601, 471)]))
 	_foreground(bg, 560, PackedVector2Array([Vector2(560, 551), Vector2(630, 523), Vector2(688, 554), Vector2(630, 591)]))
-	add_npc("forge_master", "鲁师傅", "res://assets/art_han25d/chars/sandbar_oarsman/idle_SW.webp", Vector2(714, 433), "", "SW", 0.31)
+	_worker("forge_master", "鲁师傅", "huaiyin_forge_master", Vector2(714, 433), "SW", Color.WHITE)
 	_resident("forge_helper", "磨刀人 · 阿木", "courier_ashun", Vector2(571, 482), "SE", Color("856a45"), "这石上为何洒水？", "磨刀得慢，火性下去了才耐用。俺师父手艺好，烂刃也舍不得扔。", "车轴得慢慢磨，五道刻痕一处也碰不得。把古渡带回的物件拿到砧边，师傅还能替你掂掂轻重。")
 	add_spot_interactable("forge_anvil", Vector2(612, 451), 50.0)
 	var anvil: Dictionary = interactables.back()

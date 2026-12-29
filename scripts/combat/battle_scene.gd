@@ -313,6 +313,9 @@ func _spawn_units() -> void:
 			"def_buff_turns": 0,
 			"shaken": false
 		}
+		if battle_mode == "wild" or return_scene == "gudu_ford":
+			u.hp = clampi(int(m.hp), 1, u.max_hp)
+			u.mp = clampi(int(m.mp), 0, u.max_mp)
 		u["next_time"] = TimelineEngine.init_unit_clock(u)
 		units.append(u)
 
@@ -557,7 +560,9 @@ func _build_ui() -> void:
 	var mid_hint_box := VBoxContainer.new()
 	mid_hint_box.add_theme_constant_override("separation", 2)
 	_inspector.add_child(mid_hint_box)
+	mid_hint_box.size = Vector2(272, 84)
 	_target_step = Label.new()
+	_target_step.size.x = 272
 	_target_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_step.add_theme_font_size_override("font_size", 15)
 	_target_step.add_theme_color_override("font_color", Color("24544b"))
@@ -721,6 +726,7 @@ func _build_ui() -> void:
 
 	_mode_badge_lbl = Label.new()
 	_mode_badge_lbl.text = "【主指令】"
+	_mode_badge_lbl.size.x = 272
 	_mode_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_badge_lbl.add_theme_font_override("font", UITheme.get_title_font())
 	_mode_badge_lbl.add_theme_font_size_override("font_size", 14)
@@ -728,6 +734,7 @@ func _build_ui() -> void:
 	mid_hint_box.add_child(_mode_badge_lbl)
 
 	_mode_hint_lbl = Label.new()
+	_mode_hint_lbl.size.x = 272
 	_mode_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_hint_lbl.add_theme_font_size_override("font_size", 13)
 	_mode_hint_lbl.add_theme_color_override("font_color", Color(0.28, 0.16, 0.08))
@@ -1652,7 +1659,10 @@ func _execute_retreat() -> void:
 	GameState.player_dir = String(ret["dir"])
 	GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 14)
 	_add_log("全队有序撤离战场，返回原位（获 14 步避敌冷却）。")
-	GameState.heal_party_full()
+	if battle_mode == "wild" or return_scene == "gudu_ford":
+		_carry_wounds(false)
+	else:
+		GameState.heal_party_full()
 	SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
 
 # The forecast runs on copied combatants. No MP, inventory, nodes or barrel
@@ -1992,6 +2002,9 @@ func _point_at_cell(c: Vector2i) -> void:
 		_inspector.visible = false
 	if _inspector.visible:
 		_inspector.reset_size()
+		# Wrapped labels can report a one-character-wide height on the
+		# first layout. Refit after Godot assigns the actual column width.
+		_inspector.reset_size.call_deferred()
 	if _actor_panel.visible:
 		_actor_panel.reset_size()
 	_redraw_grid()
@@ -2596,6 +2609,7 @@ func _show_victory() -> void:
 		var silver_drop := int(round(float(int(rw["silver"])) * (1.0 + float(silver_pct) / 100.0)))
 		var drop_id := String(rw.get("drop_item", ""))
 		GameState.gold += silver_drop
+		_carry_wounds(false)
 		GameState.grant_party_exp(exp_sum)
 		GameState.grant_party_jp(jp_sum)
 		GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 18)
@@ -2843,13 +2857,26 @@ func _growth_table(before: Dictionary, fighters: Array[String]) -> String:
 		var balance := "+%d / %d" % [gain, member.jp]
 		for field in [role, hero.replace("[", "[lb]"), level, balance, _learnable_example(member)]:
 			report += "[cell]%s　[/cell]" % field
-	return report + "[/table]\n\n「技能」选人 → 研习进修 → 习得后装配。主动槽满时可选一招换下。\n"
+	return report + "[/table]\n\n「技能」选人 → 点招式研习 → 习得后装配。主动槽满时可选一招换下。\n"
 
 func _show_growth_report(report: String) -> void:
 	_result_lbl.text = report
 	_result_lbl.add_theme_font_size_override("normal_font_size", 18)
 	_result_modal.size = Vector2(860, 354 + 30 * GameState.party_order.size())
 	_result_modal.position = (Vector2(1280, 720) - _result_modal.size) * 0.5
+
+# Only the participating squad carries wounds. A rescued cart has emergency
+# dressings. Level gains increase both current and maximum stats by the delta.
+func _carry_wounds(rescue: bool) -> void:
+	for unit in units:
+		if unit.team != "ally" or unit.get("is_guest", false) or not GameState.party.has(unit.char_id):
+			continue
+		var member: Dictionary = GameState.party[unit.char_id]
+		var stats := GameState.get_effective_stats(unit.char_id)
+		var floor_hp := ceili(stats.max_hp * 0.35) if rescue else 1
+		member.hp = clampi(unit.hp + stats.max_hp - unit.max_hp, floor_hp, stats.max_hp)
+		member.mp = clampi(unit.mp + stats.max_mp - unit.max_mp, 0, stats.max_mp)
+	GameState.state_changed.emit()
 
 func _settle_gudu() -> void:
 	var fighters := _party_fighters()
@@ -2860,21 +2887,22 @@ func _settle_gudu() -> void:
 		return
 	GameState.world_flags["gudu_xu_fought"] = fighters.has("xu_chu")
 	GameState.quest_stage = maxi(GameState.quest_stage, 3)
-	GameState.heal_party_full()
+	GameState.world_flags["ford_rescue_pending"] = return_scene == "gudu_ford"
+	_carry_wounds(true)
 
 	var item := DataRegistry.get_item(rewards.item)
 	var route := "智计诱敌" if diplomacy else "侠勇突阵"
 	var report := "[center][b]古渡大捷 · %s[/b][/center]\n" % route
-	report += "五人脱险，粮车已回镇。银两 +%d　每人 EXP +%d　基础 JP +%d　全队已恢复\n" % [rewards.gold, rewards.exp, rewards.jp]
+	report += "五人脱险，随车医药救急。银两 +%d　每人 EXP +%d　基础 JP +%d　伤员保底三成半气血\n" % [rewards.gold, rewards.exp, rewards.jp]
 	report += "[color=#773e23]饰品入袋　%s ×1[/color]　%s\n\n" % [item.name, item.description]
 	report += _growth_table(before, fighters)
 	report += "「装备」选饰品可换上%s。" % item.name
-	report += "沿主街往西北，找五只碗旁的周伯复命。"
+	report += "回渡口清点五人，从西北小路回镇找周伯。" if return_scene == "gudu_ford" else "回镇找周伯复命。"
 	if not GameState.has_hero("xu_chu"):
 		report += "许褚仍在醉月酒肆，可邀他同行。"
 	_show_growth_report(report)
 	var back_btn := Button.new()
-	back_btn.text = "押粮凯旋 · 返回槐荫镇"
+	back_btn.text = "回渡口 · 清点人手" if return_scene == "gudu_ford" else "返回出发地"
 	back_btn.custom_minimum_size = Vector2(260, 50)
 	UITheme.style_crimson_button(back_btn)
 	back_btn.pressed.connect(func():

@@ -13,13 +13,13 @@
           "speaker": "镇长周伯",
           "title": "槐荫里正",
           "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
-          "text": "借过，别踩着这排碗。今早只够熬半锅，先给孩子盛。空着的这五只，谁也别收。"
+          "text": "这五只空碗是给五个赶车人留的，一人一只。他们被扣在古渡，全镇都等着他们回来吃饭。"
         },
         {
           "speaker": "{player_name}",
           "title": "浑仪游侠",
           "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "五只……是去古渡的车夫？老丈，我叫{player_name}，来帮忙的。您把他们的名字告诉我。"
+          "text": "一人一只……老丈，我叫{player_name}，来帮忙的。您把他们的名字告诉我。"
         },
         {
           "speaker": "镇长周伯",
@@ -31,7 +31,7 @@
           "speaker": "镇长周伯",
           "title": "槐荫里正",
           "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
-          "text": "他在街口醉月酒肆。槐树边那位阿婆是禾儿的娘，母子俩赶了半辈子车。出发前听听她的话，兴许用得上。",
+          "text": "他在街口醉月酒肆。车棚东边石栏尽头的阿婆是禾儿的娘，母子俩赶了半辈子车。出发前听听她的话，兴许用得上。",
           "choices": [
             {
               "id": "zhou_accept_benevolent",
@@ -44,7 +44,8 @@
               "label": "【侠勇】荒年劫粮天理难容！我去邀那位壮士一并踏平黑风寨！",
               "style": "crimson",
               "virtue_delta": { "wisdom": 0, "benevolence": 2, "courage": 6 }
-            }
+            },
+            {"id":"zhou_leave","label":"我先在镇里打听打听，回头再说。"}
           ]
         }
       ]
@@ -104,7 +105,7 @@
           "speaker": "镇长周伯",
           "title": "槐荫里正",
           "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
-          "text": "石生！满仓！田七！阿禄！禾儿！……都应了。把那五只碗翻过来吧。{player_name}，你看，你腰间那块铜盘怎么亮了？"
+          "text": "石生！满仓！田七！阿禄！禾儿！……都应了。快把那五碗饭端来吧。{player_name}，你看，你腰间那块铜盘怎么亮了？"
         }
       ]
     },
