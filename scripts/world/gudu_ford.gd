@@ -3,11 +3,20 @@ extends "res://scripts/world/huaiyin_scene.gd"
 # Source coordinates on the ungridded riverbank. Collision follows the bank,
 # the two fence openings and the planks, independently of combat cells.
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
-const TOWN := Vector2(337, 259)
-const ROAD := Vector2(272, 562)
-const CART := Vector2(803, 332)
-const RETURN := Vector2(667, 394)
+# Logical points are at half-resolution for a 2560x1440 exploration canvas.
+const TOWN := Vector2(246, 174)
+const ROAD := Vector2(194, 673)
+const CART := Vector2(760, 395)
+const RETURN := Vector2(725, 406)
+const FORD_ART := "res://assets/art_han25d/huaiyin_hd/r57_gemini/"
+const CARTMEN := [
+	["shisheng", "石生", Vector2(648, 344), "_v2"],
+	["mancang", "满仓", Vector2(740, 354), ""],
+	["tianqi", "田七", Vector2(848, 340), "_v2"],
+	["alu", "阿禄", Vector2(870, 400), ""]
+]
 var _xu: CharacterActor
+var _cartmen: Array[CharacterActor] = []
 
 func _get_default_spawn() -> Vector2:
 	return TOWN * 2
@@ -18,38 +27,70 @@ func _floor(points: Array) -> void:
 		poly.append(pt * 2)
 	walkable_polygons.append(poly)
 
+func _block(points: Array) -> void:
+	var poly := PackedVector2Array()
+	for pt in points:
+		poly.append(pt * 2)
+	obstacle_polygons.append(poly)
+
+func _cartman(row: Array, freed: bool) -> void:
+	var role: String = row[0]
+	var state := "free" if freed else "bound"
+	var art := "gudu_" + role + "_" + state
+	var path := FORD_ART + role + "_" + state + "_SW" + String(row[3]) + "_candidate.webp"
+	var actor := add_npc(art, "赶车人 · " + String(row[1]), path, Vector2(row[2])*2, "", "SW", 0.45)
+	actor.actor_id = "cartman_" + role
+	interactables.back().id = actor.actor_id
+	interactables.back().radius = 55.0
+	_cartmen.append(actor)
+	if not freed:
+		# A broad low-opacity penumbra sits under the hip/boots, not beneath a floating sprite.
+		_shade(actor.position + Vector2(-4,2), Vector2(70,22), 0.0)
+
 func _build_scene() -> void:
 	_street = true
-	hud.set_scene_title("汝南 · 古渡枯林")
-	map_bounds = Rect2(0, 0, 2480, 1360)
+	hud.set_scene_title("南郊 · 古渡枯林")
+	map_bounds = Rect2(0, 0, 2560, 1440)
 	var bank := Sprite2D.new()
-	bank.texture = preload("res://assets/art_han25d/scenes/gudu_iso_battleground.webp")
+	bank.texture = preload("res://assets/art_han25d/huaiyin_hd/r57_gemini/gudu_ford_v2_candidate.webp")
 	bank.centered = false
-	bank.scale = Vector2.ONE * 2
 	ground_layer.add_child(bank)
-	_floor([Vector2(195,134), Vector2(260,115), Vector2(308,212), Vector2(486,211),
-		Vector2(602,159), Vector2(676,212), Vector2(763,263), Vector2(895,326),
-		Vector2(1041,383), Vector2(959,444), Vector2(1128,533), Vector2(1055,578),
-		Vector2(815,545), Vector2(592,530), Vector2(432,560), Vector2(312,609),
-		Vector2(169,661), Vector2(115,626), Vector2(278,539), Vector2(181,448),
-		Vector2(271,400), Vector2(94,358), Vector2(221,302), Vector2(248,235)])
-	_floor([Vector2(718,271),Vector2(845,207),Vector2(907,246),Vector2(796,304)])
-	_exit("town", "槐荫镇", Vector2(240,155))
-	_exit("road", "中原官道", Vector2(180,622))
-	_spot("hut", "渡棚木牌", Vector2(490,210))
-	_spot("tracks", "两道车辙", Vector2(482,424))
-	_spot("pier", "断桥缆绳", Vector2(846,237))
+	# Lane traces the actual new track into the ford. The central grass/rise,
+	# timber enclosure, crates and river are excluded rather than traversable.
+	_floor([Vector2(162,148),Vector2(215,128),Vector2(268,141),Vector2(296,171),
+		Vector2(306,225),Vector2(349,259),Vector2(545,275),Vector2(563,223),
+		Vector2(636,195),Vector2(689,209),Vector2(738,263),Vector2(765,280),
+		Vector2(796,306),Vector2(861,309),Vector2(920,344),Vector2(919,413),
+		Vector2(994,440),Vector2(947,484),Vector2(858,496),Vector2(743,515),
+		Vector2(627,557),Vector2(500,608),Vector2(358,654),Vector2(265,694),
+		Vector2(148,705),Vector2(91,671),Vector2(184,622),Vector2(222,573),
+		Vector2(205,538),Vector2(141,500),Vector2(93,445),Vector2(103,411),
+		Vector2(179,383),Vector2(183,344),Vector2(217,306),Vector2(231,263),
+		Vector2(212,222),Vector2(187,195),Vector2(158,174)])
+	# Intact northern pier connected to the dirt approach, not the broken SE span.
+	_floor([Vector2(750,270),Vector2(798,237),Vector2(855,205),Vector2(920,174),
+		Vector2(983,211),Vector2(923,261),Vector2(873,284),Vector2(822,287),Vector2(797,306)])
+	_block([Vector2(218,426),Vector2(303,363),Vector2(462,367),Vector2(524,402),
+		Vector2(560,452),Vector2(503,490),Vector2(418,523),Vector2(298,497)])
+	_exit("town", "回槐荫镇", Vector2(218,142))
+	_exit("road", "中原官道", Vector2(167,692))
+	_spot("hut", "渡口木棚", Vector2(508,289))
+	_spot("tracks", "绕坡的车辙", Vector2(600,400))
+	_spot("pier", "旧渡泊船", Vector2(854,254))
 	if GameState.quest_stage >= 3:
-		_spot("ropes", "割断的绳索", Vector2(882,322))
+		_spot("ropes", "解开的绳索", Vector2(827,415))
 		if GameState.world_flags.get("ford_rescue_pending", false):
-			_worker("heer", "赶车人 · 禾儿", "courier_ashun", Vector2(727,390)*2, "SE", Color("a45338"))
+			for row in CARTMEN:
+				_cartman(row, true)
+			_worker("heer", "赶车人 · 禾儿", "courier_ashun", Vector2(905,365)*2, "SW", Color("a45338"))
 	else:
 		add_iso_prop("grain_cart", CART*2, 0.72, make_iso_diamond(CART*2 - Vector2(0,18), 58, 46))
 		_spot("cart", "被扣的粮车", CART + Vector2(0, 14))
-		add_npc("tiezhua_xiong", "铁爪熊", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(724,359)*2, "", "SW", 0.54)
+		for row in CARTMEN:
+			_cartman(row, false)
+		add_npc("tiezhua_xiong", "铁爪熊", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(676,389)*2, "", "SW", 0.54)
 		if GameState.is_in_battle_squad("xu_chu"):
-			_xu = add_npc("xu_chu", "许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(619,349)*2, "", "SE", 0.51)
-
+			_xu = add_npc("xu_chu", "许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(625,417)*2, "", "SE", 0.51)
 func _spawn_player() -> void:
 	super._spawn_player()
 	if GameState.quest_stage == 3 and GameState.world_flags.get("ford_rescue_pending", false):
@@ -62,7 +103,7 @@ func _spawn_player() -> void:
 
 func _send_cart_home() -> void:
 	for it in interactables:
-		if it.id == "heer":
+		if it.id == "heer" or String(it.id).begins_with("cartman_"):
 			it.node.hide()
 	_refresh_footprints()
 	hud.show_toast("任务更新 · 五人脱险　" + GameState.grain_lead())
@@ -98,6 +139,11 @@ func _on_portal_entered(id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	var safe := GameState.quest_stage >= 3
+	if id.begins_with("cartman_"):
+		for actor in _cartmen:
+			if actor.actor_id == id:
+				dialogue.start_dialogue([{"speaker": actor.display_name, "text": "再等片刻，我们随禾儿一道回镇。" if safe else "绳索勒得紧，他们不许我们碰粮车，先想法子引开铁爪熊。"}])
+				return
 	match id:
 		"tracks":
 			dialogue.start_dialogue([DialogueBox.player_line("回镇的辙印很深，粮食一袋没少。" if safe else "满载的车在这里急转了弯，往东北的水边去了。")])

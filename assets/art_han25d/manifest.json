@@ -223,13 +223,337 @@
 			"idle": {
 				"SW": {
 					"foot_x": 120,
-					"foot_y": 226,
-					"height": 232,
-					"path": "res://assets/art_han25d/huaiyin_hd/lujiu_SW_candidate.webp",
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/lujiu_SW_candidate.webp",
 					"width": 240
 				}
 			},
 			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_refugee_rest": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 77,
+					"foot_y": 217,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/apo_rest_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_shisheng_bound": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 82,
+					"foot_y": 221,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/shisheng_bound_SW_v2_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_shisheng_free": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 81,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/shisheng_free_SW_v2_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_mancang_bound": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 83,
+					"foot_y": 221,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/mancang_bound_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_mancang_free": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/mancang_free_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_tianqi_bound": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 82,
+					"foot_y": 221,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/tianqi_bound_SW_v2_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_tianqi_free": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/tianqi_free_SW_v2_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_alu_bound": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 221,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/alu_bound_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"gudu_alu_free": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 238,
+					"height": 256,
+					"path": "res://assets/art_han25d/huaiyin_hd/r57_gemini/alu_free_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Art-reviewed single SW pose, no synthesized walk or mirror; seated pose anchored at support between hip and feet.",
 			"missing_idle_directions": [
 				"N",
 				"NE",
@@ -544,6 +868,63 @@
 		},
 		"blade_bandit": {
 			"asset_tier": "real_han25d",
+			"attack": {
+				"SW": [
+					{
+						"foot_x": 130,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/blade_bandit/attack_SW_0.webp",
+						"source_cell": "R57 Gemini SW candidate attack 0",
+						"width": 256
+					},
+					{
+						"foot_x": 132,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/blade_bandit/attack_SW_1.webp",
+						"source_cell": "R57 Gemini SW candidate attack 1",
+						"width": 256
+					},
+					{
+						"foot_x": 153,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/blade_bandit/attack_SW_2.webp",
+						"source_cell": "R57 Gemini SW candidate attack 2",
+						"width": 256
+					}
+				]
+			},
+			"hit": {
+				"SW": [
+					{
+						"foot_x": 80,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/blade_bandit/hit_SW_0.webp",
+						"source_cell": "R57 Gemini SW candidate hit 0",
+						"width": 256
+					},
+					{
+						"foot_x": 151,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/blade_bandit/hit_SW_1.webp",
+						"source_cell": "R57 Gemini SW candidate hit 1",
+						"width": 256
+					},
+					{
+						"foot_x": 129,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/blade_bandit/hit_SW_2.webp",
+						"source_cell": "R57 Gemini SW candidate hit 2",
+						"width": 256
+					}
+				]
+			},
+			"combat_resource_status": "R57 second art batch: real SW attack/hit three beats. NE and all other action directions retain idle; walk missing.",
 			"idle": {
 				"NE": {
 					"foot_x": 68,
@@ -570,9 +951,7 @@
 				"SE"
 			],
 			"missing_states": [
-				"walk",
-				"attack",
-				"hit"
+				"walk"
 			],
 			"missing_walk_directions": [
 				"all"
@@ -2582,6 +2961,63 @@
 		},
 		"shield_bandit": {
 			"asset_tier": "real_han25d",
+			"attack": {
+				"SW": [
+					{
+						"foot_x": 130,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/shield_bandit/attack_SW_0.webp",
+						"source_cell": "R57 Gemini SW candidate attack 0",
+						"width": 256
+					},
+					{
+						"foot_x": 129,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/shield_bandit/attack_SW_1.webp",
+						"source_cell": "R57 Gemini SW candidate attack 1",
+						"width": 256
+					},
+					{
+						"foot_x": 128,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/shield_bandit/attack_SW_2.webp",
+						"source_cell": "R57 Gemini SW candidate attack 2",
+						"width": 256
+					}
+				]
+			},
+			"hit": {
+				"SW": [
+					{
+						"foot_x": 129,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/shield_bandit/hit_SW_0.webp",
+						"source_cell": "R57 Gemini SW candidate hit 0",
+						"width": 256
+					},
+					{
+						"foot_x": 146,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/shield_bandit/hit_SW_1.webp",
+						"source_cell": "R57 Gemini SW candidate hit 1",
+						"width": 256
+					},
+					{
+						"foot_x": 132,
+						"foot_y": 239,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/shield_bandit/hit_SW_2.webp",
+						"source_cell": "R57 Gemini SW candidate hit 2",
+						"width": 256
+					}
+				]
+			},
+			"combat_resource_status": "R57 second art batch: real SW attack/hit three beats. NE and all other action directions retain idle; walk missing.",
 			"idle": {
 				"NE": {
 					"foot_x": 86,
@@ -2608,9 +3044,7 @@
 				"SE"
 			],
 			"missing_states": [
-				"walk",
-				"attack",
-				"hit"
+				"walk"
 			],
 			"missing_walk_directions": [
 				"all"

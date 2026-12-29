@@ -76,7 +76,7 @@ func _draw() -> void:
 			offset = Vector2(-36, 20)
 		draw_string(font, p + offset, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 	if GameState.current_scene == "gudu_ford":
-		var ford := _point(Vector2(1606,664))
+		var ford := _point(Vector2(1520,790))
 		draw_circle(ford, 4, INK)
 		draw_string(font, ford + Vector2(7, 2), "渡口" if GameState.quest_stage >= 3 else "粮车", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 	var here := _point(scene.player.position)

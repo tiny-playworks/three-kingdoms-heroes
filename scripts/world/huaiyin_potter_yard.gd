@@ -59,16 +59,21 @@ func _build_scene() -> void:
 	_rack = _bowl_rack(bench, 1.0)
 	_rack.turn_center(turned())
 	var clay_at := _p(63, 230)
-	_local_prop("pottery_workbench_muse", clay_at, 0.26, Vector2(192, 161),
+	_local_prop("r57_gemini/miao_workbench_corrected_candidate", clay_at, 0.22, Vector2(230, 282),
 		make_iso_diamond(clay_at, 23, 22))
 	add_spot_interactable("workbench", clay_at, 37)
 	interactables.back()["hint"] = "修坯矮案"
 	_ground_detail("ground_moss_stone_muse", _p(211, 252), 0.19, 0.64)
 	add_spot_interactable("potter_bowls", bench - Vector2(0, 15), 43)
 	interactables.back()["hint"] = "晾架上的碗"
-	_resident("potter_daughter", "缪小满", "liu_erniang", _p(91, 176), "SE", Color("9b5340"),
+	_resident("potter_daughter", "缪小满", "liu_erniang", clay_at + Vector2(43,-24), "SW", Color("9b5340"),
 		"姑娘，这些碗也要送去周伯那儿？", "爹说等那五个孩子回来，得有只大碗给赶车的人。架上朝天那只，劳烦你帮我翻过来晾晾底。",
 		"今早那五个孩子争着来洗碗，倒把赶车人的大碗落下了。架上那只还得翻过来晾晾底。")
+
+	var pottery_paths: Array[String] = []
+	for beat in 4:
+		pottery_paths.append(HUAIYIN_ART + "r57_gemini/xiaoman_pottery_SW_%d_candidate.webp" % beat)
+	_locals["potter_daughter"].record.node.visual.use_stationary_work(pottery_paths, "SW", Vector2(82,226))
 
 	var at := _p(274, 144)
 	add_portal("exit_to_town", Rect2(at - Vector2(34, 25), Vector2(68, 50)), "返回镇街")

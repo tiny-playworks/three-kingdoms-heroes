@@ -733,7 +733,7 @@ func grain_lead() -> String:
 		_: return ""
 
 func get_quest_objective() -> String:
-	if quest_stage in [1, 2, 3] and (current_scene.begins_with("huaiyin_") or current_scene in ["zuiyue_tavern", "gudu_ford"]):
+	if quest_stage in [1, 2, 3] and (current_scene.begins_with("huaiyin_") or current_scene in ["zuiyue_tavern", "zuiyue_guestroom", "gudu_ford"]):
 		return "槐荫古渡护粮记 · " + grain_lead()
 	if not prologue_completed:
 		if not claimed_rewards.has("cv_starter_kit"):
@@ -1007,6 +1007,7 @@ static func get_scene_display_name(scene_id: String) -> String:
 		"huaiyin_town": return "汝南 · 槐荫镇"
 		"gudu_ford": return "南郊 · 古渡枯林"
 		"zuiyue_tavern": return "槐荫 · 醉月酒肆"
+		"zuiyue_guestroom": return "槐荫 · 醉月客房"
 		"huaiyin_shop_interior": return "槐荫 · 百工药肆"
 		"huaiyin_forge_interior": return "槐荫 · 鲁记铁铺"
 		"huaiyin_potter_yard": return "槐荫 · 缪家陶院"

@@ -7,6 +7,7 @@ const SCENES := {
 	"overworld_map": "res://scenes/overworld_map.tscn",
 	"huaiyin_town": "res://scenes/huaiyin_town.tscn",
 	"zuiyue_tavern": "res://scenes/zuiyue_tavern.tscn",
+	"zuiyue_guestroom": "res://scenes/zuiyue_guestroom.tscn",
 	"huaiyin_shop_interior": "res://scenes/huaiyin_shop_interior.tscn",
 	"huaiyin_forge_interior": "res://scenes/huaiyin_forge_interior.tscn",
 	"huaiyin_potter_yard": "res://scenes/huaiyin_potter_yard.tscn",

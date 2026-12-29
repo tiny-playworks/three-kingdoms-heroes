@@ -152,6 +152,7 @@ func _talk_liu() -> void:
 	dialogue.start_dialogue([{"speaker":"掌柜柳二娘", "text":offer, "choices":[
 		{"id":"liu_talk","label":"问问镇里的事和药酒"},
 		{"id":"liu_rest","label":"留宿一晚 · 全队 %d 两（身上 %d 两）" % [fee, GameState.gold]},
+		{"id":"liu_room","label":"去楼上看看客房"},
 		{"id":"liu_leave","label":"告辞"}]}])
 
 func _rest() -> void:
@@ -226,6 +227,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			_liu_news()
 		"liu_rest":
 			_rest()
+		"liu_room":
+			SceneRouter.enter_subscene("zuiyue_guestroom", Vector2(578, 523), "zuiyue_tavern", Vector2(687, 452), "SW", "guestroom_stairs")
 		"tap_short", "tap_long":
 			_tap(choice_id == "tap_short")
 		"tap_leave":

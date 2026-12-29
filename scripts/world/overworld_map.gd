@@ -749,7 +749,7 @@ func trigger_location(node_id: String) -> void:
 			_inspect_runan_star_stele()
 		"gudu_battle":
 			GameState.player_dir = "NE"
-			SceneRouter.go_to("gudu_ford", Vector2(544,1124))
+			SceneRouter.go_to("gudu_ford", Vector2(388,1346))
 		_:
 			for pc in WorldRegistry.PLANNED_CITIES:
 				if String(pc["id"]) == node_id:

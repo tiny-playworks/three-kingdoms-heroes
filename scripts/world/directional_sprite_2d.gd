@@ -38,6 +38,26 @@ var _missing_dirs: Array = []
 var _missing_states: Array = []
 var _known_art_notes: String = ""
 var _static_tex: Texture2D
+var _stationary_work_frames: Array[Texture2D] = []
+var _stationary_work_dir := ""
+var _stationary_work_anchor := Vector2.ZERO
+var _stationary_work_clock := 0.0
+
+# Optional dedicated stationary labor: no walking, mirroring, or combat fallback.
+func use_stationary_work(paths: Array[String], dir: String, foot: Vector2) -> void:
+	var frames: Array[Texture2D] = []
+	for path in paths:
+		var tex := load(path) as Texture2D
+		if tex == null:
+			return
+		frames.append(tex)
+	if frames.size() != 4:
+		return
+	_stationary_work_frames = frames
+	_stationary_work_dir = dir
+	_stationary_work_anchor = foot
+	_stationary_work_clock = 0.0
+	_apply_current_frame()
 
 const CANDIDATE_SPRITE_ALIAS := {
 	"guojia": "zuoci",
@@ -356,6 +376,10 @@ func get_direction_audit() -> Dictionary:
 func _process(delta: float) -> void:
 	if _sprite == null or _audit_manual_mode or anim_state in ["attack", "hit"]:
 		return
+	if not _stationary_work_frames.is_empty() and anim_state == "idle":
+		_stationary_work_clock += delta
+		_apply_current_frame()
+		return
 	if asset_tier == "real_han25d":
 		_sprite.flip_h = false # Strictly forbid mirroring on real art!
 		if anim_state == "walk":
@@ -389,6 +413,15 @@ func _process(delta: float) -> void:
 
 func _apply_current_frame() -> void:
 	if _sprite == null:
+		return
+	if not _stationary_work_frames.is_empty() and anim_state == "idle":
+		rendered_dir = _stationary_work_dir
+		_sprite.flip_h = false
+		_sprite.scale = Vector2.ONE * sprite_scale
+		_sprite.texture = _stationary_work_frames[int(_stationary_work_clock / 0.45) % _stationary_work_frames.size()]
+		_sprite.offset = -_stationary_work_anchor
+		_sprite.position = Vector2.ZERO
+		_update_shadow_size()
 		return
 	if asset_tier == "real_han25d" and not _idle_frames.is_empty():
 		_sprite.flip_h = false

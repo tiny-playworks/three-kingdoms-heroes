@@ -206,8 +206,8 @@ func _build_yards() -> void:
 	_object("grain_sacks", 700, 1320, 0.55, 39, 41)
 	_object("dock_cargo", 1972, 1497, 0.65, 46, 54)
 	var desk_at := _p(645, 982)
-	var desk := _local_prop("zhao_writing_desk_muse", desk_at, 0.46, Vector2(180, 191),
-		make_iso_diamond(desk_at - Vector2(0, 40 * 0.46), 58, 40))
+	var desk := _local_prop("zhao_writing_desk_muse", desk_at, 0.38, Vector2(180, 191),
+		make_iso_diamond(desk_at - Vector2(0, 40 * 0.38), 48, 33))
 	_spot("letters", "案头的家书", desk.position - Vector2(0, 52), 58)
 	_letter_record = interactables.back()
 	if GameState.quest_stage >= 3:
@@ -282,7 +282,9 @@ func _people() -> void:
 	_worker("drug_porter", "药行脚夫 · 陆九", "sandbar_oarsman", _p(1335, 433), "SW", Color("436851"))
 	if GameState.quest_stage >= 3:
 		_heer = _worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(671, 1525), "SE", Color("a45338")).node
-	add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1177, 1434), "", "SW", 0.47)
+	var apo := add_npc("huaiyin_refugee_rest", "流民阿婆", HUAIYIN_ART + "r57_gemini/apo_rest_SW_candidate.webp", _p(1177, 1434), "", "SW", 0.47)
+	apo.actor_id = "refugee_woman"
+	interactables.back().id = "refugee_woman"
 	add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
 	for it in interactables:
 		if it.node != null:
@@ -305,7 +307,11 @@ func _neighbors() -> void:
 	_worker("mill", "粮行伙计 · 满斗", "courier_ashun", _p(254, 904) if unloading else _p(567, 647), "SE", Color("ba8a30"))
 	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),
 		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。", "禾儿拿他爹那条旧绳来，让我补个头。说是还要走古渡呢。")
-	_worker("writer", "代笔人 · 赵翁", "elder_zhou", _p(557, 999), "SE", Color("364d63"))
+	var writer := _worker("writer", "代笔人 · 赵翁", "elder_zhou", _p(645, 982) - Vector2(62,42), "SE", Color("364d63"))
+	var writing_paths: Array[String] = []
+	for beat in 4:
+		writing_paths.append(HUAIYIN_ART + "r57_gemini/zhao_writing_SE_%d_candidate.webp" % beat)
+	writer.node.visual.use_stationary_work(writing_paths, "SE", Vector2(80,215))
 	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1084, 900), "SE", Color("86713a"),
 		"这小包是药种？", "紫苏。你捎去的那包已经卖完，剩下这些留着自家播种。")
 	_resident("apprentice", "采药人 · 陶青", "liu_erniang", _p(1600, 207), "SE", Color("337167"),
