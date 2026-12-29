@@ -97,15 +97,18 @@ func _talk_liu() -> void:
 		}])
 		return
 
+	if GameState.has_hero("xu_chu") and GameState.collected_spots.has("liu_herbal_wine"):
+		dialogue.start_dialogue([{"speaker": "掌柜柳二娘", "text": "那坛药酒可别颠碎了。许壮士结了账，说是要跟你去救人。"}])
+		return
 	if not GameState.collected_spots.has("liu_herbal_wine"):
 		dialogue.start_dialogue([
 			{"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
-			 "text": "客官也是来找那位抱锤壮士的？他叫许褚，虽生得虎背熊腰、气力惊人，心地却最是仁厚——昨夜一口气背出三名老弱，如今却因怕强攻伤了被押乡亲，正对着酒碗发愁呢。"},
+			 "text": "许壮士临走还惦记着车旁那五个人。你们带上这坛酒吧。" if GameState.has_hero("xu_chu") else "客官也是来找那位抱锤壮士的？他叫许褚，虽生得虎背熊腰、气力惊人，心地却最是仁厚——昨夜一口气背出三名老弱，如今却因怕强攻伤了被押乡亲，正对着酒碗发愁呢。"},
 			{"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
 			 "text": "黑风寨头目铁爪熊最好贪杯，若少侠打算先礼后兵、智取瓦解贼众，我这坛【陈年药酒】带去兴许大有用处！",
 			 "choices": [
 				{"id": "take_herbal_wine", "label": "【智计】多谢二娘，收下「陈年药酒」以备古渡谈判！", "style": "jade"},
-				{"id": "decline_wine", "label": "多谢美意，我先与许壮士商议再说"}
+				{"id": "decline_wine", "label": "多谢二娘，先替我留着"}
 			 ]}
 		])
 	else:
@@ -140,15 +143,17 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				return
 			AudioManager.play_sfx("fanfare")
 			_refresh_tavern_visuals()
+			var reply: Array
 			if late:
-				GameState.save_story_checkpoint()
-				dialogue.start_dialogue(DataRegistry.huaiyin_lines("late_join"))
-				return
-			GameState.route_choice = choice_id.trim_prefix("route_")
-			GameState.quest_stage = 2
-			var delta := DataRegistry.huaiyin_virtues("xuchu_tavern_dual_route", choice_id)
-			GameState.add_virtues(delta.x, delta.y, delta.z)
+				reply = DataRegistry.huaiyin_lines("late_join")
+			else:
+				GameState.route_choice = choice_id.trim_prefix("route_")
+				GameState.quest_stage = 2
+				var delta := DataRegistry.huaiyin_virtues("xuchu_tavern_dual_route", choice_id)
+				GameState.add_virtues(delta.x, delta.y, delta.z)
+				reply = DataRegistry.huaiyin_lines("join_" + GameState.route_choice)
+				reply.append_array(DataRegistry.huaiyin_lines("join_hint"))
+			if not GameState.is_in_battle_squad("xu_chu"):
+				reply.append({"speaker": "许褚", "text": "出战的四个位置都满了，我先待命。要我上阵，在「队伍」里换个人歇歇就成。"})
 			GameState.save_story_checkpoint()
-			var reply := DataRegistry.huaiyin_lines("join_" + GameState.route_choice)
-			reply.append_array(DataRegistry.huaiyin_lines("join_hint"))
 			dialogue.start_dialogue(reply)

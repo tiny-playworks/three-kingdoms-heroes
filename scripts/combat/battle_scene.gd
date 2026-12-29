@@ -20,7 +20,7 @@ const BATTLE_ITEMS := [
 
 var battle_mode: String = "story" # "story" | "tutorial" | "skirmish"
 var return_scene: String = "huaiyin_town"
-var return_pos: Vector2 = Vector2(1180, 770)
+var return_pos: Vector2 = preload("res://scripts/world/huaiyin_paving.gd").gudu_return()
 
 var astar: AStarGrid2D
 var obstacles: Dictionary = {}
@@ -940,7 +940,7 @@ func _play_route_intro() -> void:
 			_add_log("【车队暗号】盾匪惊疑，速度降低 18%。")
 		"pot":
 			lines.append_array(DataRegistry.huaiyin_lines("pot_battle"))
-	if GameState.has_hero("xu_chu"):
+	if _gudu_fighters().has("xu_chu"):
 		lines.append({"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
 			"text": "起！……车横稳了！{player_name}，背后交给你。禾儿，数清了人再往岸边撤！"})
 	else:
@@ -2788,38 +2788,82 @@ func _show_victory() -> void:
 		_result_modal.visible = true
 		return
 
-	var route_item := "qingyu_pendant" if GameState.route_choice == "diplomacy" else "huben_bracer"
-	var route_item_name := String(DataRegistry.get_item(route_item).get("name", route_item))
-	if not _claim_story_victory("gudu_battle_victory", {
-		"gold": 120,
-		"exp": 110,
-		"jp": 95,
-		"item": route_item
-	}):
+	_settle_gudu()
+
+# Keep knocked-out participants in the record. Reordering the squad after
+# returning to town (or recruiting Xu Chu later) must not rewrite this battle.
+func _gudu_fighters() -> Array[String]:
+	var fighters: Array[String] = []
+	for unit in units:
+		if unit.team == "ally" and not unit.get("is_guest", false):
+			fighters.append(unit.char_id)
+	return fighters
+
+func _settle_gudu() -> void:
+	var fighters := _gudu_fighters()
+	var before := {}
+	for cid in GameState.party_order:
+		var member: Dictionary = GameState.party[cid]
+		before[cid] = {"level": member.level, "jp": member.get("jp", 0)}
+	var diplomacy := GameState.route_choice == "diplomacy"
+	var rewards := {"gold": 120, "exp": 110, "jp": 95, "item": "qingyu_pendant" if diplomacy else "huben_bracer"}
+	if not _claim_story_victory("gudu_battle_victory", rewards):
 		return
+	GameState.world_flags["gudu_xu_fought"] = fighters.has("xu_chu")
 	GameState.quest_stage = maxi(GameState.quest_stage, 3)
 	GameState.heal_party_full()
 
-	var partner_text := "{player_name}与许褚功力精进" if GameState.has_hero("xu_chu") else "{player_name}独战建功，功力精进"
-	_result_lbl.text = GameState.format_text("[center][b]古渡大捷 · 黑风寨溃败！[/b][/center]\n\n" + \
-		"救荒粮车与被押乡亲尽数获救，众乡民已连夜押粮返回槐荫镇！\n\n" + \
-		"・战利品银两：+120 两\n" + \
-		"・全队 EXP +110 · 主角 JP +%d（%s）\n" % [_hero_jp() - jp_before, partner_text] + \
-		"・路线专属宝物：【%s】（已入行囊，可在「装备」页佩戴）\n\n" % route_item_name + \
-		"快返回槐荫集镇向镇长周伯复命，看看镇民们的新变化吧！")
-
-	for c in _result_btn_box.get_children(): c.queue_free()
+	var item := DataRegistry.get_item(rewards.item)
+	var route := "智计诱敌" if diplomacy else "侠勇突阵"
+	var report := "[center][b]古渡大捷 · %s[/b][/center]\n" % route
+	report += "五人脱险，粮车已回镇。银两 +%d　全队每人 EXP +%d　气血与内力已恢复\n" % [rewards.gold, rewards.exp]
+	report += "[color=#773e23]饰品入袋　%s ×1[/color]　%s\n\n" % [item.name, item.description]
+	report += "[table=5]"
+	for title in ["阵位", "人物", "等级", "实得 JP / 余额", "可研习举例"]:
+		report += "[cell][color=#834921][b]%s[/b][/color]　[/cell]" % title
+	# The reward receipt has already applied every member's own JP bonuses.
+	# Read back the balances instead of estimating them from equipment.
+	for cid in GameState.party_order:
+		var member: Dictionary = GameState.party[cid]
+		var role := "出战" if fighters.has(cid) else "待命"
+		var hero := GameState.get_protagonist_name() if cid == GameState.PROTAGONIST_ID else String(member.name)
+		var level := "Lv.%d" % member.level
+		if before[cid].level != member.level:
+			level = "[color=#28634b]Lv.%d → %d[/color]" % [before[cid].level, member.level]
+		var gain := int(member.jp) - int(before[cid].jp)
+		var balance := "+%d / %d" % [gain, member.jp]
+		for field in [role, hero.replace("[", "[lb]"), level, balance, _learnable_example(member)]:
+			report += "[cell]%s　[/cell]" % field
+	report += "[/table]\n\n「技能」里选「研习进修」花费 JP，学会后可装配。「装备」里可换上新饰品。\n"
+	report += "沿主街往西北，找五只碗旁的周伯复命。"
+	if not GameState.has_hero("xu_chu"):
+		report += "许褚仍在醉月酒肆，可邀他同行。"
+	_result_lbl.text = report
+	_result_lbl.add_theme_font_size_override("normal_font_size", 18)
+	_result_modal.size = Vector2(860, 354 + 30 * GameState.party_order.size())
+	_result_modal.position = (Vector2(1280, 720) - _result_modal.size) * 0.5
 	var back_btn := Button.new()
 	back_btn.text = "押粮凯旋 · 返回槐荫镇"
 	back_btn.custom_minimum_size = Vector2(260, 50)
 	UITheme.style_crimson_button(back_btn)
 	back_btn.pressed.connect(func():
+		back_btn.disabled = true
 		AudioManager.play_sfx("click")
-		SceneRouter.go_to("huaiyin_town", Vector2(1180, 770))
+		var point := EncounterSystem.consume_return_point(return_scene, return_pos)
+		GameState.player_dir = point.dir
+		SceneRouter.go_to(point.scene, point.pos)
 		GameState.save_story_checkpoint()
 	)
 	_result_btn_box.add_child(back_btn)
-	_result_modal.visible = true
+	_result_modal.show()
+	back_btn.grab_focus()
+
+func _learnable_example(member: Dictionary) -> String:
+	for sid in member.get("learnable_skills", []):
+		var node := SkillTree.evaluate_node(member, sid, GameState.world_flags, GameState.inventory)
+		if node.get("ok", false):
+			return "%s · %d JP" % [DataRegistry.get_skill(sid).name, node.jp_cost]
+	return "暂无可研习招式"
 
 func _show_defeat() -> void:
 	battle_phase = "defeat"

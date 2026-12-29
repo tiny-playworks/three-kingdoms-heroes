@@ -12,6 +12,10 @@ const STONE := preload("res://assets/art_han25d/terrain/gravel.webp")
 static func point(u: float, v: float) -> Vector2:
 	return ORIGIN + Vector2(u - v, (u + v) * 0.5)
 
+# Both approaches to Gudu return to the open road inside the south gate.
+static func gudu_return() -> Vector2:
+	return point(2210, 800)
+
 static func _on_apron(u: float, v: float) -> bool:
 	for link: Vector4 in APRONS:
 		if u >= link.x - 48 and u <= link.z + 48 and v >= link.y - 48 and v <= link.w + 48:

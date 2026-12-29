@@ -317,19 +317,40 @@ func _on_portal_entered(portal_id: String) -> void:
 			}])
 		elif not GameState.has_hero("xu_chu"):
 			player.position = _p(2270, 800)
+			var alone := GameState.get_battle_squad().size() == 1
+			var approach := "独自去古渡" if alone else "和眼下的同伴去古渡"
 			dialogue.start_dialogue([{
-				"speaker": "{player_name}",
-				"title": "强敌预警 · 南郊古渡",
-				"portrait": p_lin,
-				"text": "南郊古渡强寇盘踞，孤身犯险颇有风险；镇长提过「醉月酒肆」里有一位豪壮侠士正筹谋救人。要直接孤身闯阵试探（可撤退），还是先入酒肆结伴？",
+				"speaker": "{player_name}", "title": "南郊古渡", "portrait": p_lin,
+				"text": "听说醉月酒肆里有位许壮士，也想救人。要先去找他商量，还是%s？" % approach,
 				"choices": [
-					{"id": "town_gudu_solo", "label": "【自由挑战】孤身先赴古渡枯林（允许撤退）", "style": "crimson"},
-					{"id": "town_gudu_back", "label": "暂且折返，先逛集镇或入醉月酒肆", "style": "jade"}
+					{"id": "town_gudu_solo", "label": "%s（可撤退）" % approach, "style": "crimson"},
+					{"id": "town_gudu_back", "label": "先回镇里看看", "style": "jade"}
+				]
+			}])
+		elif not GameState.is_in_battle_squad("xu_chu"):
+			player.position = _p(2270, 800)
+			dialogue.start_dialogue([{
+				"speaker": "{player_name}", "title": "南郊古渡", "portrait": p_lin,
+				"text": "许褚还在镇里待命。若要他一起救人，得先在「队伍」里调他出战。",
+				"choices": [
+					{"id": "town_gudu_back", "label": "先回镇整队"},
+					{"id": "town_gudu_current", "label": "按当前阵容出战（不可撤退）"}
 				]
 			}])
 		else:
-			AudioManager.play_sfx("click")
-			SceneRouter.start_battle({"return_scene": "huaiyin_town", "return_pos": _p(2210, 800)})
+			_start_gudu()
+
+func _start_gudu() -> void:
+	if GameState.quest_stage >= 3 or SceneRouter.is_in_battle:
+		return
+	var committed := GameState.has_hero("xu_chu")
+	if not committed:
+		GameState.route_choice = "assault"
+	AudioManager.play_sfx("click")
+	SceneRouter.start_battle({
+		"mode": "story", "is_story_battle": committed,
+		"return_scene": "huaiyin_town", "return_pos": Paving.gudu_return()
+	})
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
@@ -372,7 +393,34 @@ func _inspect_weapon_shop() -> void:
 		]
 	}])
 
+func _report_gudu() -> void:
+	var home := DataRegistry.huaiyin_lines("gudu_roll_call")
+	if not GameState.has_hero("xu_chu"):
+		home.append_array(DataRegistry.huaiyin_lines("alone"))
+	elif GameState.world_flags.get("gudu_xu_fought", false):
+		home.append_array(DataRegistry.huaiyin_lines("xuchu_post_victory_banter"))
+	else:
+		# A late recruit, a reserve or an older save without a battle record.
+		home.append_array(DataRegistry.huaiyin_lines("xuchu_at_home"))
+	var silver := GameState.gold
+	var virtue := GameState.benevolence
+	if GameState.claim_reward_once("zhou_victory_reward", {"gold": 220, "benevolence": 8, "item": "qingshen_talisman"}):
+		AudioManager.play_sfx("fanfare")
+		home.append_array(DataRegistry.huaiyin_lines("thanks"))
+		var token := DataRegistry.get_item("qingshen_talisman")
+		home.append({"speaker": "护粮谢礼", "text": "银两 +%d　仁 +%d　%s ×1 已入行囊。%s" % [
+			GameState.gold - silver, GameState.benevolence - virtue, token.name, token.description]})
+	GameState.quest_stage = 4
+	GameState.heal_party_full()
+	GameState.save_story_checkpoint()
+	_refresh_world_visuals()
+	dialogue.start_dialogue(home)
+
 func _talk_elder_zhou() -> void:
+	# Report the rescue first. A pending cross-city errand remains on Zhou.
+	if GameState.quest_stage == 3:
+		_report_gudu()
+		return
 	var p_zhou := "res://assets/art_han25d/portraits/elder_zhou.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if bool(GameState.world_flags.get("xunyu_tuntian_started", false)) and not GameState.has_item("runan_land_counterfoil") and not bool(GameState.world_flags.get("xunyu_tuntian_resolved", false)):
@@ -396,21 +444,8 @@ func _talk_elder_zhou() -> void:
 	elif GameState.quest_stage == 2:
 		dialogue.start_dialogue([
 			{"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
-			 "text": "原来那位壮士正是谯郡闻名的许褚许仲康！东南石道通古渡。临行记得看看「队伍」，挑好一道出战的人。"}
+			 "text": "东南石道通古渡。许壮士已与你结伴，行前记得看看「队伍」，挑好一道出战的人。"}
 		])
-	elif GameState.quest_stage == 3:
-		var home := DataRegistry.huaiyin_lines("xuchu_post_victory_banter")
-		if not GameState.has_hero("xu_chu"):
-			home.pop_back()
-			home.append_array(DataRegistry.huaiyin_lines("alone"))
-		home.append_array(DataRegistry.huaiyin_lines("thanks"))
-		dialogue.start_dialogue(home)
-		if GameState.claim_reward_once("zhou_victory_reward", {"gold": 220, "benevolence": 8, "item": "qingshen_talisman"}):
-			AudioManager.play_sfx("fanfare")
-		GameState.quest_stage = 4
-		GameState.heal_party_full()
-		GameState.save_autosave()
-		_refresh_world_visuals()
 	else:
 		var lines: Array = [{
 			"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
@@ -556,15 +591,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				hud.show_toast("购得【青布护身侠衣】×1（可在「装备」页穿戴！）")
 			else:
 				hud.show_toast("银两不足（需 80 两）。")
-		"town_gudu_solo":
-			GameState.route_choice = "assault"
-			EncounterSystem.snapshot_return_point("huaiyin_town", _p(2210, 800), GameState.player_dir)
-			SceneRouter.start_battle({
-				"mode": "story",
-				"is_story_battle": false,
-				"return_scene": "huaiyin_town",
-				"return_pos": _p(2210, 800)
-			})
+		"town_gudu_solo", "town_gudu_current":
+			_start_gudu()
 
 # Work in the original 560 px facade coordinates, including on the 2x art.
 # These details inherit the building's depth and fade when it hides the player.

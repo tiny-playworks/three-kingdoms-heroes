@@ -95,10 +95,9 @@
         }
       ]
     },
-    "xuchu_post_victory_banter": {
-      "event_id": "xuchu_post_victory_banter",
-      "title": "凯旋叙义 · 同行远游",
-      "conditions": { "quest_stage": 3, "has_hero": "xu_chu" },
+    "gudu_roll_call": {
+      "event_id": "gudu_roll_call",
+      "conditions": { "quest_stage": 3 },
       "reward_once_id": "zhou_victory_reward",
       "lines": [
         {
@@ -106,7 +105,25 @@
           "title": "槐荫里正",
           "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
           "text": "石生！满仓！田七！阿禄！禾儿！……都应了。把那五只碗翻过来吧。{player_name}，你看，你腰间那块铜盘怎么亮了？"
-        },
+        }
+      ]
+    },
+    "xuchu_at_home": {
+      "event_id": "xuchu_at_home",
+      "lines": [
+        {
+          "speaker": "许褚",
+          "title": "谯郡虎痴",
+          "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
+          "text": "周伯，给我也盛一碗吧。昨夜总惦记着这五个人，今儿听他们抢着答应，肚子倒先叫起来了。"
+        }
+      ]
+    },
+    "xuchu_post_victory_banter": {
+      "event_id": "xuchu_post_victory_banter",
+      "title": "凯旋叙义 · 同行远游",
+      "conditions": { "quest_stage": 3, "has_hero": "xu_chu" },
+      "lines": [
         {
           "speaker": "许褚",
           "title": "谯郡虎痴",
