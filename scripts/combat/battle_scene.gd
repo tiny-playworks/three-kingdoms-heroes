@@ -1826,17 +1826,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _pointer_cell(point: Vector2) -> Vector2i:
 	var pt := make_canvas_position_local(point)
 	var tile := screen_to_cell(pt)
-	if input_mode in ["move_select", "main_menu"] and moved_steps_this_turn == 0 and reachable_cells.has(tile) and _get_unit_at_cell(tile).is_empty():
-		return tile
 	if not _get_unit_at_cell(tile).is_empty() or fire_barrels.has(tile):
 		return tile
-	# A click on a figure's torso also selects its foot tile.
-	var closest := 32.0
+	# A torso may overlap a reachable tile behind its feet. Resolve the narrow
+	# body area first, while leaving the tile surface free for movement.
+	var closest := INF
 	for u in units:
 		if not u.alive:
 			continue
 		var delta := pt - cell_to_screen(u.cell)
-		var d := Vector2(delta.x, (delta.y + 45) * 0.70).length()
+		if absf(delta.x) > 24.0 or delta.y < -80.0 or delta.y > -25.0:
+			continue
+		var d := Vector2(delta.x, (delta.y + 52.0) * 0.70).length()
 		if d < closest:
 			closest = d
 			tile = u.cell
