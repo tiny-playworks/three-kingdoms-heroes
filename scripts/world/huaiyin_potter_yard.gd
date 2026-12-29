@@ -44,12 +44,16 @@ func _build_scene() -> void:
 	_shade(shade + Vector2(-45, 0), Vector2(279, 141), -0.12)
 	_facades.append(tree)
 	var lamp := _p(267, 57)
-	_facades.append(add_iso_prop("stone_lantern", lamp, 0.4, make_iso_diamond(lamp - Vector2(0, 8), 16, 17)))
+	_facades.append(add_iso_prop("stone_lantern", lamp, 0.29, make_iso_diamond(lamp - Vector2(0, 6), 12, 12)))
 
 	# Leave the central bowl visible above the near rail, off the tiled walk.
 	var bench := _p(119, 211)
 	_rack = _bowl_rack(bench, 1.0)
 	_rack.turn_center(turned())
+	var clay_at := _p(44, 231)
+	_local_prop("pottery_workbench_muse", clay_at, 0.24, Vector2(192, 232),
+		make_iso_diamond(clay_at - Vector2(0, 5), 21, 16))
+	_ground_detail("ground_moss_stone_muse", _p(211, 252), 0.19, 0.64)
 	add_spot_interactable("potter_bowls", bench - Vector2(0, 15), 43)
 	interactables.back()["hint"] = "晾架上的碗"
 	_resident("potter_daughter", "缪小满", "liu_erniang", _p(55, 125), "SE", Color("9b5340"),

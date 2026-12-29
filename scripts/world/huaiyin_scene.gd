@@ -2,6 +2,12 @@ extends ExplorationScene
 
 # Shared by the Huaiyin street, shops and residential courtyard.
 const BowlRack := preload("res://scripts/world/huaiyin_bowl_rack.gd")
+const HUAIYIN_ART := "res://assets/art_han25d/huaiyin_hd/"
+# Dedicated street assets are local to this vertical slice.
+const LOCAL_IDLE := {
+	"potter": "SW", "potter_daughter": "SW", "drug_porter": "SW",
+	"mill": "SW", "heer": "SW", "writer": "SW", "watch_west": "NE", "axle": "SW"
+}
 var _facades: Array[Sprite2D] = []
 var _grid := AStarGrid2D.new()
 var _route := PackedVector2Array()
@@ -46,6 +52,11 @@ func _spawn_player() -> void:
 			it.radius = minf(it.radius, 43)
 			if it.node:
 				it.radius = 40.0
+	# Only the Huaiyin sample uses the stronger near-camera contact treatment.
+	player.visual.use_grounded_exploration()
+	for it in interactables:
+		if is_instance_valid(it.node):
+			it.node.visual.use_grounded_exploration()
 	_refresh_footprints()
 	if _is_blocked(player.position):
 		player.position = _grid.get_point_position(_nearest_cell(player.position))
@@ -284,6 +295,29 @@ func _shade(at: Vector2, size: Vector2, angle: float) -> void:
 	shade.modulate.a = 0.74
 	shadow_layer.add_child(shade)
 
+# Standalone furniture with a real foot anchor and independent footprint.
+func _local_prop(asset: String, at: Vector2, factor: float, foot: Vector2, footprint: PackedVector2Array) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = load(HUAIYIN_ART + asset + ".webp") as Texture2D
+	sp.centered = false
+	sp.position = at
+	sp.scale = Vector2.ONE * factor
+	sp.offset = -foot
+	ysort_world.add_child(sp)
+	_facades.append(sp)
+	if footprint.size() >= 3:
+		obstacle_polygons.append(footprint)
+		_add_soft_contact_shadow(sp, footprint)
+	return sp
+
+func _ground_detail(asset: String, at: Vector2, factor: float, opacity: float = 0.78) -> void:
+	var sp := Sprite2D.new()
+	sp.texture = load(HUAIYIN_ART + asset + ".webp") as Texture2D
+	sp.position = at
+	sp.scale = Vector2.ONE * factor
+	sp.modulate.a = opacity
+	ground_layer.add_child(sp)
+
 func _bowl_rack(at: Vector2, factor: float) -> BowlRack:
 	_shade(at + Vector2(5, 1), Vector2(171, 51) * factor, atan(0.5))
 	var rack := BowlRack.new()
@@ -302,11 +336,19 @@ func _worker(id: String, title: String, skin: String, at: Vector2, dir: String, 
 	var path := "res://assets/art_han25d/chars/%s/idle_%s.webp" % [skin, dir]
 	var build := float({"hedong_spearman": 1.08, "sandbar_oarsman": 1.05, "refugee_woman": 0.91, "courier_ashun": 0.92}.get(skin, 1.0))
 	var scale_v := (0.45 if _street else 0.31) * build
+	var dedicated := LOCAL_IDLE.has(id)
+	if dedicated:
+		# Only use the real directions in the asset manifest; no fake SE or mirroring.
+		skin = "huaiyin_" + id
+		dir = LOCAL_IDLE[id]
+		scale_v = 0.45 if _street else 0.31
 	var actor := add_npc(skin, title, path, at, "", dir, scale_v)
 	actor.actor_id = id
 	var record: Dictionary = interactables.back()
 	record.id = id
 	record.radius = 56.0
+	if dedicated:
+		return record  # Already has its own colors; do not tint the new costume.
 	# Keep face, headwear and outlines intact. Vary the central tunic fabric.
 	if not _dye:
 		_dye = Shader.new()

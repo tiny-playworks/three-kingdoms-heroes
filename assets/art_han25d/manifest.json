@@ -130,6 +130,310 @@
 		}
 	},
 	"characters": {
+		"huaiyin_potter": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/miao_bo_SW_candidate.webp",
+					"width": 160
+				},
+				"NE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/miao_bo_NE_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_potter_daughter": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/miao_xiaoman_SW_candidate.webp",
+					"width": 160
+				},
+				"NE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/miao_xiaoman_NE_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW",
+				"NE"
+			],
+			"native_idle_directions": [
+				"SW",
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_drug_porter": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 120,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/lujiu_SW_candidate.webp",
+					"width": 240
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_mill": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 120,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/mandou_SW_candidate.webp",
+					"width": 240
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_heer": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/heer_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_writer": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/zhaoweng_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_watch_west": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/duheng_NE_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"E",
+				"SE",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"NE"
+			],
+			"native_idle_directions": [
+				"NE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_axle": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/yanwu_SW_candidate.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Huaiyin dedicated static pose; no generated walk or mirrored direction.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"blade_bandit": {
 			"asset_tier": "real_han25d",
 			"idle": {

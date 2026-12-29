@@ -45,6 +45,7 @@ func _build_scene() -> void:
 	walkable_polygons.append(make_iso_diamond(_p(1075, 825), 1405, 1105))
 	hud.set_scene_title("汝南 · 槐荫镇")
 	ground_layer.add_child(Paving.new())
+	_ground_details()
 	_build_blocks()
 	_build_yards()
 	_people()
@@ -96,7 +97,9 @@ func _build_blocks() -> void:
 	_house("apothecary", 1050, 280, 1.36, Vector2(265, 400), 183, 218)
 	_house("weapon_shop", 1870, 430, 1.34, Vector2(270, 364), 182, 175)
 	var home := _house("residence", 80, 1230, 1.27, Vector2(279, 394), 168, 205)
-	_open_courtyard_gate(home)
+	# The candidate retains the original 2x canvas and footprint;
+	# replace only these pixels, not the door or collision coordinates.
+	home.texture = preload("res://assets/art_han25d/huaiyin_hd/residence_half_open_muse.webp")
 	_house("nanyang_residence", 1000, 1210, 1.28, Vector2(280, 301), 190, 178)
 	_house("chaisang_residence", 1940, 1200, 1.24, Vector2(196, 406), 139, 139)
 	_house("residence", 1870, -104, 1.17, Vector2(279, 394), 158, 190)
@@ -127,9 +130,20 @@ func _tree(at: Vector2) -> void:
 	_use_hd(tree, "ancient_locust_tree")
 	_facades.append(tree)
 
+# Calibrate independent street props against the adult character (~106 world
+# pixels tall). Actual architecture, door landings, trees and camera stay fixed.
+const PROP_SCALE_TUNING := {
+	"oil_barrel": 0.66, "stone_lantern": 0.66,
+	"grain_sacks": 0.76, "dock_cargo": 0.78, "grain_cart": 0.70,
+	"training_dummy": 0.63
+}
+
 func _object(key: String, u: int, v: int, factor: float, a: int, b: int) -> Sprite2D:
 	var at := _p(u, v)
-	var sp := add_iso_prop(key, at, factor, make_iso_diamond(at - Vector2(0, b * 0.46), a, b))
+	var size_ratio: float = PROP_SCALE_TUNING.get(key, 1.0)
+	# Shrink the footprint with the object, rather than leaving invisible bulk.
+	var sp := add_iso_prop(key, at, factor * size_ratio,
+		make_iso_diamond(at - Vector2(0, b * 0.46 * size_ratio), a * size_ratio, b * size_ratio))
 	_facades.append(sp)
 	return sp
 
@@ -186,17 +200,30 @@ func _build_yards() -> void:
 	_object("grain_cart", 652, 1430, 0.93, 58, 72)
 	_object("grain_sacks", 700, 1320, 0.55, 39, 41)
 	_object("dock_cargo", 1972, 1497, 0.65, 46, 54)
-	var desk := _object("scroll_table", 645, 982, 0.66, 58, 40)
+	var desk_at := _p(645, 982)
+	var desk := _local_prop("zhao_writing_desk_muse", desk_at, 0.46, Vector2(180, 191),
+		make_iso_diamond(desk_at - Vector2(0, 40 * 0.46), 58, 40))
 	_spot("letters", "案头的家书", desk.position - Vector2(0, 52), 58)
 	if GameState.quest_stage >= 3:
-		# Red ties on the rolled letters, in the scroll table's source pixels.
-		for at in [Vector2(98, 35), Vector2(124, 45), Vector2(109, 62)]:
+		# Additional red ties appear on the tabletop after the caravan returns.
+		for at in [Vector2(185, 114), Vector2(201, 122), Vector2(217, 130)]:
 			var cord := Line2D.new()
 			cord.position = desk.offset + at
-			cord.points = PackedVector2Array([Vector2.ZERO, Vector2(8, 1), Vector2(15, 8), Vector2(16, 16)])
-			cord.width = 4.0
+			cord.points = PackedVector2Array([Vector2.ZERO, Vector2(8, 1), Vector2(15, 8)])
+			cord.width = 3.0
 			cord.default_color = Color("a23122")
 			desk.add_child(cord)
+	# Place the repair items behind the cart, off the walking lane.
+	var wheel_at := _p(760, 1452)
+	_local_prop("cart_wheel_repair_muse", wheel_at, 0.30, Vector2(128, 299),
+		make_iso_diamond(wheel_at - Vector2(0, 7), 19, 15))
+	var tools_at := _p(846, 1451)
+	_local_prop("cart_repair_toolbox_muse", tools_at, 0.38, Vector2(128, 206),
+		make_iso_diamond(tools_at - Vector2(0, 7), 25, 17))
+	# A clothline backs the weaving station, rather than filling the roadway.
+	var line_at := _p(915, 1788)
+	_local_prop("sangniang_clothesline_muse", line_at, 0.33, Vector2(240, 290),
+		make_iso_diamond(line_at - Vector2(0, 7), 58, 10))
 	_object("training_dummy", 2090, 450, 0.72, 27, 34)
 	_object("stone_lantern", 298, 520, 0.54, 22, 24)
 	_object("stone_lantern", 1324, 646, 0.52, 24, 22)
@@ -209,6 +236,17 @@ func _build_yards() -> void:
 		_facades.append(rail)
 		if u == 961:
 			_drape_yarn(rail)
+
+# Sparse, deterministic local ground overlays; these never affect navigation.
+func _ground_details() -> void:
+	for pt in [Vector2(280, 668), Vector2(1050, 942), Vector2(1790, 942)]:
+		_ground_detail("ground_worn_stone_edge_muse", _p(pt.x, pt.y), 0.27, 0.49)
+	for pt in [Vector2(316, 620), Vector2(1305, 1130), Vector2(2140, 672)]:
+		_ground_detail("ground_moss_stone_muse", _p(pt.x, pt.y), 0.22, 0.57)
+	for pt in [Vector2(600, 1540), Vector2(1530, 1610), Vector2(2090, 1240)]:
+		_ground_detail("ground_weeds_leaves_muse", _p(pt.x, pt.y), 0.25, 0.62)
+	for pt in [Vector2(530, 1050), Vector2(1560, 657)]:
+		_ground_detail("ground_wet_puddle_muse", _p(pt.x, pt.y), 0.28, 0.52)
 
 func _drape_yarn(rail: Sprite2D) -> void:
 	# Short loops of dyed yarn over the stone beam, behind the weaver.
@@ -594,29 +632,28 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"town_gudu_solo", "town_gudu_current":
 			_start_gudu()
 
-# Work in the original 560 px facade coordinates, including on the 2x art.
-# These details inherit the building's depth and fade when it hides the player.
-func _front(sp: Sprite2D, origin: Vector2, slope: float) -> Node2D:
-	var front := Node2D.new()
-	var ratio := sp.texture.get_width() / 560.0
-	front.transform = Transform2D(Vector2(1, slope) * ratio, Vector2.DOWN * ratio, sp.offset + origin * ratio)
-	sp.add_child(front)
-	return front
-
-func _panel(parent: Node2D, rect: Rect2, tint: Color) -> void:
-	var piece := Polygon2D.new()
-	piece.polygon = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-	piece.color = tint
-	parent.add_child(piece)
-
 func _hang_wine_banner(tavern: Sprite2D) -> void:
-	# Retain the original pole, piping and tassels. Replace the tea lettering.
-	var cloth := _front(tavern, Vector2(513, 184), 0.41)
-	_panel(cloth, Rect2(0, 0, 31, 56), Color("77241b"))
-	_panel(cloth, Rect2(1, 1, 29, 53), Color("af3925"))
-	for y in [4, 49]:
-		_panel(cloth, Rect2(2, y, 27, 1), Color("e3b365"))
-	_wine_character(cloth, Vector2.ZERO)
+	# Original painted tea flag occupies only this isolated right strip.
+	# Hide that flag non-destructively; leave roof and wall pixels unchanged.
+	var mask := Shader.new()
+	mask.code = """
+shader_type canvas_item;
+void fragment() {
+	if (UV.x > 0.902 && UV.y > 0.330 && UV.y < 0.600) {
+		COLOR.a = 0.0;
+	}
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = mask
+	tavern.material = material
+	var ratio := tavern.texture.get_width() / 560.0
+	var flag := Sprite2D.new()
+	flag.texture = preload("res://assets/art_han25d/huaiyin_hd/wine_banner_gemini.webp")
+	flag.centered = false
+	flag.position = tavern.offset + Vector2(500, 151) * ratio
+	flag.scale = Vector2.ONE * 0.35 * ratio
+	tavern.add_child(flag)
 
 func _wine_character(parent: Node2D, offset: Vector2) -> void:
 	var ink := Label.new()
@@ -632,12 +669,3 @@ func _wine_character(parent: Node2D, offset: Vector2) -> void:
 	ink.add_theme_color_override("font_outline_color", Color("5f2119"))
 	ink.add_theme_constant_override("outline_size", 2)
 	parent.add_child(ink)
-
-func _open_courtyard_gate(home: Sprite2D) -> void:
-	# Open just the left leaf. Leave the original lintel, right ring and sill.
-	var jamb := _front(home, Vector2(346, 318), -0.5)
-	_panel(jamb, Rect2(0, 0, 30, 101), Color("221914"))
-	_panel(jamb, Rect2(1, 8, 25, 87), Color("342920"))
-	_panel(jamb, Rect2(1, 10, 5, 85), Color("503524"))
-	_panel(jamb, Rect2(0, 95, 30, 5), Color("766049"))
-	_panel(jamb, Rect2(0, 99, 30, 1), Color("bc9569"))

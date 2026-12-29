@@ -29,6 +29,8 @@ const WALK_STEP_INTERVAL := 0.125 # Crisp 8 FPS stride matching 250 px/s town sp
 var _sprite: Sprite2D
 var _shadow: Sprite2D
 static var _soft_shadow_tex: GradientTexture2D
+static var _ground_contact_tex: GradientTexture2D
+var _grounded_exploration := false
 var _idle_frames: Dictionary = {}     # dir -> {tex, foot_x, foot_y}
 var _walk_frames: Dictionary = {}     # dir -> Array[{tex, foot_x, foot_y}]
 var _combat_frames: Dictionary = {}   # state -> {dir -> Array}
@@ -101,8 +103,43 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_sprite)
 
+# Scoped opt-in for the Huaiyin close-up camera. The foot anchor already
+# matches the source raster; keep the boot soles still and make their contact
+# with the ground legible. Combat and other scenes retain the existing style.
+func use_grounded_exploration() -> void:
+	_grounded_exploration = true
+	if _ground_contact_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.28, 0.58, 0.82, 1.0])
+		g.colors = PackedColorArray([
+			Color(0.16, 0.11, 0.07, 0.77),
+			Color(0.16, 0.11, 0.07, 0.62),
+			Color(0.16, 0.11, 0.07, 0.32),
+			Color(0.16, 0.11, 0.07, 0.08),
+			Color(0.16, 0.11, 0.07, 0.0)
+		])
+		_ground_contact_tex = GradientTexture2D.new()
+		_ground_contact_tex.gradient = g
+		_ground_contact_tex.width = 64
+		_ground_contact_tex.height = 64
+		_ground_contact_tex.fill = GradientTexture2D.FILL_RADIAL
+		_ground_contact_tex.fill_from = Vector2(0.5, 0.5)
+		_ground_contact_tex.fill_to = Vector2(1.0, 0.5)
+	if _shadow != null:
+		_shadow.texture = _ground_contact_tex
+		_shadow.position = Vector2(0.0, -2.0)
+	if _sprite != null:
+		_sprite.position.y = 0.0
+	_update_shadow_size()
+
 func _update_shadow_size(lift_ratio: float = 0.0) -> void:
 	if _shadow == null:
+		return
+	if _grounded_exploration:
+		# Broad enough to cover both soles, shallow enough not to resemble a
+		# black platform. It moves with the true logical footpoint.
+		var foot_w := 58.0 if character_id == "xu_chu" else 53.0
+		_shadow.scale = Vector2(foot_w, 24.0) * (sprite_scale / 0.50) / 64.0
 		return
 	var base_w := (58.0 if character_id == "xu_chu" else 46.0) * (sprite_scale / 0.50)
 	var base_h := (22.0 if character_id == "xu_chu" else 18.0) * (sprite_scale / 0.50)
@@ -331,22 +368,22 @@ func _process(delta: float) -> void:
 					_apply_current_frame()
 				# Subtle grounded stride arc (0px on contact beats 0/2, -1.5px on passing beats 1/3)
 				var is_passing := (_frame_idx % 2 == 1)
-				_sprite.position.y = -1.5 if is_passing else 0.0
+				_sprite.position.y = -1.5 if is_passing and not _grounded_exploration else 0.0
 				_update_shadow_size(0.6 if is_passing else 0.0)
 			else:
 				# Real walk frames pending (e.g. Xu Chu): keep true directional idle with gentle grounded bob
 				_anim_timer += delta * 8.0
 				var bob := absf(sin(_anim_timer))
-				_sprite.position.y = -bob * 2.4
+				_sprite.position.y = 0.0 if _grounded_exploration else -bob * 2.4
 				_update_shadow_size(bob * 0.6)
 		else:
 			_anim_timer += delta * 2.0
-			_sprite.position.y = -absf(sin(_anim_timer)) * 0.55
+			_sprite.position.y = 0.0 if _grounded_exploration else -absf(sin(_anim_timer)) * 0.55
 			_update_shadow_size(0.0)
 	else:
 		# Static raster fallback for NPCs and the training dummy.
 		_anim_timer += delta * (8.0 if anim_state == "walk" else 2.2)
-		_sprite.position.y = -absf(sin(_anim_timer)) * (2.6 if anim_state == "walk" else 0.8)
+		_sprite.position.y = 0.0 if _grounded_exploration else -absf(sin(_anim_timer)) * (2.6 if anim_state == "walk" else 0.8)
 		_update_shadow_size(0.0)
 
 func _apply_current_frame() -> void:
