@@ -11,7 +11,7 @@ R53 已接入[缪家正屋八件独立图](docs/ASSET_TRACKER.md#r53-缪家正�
 
 ## R56 同版候选交接
 
-导演已完成[九张候选及返修记录](docs/ASSET_TRACKER.md#r56-晚间美术候选交接)：许褚 SW 步行四帧和 NW 受击三帧（GPT），桑娘晾衣、阎五查轮各一张（Muse）。只是待接入候选，不能将 SW 步行扩记为八向、固定劳作不等于完整劳作循环。桑娘红线循环、家书母子交接、陶碗音效仍缺。林青云 NW 攻击/受击两帧有方向/武器侧别问题，Muse 已收到定向返修，不重复生成其余四帧。
+导演已完成并接入[R56 同版美术接入](docs/ASSET_TRACKER.md#r56-同版十五张美术接入)：许褚 SW 步行四帧和 NW 受击三帧（GPT），桑娘晾衣、阎五查轮各一张（Muse），林青云 NW 攻击及受击各三帧（Muse 两帧返修后通过视觉初审）。不能将 SW 步行扩记为八向、固定劳作不等于完整劳作循环；仍待玩家实机体验。桑娘红线循环、家书母子交接、陶碗音效、其余正向战斗、许褚其余七向步行仍缺。
 
 ## R56 家书与夜汤
 
@@ -27,19 +27,19 @@ R53 已接入[缪家正屋八件独立图](docs/ASSET_TRACKER.md#r53-缪家正�
 
 ## R55 槐荫与古渡动作需求
 
-本轮四项交互修正沿用原图。以下是建议分批供图的缺口，尚未制作或接入。路径相对项目根，先对照 [manifest](assets/art_han25d/manifest.json) 的脚点和角色大小。每一方向独立出图，透明 WebP，不能镜像换手。战斗每套攻击按起势、命中、回势各 1 帧，受击按中招、后仰、站稳各 1 帧。建议每行 3 格，每格 512×512，留足兵器活动空间，切出单帧后按脚点注册，不让人物随裁边忽高忽低。
+本轮四项交互修正沿用原图。以下是分批供图的缺口，已接入项在表中单独标记，其余尚未制作或接入。路径相对项目根，先对照 [manifest](assets/art_han25d/manifest.json) 的脚点和角色大小。每一方向独立出图，透明 WebP，不能镜像换手。战斗每套攻击按起势、命中、回势各 1 帧，受击按中招、后仰、站稳各 1 帧。建议每行 3 格，每格 512×512，留足兵器活动空间，切出单帧后按脚点注册，不让人物随裁边忽高忽低。
 
 | 批次与角色 | 方向、数量及用途 | 现有参考 |
 |---|---|---|
-| 1 · 林青云 | NW 攻击 3、受击 3，共 6 帧。补齐斜向交锋，剑鞘在左腰，右手持剑 | [朝向](assets/art_han25d/chars/lin_qingyun/idle_NW.webp)、[出剑](assets/art_han25d/chars/lin_qingyun/attack_NE_1.webp)、[受击](assets/art_han25d/chars/lin_qingyun/hit_NE_1.webp) |
-| 1 · 许褚 | NW 仅受击 3 帧，沿用本方向已有攻击，保持铜锤侧别 | [同向攻击](assets/art_han25d/chars/xu_chu/attack_NW_0.webp)、[受击节奏](assets/art_han25d/chars/xu_chu/hit_NE_1.webp) |
+| 1 · 林青云（R56 同版已接入） | NW 攻击 3、受击 3，共 6 帧。返修后补齐斜向交锋，剑鞘在左腰，右手持剑 | [朝向](assets/art_han25d/chars/lin_qingyun/idle_NW.webp)、[出剑](assets/art_han25d/chars/lin_qingyun/attack_NE_1.webp)、[受击](assets/art_han25d/chars/lin_qingyun/hit_NE_1.webp) |
+| 1 · 许褚（R56 同版已接入） | NW 受击 3 帧，沿用本方向已有攻击，保持铜锤侧别 | [同向攻击](assets/art_han25d/chars/xu_chu/attack_NW_0.webp)、[受击节奏](assets/art_han25d/chars/xu_chu/hit_NE_1.webp) |
 | 2 · 游散刀匪、寨中盾匪 | 先各出 SW 攻击 3、受击 3，两人共 12 帧。古渡近身交手分别突出挥刀、举盾格挡。验过同向再补 NE 同规格 | [刀匪](assets/art_han25d/chars/blade_bandit/idle_SW.webp)、[盾匪](assets/art_han25d/chars/shield_bandit/idle_SW.webp) |
 | 2 · 铁爪熊、枯林弓手 | SW 各攻击 3、受击 3，两人共 12 帧。重击与拉弓放箭分别画，箭矢轨迹留给引擎 | [首领](assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp)、[弓手](assets/art_han25d/chars/forest_archer/idle_SW.webp) |
 | 3 · 赵翁 | 朝书案 SE，独立静立 1、蘸墨至落笔再抬手 4 帧。现有 SW 静立保留 | [人物](assets/art_han25d/huaiyin_hd/zhaoweng_SW_candidate.webp)、[书案](assets/art_han25d/huaiyin_hd/zhao_writing_desk_muse.webp) |
 | 3 · 阎五 | 朝木轮 W，独立静立 1、举槌至敲合再收手 4 帧。避免把木轮画进人身 | [人物](assets/art_han25d/huaiyin_hd/yanwu_SW_candidate.webp)、[木轮](assets/art_han25d/huaiyin_hd/cart_wheel_repair_muse.webp)、[工具箱](assets/art_han25d/huaiyin_hd/cart_repair_toolbox_muse.webp) |
 | 3 · 缪小满 | 沿用 SW 静立，补掌心搓泥珠、低头穿线的原地循环 4 帧。交谈时仍可用 NE | [SW](assets/art_han25d/huaiyin_hd/miao_xiaoman_SW_candidate.webp)、[NE](assets/art_han25d/huaiyin_hd/miao_xiaoman_NE_candidate.webp)、[陶案](assets/art_han25d/huaiyin_hd/pottery_workbench_muse.webp) |
 
-街坊以当前 160×232、脚点 (80, 226) 为对位参考。劳作只画人物及手持小物，固定家具独立，开工前先校对手与桌沿、木轮的距离。原地动作不能充当步态。主角、许褚后续还各缺 N/E/S/W 四向攻击和受击，每人 24 帧。许褚行走单独按 [SW 四帧试制规格](docs/XUCHU_SW_WALK_SPEC.md) 锁定同侧扛锤后再扩方向。
+街坊以当前 160×232、脚点 (80, 226) 为对位参考。劳作只画人物及手持小物，固定家具独立，开工前先校对手与桌沿、木轮的距离。原地动作不能充当步态。主角、许褚后续还各缺 N/E/S/W 四向攻击和受击，每人 24 帧。许褚 [SW 四帧试制](docs/XUCHU_SW_WALK_SPEC.md) 已接入 R56 同版，等待实际循环复验后再扩其余七向。
 
 ## 一、大地图自然地貌（当前体验 P0）
 

@@ -6,7 +6,7 @@ const HUAIYIN_ART := "res://assets/art_han25d/huaiyin_hd/"
 # Dedicated street assets are local to this vertical slice.
 const LOCAL_IDLE := {
 	"potter": "SW", "potter_daughter": "SW", "drug_porter": "SW",
-	"mill": "SW", "heer": "SW", "writer": "SW", "watch_west": "NE", "axle": "SW"
+	"mill": "SW", "heer": "SW", "writer": "SW", "watch_west": "NE", "axle": "SW", "loom": "SW"
 }
 var _facades: Array[Sprite2D] = []
 var _grid := AStarGrid2D.new()
@@ -384,7 +384,7 @@ func _worker(id: String, title: String, skin: String, at: Vector2, dir: String, 
 	var dedicated := LOCAL_IDLE.has(id)
 	if dedicated:
 		# Only use the real directions in the asset manifest; no fake SE or mirroring.
-		skin = "huaiyin_" + id
+		skin = "huaiyin_axle_labor" if id == "axle" and _street else "huaiyin_" + id
 		dir = LOCAL_IDLE[id]
 		scale_v = 0.45 if _street else 0.31
 	var actor := add_npc(skin, title, path, at, "", dir, scale_v)

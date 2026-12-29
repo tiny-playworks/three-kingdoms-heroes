@@ -297,9 +297,9 @@ func _neighbors() -> void:
 		"缪伯，您家的月牙怎么有大有小？" if marked else "那五只碗，是你烧的？",
 		"小的那弯是我闺女按的。井边那只豁口碗可没这印子，比我这窑还老呢。" if marked else "我家碗底都有个歪月牙。进院瞧瞧？井边那只缺口的，可比我这窑还老。",
 		"小的那弯是我闺女按的。那五个孩子见了，一个个都要来学！" if marked else "五只碗都盛上饭了！这回该我添几只大的。进院瞧瞧，小满在晾碗呢。")
-	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(924, 1594), "SW", Color("465d91"),
+	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(975, 1748), "SW", Color("465d91"),
 		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。借车棚边这道矮栏搭一搭，吹干了就收。", "给写家书的裁了四段线，禾儿那段还得再搓粗些。")
-	_worker("axle", "修车的阎五", "sandbar_oarsman", _p(820, 1372), "SW", Color("a55b36"))
+	_worker("axle", "修车的阎五", "sandbar_oarsman", _p(785, 1397), "SW", Color("a55b36"))
 	var unloading := GameState.quest_stage >= 3
 	_worker("mill", "粮行伙计 · 满斗", "courier_ashun", _p(254, 904) if unloading else _p(567, 647), "SE", Color("ba8a30"))
 	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),

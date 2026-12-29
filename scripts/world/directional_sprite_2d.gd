@@ -343,7 +343,7 @@ func get_direction_audit() -> Dictionary:
 		"rendered_dir": rendered_dir,
 		"is_fallback_direction": logical_dir != rendered_dir,
 		"native_idle_count": _idle_frames.size(),
-		"uses_walk_frames": anim_state == "walk" and _walk_frames.has(rendered_dir),
+		"uses_walk_frames": anim_state == "walk" and _walk_frames.has(logical_dir),
 		"uses_combat_frames": has_combat_frames(anim_state, logical_dir),
 		"frame": _frame_idx,
 		"has_any_walk_frames": not _walk_frames.is_empty(),
@@ -359,7 +359,8 @@ func _process(delta: float) -> void:
 	if asset_tier == "real_han25d":
 		_sprite.flip_h = false # Strictly forbid mirroring on real art!
 		if anim_state == "walk":
-			var d_walk := resolve_available_direction(logical_dir, _walk_frames) if not _walk_frames.is_empty() else ""
+			# A partial real walk set must not make the actor walk toward the wrong direction.
+			var d_walk := logical_dir if _walk_frames.has(logical_dir) else ""
 			if d_walk != "" and _walk_frames.has(d_walk):
 				_anim_timer += delta
 				while _anim_timer >= WALK_STEP_INTERVAL:
@@ -374,7 +375,7 @@ func _process(delta: float) -> void:
 				# Real walk frames pending (e.g. Xu Chu): keep true directional idle with gentle grounded bob
 				_anim_timer += delta * 8.0
 				var bob := absf(sin(_anim_timer))
-				_sprite.position.y = 0.0 if _grounded_exploration else -bob * 2.4
+				_sprite.position.y = 0.0 if _grounded_exploration or not _walk_frames.is_empty() else -bob * 2.4
 				_update_shadow_size(bob * 0.6)
 		else:
 			_anim_timer += delta * 2.0
@@ -396,8 +397,8 @@ func _apply_current_frame() -> void:
 		if has_combat_frames(anim_state, logical_dir):
 			rendered_dir = logical_dir
 			frame_data = _combat_frames[anim_state][logical_dir][_frame_idx]
-		elif anim_state == "walk" and not _walk_frames.is_empty():
-			rendered_dir = resolve_available_direction(logical_dir, _walk_frames)
+		elif anim_state == "walk" and _walk_frames.has(logical_dir):
+			rendered_dir = logical_dir
 			var arr: Array = _walk_frames[rendered_dir]
 			frame_data = arr[_frame_idx % arr.size()]
 		else:

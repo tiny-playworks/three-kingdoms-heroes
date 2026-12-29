@@ -1345,9 +1345,35 @@
 						"source_cell": "r30_lin_sw_combat_candidate.webp:r1_c3",
 						"width": 187
 					}
+				],
+				"NW": [
+					{
+						"foot_x": 160,
+						"foot_y": 246,
+						"height": 264,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_NW_0.webp",
+						"source_cell": "Muse_r56_lin_nw_attack_fixed:cell1",
+						"width": 320
+					},
+					{
+						"foot_x": 160,
+						"foot_y": 246,
+						"height": 264,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_NW_1.webp",
+						"source_cell": "Muse_r56_lin_nw_attack_fixed:cell2",
+						"width": 320
+					},
+					{
+						"foot_x": 160,
+						"foot_y": 246,
+						"height": 264,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_NW_2.webp",
+						"source_cell": "Muse_r56_lin_nw_attack_fixed:cell3",
+						"width": 320
+					}
 				]
 			},
-			"combat_resource_status": "R30 exact attack and hit: SE, SW, NE. Other directions retain idle.",
+			"combat_resource_status": "R56 same-round art integration: exact attack and hit SE, SW, NE, NW. Other directions retain idle.",
 			"hit": {
 				"NE": [
 					{
@@ -1425,6 +1451,32 @@
 						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_SW_2.webp",
 						"source_cell": "r30_lin_sw_combat_candidate.webp:r2_c3",
 						"width": 185
+					}
+				],
+				"NW": [
+					{
+						"foot_x": 160,
+						"foot_y": 246,
+						"height": 264,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NW_0.webp",
+						"source_cell": "Muse_r56_lin_nw_hit_fixed:cell1",
+						"width": 320
+					},
+					{
+						"foot_x": 160,
+						"foot_y": 246,
+						"height": 264,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NW_1.webp",
+						"source_cell": "Muse_r56_lin_nw_hit_fixed:cell2",
+						"width": 320
+					},
+					{
+						"foot_x": 160,
+						"foot_y": 246,
+						"height": 264,
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NW_2.webp",
+						"source_cell": "Muse_r56_lin_nw_hit_fixed:cell3",
+						"width": 320
 					}
 				]
 			},
@@ -1526,7 +1578,8 @@
 			"rejected_source_frames": [
 				"lin_qingyun_walk_four_directions:r3c4 (wrong NE facing inside NW row)",
 				"lin_qingyun_walk_four_directions:r4c1 (inconsistent back-sword cross & pose)",
-				"lin_qingyun_walk_four_directions:r2c4 (near-duplicate passing pose of r2c2)"
+				"lin_qingyun_walk_four_directions:r2c4 (near-duplicate passing pose of r2c2)",
+				"Muse R56 NW attack initial frame 2 (handedness), hit initial frame 3 (facing); replaced with reviewed correction, not registered."
 			],
 			"walk": {
 				"E": [
@@ -2665,7 +2718,7 @@
 					}
 				]
 			},
-			"combat_resource_status": "R30 exact attack and hit: SE, SW, NE plus NW attack only. Other directions retain idle.",
+			"combat_resource_status": "R56 same-round art integration: exact attack and hit SE, SW, NE, NW; other directions retain idle.",
 			"hit": {
 				"NE": [
 					{
@@ -2744,6 +2797,32 @@
 						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r2_c3",
 						"width": 190
 					}
+				],
+				"NW": [
+					{
+						"foot_x": 160,
+						"foot_y": 275,
+						"height": 300,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_NW_0.webp",
+						"source_cell": "GPT_r56_xuchu_nw_hit:cell1",
+						"width": 352
+					},
+					{
+						"foot_x": 160,
+						"foot_y": 275,
+						"height": 300,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_NW_1.webp",
+						"source_cell": "GPT_r56_xuchu_nw_hit:cell2",
+						"width": 352
+					},
+					{
+						"foot_x": 160,
+						"foot_y": 275,
+						"height": 300,
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_NW_2.webp",
+						"source_cell": "GPT_r56_xuchu_nw_hit:cell3",
+						"width": 352
+					}
 				]
 			},
 			"idle": {
@@ -2804,16 +2883,15 @@
 					"width": 93
 				}
 			},
-			"known_art_notes": "8-dir idle candidate integrated per producer D4; source sheet switches hammer shoulder between S/SW/NE (left shoulder) and N/NW/SE (right shoulder). Runtime strictly forbids flip_h mirroring; pending unified single-shoulder walk/combat replacement.",
+			"known_art_notes": "8-dir idle candidate integrated per producer D4; source sheet switches hammer shoulder between S/SW/NE (left shoulder) and N/NW/SE (right shoulder). Runtime strictly forbids flip_h mirroring; pending unified single-shoulder walk/combat replacement. R56 SW native walking 4 frames (GPT; no mirroring). NW hit 3 frames same NW direction, based on existing NW attack. Other 7 walk directions remain directional idle.",
 			"missing_directions": [],
 			"missing_idle_directions": [],
 			"missing_states": [
-				"walk(all_8_dirs)",
+				"walk(7_dirs)",
 				"skill"
 			],
 			"missing_walk_directions": [
 				"S",
-				"SW",
 				"W",
 				"NW",
 				"N",
@@ -2841,8 +2919,45 @@
 				"E",
 				"SE"
 			],
-			"native_walk_directions": [],
-			"walk": {}
+			"native_walk_directions": [
+				"SW"
+			],
+			"walk": {
+				"SW": [
+					{
+						"foot_x": 112,
+						"foot_y": 265,
+						"height": 280,
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SW_0.webp",
+						"source_cell": "GPT_r56_xuchu_sw:cell1",
+						"width": 224
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 265,
+						"height": 280,
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SW_1.webp",
+						"source_cell": "GPT_r56_xuchu_sw:cell2",
+						"width": 224
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 265,
+						"height": 280,
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SW_2.webp",
+						"source_cell": "GPT_r56_xuchu_sw:cell3",
+						"width": 224
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 265,
+						"height": 280,
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SW_3.webp",
+						"source_cell": "GPT_r56_xuchu_sw:cell4",
+						"width": 224
+					}
+				]
+			}
 		},
 		"xunyu": {
 			"asset_tier": "real_han25d",
@@ -3150,6 +3265,78 @@
 			],
 			"native_idle_directions": [
 				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_axle_labor": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 96,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/yanwu_check_wheel.webp",
+					"width": 192
+				}
+			},
+			"known_art_notes": "Muse R56 dedicated fixed SW checking-wheel pose; not a walk cycle. Original huaiyin_axle idle retained.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_loom": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/huaiyin_hd/sangniang_labor.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Muse R56 fixed cloth arranging pose, matching existing liu_erniang reference. No walking or blue tint.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
 			],
 			"native_walk_directions": [],
 			"walk": {}
