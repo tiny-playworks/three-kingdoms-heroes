@@ -49,7 +49,8 @@ func _talk_forge() -> void:
 func _on_dialogue_choice(id: String) -> void:
 	match id:
 		"forge_news":
-			dialogue.start_dialogue([DialogueBox.player_line("古渡那边近日可安稳？"), {"speaker": "鲁师傅", "text": "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。"}])
+			var news := "粮车回来后，禾儿送来一只磨损的车轴。补好这道裂口，他又能赶车了。" if GameState.quest_stage >= 3 else ("听说你们正商量去古渡救人。我把赶车人的车轴修好了，盼他们都能平安回来。" if GameState.has_hero("xu_chu") else "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。")
+			dialogue.start_dialogue([DialogueBox.player_line("古渡那边近日可安稳？"), {"speaker": "鲁师傅", "text": news}])
 		"forge_goods":
 			dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "这两件都刚收拾齐整。手头有%d两银子。" % GameState.gold, "choices": [
 				{"id": "forge_buy_sword", "label": "精钢游侠剑 · 150两"},
