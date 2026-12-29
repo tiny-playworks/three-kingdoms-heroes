@@ -22,4 +22,4 @@ Gemini 已保存风格 @han_25d_town（汉末古风2.5D小镇）；主角林青�
 
 ## R41 地图美术与实际探索
 
-当前纯 2D 六材质砖合成 4308×3580 近景地表，地面与 M 总图共享世界坐标，非整张概念图充当可行走场景。树干、城门、地标和水岸使用独立遮挡/碰撞数据；道路只作引导。最新 [实机场景](docs/screenshots/155_r41_field.webp) 与 [总图](docs/screenshots/160_r41_atlas.webp)，进一步生成时优先补多样树形、山脚坡体层次、浅滩或自然界标，与现有美术角度一致，不要批量生重复城市或已有立绘。
+当前纯 2D 六材质砖合成 4308×3580 近景地表，地面与 M 总图共享世界坐标，非整张概念图充当可行走场景。树干、城门、地标和水岸使用独立遮挡/碰撞数据；道路只作引导。最新 [实机场景](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/155_r41_field.webp) 与 [总图](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/160_r41_atlas.webp)，进一步生成时优先补多样树形、山脚坡体层次、浅滩或自然界标，与现有美术角度一致，不要批量生重复城市或已有立绘。

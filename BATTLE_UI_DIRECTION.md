@@ -9,7 +9,7 @@
 5. 休息：恢复相应资源并承担实际时间代价，与待机含义区分。
 6. 撤退：允许的战斗才启用；剧情战明确禁用/说明原因，防误触。
 上方保留时序队列及预计新顺位；底部仅当前人物信息、HP/MP、状态、简洁提示或战报，不把所有技能排成横栏。战斗中必须清楚当前选中角色、指令层级、鼠标/方向键操作与确认/返回；支持鼠标和键盘两种操作，菜单不遮住目标格或角色，转场时收起。
-保留纯2D斜视场景，不做网页式UI。R20/R21 已实现七分区人物菜单和竖向战棋主/次菜单，R32 做过选格和草野专项、R30 实装部分攻击/受击动画。见 [实机指令截图](docs/screenshots/89_r21_battle_main_1280x720.webp) / [移动路线](docs/screenshots/90_r21_battle_move_path_1280x720.webp) 与 [测试策略](docs/TEST_STRATEGY.md)。R41 未改战斗 UI。
+保留纯2D斜视场景，不做网页式UI。R20/R21 已实现七分区人物菜单和竖向战棋主/次菜单，R32 做过选格和草野专项、R30 实装部分攻击/受击动画。见 [实机指令截图](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/89_r21_battle_main_1280x720.webp) / [移动路线](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/90_r21_battle_move_path_1280x720.webp) 与 [测试策略](docs/TEST_STRATEGY.md)。R41 未改战斗 UI。
 
 原版实际画面见 [研究 §7](REFERENCE_ANALYSIS.md#7-2026-12-28-原版实况补充取证大世界移动ui-与战斗)：移动/攻击选择时突出相关格子、画面内竖向指令及头像时序。原版实况有六人结算，本作上限目前四人。未来单独评估六人、棋盘占屏、时序/队伍信息布局及显示网格方式；不以该文档同步改变任何规则。
 

@@ -6,7 +6,7 @@
 
 39 帧已按 manifest 脚点接入。主角、许褚 SE/SW/NE 各有攻击和受击三帧，许褚另有 NW 攻击三帧。主角 NW、许褚 NW 受击和双方四正向保留本向静立及短位移反馈，无镜像。伤害技共用武器动作，专属施法、战吼、许褚步行仍缺。
 
-Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_sword.webp)、[受击](screenshots/137_r30_recoil.webp)、[重锤](screenshots/138_r30_hammer.webp)和[原尺寸连续帧](screenshots/139_r30_beats.webp)。对照图每人四行 SE/SW/NE/NW，每行待机、出招三拍、受击三拍。脚底和武器边界可辨，主角脸型较待机成熟，许褚跨步时腿略长，NE 锤落点偏低。保留为当前可玩版本，旧静立换肩与动作比例仍待美术复核。
+Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/136_r30_sword.webp)、[受击](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/137_r30_recoil.webp)、[重锤](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/138_r30_hammer.webp)和[原尺寸连续帧](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/139_r30_beats.webp)。对照图每人四行 SE/SW/NE/NW，每行待机、出招三拍、受击三拍。脚底和武器边界可辨，主角脸型较待机成熟，许褚跨步时腿略长，NE 锤落点偏低。保留为当前可玩版本，旧静立换肩与动作比例仍待美术复核。
 
 ### R30 主角与许褚战棋动作候选（接入前记录）
 
@@ -218,11 +218,11 @@ Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_s
 
 ### R31 大地图遮挡与室内镜头
 
-沿用现有外立面、树与室内图。城墙和树木仅在挡住主角时局部淡出，保留碰撞与 Y 排序。[城背绕行](screenshots/140_r31_detour.webp)和[续玩回酒肆](screenshots/141_r31_resumed.webp)已在 1280×720 检查。酒肆镜头改按室内图尺寸居中，门、人物和桌案位置不变。
+沿用现有外立面、树与室内图。城墙和树木仅在挡住主角时局部淡出，保留碰撞与 Y 排序。[城背绕行](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/140_r31_detour.webp)和[续玩回酒肆](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/141_r31_resumed.webp)已在 1280×720 检查。酒肆镜头改按室内图尺寸居中，门、人物和桌案位置不变。
 
 ## R35 槐荫借碗 · 复用验收
 
-复用原槐荫井架、R27 粗陶碗空碗与小米粥图集、百工药肆内景原画中的药碾和现有人物头像。井沿初见一只碗，回访结案两只，只有熬粥路线使用盛粥帧。检查了[初见](screenshots/149_r35_well.webp)、[回访](screenshots/151_r35_return.webp)和[药肆居中构图](screenshots/153_r35_shop.webp)。碗底朱痕、暗匣与旧账由调查对白呈现，现有粗陶碗没有独立豁口特写。脚夫护送用现有避敌步数反馈，暂无同行队列动画。本次没有新增或替换正式美术。
+复用原槐荫井架、R27 粗陶碗空碗与小米粥图集、百工药肆内景原画中的药碾和现有人物头像。井沿初见一只碗，回访结案两只，只有熬粥路线使用盛粥帧。检查了[初见](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/149_r35_well.webp)、[回访](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/151_r35_return.webp)和[药肆居中构图](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/153_r35_shop.webp)。碗底朱痕、暗匣与旧账由调查对白呈现，现有粗陶碗没有独立豁口特写。脚夫护送用现有避敌步数反馈，暂无同行队列动画。本次没有新增或替换正式美术。
 
 ## R37 许昌旧灯签 · 复用与待补说明
 
@@ -253,7 +253,7 @@ Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_s
 
 ### R41 许昌至南阳局部地形
 
-- 已接入并实机查看 [野地](screenshots/155_r41_field.webp)、[城外行走](screenshots/157_r41_travel.webp)和[总图](screenshots/160_r41_atlas.webp)。沿用六张地表砖、原有城池外立面、槐树、粮车、路牌、石龛和石灯。无新增外部生成图。相同树形重复可见，留待玩家复查。
+- 已接入并实机查看 [野地](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/155_r41_field.webp)、[城外行走](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/157_r41_travel.webp)和[总图](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/160_r41_atlas.webp)。沿用六张地表砖、原有城池外立面、槐树、粮车、路牌、石龛和石灯。无新增外部生成图。相同树形重复可见，留待玩家复查。
 - 已导入的项目副本执行 `godot --headless --audio-driver Dummy -s res://tools/build_hd_local_terrain.gd` 可重建 4308×3580 的 `songshan_runan_hd_terrain.webp`（5,517,914 字节），随后重新导入。水岸共用 WorldRegistry 数据。许昌、南阳门址和碰撞以 R41 为准，实机三城入口贴图偏差均为 0。新野仍未接入。
 
 ### R43 槐荫镇
@@ -313,16 +313,16 @@ Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_s
 - 前五批22张透明WebP由候选转为**已接入、待玩家验收**；8位居民10个真实静立方向注册至 manifest（缪家父女SW/NE，陆九满斗禾儿赵翁阎五SW，杜衡NE），不使用旧衣染色遮盖本来职业色，不镜像或冒称可行走。互动 ID、存档键与对白不变；其余居民仍需专属素材。
 - 半开门民居保留原2x图布、脚点与碰撞；酒字幌局部遮去旧茶旗，不改其他建筑；新晾架保留三碗独立图层与翻碗标识，陶院加入泥坯工作台。修车场和代笔摊增加旧木轮、工具箱、书案，桑娘附近独立晾衣线移至后巷路外。四种地面贴花少量叠加且不参与碰撞。陶院室内概念图仍仅参考，未增加正屋入口。
 - 用户本次明确要求跑一轮槐荫镇测试，故在**隔离副本、Dummy 音频、独立存档**中运行 Godot 4.8 图形专项。非全套测试，无永久新增测试脚本。验证街面出场与六门槛寻路连通，实装NPC资源、阎五近距对话、陶院/酒肆/药肆/铁铺进出（选取可达点触发真实交互处理函数，未模拟全程人工鼠标行走）、翻碗标记及中间碗画面切换、护粮后禾儿；无脚本报错，最终摆位复查退出码0。第一版见碗悬空、贴花像补丁、晾衣架偏近路，第二次校正碗架轴线、贴花尺寸及透明度，最后修正三碗共同落点和晾衣线位置。
-- 留存真实图形快照（已转有损WebP）：[酒肆远景/酒幌（临时放远镜头，仅验图）](screenshots/r50_banner_overview.webp)、[陶院三只碗落在架上](screenshots/r50_yard.webp)、[桑娘晾衣线及修车场](screenshots/r50_clothesline.webp)、[赵翁书案](screenshots/r50_desk.webp)、[护粮后禾儿](screenshots/r50_heer_post.webp)。
+- 留存真实图形快照（已转有损WebP）：[酒肆远景/酒幌（临时放远镜头，仅验图）](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_banner_overview.webp)、[陶院三只碗落在架上](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_yard.webp)、[桑娘晾衣线及修车场](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_clothesline.webp)、[赵翁书案](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_desk.webp)、[护粮后禾儿](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_heer_post.webp)。
 - 未实测玩家的旧存档、完整长程手感、全部剧情及音乐。槐荫镇未合格，不提升R49基线45/20/15、不扩城；R54复审不变。
 
 ### R50 同版尺度校准
 - 玩家指出醉月酒肆远镜截图人和物件比例不协调。独立校准酒桶（0.66原倍率）、石灯（0.66）、粮袋（0.76）、货箱（0.78）、粮车（0.70）、训练木人（0.63）、独立修车木轮（0.43→0.30）、陶院石灯（0.4→0.29），碰撞与影子按新尺寸同步收缩。主角约106世界像素高，大酒桶画布约62.5%，近路石灯约75%，满载粮车约137%，木轮约90%；不同挂件裁边下可见高度略小。不缩放房屋、树木、门槛、角色或正常1.55镜头；房屋绘死在原画的家具仍需后续按玩家反馈重绘。
-- [正常镜头](screenshots/r50_scale_normal.webp)、[同一取景远镜前后对比的新版](screenshots/r50_scale_overview.webp)、[修车场](screenshots/r50_scale_repair.webp)、[陶院](screenshots/r50_scale_yard.webp)。隔离图形复查验证实际资源尺度、正常镜头、六门槛路径及陶院进出，退出码0、无脚本错误。以上替代先前R50截图的尺度判断，仍待玩家实玩验收，不计新轮次，不改45/20/15基线。
+- [正常镜头](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_scale_normal.webp)、[同一取景远镜前后对比的新版](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_scale_overview.webp)、[修车场](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_scale_repair.webp)、[陶院](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_scale_yard.webp)。隔离图形复查验证实际资源尺度、正常镜头、六门槛路径及陶院进出，退出码0、无脚本错误。以上替代先前R50截图的尺度判断，仍待玩家实玩验收，不计新轮次，不改45/20/15基线。
 
 ### R50 同版接地校准
 - 玩家指出人物脚底悬浮。核验主角八向原图脚点与透明像素底边相差2源像素，新增居民10张静立统一脚点距最底不透明像素1源像素；未恶意下移人物或修改碰撞。问题主要是近景接触阴影过淡、站立整体浮动。槐荫镇/陶院及店内局部启用更清晰的浅椭圆接触影，贴近脚掌；静立取消垂直浮动，行走保留真实步态帧、取消额外跳动。其他城镇、战斗、引擎全局默认效果不变。
-- 隔离图形验证八向静立真实脚点、20名街坊无额外上下浮动、步态帧无额外跳动、进陶院后接地模式正常，退出码0。见[酒桶原取景](screenshots/r50_ground_contact_same.webp)、[路面和赵翁](screenshots/r50_ground_contact_clear.webp)、[陶院](screenshots/r50_ground_contact_yard.webp)。玩家验收待定，不另算轮次、不改分。
+- 隔离图形验证八向静立真实脚点、20名街坊无额外上下浮动、步态帧无额外跳动、进陶院后接地模式正常，退出码0。见[酒桶原取景](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_ground_contact_same.webp)、[路面和赵翁](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_ground_contact_clear.webp)、[陶院](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/r50_ground_contact_yard.webp)。玩家验收待定，不另算轮次、不改分。
 
 ### R51 正屋素材核查
 
@@ -371,3 +371,6 @@ Godot 4.8、1280×720、战棋比例 0.42。对照[出剑](screenshots/136_r30_s
 
 ## R57 三头身居民与手形光标
 禾儿、赵翁、结绳阿榆、鲁师傅、庄七五张独立透明 WebP（160×256）已接入居民 manifest 和对应身份；足点依次 (80,238)、(88,238)、(83,238)、(90,238)、(81,238)。居民实际行走/交谈见 R57 隔离日志。七个 GPT 原创 32×32 透明 PNG 置于 assets/art_han25d/cursors，热点 (6,4)：default_hand、door、inspect、treasure、forbidden 已绑定槐荫/古渡探索；grab_hand、pickup 仅预置，待实际抓取和拾取。古渡暂用复用无格河岸，尚缺专属底图、四车夫、客房及其余人物。无玩家评分变更。
+
+### R57 同版资源整理
+历史试跑截图由 docs/screenshots、docs/screenshots_v1 的 README 链至固定历史提交；这两目录及 art_reference 使用 .gdignore 避免把截图、原始切图源误导入引擎。已替换的第一版禾儿、赵翁 SW 候选归历史，不再作为后续风格参考；新图在 huaiyin_hd/residents。保留所有未判定废弃的动态方向/未来动作资源、源图及参考；移除未引用旧 SVG，保留应用图标与战斗石块回退图。

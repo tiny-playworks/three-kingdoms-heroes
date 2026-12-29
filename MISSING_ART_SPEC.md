@@ -37,7 +37,7 @@ R53 已接入[缪家正屋八件独立图](docs/ASSET_TRACKER.md#r53-缪家正�
 | 对象 | 方向、数量及用途 | 现有参考 |
 |---|---|---|
 | 桑娘 | SW 专属静立 1 帧，双手绷线、搓粗、收圈、递线各 1 帧。只带手中红线，晾线栏独立 | 现用[柳二娘姿态](assets/art_han25d/chars/liu_erniang/idle_SW.webp)配蓝衣，另画织户身份。对照[镇街](scripts/world/huaiyin_town.gd)的晾线处 |
-| 禾儿与阿婆 | 禾儿 SW 持信、伸手、松手各 1 帧，阿婆 NE 接信、解圈、摊开各 1 帧。亲送时用双人分件，替送时只需阿婆。定点动作不作步态 | [禾儿](assets/art_han25d/huaiyin_hd/heer_SW_candidate.webp)、[阿婆](assets/art_han25d/chars/refugee_woman/idle_SW.webp) |
+| 禾儿与阿婆 | 禾儿 SW 持信、伸手、松手各 1 帧，阿婆 NE 接信、解圈、摊开各 1 帧。亲送时用双人分件，替送时只需阿婆。定点动作不作步态 | [禾儿](assets/art_han25d/huaiyin_hd/residents/heer_SW.webp)、[阿婆](assets/art_han25d/chars/refugee_woman/idle_SW.webp) |
 | 书案家书 | 同俯角同底心 96×64 透明小件 2 张，展开与折好留红圈，文字由游戏处理。先对齐原案面，别画入桌子和砚台 | [赵翁书案](assets/art_han25d/huaiyin_hd/zhao_writing_desk_muse.webp)，现有红圈位于原图 (154,123)，随案缩放 0.46 |
 
 酒肆暂借 `step_wood_1` 和 `step_wood_3`，有文字节奏提示。需两条独立实录或授权单声道短音，竹筷轻点陶碗沿约 0.12 秒、沿碗口划过约 0.5 秒，无背景乐。先听短长能否分辨，再核对连敲响应。
@@ -52,7 +52,7 @@ R53 已接入[缪家正屋八件独立图](docs/ASSET_TRACKER.md#r53-缪家正�
 | 1 · 许褚（R56 同版已接入） | NW 受击 3 帧，沿用本方向已有攻击，保持铜锤侧别 | [同向攻击](assets/art_han25d/chars/xu_chu/attack_NW_0.webp)、[受击节奏](assets/art_han25d/chars/xu_chu/hit_NE_1.webp) |
 | 2 · 游散刀匪、寨中盾匪 | 先各出 SW 攻击 3、受击 3，两人共 12 帧。古渡近身交手分别突出挥刀、举盾格挡。验过同向再补 NE 同规格 | [刀匪](assets/art_han25d/chars/blade_bandit/idle_SW.webp)、[盾匪](assets/art_han25d/chars/shield_bandit/idle_SW.webp) |
 | 2 · 铁爪熊、枯林弓手 | SW 各攻击 3、受击 3，两人共 12 帧。重击与拉弓放箭分别画，箭矢轨迹留给引擎 | [首领](assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp)、[弓手](assets/art_han25d/chars/forest_archer/idle_SW.webp) |
-| 3 · 赵翁 | 朝书案 SE，独立静立 1、蘸墨至落笔再抬手 4 帧。现有 SW 静立保留 | [人物](assets/art_han25d/huaiyin_hd/zhaoweng_SW_candidate.webp)、[书案](assets/art_han25d/huaiyin_hd/zhao_writing_desk_muse.webp) |
+| 3 · 赵翁 | 朝书案 SE，独立静立 1、蘸墨至落笔再抬手 4 帧。现有 SW 静立保留 | [人物](assets/art_han25d/huaiyin_hd/residents/zhaoweng_SW.webp)、[书案](assets/art_han25d/huaiyin_hd/zhao_writing_desk_muse.webp) |
 | 3 · 阎五 | 朝木轮 W，独立静立 1、举槌至敲合再收手 4 帧。避免把木轮画进人身 | [人物](assets/art_han25d/huaiyin_hd/yanwu_SW_candidate.webp)、[木轮](assets/art_han25d/huaiyin_hd/cart_wheel_repair_muse.webp)、[工具箱](assets/art_han25d/huaiyin_hd/cart_repair_toolbox_muse.webp) |
 | 3 · 缪小满 | 沿用 SW 静立，补掌心搓泥珠、低头穿线的原地循环 4 帧。交谈时仍可用 NE | [SW](assets/art_han25d/huaiyin_hd/miao_xiaoman_SW_candidate.webp)、[NE](assets/art_han25d/huaiyin_hd/miao_xiaoman_NE_candidate.webp)、[陶案](assets/art_han25d/huaiyin_hd/pottery_workbench_muse.webp) |
 
@@ -60,7 +60,7 @@ R53 已接入[缪家正屋八件独立图](docs/ASSET_TRACKER.md#r53-缪家正�
 
 ## 一、大地图自然地貌（当前体验 P0）
 
-R41 许昌—南阳样板已使用六张地表砖与原有城外地标，通过 [实机截图](docs/screenshots/155_r41_field.webp) 发现树形复用明显、山体层次和野外识别度不足。以下为建议候选，先由导演核对实际布局与需要，再正式下单生图；不阻塞现有地图玩法，禁止把整张概念图当成可通行底图。
+R41 许昌—南阳样板已使用六张地表砖与原有城外地标，通过 [实机截图](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/155_r41_field.webp) 发现树形复用明显、山体层次和野外识别度不足。以下为建议候选，先由导演核对实际布局与需要，再正式下单生图；不阻塞现有地图玩法，禁止把整张概念图当成可通行底图。
 
 | 资产 | 建议具体规格 | 验收 |
 |---|---|---|

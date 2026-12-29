@@ -50,16 +50,16 @@ godot --audio-driver Dummy --fixed-fps 60 --quit-after 3200 res://tests/e2e_roun
 
 使用 R30 的隔离副本和静音图形模式，入口 `res://tests/e2e_round32.tscn`，上限 1400 帧。加 `-- --field-only` 单独跑草野。两项均要求退出码 0、无脚本或引擎错误、分别出现 `R32 COMPLETE failures=0` 和 `R32 FIELD COMPLETE failures=0`。
 
-- 默认专项用古渡尾盘固定站位和剩余一血敌人，实按方向键绕栏，核对[预览](screenshots/142_r32_path.webp)、逐帧轨迹、耗时、撤销、切换目标、Esc 退回和空格击破，点击回镇后重读自动档。七场事件战只在结算处构造首次、同战二次调用和重新进入，比较队伍、银两和物品，另查两场野战独立收益。复用 R25 的五招时序与火油链专项。
-- 草野专项预先让许褚入队，从大地图触发指定单刀匪的遇敌提示，回车迎战，之后使用实际站位、技能、行动顺序、AI 和伤害。依次键盘移动主角四格、普攻、受敌反击、许褚移动三格、虎痴裂地，点击战果返回，核对冷却、原坐标和朝向。截图见[出剑](screenshots/143_r32_field_sword.webp)和[重锤](screenshots/144_r32_field_hammer.webp)。未测随机触发频率。
+- 默认专项用古渡尾盘固定站位和剩余一血敌人，实按方向键绕栏，核对[预览](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/142_r32_path.webp)、逐帧轨迹、耗时、撤销、切换目标、Esc 退回和空格击破，点击回镇后重读自动档。七场事件战只在结算处构造首次、同战二次调用和重新进入，比较队伍、银两和物品，另查两场野战独立收益。复用 R25 的五招时序与火油链专项。
+- 草野专项预先让许褚入队，从大地图触发指定单刀匪的遇敌提示，回车迎战，之后使用实际站位、技能、行动顺序、AI 和伤害。依次键盘移动主角四格、普攻、受敌反击、许褚移动三格、虎痴裂地，点击战果返回，核对冷却、原坐标和朝向。截图见[出剑](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/143_r32_field_sword.webp)和[重锤](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/144_r32_field_hammer.webp)。未测随机触发频率。
 
 ## R33 柴桑三英、跨城赠书与成长
 
 在隔离副本用 Godot 4.8 执行 `--audio-driver Dummy --fixed-fps 60 --quit-after 1400 res://tests/e2e_round33.tscn`。图形版在 `user://tests/r33_<进程号>/` 写测试档及 WebP，无界面版用副本的 `res://.godot/r33_<进程号>/`。验收需退出码 0、无脚本或引擎错误、日志末尾 `R33 COMPLETE failures=0`。本次图形运行有 98 条通过记录，含输入、截图和状态断言。
 
 - 从出谷后的初始数值开始，槐荫进度保持 0。测试将人物放到城门、传送区和交互距离内，再走 E 键、对话选项、实际场景切换、J 纪事、菜单点击及标题「继续游历」。覆盖柴桑 → 南阳 → 许昌书肆 → 柴桑，未测城际全程步行、随机遭遇或战斗。
-- [先办鲁肃平粜](screenshots/145_r33_lusu.webp)。未持米船货单就接下委托，再访可直接出资 160 两并答题。鲁肃入队前补交货单，水坞查箱后可保释甘宁。借水道救吕蒙，先交江防图志，南阳取得六韬后存读手动档。[两页纪事](screenshots/146_r33_books.webp)按书区分已读、携带与待寻。许昌答题取得孙子，回柴桑先交六韬再交孙子，验证吕蒙最后入队和急使现身。
-- [研习与装配](screenshots/147_r33_growth.webp)检查吕蒙待命再出战、120 JP 习得士别三日、刮目相看首层数值和第三主动槽。[换装](screenshots/148_r33_gear.webp)检查白衣兵法囊的 JP 预览与实收。首次测试发现琴笺未写入自动档，续玩会回到招募时。修复后在标题点击继续，再访急使，核对技能、装备、编成、琴笺、JP 余额和南阳手动档位置。另预置魏三人，只查许昌驿使收信和自动档恢复。
+- [先办鲁肃平粜](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/145_r33_lusu.webp)。未持米船货单就接下委托，再访可直接出资 160 两并答题。鲁肃入队前补交货单，水坞查箱后可保释甘宁。借水道救吕蒙，先交江防图志，南阳取得六韬后存读手动档。[两页纪事](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/146_r33_books.webp)按书区分已读、携带与待寻。许昌答题取得孙子，回柴桑先交六韬再交孙子，验证吕蒙最后入队和急使现身。
+- [研习与装配](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/147_r33_growth.webp)检查吕蒙待命再出战、120 JP 习得士别三日、刮目相看首层数值和第三主动槽。[换装](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/148_r33_gear.webp)检查白衣兵法囊的 JP 预览与实收。首次测试发现琴笺未写入自动档，续玩会回到招募时。修复后在标题点击继续，再访急使，核对技能、装备、编成、琴笺、JP 余额和南阳手动档位置。另预置魏三人，只查许昌驿使收信和自动档恢复。
 - 未跑鲁肃另两种结案、全部招募顺序、魏蜀完整路线或跨进程冷启动。蜀线当前仅关羽、赵云可归队，诸葛亮后续尚未开放。军师书信只提供线索。
 
 ## R34 跨进程续玩专项
@@ -85,9 +85,9 @@ foreach ($phase in 'invite','wei','wu','verify') {
 
 隔离副本下以 Godot 4.8 执行 `--audio-driver Dummy --fixed-fps 60 --quit-after 1100 res://tests/e2e_round35.tscn`。测试档和 WebP 只写副本的 `res://.godot/r35_<进程号>/`。图形验收要求退出码 0、日志无错误或警告、出现 `R35 COMPLETE failures=0`。本次 1280×720 图形运行通过 59 条检查，含操作与五张截图。
 
-- 从槐荫城门按 E 进镇，鼠标点[井沿的碗](screenshots/149_r35_well.webp)，在 J 的「线索与秘技」核对发现前后变化。点药肆石阶绕井进[百工药肆](screenshots/153_r35_shop.webp)，调查[石碾](screenshots/150_r35_mill.webp)，试错、开匣、Esc 暂缓并手动存读。另测先见药碾时的打水提示。实测发现井座挡住药肆入口及回程阿婆的鼠标接近路线，校正井座和接近方向后两处均通过，柜案与掌柜仍可交互。
-- 选熬粥后出店，在井边确认恢复气血和内力。经城门去南阳，茶肆问旧事，读回口信检查点。回镇点井，核对[两碗粥](screenshots/151_r35_return.webp)、回气丸一颗、基础 30 JP、自动档恢复位置与复访不重复发奖。槐荫护粮仍为阶段 0。
-- 从原手动档另选留药，核对药价和扣款同为 25 两。对比许褚未入队、待命、出战时的[可选方案](screenshots/152_r35_escort.webp)，确认护送将避敌步数补至 12，已有 20 步时不会缩短或叠加。
+- 从槐荫城门按 E 进镇，鼠标点[井沿的碗](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/149_r35_well.webp)，在 J 的「线索与秘技」核对发现前后变化。点药肆石阶绕井进[百工药肆](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/153_r35_shop.webp)，调查[石碾](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/150_r35_mill.webp)，试错、开匣、Esc 暂缓并手动存读。另测先见药碾时的打水提示。实测发现井座挡住药肆入口及回程阿婆的鼠标接近路线，校正井座和接近方向后两处均通过，柜案与掌柜仍可交互。
+- 选熬粥后出店，在井边确认恢复气血和内力。经城门去南阳，茶肆问旧事，读回口信检查点。回镇点井，核对[两碗粥](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/151_r35_return.webp)、回气丸一颗、基础 30 JP、自动档恢复位置与复访不重复发奖。槐荫护粮仍为阶段 0。
+- 从原手动档另选留药，核对药价和扣款同为 25 两。对比许褚未入队、待命、出战时的[可选方案](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/152_r35_escort.webp)，确认护送将避敌步数补至 12，已有 20 步时不会缩短或叠加。
 - 跨城移动、茶肆靠近及部分支路站位用测试定位，许褚用预置入队。只在熬粥分支走完跨城往返，未测全程城际步行、实际随机遇敌率、其他两条结尾或跨进程续玩。未重跑旧战斗。脚本没有衡量新玩家自行发现的概率。
 
 ## R37 许昌朱雀街旧灯签

@@ -11,3 +11,14 @@ Thumbs.db
 
 # Local test save files if ever written into workspace
 user_test_*.json
+
+# Local generated visual QA artifacts; keep directory markers, not captures.
+docs/screenshots/*
+!docs/screenshots/.gdignore
+!docs/screenshots/README.md
+docs/screenshots_v1/*
+!docs/screenshots_v1/.gdignore
+!docs/screenshots_v1/README.md
+
+# Raw reference sheets are consumed via Image.load, not runtime textures.
+art_reference/**/*.import

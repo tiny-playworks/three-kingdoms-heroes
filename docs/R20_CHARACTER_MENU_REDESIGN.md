@@ -1,6 +1,6 @@
 # R20：人物菜单体验重构（真人试玩反馈，P0）
 
-> 本文保留 R20 改造前问题与验收目标。R20/R21 已实施，实际 [状态页](screenshots/80_r20_menu_status_1280x720.webp)、[研习](screenshots/82_r20_menu_skills_learn_1280x720.webp)、[装备](screenshots/83_r20_menu_equip_compare_1280x720.webp)、[队伍](screenshots/85_r20_menu_party_1280x720.webp)；原版 UI 实机补充来源见 [研究 §7](../REFERENCE_ANALYSIS.md#7-2026-12-28-原版实况补充取证大世界移动ui-与战斗)。R41 未进行新菜单改造。
+> 本文保留 R20 改造前问题与验收目标。R20/R21 已实施，实际 [状态页](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/80_r20_menu_status_1280x720.webp)、[研习](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/82_r20_menu_skills_learn_1280x720.webp)、[装备](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/83_r20_menu_equip_compare_1280x720.webp)、[队伍](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/ccdeb6d0228af6574b0887f924498af76694ccc9/docs/screenshots/85_r20_menu_party_1280x720.webp)；原版 UI 实机补充来源见 [研究 §7](../REFERENCE_ANALYSIS.md#7-2026-12-28-原版实况补充取证大世界移动ui-与战斗)。R41 未进行新菜单改造。
 日期：2026-12-27。来源：制片人上午试玩；先完成 UI 重构，再扩张城市。开场动画尚未完成，暂缓，不阻断本轮。
 
 ## 证据与差距
