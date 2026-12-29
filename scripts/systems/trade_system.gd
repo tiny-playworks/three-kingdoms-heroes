@@ -297,7 +297,9 @@ static func build_trade_choices(gs: Node, city_id: String) -> Array:
 static func get_city_rumor_text(gs: Node, city_id: String) -> String:
 	match city_id:
 		"huaiyin":
-			return "陈货郎压低声音笑道：「南边柴桑江口潮湿多雾，咱这儿 42 两收的【汝南茯苓药材】运到柴桑能卖 76 两以上！要是你从柴桑带回【柴桑江干银鱼】，咱中原内陆最稀罕江鲜，我这儿出 98 两高价全收！」"
+			return "槐荫药肆的茯苓每份 %d 两，眼下柴桑肯出 %d 两。回程若带江干银鱼来，药肆每份收 %d 两。" % [
+				get_buy_price("huaiyin"), get_sell_price(gs, "chaisang", "trade_runan_herbs"),
+				get_sell_price(gs, "huaiyin", "trade_chaisang_saltfish")]
 		"xuchang":
 			return "书肆掌柜周文捋须道：「许昌城里士人最爱喝【南阳毛尖新茶】，南阳 52 两的新茶运到我许昌能卖 90 两以上！至于小店 68 两一份的【许昌精刻兵书】，南阳军市武官求之若渴，运去南阳可卖 110 两！」"
 		"nanyang":

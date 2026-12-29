@@ -1,5 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const KNOCK := "huaiyin_tavern_knock"
+var _beats: Array[String] = []
 var _npc_liu: CharacterActor
 var _npc_xuchu: CharacterActor
 var _room_floor_poly := PackedVector2Array([
@@ -28,6 +30,11 @@ func _build_scene() -> void:
 	bowl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sticks.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sticks.modulate = Color(0.72, 0.67, 0.62)
+	add_spot_interactable("wagon_table", Vector2(618, 396), 32.0)
+	var table: Dictionary = interactables.back()
+	table.hint = "桌上那双筷子"
+	table.aim = Vector2(625, 390)
+	table.approach = Vector2(626, 437)
 
 	# Isometric collision diamonds matched to the real cutaway tables & NE counter!
 	obstacle_polygons.append(make_iso_diamond(Vector2(618, 396), 44.0, 26.0)) # Upper-center table
@@ -44,8 +51,7 @@ func _build_scene() -> void:
 	_foreground(bg, 400, PackedVector2Array([Vector2(552, 390), Vector2(646, 348), Vector2(683, 373), Vector2(693, 406), Vector2(634, 448), Vector2(554, 410)]))
 	_foreground(bg, 490, PackedVector2Array([Vector2(714, 498), Vector2(785, 444), Vector2(855, 476), Vector2(775, 542)]))
 	_foreground(bg, 551, PackedVector2Array([Vector2(604, 566), Vector2(661, 509), Vector2(745, 549), Vector2(672, 599)]))
-	_resident("tea_runner", "跑堂 · 喜子", "courier_ashun", Vector2(687, 478), "SE", Color("8d5331"),
-		"怎么这桌没人，还摆了碗筷？", "留给赶车的。许壮士拿筷子在桌上摆来摆去，连汤都凉了。", "赶车的那桌一开席，二娘把压箱的好酒也拿出来了。")
+	_worker("tea_runner", "跑堂 · 喜子", "courier_ashun", Vector2(687, 478), "SE", Color("8d5331"))
 	_resident("brewer", "酿酒人 · 顾翁", "elder_zhou", Vector2(586, 365), "SE", Color("515878"),
 		"坛口为什么封着两层泥？", "里头是酒，外头这一层是防我那馋嘴的小徒弟。你瞧，指头印还在。")
 
@@ -76,6 +82,20 @@ func _on_portal_entered(portal_id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
+	if id == "wagon_table":
+		_beats.clear()
+		_knock_table()
+		return
+	if id == "tea_runner":
+		var line := "许壮士一手摁住碗，拿筷子比着古渡的两条路，连汤凉了也不知。"
+		if GameState.quest_stage >= 3:
+			line = "听！前桌敲两短一长，后厨就知道还有人没吃上。借那双筷子试试？"
+			if GameState.world_flags.get(KNOCK, false):
+				line = "你帮我报了最后一碗。连赶夜车的都没落下，这才好收桌。"
+		elif GameState.has_hero("xu_chu"):
+			line = "许壮士把筷子摆成个八字就走了。谁要动这张桌，他说等五个人都回来再动。"
+		dialogue.start_dialogue([DialogueBox.player_line("怎么还留着这张桌？"), {"speaker": "跑堂 · 喜子", "text": line}])
+		return
 	if _talk_neighbor(id):
 		return
 	match id:
@@ -84,17 +104,51 @@ func _trigger_interact(id: String) -> void:
 		"xu_chu":
 			_talk_xuchu()
 
+func _knock_table() -> void:
+	if GameState.quest_stage < 3:
+		var clue := "碗旁一双筷子斜指渡口。许褚已经带着主意上路了。" if GameState.has_hero("xu_chu") else "许褚把筷子当车辕，酒碗当粮车，摆来摆去，始终绕不过那处弯道。"
+		dialogue.start_dialogue([DialogueBox.player_line(clue)])
+		return
+	if GameState.world_flags.get(KNOCK, false):
+		dialogue.start_dialogue([DialogueBox.player_line("碗底留了半圈锅巴。筷子已洗净，搁在碗上，筷头朝里。")])
+		return
+	var line := DialogueBox.player_line("隔壁还有个等汤的夜车夫。后厨太吵，试试赶车人敲车帮的暗号。")
+	if not _beats.is_empty():
+		line.text = "筷子敲在碗沿上。　" + "　".join(_beats)
+	line.choices = [
+		{"id": "tap_short", "label": "轻点一下 · 短"},
+		{"id": "tap_long", "label": "拖过碗沿 · 长"},
+		{"id": "tap_leave", "label": "放下筷子，先问问喜子"}
+	]
+	dialogue.start_dialogue([line])
+
+func _tap(short_beat: bool) -> void:
+	if GameState.quest_stage < 3 or GameState.world_flags.get(KNOCK, false):
+		return
+	_beats.append("笃" if short_beat else "咚——")
+	AudioManager.play_sfx("step_wood_1" if short_beat else "step_wood_3")
+	if _beats.size() < 3:
+		_knock_table()
+		return
+	var pattern := "　".join(_beats)
+	var matched := _beats == ["笃", "笃", "咚——"]
+	_beats.clear()
+	if matched:
+		GameState.world_flags[KNOCK] = true
+		GameState.save_story_checkpoint()
+	var answer := "后厨传来一声「添一碗！」喜子端着热汤，从人缝里挤了过去。" if matched else "后厨只当是客人搁筷。喜子伸出两根指头，又在空中慢慢划了一道。"
+	dialogue.start_dialogue([DialogueBox.player_line(pattern + "。　" + answer)])
+
 func _talk_liu() -> void:
 	var p_liu := "res://assets/art_han25d/portraits/liu_erniang.webp"
 	if GameState.quest_stage >= 3:
 		GameState.heal_party_full()
-		if GameState.world_flags.get("huaiyin_cart") == "pot":
-			dialogue.start_dialogue(DataRegistry.huaiyin_lines("pot_liu"))
-			return
-		dialogue.start_dialogue([{
-			"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
-			"text": "古渡粮车平安回镇，今日小店酒茶一律免单！已替诸位备好热茶汤药，气血与内力全都补满啦！"
-		}])
+		var lines := DataRegistry.huaiyin_lines("pot_liu") if GameState.world_flags.get("huaiyin_cart") == "pot" else [{"speaker": "掌柜柳二娘", "portrait": p_liu, "text": "如今谁推门进来，我都先数人头。今儿五口大碗，一口也没白摆。"}]
+		var news := "抱锤那位还在等你呢。他把跟你一道上路的话，在我这儿练了三遍。"
+		if GameState.has_hero("xu_chu"):
+			news = "许壮士回来把那条险路又摆了一遍。这回酒碗从头到尾没倒。" if GameState.world_flags.get("gudu_xu_fought", false) else "许壮士托我留句话。日后要赶远路，他愿替你们扛最重的包袱。"
+		lines.append({"speaker": "掌柜柳二娘", "text": news + "　茶汤已备好，全队气血、内力回满。"})
+		dialogue.start_dialogue(lines)
 		return
 
 	if GameState.has_hero("xu_chu") and GameState.collected_spots.has("liu_herbal_wine"):
@@ -114,7 +168,7 @@ func _talk_liu() -> void:
 	else:
 		dialogue.start_dialogue([{
 			"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
-			"text": "那坛【陈年药酒】已交给你了，快去左桌与许褚壮士定下破敌之策吧！若体力不济，也可随时回我这儿歇脚。"
+			"text": "那坛【陈年药酒】已交给你了，快去左桌与许褚壮士定下破敌之策吧！要歇脚，百工药肆备有热茶。"
 		}])
 
 func _talk_xuchu() -> void:
@@ -128,6 +182,10 @@ func _talk_xuchu() -> void:
 
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
+		"tap_short", "tap_long":
+			_tap(choice_id == "tap_short")
+		"tap_leave":
+			_beats.clear()
 		"take_herbal_wine":
 			if GameState.collected_spots.has("liu_herbal_wine"):
 				return
@@ -135,6 +193,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.add_item("aged_herbal_wine", 1)
 			GameState.add_virtues(4, 0, 0)
 			_refresh_tavern_visuals()
+			GameState.save_story_checkpoint()
+			hud.show_toast("陈年药酒已入行囊，智 +4。")
 		"route_diplomacy", "route_assault", "invite_after_gudu":
 			var late := GameState.quest_stage >= 3
 			if late != (choice_id == "invite_after_gudu") or GameState.has_hero("xu_chu"):

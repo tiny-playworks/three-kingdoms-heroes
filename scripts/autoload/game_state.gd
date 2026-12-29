@@ -377,7 +377,7 @@ func check_secret_art_unlocks() -> bool:
 		return unlock_qualification("tri_star_rubbings", "九曜星落斩（三碑集齐）")
 	return false
 
-func toggle_equip_skill(char_id: String, skill_id: String) -> String:
+func toggle_equip_skill(char_id: String, skill_id: String, replace_id := "") -> String:
 	if not party.has(char_id):
 		return "角色不在队中"
 	var m: Dictionary = party[char_id]
@@ -385,6 +385,18 @@ func toggle_equip_skill(char_id: String, skill_id: String) -> String:
 		return "尚未习得此技"
 	var sk := DataRegistry.get_skill(skill_id)
 	var kind := String(sk.get("kind", "active"))
+	if not replace_id.is_empty():
+		# One confirmed exchange, no intermediate empty slot or second JP charge.
+		var slots: Array = m["equipped_active"]
+		var source := slots.find(replace_id)
+		if kind != "active" or source < 0 or slots.has(skill_id) or sk.is_empty():
+			return "招式栏已变，请重新选择"
+		var family := SkillTree.has_same_family_equipped(slots, skill_id)
+		if not family.is_empty() and family != replace_id:
+			return "已有同系招式，请替换同系招式"
+		slots[source] = skill_id
+		state_changed.emit()
+		return "ok"
 	if kind == "passive":
 		if m["equipped_passive"] == skill_id:
 			m["equipped_passive"] = ""

@@ -1,5 +1,6 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const GOODS := {"forge_buy_sword": "jinggang_sword", "forge_buy_robe": "cloth_ranger_robe"}
 const FLOOR := [Vector2(421, 445), Vector2(624, 326), Vector2(861, 428), Vector2(670, 577), Vector2(547, 601), Vector2(478, 549), Vector2(446, 513)]
 
 func _get_default_spawn() -> Vector2:
@@ -21,9 +22,11 @@ func _build_scene() -> void:
 	_foreground(bg, 448, PackedVector2Array([Vector2(588, 405), Vector2(646, 423), Vector2(646, 463), Vector2(601, 471)]))
 	_foreground(bg, 560, PackedVector2Array([Vector2(560, 551), Vector2(630, 523), Vector2(688, 554), Vector2(630, 591)]))
 	add_npc("forge_master", "鲁师傅", "res://assets/art_han25d/chars/sandbar_oarsman/idle_SW.webp", Vector2(714, 433), "", "SW", 0.31)
-	_resident("forge_helper", "磨刀人 · 阿木", "courier_ashun", Vector2(571, 482), "SE", Color("856a45"), "这石上为何洒水？", "磨刀得慢，火性下去了才耐用。俺师父手艺好，烂刃也舍不得扔。")
+	_resident("forge_helper", "磨刀人 · 阿木", "courier_ashun", Vector2(571, 482), "SE", Color("856a45"), "这石上为何洒水？", "磨刀得慢，火性下去了才耐用。俺师父手艺好，烂刃也舍不得扔。", "车轴得慢慢磨，五道刻痕一处也碰不得。把古渡带回的物件拿到砧边，师傅还能替你掂掂轻重。")
 	add_spot_interactable("forge_anvil", Vector2(612, 451), 50.0)
-	interactables.back()["hint"] = "铁砧"
+	var anvil: Dictionary = interactables.back()
+	anvil.hint = "铁砧 · 比兵甲"
+	anvil.approach = Vector2(650, 491)
 	_street_exit("exit_forge", bg)
 
 func _on_portal_entered(id: String) -> void:
@@ -35,41 +38,96 @@ func _trigger_interact(id: String) -> void:
 		return
 	match id:
 		"forge_anvil":
-			dialogue.start_dialogue([DialogueBox.player_line("铁砧被打得发亮，还留着几道浅浅的凹痕。"), {"speaker": "鲁师傅", "text": "不是每把剑都要重打。多磨一遍，好的刃口还能用上许多年。"}])
+			_show_samples()
 		"forge_master":
 			_talk_forge()
+
+func _can_compare(iid: String) -> bool:
+	return GOODS.values().has(iid) or (GameState.has_item(iid) and DataRegistry.get_item(iid).get("slot", "") == "accessory")
+
+func _show_samples() -> void:
+	var choices: Array = []
+	var samples := GOODS.values()
+	for iid in GameState.inventory:
+		if not samples.has(iid) and _can_compare(iid):
+			samples.append(iid)
+	for iid in samples:
+		var held := GameState.get_item_count(iid)
+		var item := DataRegistry.get_item(iid)
+		var source := "行囊 ×%d" % held if held > 0 else "铺中样品"
+		choices.append({"id": "weigh_" + iid, "label": "%s　%s" % [item.name, source]})
+	choices.append({"id": "forge_leave", "label": "搁回去"})
+	dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "来，把手头的和身上的比比。只看轻重，不收钱，也不替你换。", "choices": choices}])
+
+func _weigh(iid: String) -> void:
+	if not _can_compare(iid):
+		return
+	var item := DataRegistry.get_item(iid)
+	var options: Array = []
+	for cid in GameState.party_order:
+		if not GameState.can_equip_item(cid, iid):
+			continue
+		var member: Dictionary = GameState.party[cid]
+		var old := DataRegistry.get_item(String(member.get(item.slot, "")))
+		var before := GameState.get_effective_stats(cid)
+		var copy := member.duplicate()
+		copy[item.slot] = iid
+		var after := GameState.stats_for_member(copy)
+		before.jp_bonus_pct = SkillTree.get_jp_bonus_pct(member)
+		after.jp_bonus_pct = SkillTree.get_jp_bonus_pct(copy)
+		var terms := {"atk": "攻", "def": "防", "spd": "速", "max_hp": "气血", "max_mp": "内力", "move": "移动", "jp_bonus_pct": "JP加成"}
+		var changes: Array[String] = []
+		for stat in terms:
+			if before[stat] != after[stat]:
+				var unit := "%" if stat == "jp_bonus_pct" else ""
+				changes.append("%s %d%s→%d%s" % [terms[stat], before[stat], unit, after[stat], unit])
+		var result := "面板数值相同" if changes.is_empty() else "　".join(changes)
+		options.append({"id": "compare_" + cid, "label": "%s · 现用%s" % [member.name, old.get("name", "空位")],
+			"ask": "若给%s换上呢？" % member.name, "reply": "%s换上%s后，%s。特殊功效还得看物件本身。" % [member.name, item.name, result]})
+	options.append({"id": "forge_samples", "label": "换件比比"})
+	options.append({"id": "forge_leave", "label": "心里有数了"})
+	dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "%s　%s" % [item.name, item.description], "choices": options}])
 
 func _talk_forge() -> void:
 	dialogue.start_dialogue([DialogueBox.player_line("师傅，这炉火可真旺。"), {"speaker": "鲁师傅", "text": "庄户的锄，行路人的刀，都等着我这炉火呢。客官有什么事？", "choices": [
 		{"id": "forge_news", "label": "打听镇上见闻"},
 		{"id": "forge_goods", "label": "看看兵甲"},
+		{"id": "forge_samples", "label": "借铁砧比比身上的装备"},
 		{"id": "forge_leave", "label": "告辞"}
 	]}])
 
 func _on_dialogue_choice(id: String) -> void:
+	if id.begins_with("weigh_"):
+		_weigh(id.trim_prefix("weigh_"))
+		return
 	match id:
+		"forge_samples":
+			_show_samples()
 		"forge_news":
-			var news := "粮车回来后，禾儿送来一只磨损的车轴。补好这道裂口，他又能赶车了。" if GameState.quest_stage >= 3 else ("听说你们正商量去古渡救人。我把赶车人的车轴修好了，盼他们都能平安回来。" if GameState.has_hero("xu_chu") else "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。")
+			var news := "粮车回来后，禾儿送来一只磨损的车轴。阎五换下的旧车辕，倒给酒肆垫了灶。" if GameState.quest_stage >= 3 else ("听说你们正商量去古渡救人。我把赶车人的车轴修好了，盼他们都能平安回来。" if GameState.has_hero("xu_chu") else "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。")
 			dialogue.start_dialogue([DialogueBox.player_line("古渡那边近日可安稳？"), {"speaker": "鲁师傅", "text": news}])
 		"forge_goods":
-			dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "这两件都刚收拾齐整。手头有%d两银子。" % GameState.gold, "choices": [
-				{"id": "forge_buy_sword", "label": "精钢游侠剑 · 150两"},
-				{"id": "forge_buy_robe", "label": "青布护身侠衣 · 80两"},
-				{"id": "forge_back", "label": "再聊聊"},
-				{"id": "forge_leave", "label": "离开"}
-			]}])
+			var stock: Array = []
+			for action in GOODS:
+				var iid: String = GOODS[action]
+				var item := DataRegistry.get_item(iid)
+				stock.append({"id": action, "label": "%s · %d 两 · %s" % [item.name, item.price, "主角专用" if iid == "jinggang_sword" else "通用"]})
+			stock.append({"id": "forge_back", "label": "再聊聊"})
+			stock.append({"id": "forge_leave", "label": "离开"})
+			dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "手头有 %d 两。想先比一比，砧上有样品。" % GameState.gold, "choices": stock}])
 		"forge_back":
 			_talk_forge()
-		"forge_buy_sword":
-			_buy("jinggang_sword", 150, "精钢游侠剑")
-		"forge_buy_robe":
-			_buy("cloth_ranger_robe", 80, "青布护身侠衣")
+		_:
+			if GOODS.has(id):
+				_buy(GOODS[id])
 
-func _buy(id: String, price: int, title: String) -> void:
+func _buy(id: String) -> void:
+	var item := DataRegistry.get_item(id)
+	var price := int(item.price)
 	if GameState.gold < price:
-		hud.show_toast("银两不足。")
+		hud.show_toast("还差 %d 两，未购买。" % (price - GameState.gold))
 		return
 	GameState.gold -= price
 	GameState.add_item(id, 1)
 	AudioManager.play_sfx("loot")
-	hud.show_toast("购得%s。" % title)
+	hud.show_toast("%s已入行囊，余 %d 两。可在「装备」页穿戴。" % [item.name, GameState.gold])

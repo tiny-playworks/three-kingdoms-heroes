@@ -81,6 +81,32 @@ static func evaluate_node(member: Dictionary, skill_id: String, world_flags: Dic
 		"reason": "可耗 %d JP 习得" % jp_cost if can_learn else "；".join(reasons)
 	}
 
+# Both the victory slip and the study list start with the same affordable
+# skills. Show the next affordable step only if JP is its sole missing gate.
+static func study_order(member: Dictionary, flags: Dictionary, inventory: Dictionary) -> Array[String]:
+	var available: Array[String] = []
+	var saving: Array[String] = []
+	var locked: Array[String] = []
+	var learned: Array[String] = []
+	for sid in member.get("learnable_skills", []):
+		var node := evaluate_node(member, sid, flags, inventory)
+		match node.status:
+			"learnable":
+				available.append(sid)
+			"learned":
+				learned.append(sid)
+			"locked":
+				if node.level_ok and node.missing_qualification == "" and node.missing_prereqs.is_empty():
+					saving.append(sid)
+				else:
+					locked.append(sid)
+	saving.sort_custom(func(a: String, b: String):
+		return int(DataRegistry.get_skill(a).get("jp_cost", 100)) < int(DataRegistry.get_skill(b).get("jp_cost", 100)))
+	available.append_array(saving)
+	available.append_array(locked)
+	available.append_array(learned)
+	return available
+
 static func get_jp_bonus_pct(member: Dictionary) -> int:
 	var pct := 0
 	for slot_key in ["weapon", "armor", "accessory"]:

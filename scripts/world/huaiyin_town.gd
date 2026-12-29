@@ -1,5 +1,6 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const PotterYard := preload("res://scripts/world/huaiyin_potter_yard.gd")
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
@@ -8,6 +9,9 @@ var _grain_cart_prop: Sprite2D
 var _cart_bowls: Array[Sprite2D] = []
 var _well_bowls: Array[Sprite2D] = []
 var _well_record: Dictionary
+var _heer: CharacterActor
+var _letter_knot: Line2D
+var _letter_record: Dictionary
 
 func _p(u: float, v: float) -> Vector2:
 	return Paving.point(u, v)
@@ -204,7 +208,14 @@ func _build_yards() -> void:
 	var desk := _local_prop("zhao_writing_desk_muse", desk_at, 0.46, Vector2(180, 191),
 		make_iso_diamond(desk_at - Vector2(0, 40 * 0.46), 58, 40))
 	_spot("letters", "案头的家书", desk.position - Vector2(0, 52), 58)
+	_letter_record = interactables.back()
 	if GameState.quest_stage >= 3:
+		_letter_knot = Line2D.new()
+		_letter_knot.position = desk.offset + Vector2(154, 123)
+		_letter_knot.points = PackedVector2Array([Vector2(-18, 8), Vector2.ZERO, Vector2(-6, -10), Vector2(5, -12), Vector2.ZERO, Vector2(14, -7)])
+		_letter_knot.width = 4.0
+		_letter_knot.default_color = Color("c33829")
+		desk.add_child(_letter_knot)
 		# Additional red ties appear on the tabletop after the caravan returns.
 		for at in [Vector2(185, 114), Vector2(201, 122), Vector2(217, 130)]:
 			var cord := Line2D.new()
@@ -269,7 +280,7 @@ func _people() -> void:
 	add_npc("elder_zhou", "镇长周伯", "res://assets/art_han25d/chars/elder_zhou/idle_SE.webp", _p(357, 901), "", "SE", 0.47)
 	_worker("drug_porter", "药行脚夫 · 陆九", "sandbar_oarsman", _p(1335, 433), "SW", Color("436851"))
 	if GameState.quest_stage >= 3:
-		_worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(1494, 1023), "SE", Color("a45338"))
+		_heer = _worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(1494, 1023), "SE", Color("a45338")).node
 	add_npc("refugee_woman", "流民阿婆", "res://assets/art_han25d/chars/refugee_woman/idle_SW.webp", _p(1400, 1090), "", "SW", 0.47)
 	add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
 	for it in interactables:
@@ -287,7 +298,7 @@ func _neighbors() -> void:
 		"小的那弯是我闺女按的。井边那只豁口碗可没这印子，比我这窑还老呢。" if marked else "我家碗底都有个歪月牙。进院瞧瞧？井边那只缺口的，可比我这窑还老。",
 		"小的那弯是我闺女按的。那五个孩子见了，一个个都要来学！" if marked else "五只碗都盛上饭了！这回该我添几只大的。进院瞧瞧，小满在晾碗呢。")
 	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(924, 1594), "SW", Color("465d91"),
-		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。借车棚边这道矮栏搭一搭，吹干了就收。", "红线都让赵翁讨去了。五封报平安的家书，一封系一根，哪还有我的份。")
+		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。借车棚边这道矮栏搭一搭，吹干了就收。", "给写家书的裁了四段线，禾儿那段还得再搓粗些。")
 	_worker("axle", "修车的阎五", "sandbar_oarsman", _p(820, 1372), "SW", Color("a55b36"))
 	var unloading := GameState.quest_stage >= 3
 	_worker("mill", "粮行伙计 · 满斗", "courier_ashun", _p(254, 904) if unloading else _p(567, 647), "SE", Color("ba8a30"))
@@ -301,7 +312,7 @@ func _neighbors() -> void:
 	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1184, 553), "SW", Color("834c47"),
 		"这药袋上绣了几个小疙瘩？", "孙儿缝的。阴天眼神不好，摸一摸就知道是哪味药。")
 	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(2048, 675), "SE", Color("663b2f"),
-		"这铁铺可修兵刃？", "师傅在屋里守炉呢。沿石阶进门就成，我还得去取炭。", "今早阎五要了五枚车钉。炉火正旺，师傅还有工夫给你看刀。")
+		"这铁铺可修兵刃？", "阎五要了五枚车钉。师傅在屋里守炉，沿石阶进去就成。", "五个赶车的在新辕上各划了一道，阎五嘱咐我们别磨掉。你带回的饰物，也能拿到铺里铁砧上比比。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
 		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。")
 	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(1938, 1570), "NE", Color("525b7c"),
@@ -319,7 +330,13 @@ func _refresh_well() -> void:
 			cup.texture = preload("res://assets/art_han25d/props/zhou_millet.webp")
 	_well_record.hint = "井沿上有两只碗" if returned else "井沿上搁着一只碗"
 
+func _refresh_letter() -> void:
+	if _letter_knot != null:
+		_letter_knot.visible = Letter.on_desk()
+		_letter_record.hint = "系好红线的信" if _letter_knot.visible else "案头的家书"
+
 func _refresh_world_visuals() -> void:
+	_refresh_letter()
 	_refresh_well()
 	var post_victory := GameState.quest_stage >= 3
 	var filled: bool = post_victory or GameState.world_flags.get("huaiyin_cart") == "pot"
@@ -392,9 +409,28 @@ func _start_gudu() -> void:
 		"return_scene": "huaiyin_town", "return_pos": Paving.gudu_return()
 	})
 
+func _speaker_position(speaker: String) -> Vector2:
+	# Son and mother stand a few paces apart by the tree near the well. During the
+	# handover he speaks from his own place, not from the player's feet.
+	if speaker == "赶车人 · 禾儿" and is_instance_valid(_heer):
+		return get_canvas_transform() * (_heer.position - Vector2(0, _heer.sprite_scale * 219))
+	return super._speaker_position(speaker)
+
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
-	if _talk_neighbor(id, PotterYard.House.father_reply() if id == "potter" else ""):
+	if GameState.quest_stage >= 3 and id in ["heer", "writer", "loom", "letters"]:
+		dialogue.start_dialogue(Letter.talk(id))
+		return
+	var follow_up := ""
+	match id:
+		"potter":
+			follow_up = PotterYard.House.father_reply()
+		"porter":
+			follow_up = TradeSystem.get_city_rumor_text(GameState, "huaiyin")
+		"basket":
+			if GameState.quest_stage >= 3:
+				follow_up = "喜子总算把最后那碗汤端出去了。" if GameState.world_flags.get("huaiyin_tavern_knock", false) else "倒还有个送夜车的等汤。喜子在里头忙，连声招呼也听不清。"
+	if _talk_neighbor(id, follow_up):
 		return
 	match id:
 		"well_bowl":
@@ -514,6 +550,9 @@ func _talk_drug_porter() -> void:
 	var home := GameState.quest_stage >= 3
 	var lines := DataRegistry.huaiyin_lines("street_drug_porter_home" if home else "street_drug_porter")
 	var choices: Array = lines[0].choices
+	choices.append({"id": "road_pack", "label": "问问药车的存货", "ask": "我也想随车带点货，还有多少？",
+		"reply": "坡上晒干的茯苓还有 %d 份，一份 %d 两。进铺找掌柜买卖，缺随身的药就请兰姑点点药囊。" % [
+			TradeSystem.get_city_stock(GameState, "huaiyin"), TradeSystem.get_buy_price("huaiyin")]})
 	if _ledger_available():
 		choices.append({"id": "chen_ask_intel", "label": "打听黑风寨私盐的事"})
 	choices.append({"id": "chen_buy_balm", "label": "买一包金疮药 · 50 两（现有 %d 两）" % GameState.gold})
@@ -523,7 +562,7 @@ func _talk_drug_porter() -> void:
 func _talk_refugee() -> void:
 	var plan := String(GameState.world_flags.get("huaiyin_cart", ""))
 	if GameState.quest_stage >= 3:
-		dialogue.start_dialogue(DataRegistry.huaiyin_lines(plan + "_home" if plan in ["pot", "knock"] else "home"))
+		dialogue.start_dialogue(Letter.mother(DataRegistry.huaiyin_lines(plan + "_home" if plan in ["pot", "knock"] else "home")))
 	elif plan in ["pot", "knock"]:
 		dialogue.start_dialogue(DataRegistry.huaiyin_lines(plan))
 	elif GameState.claimed_rewards.has("comfort_refugee"):
@@ -548,6 +587,8 @@ func _talk_courier() -> void:
 	else:
 		road_news += "北边「许昌」传出假军令封仓风波，西边「南阳宛城」贴出了河东解良海捕文书——少侠随时可出镇自由游历！"
 	var ferry := "渡口通了，压在镇上的信总算能往南送了。" if GameState.quest_stage >= 3 else "往南的信还压在驿袋里。镇长周伯正为古渡的事发愁，你去听听他的说法吧。"
+	if GameState.quest_stage >= 3:
+		ferry += " 有一封比我送过的都短，连驿袋也没进。你去问代笔的赵翁。" if not Letter.state().has("delivered") else " 禾儿那封倒快，一来一回连匹马都没用上。"
 	dialogue.start_dialogue([{
 		"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
 		"text": "借过，借过……咦，你也要赶路？",
@@ -580,6 +621,12 @@ func _inspect_shrine() -> void:
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("letter_"):
+		var reply := Letter.choose(choice_id)
+		if not reply.is_empty():
+			_refresh_letter()
+			dialogue.start_dialogue(reply)
+		return
 	if choice_id.begins_with("bowl_"):
 		BorrowedBowl.choose(self, choice_id)
 		return

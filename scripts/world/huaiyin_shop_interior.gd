@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const ROAD_KIT := {"jinchuang_balm": 50, "huiqi_pill": 45}
 const MILL := Vector2(664, 529)
 
 var _npc_shopkeeper: CharacterActor
@@ -55,6 +56,9 @@ func _on_portal_entered(portal_id: String) -> void:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
+	if id == "herbalist":
+		_check_pouch()
+		return
 	if _talk_neighbor(id):
 		return
 	match id:
@@ -65,6 +69,49 @@ func _trigger_interact(id: String) -> void:
 		"curio_desk":
 			_inspect_curio_desk()
 
+# Stock only missing staples, at the counter's exact single-item prices.
+func _missing_medicine() -> Array[String]:
+	var missing: Array[String] = []
+	for item in ROAD_KIT:
+		if GameState.get_item_count(item) == 0:
+			missing.append(item)
+	return missing
+
+func _check_pouch() -> void:
+	var missing := _missing_medicine()
+	var line := "救回来的车夫说，赶路最怕一袋子都是同一种药。" if GameState.quest_stage >= 3 else "去古渡前，把止血的和回气的分开包，摸黑也好找。"
+	var options: Array = []
+	if not missing.is_empty():
+		var names: Array[String] = []
+		var cost := 0
+		for item in missing:
+			names.append(DataRegistry.get_item(item).name)
+			cost += ROAD_KIT[item]
+		options.append({"id": "pouch_fill", "label": "补齐缺的%s，各一份 · 共 %d 两" % ["、".join(names), cost]})
+	else:
+		line += "两样都齐，不必多花钱。"
+	options.append({"id": "pouch_mill", "label": "问她为何细拣药末"})
+	options.append({"id": "pouch_leave", "label": "收起药囊"})
+	line += "　金疮药 %d 包，回气丸 %d 颗。身上 %d 两。" % [
+		GameState.get_item_count("jinchuang_balm"), GameState.get_item_count("huiqi_pill"), GameState.gold]
+	dialogue.start_dialogue([{"speaker": "拣药人 · 兰姑", "text": line, "choices": options}])
+
+func _fill_pouch() -> void:
+	var missing := _missing_medicine()
+	var cost := 0
+	for item in missing:
+		cost += ROAD_KIT[item]
+	if cost == 0:
+		return
+	if GameState.gold < cost:
+		hud.show_toast("还差 %d 两。药囊未动，陈掌柜处可以单买。" % (cost - GameState.gold))
+		return
+	GameState.gold -= cost
+	for item in missing:
+		GameState.add_item(item, 1)
+	AudioManager.play_sfx("loot")
+	dialogue.start_dialogue([{"speaker": "拣药人 · 兰姑", "text": "药囊给你。扁包止血，圆包回气。收了 %d 两，还剩 %d 两。" % [cost, GameState.gold]}])
+
 func _herb_price() -> int:
 	return 25 if BorrowedBowl.route() == "herbs" else 35
 
@@ -72,8 +119,8 @@ func _open_shop_dialogue() -> void:
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
 	var choices: Array = [
 		{"id": "open_trade_huaiyin", "label": "【南北行商】槐荫特产与四城货栈买卖（汝南茯苓 / 听商情）", "style": "crimson"},
-		{"id": "buy_balm", "label": "购「金疮药」（50两，战中回65血）", "style": "jade"},
-		{"id": "buy_huiqi", "label": "购「回气丸」（45两，战中回35内力）", "style": "jade"},
+		{"id": "buy_balm", "label": "购「金疮药」（%d两，战中回65血）" % ROAD_KIT.jinchuang_balm, "style": "jade"},
+		{"id": "buy_huiqi", "label": "购「回气丸」（%d两，战中回35内力）" % ROAD_KIT.huiqi_pill, "style": "jade"},
 		{"id": "buy_smoke", "label": "购「避敌烟雾弹」（35两，大地图脱身并避敌28步）", "style": "jade"},
 		{"id": "buy_herbs", "label": "购「云谷草药散」（%d两，回45气血）" % _herb_price(), "style": "jade"},
 		{"id": "buy_qingxin", "label": "购「清心避尘佩」（145两，饰品：速+6、暗雷减半）", "style": "crimson"},
@@ -83,6 +130,9 @@ func _open_shop_dialogue() -> void:
 		{"id": "shop_leave", "label": "收起货单，再聊几句"}
 	]
 	var news := "古渡通了，连南边来的药车也敢走夜路了。" if GameState.quest_stage >= 3 else "古渡那头不太平。我的货还在路上，周伯也急着等消息呢。"
+	if GameState.quest_stage < 3 and GameState.has_hero("xu_chu"):
+		news = "许壮士来问过哪箱药最怕潮。只盼他把人和车一道带回来。"
+	news += " 茯苓现有 %d 份，货架能放 %d 份。" % [TradeSystem.get_city_stock(GameState, "huaiyin"), TradeSystem.get_stock_cap(GameState, "huaiyin")]
 	var herbs := "这回你替乡亲留了药，草药散给你算二十五两。" if _herb_price() == 25 else "药碾边有些药末，别拂掉，乡亲们还等着煎药呢。"
 	var topics: Array = [
 		{"id": "wares", "label": "看看货单，买卖货物", "ask": "路上想备些药。你这儿也收外地货吗？",
@@ -141,13 +191,17 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		if tk == "rumor":
 			dialogue.start_dialogue([{"speaker": "百工掌柜陈货郎", "title": "槐荫商旅风闻", "portrait": p_chen, "text": String(tres["text"])}])
 		elif tk == "toast":
-			hud.show_toast(String(tres.get("toast", "")))
+			_open_trade_dialogue(String(tres.get("toast", "")))
 		return
 	match choice_id:
+		"pouch_mill":
+			_talk_neighbor("herbalist")
+		"pouch_fill":
+			_fill_pouch()
 		"buy_balm":
-			_buy_item("jinchuang_balm", "金疮药", 50)
+			_buy_item("jinchuang_balm", "金疮药", ROAD_KIT.jinchuang_balm)
 		"buy_huiqi":
-			_buy_item("huiqi_pill", "回气丸", 45)
+			_buy_item("huiqi_pill", "回气丸", ROAD_KIT.huiqi_pill)
 		"buy_smoke":
 			_buy_item("smoke_bomb", "避敌烟雾弹", 35)
 		"buy_qingxin":
@@ -173,12 +227,15 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"riddle_wrong":
 			hud.show_toast("机括纹丝不动，看来并非「摇光」星位，不妨再细想北斗前三之序。")
 
-func _open_trade_dialogue() -> void:
+func _open_trade_dialogue(receipt := "") -> void:
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"
-	var pros := "古渡粮道既通，槐荫行商越发热络！" if TradeSystem.is_city_prosperous(GameState, "huaiyin") else "眼下官道商旅谨慎，倒给懂行情的侠客留出差价空间。"
+	var stock := TradeSystem.get_city_stock(GameState, "huaiyin")
+	var cap := TradeSystem.get_stock_cap(GameState, "huaiyin")
+	var quote := receipt if not receipt.is_empty() else TradeSystem.get_city_rumor_text(GameState, "huaiyin")
 	dialogue.start_dialogue([{
 		"speaker": "百工掌柜陈货郎", "title": "槐荫南北货栈", "portrait": p_chen,
-		"text": "%s 汝南干爽坡地盛产【汝南茯苓药材】（42两/份），江东柴桑潮湿极缺此药；若从江东带回【柴桑江干银鱼】，小店愿出高价收下！（当前银两：%d 两）" % [pros, GameState.gold],
+		"text": "%s\n茯苓库存 %d/%d　随身 %d 份　银两 %d" % [
+			quote, stock, cap, GameState.get_item_count("trade_runan_herbs"), GameState.gold],
 		"choices": TradeSystem.build_trade_choices(GameState, "huaiyin")
 	}])
 

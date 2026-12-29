@@ -693,7 +693,7 @@ func _get_filtered_skill_ids(m: Dictionary) -> Array[String]:
 			if _skill_cat == "all" or _skill_cat == k:
 				out.append(sid)
 	else:
-		for sid_raw in m.get("learnable_skills", []):
+		for sid_raw in SkillTree.study_order(m, GameState.world_flags, GameState.inventory):
 			var sid := String(sid_raw)
 			var sk := DataRegistry.get_skill(sid)
 			if sk.is_empty(): continue
@@ -1092,7 +1092,7 @@ func _build_skill_detail_panel(m: Dictionary, sid: String) -> PanelContainer:
 		act.custom_minimum_size = Vector2(0, 38)
 		act.clip_text = true
 		act.add_theme_font_size_override("font_size", 15)
-		act.text = "从技能槽卸下" if eq else "装配至技能槽"
+		act.text = "从技能槽卸下" if eq else ("选择换下一招" if _needs_active_swap(m, sid) else "装配至技能槽")
 		if eq: UITheme.style_jade_button(act)
 		else: UITheme.style_crimson_button(act)
 		act.pressed.connect(_toggle_skill.bind(sid))
@@ -1224,23 +1224,18 @@ func _show_skill_context_popup(at: Vector2, m: Dictionary, sid: String) -> void:
 
 	if learned:
 		var eq := _is_skill_equipped(m, sid)
-		var is_act := k == "active"
-		var full: bool = (not eq) and is_act and Array(m.get("equipped_active", [])).size() >= 3 and SkillTree.has_same_family_equipped(m.equipped_active, sid) == ""
+		var full := _needs_active_swap(m, sid)
 		var eq_btn := Button.new()
 		eq_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		eq_btn.custom_minimum_size = Vector2(0, 32)
 		eq_btn.add_theme_font_size_override("font_size", 14)
-		if full:
-			eq_btn.text = "主动槽已满"
-			eq_btn.disabled = true
-		else:
-			eq_btn.text = "卸下" if eq else "装配"
-			if eq: UITheme.style_jade_button(eq_btn)
-			else: UITheme.style_crimson_button(eq_btn)
-			eq_btn.pressed.connect(func():
-				_dismiss_popup()
-				_toggle_skill(sid)
-			)
+		eq_btn.text = "换下一招" if full else ("卸下" if eq else "装配")
+		if eq: UITheme.style_jade_button(eq_btn)
+		else: UITheme.style_crimson_button(eq_btn)
+		eq_btn.pressed.connect(func():
+			_dismiss_popup()
+			_toggle_skill(sid)
+		)
 		act_hb.add_child(eq_btn)
 
 		var upg_id := _find_direct_upgrade_skill(m, sid)
@@ -1424,13 +1419,12 @@ func _build_equip_page() -> void:
 	list_hdr.add_theme_color_override("font_color", Color(0.45, 0.16, 0.10))
 	col2.add_child(list_hdr)
 
-	if (_selected_equip_item_id == "" or not compat.has(_selected_equip_item_id)) and not compat.is_empty():
-		_selected_equip_item_id = compat[0]
-	elif compat.is_empty():
-		_selected_equip_item_id = ""
-
-	var tot_p := maxi(1, int(ceil(float(compat.size()) / float(EQUIP_PER_PAGE))))
+	var tot_p := maxi(1, ceili(float(compat.size()) / EQUIP_PER_PAGE))
 	_equip_page = clampi(_equip_page, 0, tot_p - 1)
+	var start_index := _equip_page * EQUIP_PER_PAGE
+	var selected_index := compat.find(_selected_equip_item_id)
+	if selected_index < start_index or selected_index >= start_index + EQUIP_PER_PAGE:
+		_selected_equip_item_id = "" if compat.is_empty() else compat[start_index]
 
 	var list_vb := VBoxContainer.new()
 	list_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1784,9 +1778,7 @@ func _build_items_page() -> void:
 		UITheme.style_jade_button(go_eq)
 		go_eq.pressed.connect(func():
 			AudioManager.play_sfx("click")
-			_equip_slot = sl
-			_selected_equip_item_id = _selected_item_id
-			switch_tab("equip")
+			_open_bag_equipment(_selected_item_id)
 		)
 		dvb.add_child(go_eq)
 	elif sl == "consumable" and (int(item.get("heal_hp", 0)) > 0 or int(item.get("heal_mp", 0)) > 0):
@@ -2245,6 +2237,9 @@ func _build_journal_page() -> void:
 			"・柴桑指囷平粜线索（鲁肃）：%s\n" % ls_clue + \
 			"・柴桑沙洲脱险与三卷兵书（吕蒙）：%s\n" % lm_clue + \
 			"・东吴军师线索（周瑜）：%s" % zhouyu_clue
+		var letter := preload("res://scripts/world/huaiyin_letter.gd").journal()
+		if letter != "":
+			cl.text += "\n・槐荫家书 · " + letter
 		var entry := preload("res://scripts/world/borrowed_bowl.gd").journal()
 		if entry != "":
 			cl.text += "\n・槐荫见闻 · " + entry
@@ -2506,9 +2501,31 @@ func _show_action_popup(at: Vector2, actions: Dictionary) -> void:
 		list.add_child(b)
 	_place_popup(at)
 
+func _needs_active_swap(m: Dictionary, sid: String) -> bool:
+	var slots: Array = m.equipped_active
+	return DataRegistry.get_skill(sid).get("kind", "active") == "active" and not slots.has(sid) \
+		and slots.size() >= GameState.MAX_ACTIVE_SKILL_SLOTS and SkillTree.has_same_family_equipped(slots, sid).is_empty()
+
+func _swap_skill(cid: String, sid: String, old: String) -> void:
+	if selected_char_id != cid:
+		return
+	var result := GameState.toggle_equip_skill(cid, sid, old)
+	if result != "ok":
+		toast_requested.emit(result)
+		return
+	toast_requested.emit("已用%s换下%s" % [DataRegistry.get_skill(sid).name, DataRegistry.get_skill(old).name])
+	_show_skill_slot(GameState.party[cid], sid)
+
 func _toggle_skill(sid: String) -> void:
 	var m: Dictionary = GameState.party[selected_char_id]
 	var eq := _is_skill_equipped(m, sid)
+	if _needs_active_swap(m, sid):
+		var actions := {}
+		for old in m.equipped_active:
+			actions["换下「%s」" % DataRegistry.get_skill(old).name] = _swap_skill.bind(selected_char_id, sid, old)
+		actions["暂不换招"] = _dismiss_popup
+		_show_action_popup(get_viewport().get_mouse_position(), actions)
+		return
 	var res := GameState.toggle_equip_skill(selected_char_id, sid)
 	if res != "ok":
 		toast_requested.emit(res)
@@ -2524,6 +2541,25 @@ func _learn(sid: String) -> void:
 		AudioManager.play_sfx("fanfare")
 		_show_skill_slot(GameState.party[selected_char_id], sid)
 
+func _open_bag_equipment(iid: String) -> void:
+	var item := DataRegistry.get_item(iid)
+	var wearer := selected_char_id
+	if not GameState.can_equip_item(wearer, iid):
+		wearer = String(item.get("owner", ""))
+	if not GameState.party.has(wearer):
+		toast_requested.emit("队中暂无能穿戴此物的人。")
+		return
+	var slot := String(item.get("slot", ""))
+	var index := _get_compatible_bag_items(wearer, slot).find(iid)
+	if index < 0:
+		toast_requested.emit("行囊中已无此物。")
+		return
+	selected_char_id = wearer
+	_equip_slot = slot
+	_equip_page = index / EQUIP_PER_PAGE
+	_selected_equip_item_id = iid
+	switch_tab("equip")
+
 func _wear(iid: String) -> void:
 	match _equip_slot:
 		"weapon": GameState.equip_weapon(selected_char_id, iid)
@@ -2537,11 +2573,7 @@ func _bag_actions(iid: String, select: Callable) -> Dictionary:
 	var item := DataRegistry.get_item(iid)
 	var slot := String(item.get("slot", ""))
 	if slot in ["weapon", "armor", "accessory"]:
-		actions["前往装备"] = func():
-			_equip_slot = slot
-			_equip_page = 0
-			_selected_equip_item_id = iid
-			switch_tab("equip")
+		actions["前往装备"] = _open_bag_equipment.bind(iid)
 	elif slot == "consumable" and (int(item.get("heal_hp", 0)) > 0 or int(item.get("heal_mp", 0)) > 0):
 		var target := _item_use_target_id
 		actions["给%s服用" % GameState.party[target].name] = func():

@@ -50,3 +50,9 @@ R55 [缪家留座](../../scripts/world/huaiyin_potter_house.gd)沿用 `world_fla
 ### R46 街坊与药肆
 
 `city_huaiyin.json` 中的 `street_*` 由镇街按居民或物件 ID 读取。护粮后用 `_home`，禾儿仅在回镇后出现。满斗和禾儿用原有 `cart_replies` 区分开灶、暗号和默认情况。普通问答复用 `ask` / `reply`，可继续问或告辞。陆九在街面接续买药和密账选项，陈货郎在药肆柜台，两处共用 `collected_spots.chen_salt_ledger` 与背包检查。井边捎话用陈货郎留书回应，结案仍在井边。
+
+## R56 槐荫胜归
+
+护粮胜利后可随时参与，周伯复命与许褚入队均非前置。[街面对白](city_huaiyin.json)的 `letter_*` 由[家书脚本](../../scripts/world/huaiyin_letter.gd)按状态插入原话题。普通追问和告辞不推进。世界标记 `huaiyin_home_letter` 缺省为空字典，`asked`、`paper`、`thread` 三项可乱序。书案折信置 `folded`，再问禾儿确定 `route`（`carry` 替送或 `own` 亲送），最后主动找阿婆交信置 `delivered`。各步检查前置和重复，改变后保存剧情检查点。保留原 `huaiyin_cart` 回话，纪事从首次参与开始显示。
+
+酒肆的 `huaiyin_tavern_knock` 独立记录夜汤是否送出。中途放下筷子不记录未完成节奏，回桌可重试。两事均无可领取的数值奖励，不影响原借碗、护粮结算和复命。

@@ -942,7 +942,7 @@ func _play_route_intro() -> void:
 			_add_log("【车队暗号】盾匪惊疑，速度降低 18%。")
 		"pot":
 			lines.append_array(DataRegistry.huaiyin_lines("pot_battle"))
-	if _gudu_fighters().has("xu_chu"):
+	if _party_fighters().has("xu_chu"):
 		lines.append({"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
 			"text": "起！……车横稳了！{player_name}，背后交给你。禾儿，数清了人再往岸边撤！"})
 	else:
@@ -2583,6 +2583,7 @@ func _show_victory() -> void:
 		return
 
 	if battle_mode == "wild":
+		var before := _growth_before()
 		var enemy_ids: Array = []
 		for u in units:
 			if String(u.get("team", "")) == "enemy":
@@ -2596,33 +2597,31 @@ func _show_victory() -> void:
 		var drop_id := String(rw.get("drop_item", ""))
 		GameState.gold += silver_drop
 		GameState.grant_party_exp(exp_sum)
-		var jp_gained: Dictionary = GameState.grant_party_jp(jp_sum)
+		GameState.grant_party_jp(jp_sum)
 		GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 18)
 		TradeSystem.restock_all_cities(GameState, 1)
 		var drop_line := ""
 		if drop_id != "":
 			GameState.add_item(drop_id, 1)
-			var dname := String(DataRegistry.get_item(drop_id).get("name", drop_id))
-			drop_line = "・地貌战利掉落：【%s】×1\n" % dname
+			var drop := DataRegistry.get_item(drop_id)
+			drop_line = "入袋　%s ×1" % drop.get("name", drop_id)
+			if drop.get("slot", "") in ["weapon", "armor", "accessory"]:
+				drop_line += "　可从行囊前往装备页比较"
+			drop_line += "\n"
 		var weak_note := "（轻取低阶游寇，此番收获略有折减。）\n" if bool(rw.get("is_weak_zone", false)) else ""
 		var silver_note := "（含鲁肃「敦厚长者」+%d%%）" % silver_pct if silver_pct > 0 else ""
-		var jp_lines: Array[String] = []
-		for cid in GameState.party_order:
-			var m: Dictionary = GameState.party[cid]
-			jp_lines.append("%s +%d JP（余 %d）" % [m["name"], int(jp_gained.get(cid, jp_sum)), int(m.get("jp", 0))])
-		_result_lbl.text = GameState.format_text("[center][b]野外遭遇大捷！[/b][/center]\n\n" + \
-			"成功击退拦路敌群，战利与武学心得已结算：\n" + weak_note + "\n" + \
-			"・缴获银两：+%d 两%s（当前 %d 两）\n" % [silver_drop, silver_note, GameState.gold] + \
-			drop_line + \
-			"・全队经验 EXP：+%d\n" % exp_sum + \
-			"・角色所获 JP：%s\n\n" % "；".join(jp_lines) + \
-			"已附带 18 步避敌冷却，返回大地图原位后可继续探索或回城补给！")
+		var report := "[center][b]野外遭遇大捷[/b][/center]\n"
+		report += "银两 +%d%s　现有 %d 两　每人 EXP +%d　基础 JP +%d\n" % [silver_drop, silver_note, GameState.gold, exp_sum, jp_sum]
+		report += weak_note + drop_line + _growth_table(before, _party_fighters())
+		report += "返回原地后，避敌保护还剩 %d 步。" % GameState.encounter_cooldown
+		_show_growth_report(report)
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_ow := Button.new()
 		back_ow.text = "整装返回大地图原位"
 		back_ow.custom_minimum_size = Vector2(240, 50)
 		UITheme.style_jade_button(back_ow)
 		back_ow.pressed.connect(func():
+			back_ow.disabled = true
 			AudioManager.play_sfx("click")
 			var ret := EncounterSystem.consume_return_point(return_scene, return_pos)
 			GameState.player_dir = String(ret["dir"])
@@ -2630,6 +2629,7 @@ func _show_victory() -> void:
 		)
 		_result_btn_box.add_child(back_ow)
 		_result_modal.visible = true
+		back_ow.grab_focus()
 		return
 
 	var jp_before := _hero_jp()
@@ -2811,36 +2811,26 @@ func _show_victory() -> void:
 
 # Keep knocked-out participants in the record. Reordering the squad after
 # returning to town (or recruiting Xu Chu later) must not rewrite this battle.
-func _gudu_fighters() -> Array[String]:
+func _party_fighters() -> Array[String]:
 	var fighters: Array[String] = []
 	for unit in units:
 		if unit.team == "ally" and not unit.get("is_guest", false):
 			fighters.append(unit.char_id)
 	return fighters
 
-func _settle_gudu() -> void:
-	var fighters := _gudu_fighters()
+func _growth_before() -> Dictionary:
 	var before := {}
 	for cid in GameState.party_order:
 		var member: Dictionary = GameState.party[cid]
 		before[cid] = {"level": member.level, "jp": member.get("jp", 0)}
-	var diplomacy := GameState.route_choice == "diplomacy"
-	var rewards := {"gold": 120, "exp": 110, "jp": 95, "item": "qingyu_pendant" if diplomacy else "huben_bracer"}
-	if not _claim_story_victory("gudu_battle_victory", rewards):
-		return
-	GameState.world_flags["gudu_xu_fought"] = fighters.has("xu_chu")
-	GameState.quest_stage = maxi(GameState.quest_stage, 3)
-	GameState.heal_party_full()
+	return before
 
-	var item := DataRegistry.get_item(rewards.item)
-	var route := "智计诱敌" if diplomacy else "侠勇突阵"
-	var report := "[center][b]古渡大捷 · %s[/b][/center]\n" % route
-	report += "五人脱险，粮车已回镇。银两 +%d　全队每人 EXP +%d　气血与内力已恢复\n" % [rewards.gold, rewards.exp]
-	report += "[color=#773e23]饰品入袋　%s ×1[/color]　%s\n\n" % [item.name, item.description]
+func _growth_table(before: Dictionary, fighters: Array[String]) -> String:
+	var report := ""
 	report += "[table=5]"
-	for title in ["阵位", "人物", "等级", "实得 JP / 余额", "可研习举例"]:
+	for title in ["阵位", "人物", "等级", "实得 JP / 余额", "研习进修"]:
 		report += "[cell][color=#834921][b]%s[/b][/color]　[/cell]" % title
-	# The reward receipt has already applied every member's own JP bonuses.
+	# Both settlement paths have applied each member’s own JP bonuses.
 	# Read back the balances instead of estimating them from equipment.
 	for cid in GameState.party_order:
 		var member: Dictionary = GameState.party[cid]
@@ -2853,14 +2843,36 @@ func _settle_gudu() -> void:
 		var balance := "+%d / %d" % [gain, member.jp]
 		for field in [role, hero.replace("[", "[lb]"), level, balance, _learnable_example(member)]:
 			report += "[cell]%s　[/cell]" % field
-	report += "[/table]\n\n「技能」里选「研习进修」花费 JP，学会后可装配。「装备」里可换上新饰品。\n"
-	report += "沿主街往西北，找五只碗旁的周伯复命。"
-	if not GameState.has_hero("xu_chu"):
-		report += "许褚仍在醉月酒肆，可邀他同行。"
+	return report + "[/table]\n\n「技能」选人 → 研习进修 → 习得后装配。主动槽满时可选一招换下。\n"
+
+func _show_growth_report(report: String) -> void:
 	_result_lbl.text = report
 	_result_lbl.add_theme_font_size_override("normal_font_size", 18)
 	_result_modal.size = Vector2(860, 354 + 30 * GameState.party_order.size())
 	_result_modal.position = (Vector2(1280, 720) - _result_modal.size) * 0.5
+
+func _settle_gudu() -> void:
+	var fighters := _party_fighters()
+	var before := _growth_before()
+	var diplomacy := GameState.route_choice == "diplomacy"
+	var rewards := {"gold": 120, "exp": 110, "jp": 95, "item": "qingyu_pendant" if diplomacy else "huben_bracer"}
+	if not _claim_story_victory("gudu_battle_victory", rewards):
+		return
+	GameState.world_flags["gudu_xu_fought"] = fighters.has("xu_chu")
+	GameState.quest_stage = maxi(GameState.quest_stage, 3)
+	GameState.heal_party_full()
+
+	var item := DataRegistry.get_item(rewards.item)
+	var route := "智计诱敌" if diplomacy else "侠勇突阵"
+	var report := "[center][b]古渡大捷 · %s[/b][/center]\n" % route
+	report += "五人脱险，粮车已回镇。银两 +%d　每人 EXP +%d　基础 JP +%d　全队已恢复\n" % [rewards.gold, rewards.exp, rewards.jp]
+	report += "[color=#773e23]饰品入袋　%s ×1[/color]　%s\n\n" % [item.name, item.description]
+	report += _growth_table(before, fighters)
+	report += "「装备」选饰品可换上%s。" % item.name
+	report += "沿主街往西北，找五只碗旁的周伯复命。"
+	if not GameState.has_hero("xu_chu"):
+		report += "许褚仍在醉月酒肆，可邀他同行。"
+	_show_growth_report(report)
 	var back_btn := Button.new()
 	back_btn.text = "押粮凯旋 · 返回槐荫镇"
 	back_btn.custom_minimum_size = Vector2(260, 50)
@@ -2878,11 +2890,23 @@ func _settle_gudu() -> void:
 	back_btn.grab_focus()
 
 func _learnable_example(member: Dictionary) -> String:
-	for sid in member.get("learnable_skills", []):
-		var node := SkillTree.evaluate_node(member, sid, GameState.world_flags, GameState.inventory)
-		if node.get("ok", false):
-			return "%s · %d JP" % [DataRegistry.get_skill(sid).name, node.jp_cost]
-	return "暂无可研习招式"
+	var order := SkillTree.study_order(member, GameState.world_flags, GameState.inventory)
+	if order.is_empty():
+		return "暂无研习条目"
+	var sid := order[0]
+	var node := SkillTree.evaluate_node(member, sid, GameState.world_flags, GameState.inventory)
+	var title: String = DataRegistry.get_skill(sid).name
+	if node.ok:
+		return "[color=#28634b]%s · %d JP[/color]" % [title, node.jp_cost]
+	if node.status == "learned":
+		return "本册已习全"
+	if not node.missing_qualification.is_empty():
+		return "尚需解锁资格"
+	if not node.missing_prereqs.is_empty():
+		return "先习" + String(DataRegistry.get_skill(node.missing_prereqs[0]).name)
+	if not node.level_ok:
+		return "%s · 需 Lv.%d" % [title, node.min_level]
+	return "%s · 差 %d JP" % [title, int(node.jp_cost) - int(member.jp)]
 
 func _show_defeat() -> void:
 	battle_phase = "defeat"
