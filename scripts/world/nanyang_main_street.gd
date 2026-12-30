@@ -1,5 +1,7 @@
 extends ExplorationScene
 
+const Origins := preload("res://scripts/world/hero_origins.gd")
+
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
 
@@ -104,7 +106,8 @@ func _trigger_interact(id: String) -> void:
 		"bounty_poster":
 			_inspect_bounty_poster()
 		"xieliang_elder":
-			_talk_xieliang_elder()
+			if not Origins.recall(dialogue,"guanyu",_refresh_nanyang_visuals):
+				_talk_xieliang_elder()
 		"nanyang_bailiff":
 			_talk_bailiff()
 		"nanyang_tea_host":

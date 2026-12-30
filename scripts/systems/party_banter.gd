@@ -93,7 +93,9 @@ static func pick_next_banter(gs: Node, scene_id: String) -> Dictionary:
 static func _memory_substitutions(gs: Node) -> Dictionary:
 	var huaiyin_mem := ""
 	if gs.quest_stage >= 3:
-		if gs.route_choice == "diplomacy":
+		if gs.world_flags.get("ford_peace",false):
+			huaiyin_mem = "听说古渡一声弦响也没有，五个车夫就这样回了家。"
+		elif gs.route_choice == "diplomacy":
 			if gs.has_item("salt_ledger"):
 				huaiyin_mem = "听闻当日古渡一战巧以盐铁密账瓦解伏兵、未令无辜流血，颇合兵法仁心。"
 			else:
@@ -131,7 +133,7 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 		else:
 			chaisang_mem = "柴桑水坞栈桥那一夜借火油桶痛炸伪商走私贼，打得长江浪头都跟着响，痛快极了！"
 	else:
-		chaisang_mem = "柴桑江口正贴着水坞宵禁告示，鲁肃与锦帆甘宁之事尚待查明。"
+		chaisang_mem = "柴桑江口新贴了宵禁告示。几船米去了哪儿，谁也说不准。"
 
 	var xunyu_mem := ""
 	if bool(gs.world_flags.get("xunyu_tuntian_resolved", false)):
@@ -143,7 +145,7 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 		else:
 			xunyu_mem = "许昌城郊那一战并肩驱散崔氏豪奴、守住四十户流民青苗，既见锋芒又护法度。"
 	else:
-		xunyu_mem = "许昌官署前尚书郎荀彧正为屯田黄册错籍与崔氏豪强相持，待君前去破局。"
+		xunyu_mem = "许昌官署前有个管事拿着田契赶人。听说四十户人家的口粮都押在那张纸上了。"
 
 	var lusu_mem := ""
 	if bool(gs.world_flags.get("chaisang_lusu_resolved", false)):
@@ -155,7 +157,7 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 		else:
 			lusu_mem = "柴桑平粜一役慷慨解囊稳住米市并立下通商长规，真有古之长者风度。"
 	else:
-		lusu_mem = "柴桑江口鲁子敬先生正遭粮行囤商抬价挤兑，值得前去相助。"
+		lusu_mem = "柴桑江口的粮行又要涨价。有人正替船工们四处筹米。"
 
 	var zhaoyun_mem := ""
 	if bool(gs.world_flags.get("nanyang_zhaoyun_resolved", false)):
@@ -167,7 +169,7 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 		else:
 			zhaoyun_mem = "博望坡道那一战先护西谷难民撤入古驿再回身击退游骑，仁义与胆魄并重！"
 	else:
-		zhaoyun_mem = "听闻宛西古驿西北的博望坡道正有游骑截杀流民与密使，常山赵子龙尚在孤身周旋。"
+		zhaoyun_mem = "博望道上有游骑追着百姓跑。宛西古驿西边有个逃出来的嫂子，问问她吧。"
 
 	var lumeng_mem := ""
 	if bool(gs.world_flags.get("chaisang_lumeng_resolved", false)):

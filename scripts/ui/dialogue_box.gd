@@ -255,7 +255,7 @@ func _show_current() -> void:
 	if entry.has("quote"):
 		TradeSystem.remember_quote(GameState,entry.quote,TradeSystem.get_city_export_id(entry.quote),true)
 	_name_label.text = GameState.format_text(String(entry.get("speaker", "旁白")))
-	if entry.get("speaker","") != "{player_name}":
+	if not entry.get("memory_only",false) and entry.get("speaker","") != "{player_name}":
 		for id in ["nanhua","yuji","zuoci","xu_chu","guojia","xunyu","guanyu","zhaoyun","ganning","lusu","lumeng"]:
 			var speaker := String({"nanhua":"南华","yuji":"于吉","zuoci":"左慈"}.get(id,DataRegistry.get_party_template(id).get("name","")))
 			if not speaker.is_empty() and speaker in _name_label.text:

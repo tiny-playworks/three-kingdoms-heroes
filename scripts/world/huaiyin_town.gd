@@ -1,5 +1,6 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const Stamp := preload("res://scripts/world/potter_stamp.gd")
 const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const PotterYard := preload("res://scripts/world/huaiyin_potter_yard.gd")
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
@@ -386,6 +387,9 @@ func _trigger_interact(id: String) -> void:
 	match id:
 		"potter":
 			follow_up = PotterYard.House.father_reply()
+			if Stamp.state() != "":
+				dialogue.start_dialogue(Stamp.father(follow_up))
+				return
 		"porter":
 			follow_up = TradeSystem.get_city_rumor_text(GameState, "huaiyin")
 		"basket":
@@ -488,14 +492,19 @@ func _report_gudu() -> void:
 		home.append({"speaker":"周伯","text":"木签冲走了就冲走了。我陪他们去粮行作证。饭得趁热吃！"})
 	if f.get("ford_counted",false):
 		home.append({"speaker":"赶车人 · 禾儿","text":"满仓没再下地走一步。到了镇口，还是石生把他背过门槛的。"})
+	if f.get("ford_peace",false):
+		home.append({"speaker":"周伯","text":"你肯把药留给张弓的人，我这五碗饭才没凉。那头领跑了，以后这趟车，我多派两个人跟着。"})
+		if f.get("ford_xu_witness",false):
+			home.append({"speaker":"许褚","text":"周伯，再添双筷子吧。我想教禾儿拆那个套，往后他也能教别人。"})
 	if not GameState.has_hero("xu_chu"):
 		if GameState.has_met("xu_chu"):
 			home.append_array(DataRegistry.huaiyin_lines("alone"))
-	elif GameState.world_flags.get("gudu_xu_fought", false):
-		home.append_array(DataRegistry.huaiyin_lines("xuchu_post_victory_banter"))
-	else:
-		# A late recruit, a reserve or an older save without a battle record.
-		home.append_array(DataRegistry.huaiyin_lines("xuchu_at_home"))
+	elif not f.get("ford_peace",false):
+		if f.get("gudu_xu_fought", false):
+			home.append_array(DataRegistry.huaiyin_lines("xuchu_post_victory_banter"))
+		else:
+			# A late recruit, a reserve or an older save without a battle record.
+			home.append_array(DataRegistry.huaiyin_lines("xuchu_at_home"))
 	var silver := GameState.gold
 	var virtue := GameState.benevolence
 	if GameState.claim_reward_once("zhou_victory_reward", {"gold": 220, "benevolence": 8, "item": "qingshen_talisman"}):
@@ -636,6 +645,11 @@ func _inspect_shrine() -> void:
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("stamp_"):
+		var answer := Stamp.choose(choice_id)
+		if not answer.is_empty():
+			dialogue.start_dialogue(answer)
+		return
 	if choice_id.begins_with("letter_"):
 		var reply := Letter.choose(choice_id)
 		if not reply.is_empty():
@@ -650,7 +664,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
 				GameState.world_flags.bowl_tags = "asked"
 				GameState.save_story_checkpoint()
-				hud.show_toast("受托 · 开战前去古渡木棚找木签。")
+				hud.show_toast("受托 · 救人前去古渡木棚找木签。")
 		"axle_take","axle_finish":
 			var stage: String = GameState.world_flags.get("axle_return","")
 			if GameState.quest_stage < 4:

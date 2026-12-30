@@ -58,7 +58,7 @@
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "你也来问古渡的事？拿只碗，倒扣在这儿。对，就当它是车。五个人捆着手，蹲在车辕旁，林子里一张弓。换你，先砸哪儿？"
+          "text": "你看这道红印。昨夜我追那贼，脚脖子一紧，一把扯断绳套。哪知还有第二根！树上铃一响，一支箭擦着禾儿耳朵过去。"
         },
         {
           "speaker": "{player_name}",
@@ -68,29 +68,29 @@
             "knock": "我叫{player_name}。我敲两短一长，叫他们往车底滚。你能横过车来，用底板挡箭吗？",
             "pot": "我叫{player_name}。禾儿娘已经把粥熬上了。得叫五个人都赶上这顿饭。若把车横过来，用底板替他们挡箭呢？"
           },
-          "text": "我叫{player_name}。先别砸。你拿筷子当箭，我把碗挪半寸……车横过来，底板正好替人挡箭。能推得动吗？"
+          "text": "我叫{player_name}。那支箭是从树上往下射的？若把车横过来，底板能替他们挡一阵。你推得动吗？"
         },
         {
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "我许褚，字仲康。当年在谯县守坞，拿牛换粮，牛挣脱绳子往回跑，我拽着尾巴倒拖百步。推车算什么？难在车一横，我两手都占着，谁替我守住背后？",
+          "text": "我叫许褚。守坞那年，逃回来的牛我都能拽住。眼下倒叫两根麻绳难住了。来，碗当车，两根筷子当绳。你想硬闯，还是先把这套子拆开？",
           "choices": [
             {
               "id": "route_diplomacy",
-              "label": "【智计】我去喊话，先把林里的弓手吓走。你趁机横车。",
+              "label": "【智计】照桌上试过的法子，先稳住铃，再喊话。",
               "style": "jade",
               "virtue_delta": { "wisdom": 12, "benevolence": 8, "courage": 0 }
             },
             {
               "id": "route_assault",
-              "label": "【侠勇】你推车，我护背。让他们四个一起上！",
+              "label": "【侠勇】你推车，我护背，咱们硬闯。",
               "style": "crimson",
               "virtue_delta": { "wisdom": 0, "benevolence": 4, "courage": 14 }
             },
             {
               "id": "route_wait",
-              "label": "容我先去药铺与掌柜处再打探些黑风寨虚实"
+              "label": "我先去打听打听。"
             }
           ]
         }

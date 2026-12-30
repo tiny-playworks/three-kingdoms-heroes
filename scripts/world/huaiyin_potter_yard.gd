@@ -1,5 +1,6 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const Stamp := preload("res://scripts/world/potter_stamp.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 const House := preload("res://scripts/world/huaiyin_potter_house.gd")
 const ORIGIN := Vector2(640, 318)
@@ -34,7 +35,7 @@ func _build_scene() -> void:
 	var house := add_iso_building("residence", base, 0.9, make_iso_diamond(base, 103, 144), Vector2(-77, 132))
 	_use_hd(house, "residence")
 	house.texture = preload("res://assets/art_han25d/huaiyin_hd/residence_half_open_muse.webp")
-	var steps := _p(24, 155)
+	var steps := _p(24, 181)
 	add_portal("enter_potter_house", Rect2(steps - Vector2(23, 12), Vector2(46, 24)), "缪家正屋")
 	var entrance: Dictionary = portals.back()
 	entrance.landing = steps
@@ -59,6 +60,12 @@ func _build_scene() -> void:
 	var bench := _p(159, 237)
 	_rack = _bowl_rack(bench, 1.0)
 	_rack.turn_center(turned())
+	if Stamp.state() == "single":
+		_rack.get_child(1).hide()
+	elif Stamp.state() == "shared":
+		var sample := _rack.get_child(1).duplicate() as Sprite2D
+		sample.position += Vector2(0,-5)
+		_rack.add_child(sample)
 	var clay_at := _p(63, 230)
 	_local_prop("r57_gemini/miao_workbench_corrected_candidate", clay_at, 0.22, Vector2(230, 282),
 		make_iso_diamond(clay_at, 23, 22))
@@ -108,8 +115,16 @@ func _ask_about_rack() -> void:
 
 func _trigger_interact(id: String) -> void:
 	if id == "workbench":
-		dialogue.start_dialogue([DialogueBox.player_line("案边几粒泥珠穿着细孔。小满把修坯剩下的泥搓成了珠子，正搁在这儿晾。")])
+		dialogue.start_dialogue(Stamp.bench())
 	elif id == "potter_daughter":
+		if turned():
+			var options := [{"id":"stamp_story","label":"问下一窑的小月牙"}]
+			if not House.place().is_empty():
+				options.append({"id":"potter_guest","label":"聊聊那只带小雀的碗"})
+			options.append({"id":"potter_rack","label":"问晾架上旧碗的来历"})
+			options.append({"id":"potter_leave","label":"先走了"})
+			dialogue.start_dialogue([{"speaker":"缪小满","text":"碗底那两弯，你都看清了？" if Stamp.state() == "" else "慢些，别碰着湿坯。","choices":options}])
+			return
 		if House.place().is_empty():
 			_ask_about_rack()
 			return
@@ -119,6 +134,12 @@ func _trigger_interact(id: String) -> void:
 			{"id": "potter_leave", "label": "不耽搁你了"}
 		]}])
 	elif id == "potter_bowls":
+		if Stamp.state() == "single":
+			dialogue.start_dialogue([DialogueBox.player_line("中间空了一块。新碗全收走了，只剩两只旧碗。")])
+			return
+		if Stamp.state() == "shared":
+			dialogue.start_dialogue([DialogueBox.player_line("中间多了一只新碗。翻过来看，小月牙端端正正落在圈足上，大的倒往旁边挪开了。")])
+			return
 		if turned():
 			dialogue.start_dialogue([DialogueBox.player_line("碗底两弯月牙，一大一小，像两枚指甲印。")])
 			return
@@ -127,6 +148,14 @@ func _trigger_interact(id: String) -> void:
 		dialogue.start_dialogue([line])
 
 func _on_dialogue_choice(id: String) -> void:
+	if id == "stamp_story":
+		dialogue.start_dialogue(Stamp.daughter())
+		return
+	if id.begins_with("stamp_"):
+		var answer := Stamp.choose(id)
+		if not answer.is_empty():
+			dialogue.start_dialogue(answer)
+		return
 	if id == "potter_rack":
 		_ask_about_rack()
 		return
@@ -138,4 +167,4 @@ func _on_dialogue_choice(id: String) -> void:
 	_rack.turn_center(true)
 	GameState.world_flags[MARK] = true
 	GameState.save_story_checkpoint()
-	dialogue.start_dialogue([DialogueBox.player_line("咦，碗底的歪月牙旁边，还藏着一弯小的。")])
+	dialogue.start_dialogue([DialogueBox.player_line("咦，碗底的歪月牙旁边，还藏着一弯小的。问问案边的小满吧。")])

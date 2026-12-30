@@ -18,9 +18,10 @@ static func load_catalog() -> Dictionary:
 			"trade_good": link = "trade"
 			"scroll": link = "study"
 			"collection": link = "rift"
+		var equipment: bool = item.get("slot") in ["weapon","armor","accessory"]
 		var links := [link]
 		links.append_array(library.item_links.get(id,[]))
-		index[key] = {"title":item.name,"volume":6,"item":id,"discovery":key,"body":note[2],
+		index[key] = {"title":item.name,"volume":6 if equipment else 7,"item":id,"discovery":key,"body":note[2],
 			"history":note[0],"source":note[1],"links":links,"version":2 if library.item_notes.has(id) else 1}
 	for id in index:
 		var article: Dictionary = index[id]
@@ -60,6 +61,8 @@ static func known(on_road: bool) -> Dictionary:
 			page.body += "\n旅途记载　车轮声重新进了镇，街口的五只碗都盛上了饭。"
 			page.links.append("ford_memory")
 			page.version = 2
+		if id == "ford_memory" and GameState.world_flags.get("ford_peace",false):
+			page.body += "\n旅途记载　旧船没能离岸。用一坛药酒换回五人，弓手和铁爪熊走了山路。"
 		for action in Preferences.keys:
 			page.body = page.body.replace("{"+action+"}",Preferences.key_name(action))
 		result[id] = page

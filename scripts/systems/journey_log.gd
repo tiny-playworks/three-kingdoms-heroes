@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Snare := preload("res://scripts/world/ford_snare.gd")
+const Stamp := preload("res://scripts/world/potter_stamp.gd")
 const Bowl := preload("res://scripts/world/borrowed_bowl.gd")
 const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 
@@ -26,6 +28,14 @@ static func entries() -> Dictionary:
 			why = "匪众已退。先安顿车上的人，再让禾儿发车。"
 			why += "　清点 %d / 5" % (2*int(f.has("ford_west"))+2*int(f.has("ford_east")))
 		_add(result,"grain","古渡护粮",why,"五人和粮车平安归镇，周伯已收到了消息。" if stage >= 4 else GameState.grain_lead(),stage >= 4)
+	if (f.has("xu_table") or f.has("xu_model")) and not GameState.has_hero("xu_chu") and stage < 3:
+		var aim := "在醉月酒肆前桌，试试怎样挪碗才不会敲响酒盏。"
+		if f.has("xu_model"):
+			aim = "把稳住短筷的办法告诉醉月酒肆抱锤的汉子。"
+		_add(result,"model","筷下的机关","长短两根筷子搭在碗沿。",aim,false)
+	var snare := Snare.journal()
+	if not snare.is_empty():
+		result.snare = snare
 	if f.has("bowl_tags"):
 		var status: String = f.bowl_tags
 		var step: String = {"asked":"动手前先查渡头木棚，免得水涨冲走木签。","taken":"五枚木签在身上，等赶车人回镇再交还。","lost":"水漫过渡头木棚，五枚木签被冲走了。","home":"五枚签子对上五只碗，粮行的旧账已销。"}[status]
@@ -42,6 +52,8 @@ static func entries() -> Dictionary:
 		var done := rewards.has("huaiyin_perilla")
 		var hint := "带这包种子，请东头路牌边的陶青验验。" if not f.has("seed_checked") else "陶青验过了，带给药肆门前的罗婆婆。"
 		_add(result,"seed","一包紫苏子","罗婆婆怕混进陈种，收货前要认清新旧。","罗婆婆收下新种，付了十六两。" if done else hint,done)
+	if Stamp.state() != "":
+		result.stamp = Stamp.journal()
 	if f.has("huaiyin_potter_guest"):
 		var seat: String = f.huaiyin_potter_guest
 		var placed := seat in ["table","mat"]
@@ -64,7 +76,7 @@ static func entries() -> Dictionary:
 		_add(result,"rubbing","缺口的星轨","拓片边缘有相接的线。","三片拼合，残盘有了回应。" if pieces == 3 else "已见 %d 片，留意旅途中相似的刻痕。" % pieces,pieces == 3)
 	for row in [
 		["xunyu_tuntian_started","xunyu_tuntian_resolved","屯田旧册","迁居的乡亲遇到田契纠纷。","核对乡亲留下的底册。"],
-		["nanyang_saw_bounty","nanyang_guanyu_resolved","海捕文书","城门的榜文引来议论。","找知情者听听另一面。"],
+		["nanyang_saw_bounty","nanyang_guanyu_resolved","海捕文书","城门的榜文引来议论。","问南阳榜旁的解良老人，或去宛西古驿问河东校尉。"],
 		["nanyang_zhaoyun_started","nanyang_zhaoyun_resolved","古驿急报","路上的百姓还在等消息。","回驿边与同行人商量如何护送。"],
 		["chaisang_saw_notice","chaisang_ganning_resolved","江口失米","码头失米，告示未能说清来龙去脉。","打听水坞的见闻。"],
 		["chaisang_lusu_started","chaisang_lusu_resolved","江口平粜","米船与运费，缺哪一样都接济不了百姓。","问船户能否帮手。"],

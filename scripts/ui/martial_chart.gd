@@ -119,7 +119,7 @@ func _hit(p: Vector2) -> String:
 	return best
 
 func pointer_kind() -> String:
-	return "grab_hand" if dragging or hover != "" else "default_hand"
+	return "pickup" if dragging else ("grab_hand" if hover != "" else "default_hand")
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:

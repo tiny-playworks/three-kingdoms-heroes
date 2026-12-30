@@ -5,15 +5,24 @@ extends CanvasLayer
 var icon := Sprite2D.new()
 var kind := ""
 var point := Vector2.ZERO
+# Hotspots in the SVG's 40-unit design space. Keep the contact point
+# independent of resolution, scene camera zoom and the GUI stretch factor.
+const SHAPES := {
+	"default_hand": ["move", Vector2(2,2)],
+	"grab_hand": ["talk", Vector2(4,4)],
+	"treasure": ["secret", Vector2(9,9)],
+	"pickup": ["grab", Vector2(9,9)],
+	"forbidden": ["stop", Vector2(2,2)],
+	"inspect": ["look", Vector2(15,15)],
+	"door": ["door", Vector2(2,2)],
+}
 var textures := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 126
 	icon.centered = false
-	icon.offset = Vector2(-6,-4)
-	icon.scale = Vector2.ONE * 1.25
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(icon)
 	point = get_viewport().get_mouse_position()
 	_set_icon("default_hand")
@@ -46,8 +55,10 @@ func _process(_delta: float) -> void:
 	if control and (control.mouse_filter == Control.MOUSE_FILTER_STOP or is_instance_valid(Preferences.overlay)):
 		if control.has_method("pointer_kind"):
 			_set_icon(control.call("pointer_kind"))
+		elif control is BaseButton:
+			_set_icon("forbidden" if control.disabled else "grab_hand")
 		else:
-			_set_icon("grab_hand" if control is BaseButton and not control.disabled else "default_hand")
+			_set_icon("default_hand")
 		return
 	var scene := get_tree().current_scene
 	if scene and scene.has_method("cursor_at"):
@@ -60,8 +71,10 @@ func _set_icon(next: String) -> void:
 		return
 	kind = next
 	if not textures.has(kind):
-		textures[kind] = load("res://assets/art_han25d/cursors/"+kind+".png")
+		textures[kind] = load("res://assets/art_han25d/cursors/jade_%s.svg" % SHAPES[kind][0])
 	icon.texture = textures[kind]
+	icon.scale = Vector2.ONE * (40.0 / icon.texture.get_width())
+	icon.offset = -Vector2(SHAPES[kind][1]) / icon.scale
 
 # Painted bamboo bundle in the 250 x 196 scroll-table source, excluding the legs and stone.
 static func over_scroll(p: Vector2) -> bool:

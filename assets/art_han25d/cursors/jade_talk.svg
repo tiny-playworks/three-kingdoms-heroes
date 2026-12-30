@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 40 40">
+<defs>
+<linearGradient id="ivory" x1="0" x2=".45" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".53" stop-color="#fff1bd"/><stop offset="1" stop-color="#d4944a"/></linearGradient>
+<linearGradient id="jade" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#9af5ce"/><stop offset=".54" stop-color="#208279"/><stop offset="1" stop-color="#103435"/></linearGradient>
+</defs>
+<g stroke="#241516" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path fill="url(#ivory)" d="M20 30C15 29 11 26 6 24Q3 23 4 20Q5 18 9 19L13 20L3 7C.5 3.6 4 1 7 3L16 12Q17 8 21 11Q23 9 26 12Q29 11 30 15L31 21Z"/>
+<path stroke="#965428" stroke-width="1.5" fill="none" d="M16 12L19 16M21 11L24 15M26 12L27.5 14M13 20L16 22"/>
+<path stroke="white" stroke-width="1.7" d="M5 5L13 13"/><path fill="url(#jade)" d="M18 30Q21 23 30 18L38 25L27 38Z"/>
+<path fill="#ffcf69" stroke-width="1.4" d="M17 30Q21 22 30 17L33 20Q24 26 21 34Z"/>
+<path stroke="#ffe7a0" stroke-width="1.4" fill="none" d="M25 34L29 29L32 30L31 27L36 23"/>
+</g>
+</svg>

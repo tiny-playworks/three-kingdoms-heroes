@@ -1,13 +1,13 @@
 {
   "volumes": [
-    "行旅手册",
-    "征战指南",
-    "修习与行囊",
+    "操作指南",
     "人物传记",
-    "九州势力与地理",
-    "纪事",
-    "典籍与器物",
-    "名物与兵制"
+    "地理势力",
+    "历史事件",
+    "兵种与战斗",
+    "武学",
+    "装备武器",
+    "物品与典籍"
   ],
   "entries": {
     "move": {
@@ -31,7 +31,7 @@
     "find": {
       "volume": 0,
       "title": "寻物与拾取",
-      "body": "远处扫到可取的物件，手势会变。看准器物本身，别只看脚下。从远处点一下先走近。\n走到身旁，再点实物或按 {interact}。有的机关还得仔细读一读。取过的物件不会再报宝。",
+      "body": "远处扫到可取的物件，会显出星光和玉眼。看准器物本身，别只看脚下。从远处点一下先走近。\n走到身旁，指针变成拈取的手，再点实物或按 {interact}。有的机关还得仔细读一读。取过的物件不会再报宝。",
       "links": [
         "talk",
         "pack"
@@ -76,14 +76,14 @@
     "quests": {
       "volume": 0,
       "title": "任务与回访",
-      "body": "{journal} 查看当前、已完成与失败的事情，记录随见闻改变。能重试的错答不会直接记为失败。\n点「追踪此事」选一个目标，{track} 切换显示。回来看看原先的人与物，有些变化要隔一阵才看得见。问过的货价另记在行商志。",
+      "body": "{journal} 查看进行中、已完成与已失败的事情，记录随见闻改变。能重试的错答不会直接记为失败。\n点「追踪此事」选一个目标，{track} 切换显示。回来看看原先的人与物，有些变化要隔一阵才看得见。问过的货价另记在行商志。",
       "links": [
         "trade",
         "menu"
       ]
     },
     "turn": {
-      "volume": 1,
+      "volume": 4,
       "title": "时序与走格",
       "body": "上边的行列预告谁先动。轮到你时点亮格走过去，或用方向键选格、回车确认。点本人或右键打开竖排指令，走完还能出招。\n移动后在指令里撤回，可重新挑落脚点。每走一格增加 12 时序消耗。招式耗时与步数一并结算，越快的人越早再动。",
       "links": [
@@ -92,7 +92,7 @@
       ]
     },
     "target": {
-      "volume": 1,
+      "volume": 4,
       "title": "普攻、招式与范围",
       "body": "在攻击里选普攻或装好的招式，再点目标。普攻近身一格，不费内力。亮起的目标才可选，方向键能逐个切换。\n群招有些要点自己确认，援护选友军。无目标时可右键或 Esc 退回换招。取消会逐层退回。",
       "links": [
@@ -101,7 +101,7 @@
       ]
     },
     "states": {
-      "volume": 1,
+      "volume": 4,
       "title": "伤害与状态",
       "body": "招式威力、攻击与防御共同影响伤害，破甲能削弱防护。看准星旁的预计伤害和时序变化，再决定是否出手。\n减速拖慢下一次行动，震退会推后时序。火油桶被引燃时周围一格内敌我都可能受伤。",
       "links": [
@@ -110,7 +110,7 @@
       ]
     },
     "rest": {
-      "volume": 1,
+      "volume": 4,
       "title": "休息、待机与用药",
       "body": "休息耗时 118，恢复气血上限的 12%（至少 12 点）及 18 点内力，最多补至上限。待机只耗 58，不恢复。\n战中选道具给当前行动者用，花库存和行动时间。数字键用药、休息或待机会直接行动。",
       "links": [
@@ -119,7 +119,7 @@
       ]
     },
     "flee": {
-      "volume": 1,
+      "volume": 4,
       "title": "战局图与撤退",
       "body": "{map} 展开或收起战局小图。敌我、障碍和当前行动者各有记号。点图中格子可核对位置。\n演武和普通遭遇可在指令末项申请离场，二次确认才走。部分剧情战禁止撤退。战败可按结算页选择再战或返回重整。",
       "links": [
@@ -128,7 +128,7 @@
       ]
     },
     "result": {
-      "volume": 1,
+      "volume": 4,
       "title": "战后结算",
       "body": "战报中分清银两、经验与个人 JP。看每人的实得和余额，别把队友的点数算给自己。\n野外遭遇可反复历练，剧情谢礼只领一次。有的战斗结束后仍有伤势，动身前看一眼同行者的气血。",
       "links": [
@@ -137,7 +137,7 @@
       ]
     },
     "study": {
-      "volume": 2,
+      "volume": 5,
       "title": "经验与研习",
       "body": "EXP 用于提升等级，JP 由本人研习时花费。两者互不抵用。装备和心法带来的 JP 加成合计最多 35%。\n升阶要先学低阶。组合招式的前置要同一个人全部学过，已经卸下的也算。秘笈可能减费，师承和见闻也能打开新的研习机会。",
       "links": [
@@ -146,7 +146,7 @@
       ]
     },
     "chart": {
-      "volume": 2,
+      "volume": 5,
       "title": "武学星图",
       "body": "主角可兼修诸路，名将有兵器与门派限制，也能修通用身法、心法和守御。金色已学，青绿可学，灰蓝尚缺条件，暗红为人物受限。\n先看本门全名，箭头从前置指向后招。带“转至”的星点来自别门，点它可以追到根上。“全图”可看各系分布，指向星点看相邻连线。滚轮缩放，拖动移图。切换人物后核对姓名、兵器、等级与 JP。",
       "links": [
@@ -156,7 +156,7 @@
       "version": 2
     },
     "equip": {
-      "volume": 2,
+      "volume": 0,
       "title": "技能与穿戴",
       "body": "在星图点已学节点进行装配。主动三招，身法与心法各一。主动栏满时选一招换下。高阶招式学成后可自动替下已装低阶。\n从物品点兵甲可前往换装对比，也可直接在装备页选人。换兵器前先看招式是否要求持特定兵器，缺合适的兵器不能施展。",
       "links": [
@@ -165,7 +165,7 @@
       ]
     },
     "shortcuts": {
-      "volume": 2,
+      "volume": 0,
       "title": "数字快捷键",
       "body": "系统设置或星图中的「战斗快捷」可指定 1 至 9。选人、选数字，再点招式、物品或动作。可替换或清除。\n主动一至三跟随装配顺序。指定具体招式时，卸下后该键失效。攻击仍要确认目标。用药、休息和待机按下就会行动。",
       "links": [
@@ -174,7 +174,7 @@
       ]
     },
     "pack": {
-      "volume": 2,
+      "volume": 0,
       "title": "行囊与药物",
       "body": "物品按类别收纳。点开一件物品看用途，再选人服药或去换装。金疮药补气血，回气丸补内力。战中只能给行动者自己用药。\n信物和书卷常留作交谈之用。旅途中用过或转交的东西，读过的记录仍然保留。",
       "links": [
@@ -183,7 +183,7 @@
       ]
     },
     "trade": {
-      "volume": 2,
+      "volume": 0,
       "title": "买卖与行商志",
       "body": "向店家问货。散药按件购买，大宗特产要看当地库存。带着商货到别处问收价，可以逐份或整批卖。\n货价会受当地境况和同行者影响。任务页的跨城行商志记录听过的报价，留心上次报价与今天成交的差别。",
       "links": [
@@ -192,7 +192,7 @@
       ]
     },
     "person.xu_chu": {
-      "volume": 3,
+      "volume": 1,
       "title": "许褚",
       "body": "酒碗到了这位壮士手里，就成了推演进退的粮车。说到险处，他先问车上的人要往哪儿躲。",
       "links": [
@@ -204,7 +204,7 @@
       "discovery": "person.xu_chu"
     },
     "person.guojia": {
-      "volume": 3,
+      "volume": 1,
       "title": "郭嘉",
       "body": "旁人盯着印泥的颜色，他先问是谁急着让文书送到。",
       "links": [
@@ -216,7 +216,7 @@
       "discovery": "person.guojia"
     },
     "person.xunyu": {
-      "volume": 3,
+      "volume": 1,
       "title": "荀彧",
       "body": "他的案头摊着几本新旧簿册。一行误记，有人便要多走千里路。",
       "links": [
@@ -228,7 +228,7 @@
       "discovery": "person.xunyu"
     },
     "person.guanyu": {
-      "volume": 3,
+      "volume": 1,
       "title": "关羽",
       "body": "红面长须。听人讲旧日冤屈时，他常常半晌无言。",
       "links": [
@@ -240,7 +240,7 @@
       "discovery": "person.guanyu"
     },
     "person.zhaoyun": {
-      "volume": 3,
+      "volume": 1,
       "title": "赵云",
       "body": "银枪之外，行囊里还给别人留了地方。",
       "links": [
@@ -252,7 +252,7 @@
       "discovery": "person.zhaoyun"
     },
     "person.ganning": {
-      "volume": 3,
+      "volume": 1,
       "title": "甘宁",
       "body": "江上传言说得轻巧，落到船上，便要一袋袋把米重新数过。",
       "links": [
@@ -264,7 +264,7 @@
       "discovery": "person.ganning"
     },
     "person.lusu": {
-      "volume": 3,
+      "volume": 1,
       "title": "鲁肃",
       "body": "账上短的有时只是一笔船钱，岸上耽误的却是许多顿饭。",
       "links": [
@@ -276,7 +276,7 @@
       "discovery": "person.lusu"
     },
     "person.lumeng": {
-      "volume": 3,
+      "volume": 1,
       "title": "吕蒙",
       "body": "缠在袖里的书页有潮气。他遇到不懂的字，宁可多问一遍。",
       "links": [
@@ -288,7 +288,7 @@
       "discovery": "person.lumeng"
     },
     "person.lin_qingyun": {
-      "volume": 3,
+      "volume": 1,
       "title": "异乡旅人",
       "body": "从一座博物馆来到乱纪之中，身上还带着现代人的习惯。问路要靠乡里人，归途却连乡里人也没听说过。",
       "links": [
@@ -298,7 +298,7 @@
       "discovery": "person.lin_qingyun"
     },
     "person.nanhua": {
-      "volume": 3,
+      "volume": 1,
       "title": "南华道长",
       "body": "守着观星台的老人。他把陌生人当作客人，也把归乡的心愿看得很重。",
       "links": [
@@ -308,7 +308,7 @@
       "discovery": "person.nanhua"
     },
     "person.yuji": {
-      "volume": 3,
+      "volume": 1,
       "title": "于吉道长",
       "body": "他说起世道，目光却常常落在眼前人的伤处。",
       "links": [
@@ -318,7 +318,7 @@
       "discovery": "person.yuji"
     },
     "person.zuoci": {
-      "volume": 3,
+      "volume": 1,
       "title": "左慈道长",
       "body": "他在石台旁留了一根木桩。好勇也罢，谨慎也罢，试过才知道自己能走几步。",
       "links": [
@@ -328,7 +328,7 @@
       "discovery": "person.zuoci"
     },
     "person.elder_zhou": {
-      "volume": 3,
+      "volume": 1,
       "title": "周伯",
       "body": "镇里人习惯叫他周伯。饭点还没到，他已经在粮车旁把碗一只只摆好。",
       "links": [
@@ -338,7 +338,7 @@
       "discovery": "person.elder_zhou"
     },
     "person.drug_porter": {
-      "volume": 3,
+      "volume": 1,
       "title": "陆九",
       "body": "肩上有担子时，药铺门前再吵，他也能听出哪箱货在晃。",
       "links": [
@@ -348,7 +348,7 @@
       "discovery": "person.drug_porter"
     },
     "person.heer": {
-      "volume": 3,
+      "volume": 1,
       "title": "禾儿",
       "body": "赶车人，阿婆的儿子。离家时常觉得有一肚子话要写，见了纸笔却只想写一个字。",
       "links": [
@@ -362,7 +362,7 @@
       "discovery": "person.heer"
     },
     "person.refugee_woman": {
-      "volume": 3,
+      "volume": 1,
       "title": "流民阿婆",
       "body": "跟车走过半辈子，如今靠着墙根等消息。她认得赶车人的敲击声。",
       "links": [
@@ -372,7 +372,7 @@
       "discovery": "person.refugee_woman"
     },
     "person.courier_ashun": {
-      "volume": 3,
+      "volume": 1,
       "title": "阿顺",
       "body": "送信的驿卒。官道哪处能通，他听过的说法比路牌上写的多。",
       "links": [
@@ -382,7 +382,7 @@
       "discovery": "person.courier_ashun"
     },
     "person.watch_west": {
-      "volume": 3,
+      "volume": 1,
       "title": "杜衡",
       "body": "守更人记住的是夜路的声音。车轮过石缝，隔一条巷子也听得清。",
       "links": [
@@ -392,7 +392,7 @@
       "discovery": "person.watch_west"
     },
     "person.basket": {
-      "volume": 3,
+      "volume": 1,
       "title": "阿绫",
       "body": "送菜去酒肆的姑娘。为了让菘菜到灶前还脆着，她总给菜篮盖上一层湿布。",
       "links": [
@@ -402,7 +402,7 @@
       "discovery": "person.basket"
     },
     "person.potter": {
-      "volume": 3,
+      "volume": 1,
       "title": "缪伯",
       "body": "陶匠，家里的碗底常有弯月。他认得自家窑火，也认得那些年头更久的碗。",
       "links": [
@@ -412,7 +412,7 @@
       "discovery": "person.potter"
     },
     "person.potter_daughter": {
-      "volume": 3,
+      "volume": 1,
       "title": "缪小满",
       "body": "手指间总夹着一小块泥。一只粗碗到了她手里，常会多出半弯小月牙。",
       "links": [
@@ -422,7 +422,7 @@
       "discovery": "person.potter_daughter"
     },
     "person.loom": {
-      "volume": 3,
+      "volume": 1,
       "title": "桑娘",
       "body": "织户。晾线要防风，给人系家信又得顾着拆信人的手指。",
       "links": [
@@ -432,7 +432,7 @@
       "discovery": "person.loom"
     },
     "person.axle": {
-      "volume": 3,
+      "volume": 1,
       "title": "阎五",
       "body": "修车人把一块木头翻来覆去地看。他知道哪一面该刨，哪道痕该留下。",
       "links": [
@@ -442,7 +442,7 @@
       "discovery": "person.axle"
     },
     "person.mill": {
-      "volume": 3,
+      "volume": 1,
       "title": "满斗",
       "body": "粮行伙计，靠袋口的绳结认货。账房记在纸上的数，他一路都记在指头上。",
       "links": [
@@ -452,7 +452,7 @@
       "discovery": "person.mill"
     },
     "person.rope": {
-      "volume": 3,
+      "volume": 1,
       "title": "阿榆",
       "body": "捆货的绳子要经得住雨，也得让卸货人解得开。阿榆打结特意留一头短些。",
       "links": [
@@ -462,7 +462,7 @@
       "discovery": "person.rope"
     },
     "person.writer": {
-      "volume": 3,
+      "volume": 1,
       "title": "赵翁",
       "body": "替街坊代笔。有人求一封长信，有人只请他教一个字，两样都得等墨干。",
       "links": [
@@ -472,7 +472,7 @@
       "discovery": "person.writer"
     },
     "person.seeds": {
-      "volume": 3,
+      "volume": 1,
       "title": "荆嫂",
       "body": "挑出饱满的种子分成小包。能卖的摆在手边，留给自家田里的另收着。",
       "links": [
@@ -482,7 +482,7 @@
       "discovery": "person.seeds"
     },
     "person.apprentice": {
-      "volume": 3,
+      "volume": 1,
       "title": "陶青",
       "body": "采药人。大叶交铺子，碎叶带给娘。山里的季节就这样进了屋。",
       "links": [
@@ -492,7 +492,7 @@
       "discovery": "person.apprentice"
     },
     "person.weigher": {
-      "volume": 3,
+      "volume": 1,
       "title": "罗婆婆",
       "body": "收药多年，阴天眼力差些，便靠孙儿缝在袋口的线疙瘩分辨药材。",
       "links": [
@@ -502,7 +502,7 @@
       "discovery": "person.weigher"
     },
     "person.smith": {
-      "volume": 3,
+      "volume": 1,
       "title": "小石",
       "body": "铁铺伙计，出来招呼过路客人，心里还惦记着一炉车钉。",
       "links": [
@@ -512,7 +512,7 @@
       "discovery": "person.smith"
     },
     "person.watch_east": {
-      "volume": 3,
+      "volume": 1,
       "title": "何定",
       "body": "东头巡卒，守着通往南郊的路。有人问渡口，他总先看人身上带没带护具。",
       "links": [
@@ -522,7 +522,7 @@
       "discovery": "person.watch_east"
     },
     "person.porter": {
-      "volume": 3,
+      "volume": 1,
       "title": "庄七",
       "body": "跑南路的脚夫。药怕闷，鱼怕坏，哪一程该赶，问他便知。",
       "links": [
@@ -532,7 +532,7 @@
       "discovery": "person.porter"
     },
     "person.wash": {
-      "volume": 3,
+      "volume": 1,
       "title": "杏儿",
       "body": "日日浣衣，有一处墨迹却舍不得洗。那是孩子写下的头一个字。",
       "links": [
@@ -542,7 +542,7 @@
       "discovery": "person.wash"
     },
     "person.ferryman": {
-      "volume": 3,
+      "volume": 1,
       "title": "申叔",
       "body": "渡口老船户。河水有涨落，船家靠水吃饭，也要看岸上的人敢不敢走。",
       "links": [
@@ -552,7 +552,7 @@
       "discovery": "person.ferryman"
     },
     "person.herbalist": {
-      "volume": 3,
+      "volume": 1,
       "title": "兰姑",
       "body": "拣药时把细末另放，柜上缺什么药，问她往往比翻包袱快。",
       "links": [
@@ -562,7 +562,7 @@
       "discovery": "person.herbalist"
     },
     "person.merchant_chen": {
-      "volume": 3,
+      "volume": 1,
       "title": "陈货郎",
       "body": "守着百工药肆，也做南北货。药末的分量和货栈的收价，他分两本账记。\n陈货郎记得哪户人家买药只称半包。零头记在药账的空白处，翻到新一页，那些小字就留在旧页里。",
       "links": [
@@ -576,7 +576,7 @@
       "version": 2
     },
     "person.forge_master": {
-      "volume": 3,
+      "volume": 1,
       "title": "鲁师傅",
       "body": "炉前既有兵刃也有锄头。他喜欢把东西放上砧，掂量过再说好坏。",
       "links": [
@@ -586,7 +586,7 @@
       "discovery": "person.forge_master"
     },
     "person.forge_helper": {
-      "volume": 3,
+      "volume": 1,
       "title": "阿木",
       "body": "磨刀的年轻人，常停下给磨石洒水。他师父舍不得扔的旧刃，大多经他手。",
       "links": [
@@ -596,7 +596,7 @@
       "discovery": "person.forge_helper"
     },
     "person.liu_erniang": {
-      "volume": 3,
+      "volume": 1,
       "title": "柳二娘",
       "body": "醉月掌柜。问她堂里还有几桌客，她先数哪几人没动筷子。",
       "links": [
@@ -606,7 +606,7 @@
       "discovery": "person.liu_erniang"
     },
     "person.tea_runner": {
-      "volume": 3,
+      "volume": 1,
       "title": "喜子",
       "body": "跑堂的喜子在前桌与后厨间奔忙。人声盖过报菜声时，碗筷也能传话。",
       "links": [
@@ -616,7 +616,7 @@
       "discovery": "person.tea_runner"
     },
     "person.brewer": {
-      "volume": 3,
+      "volume": 1,
       "title": "顾翁",
       "body": "酒肆的酿酒人。桌上催得再急，酒坛里该等的日子也不能少。",
       "links": [
@@ -626,7 +626,7 @@
       "discovery": "person.brewer"
     },
     "person.cartman_shisheng": {
-      "volume": 3,
+      "volume": 1,
       "title": "石生",
       "body": "走惯坡道，车一歪便知道往哪侧压肩。满仓和他同领一段路。",
       "links": [
@@ -636,7 +636,7 @@
       "discovery": "person.cartman_shisheng"
     },
     "person.cartman_mancang": {
-      "volume": 3,
+      "volume": 1,
       "title": "满仓",
       "body": "赶粮车，爱叫同伴先走。轮到自己吃饭，常说锅底香。",
       "links": [
@@ -646,7 +646,7 @@
       "discovery": "person.cartman_mancang"
     },
     "person.cartman_tianqi": {
-      "volume": 3,
+      "volume": 1,
       "title": "田七",
       "body": "随车照看粮袋。绳子磨毛了，他就拿布条垫在绳下。",
       "links": [
@@ -656,7 +656,7 @@
       "discovery": "person.cartman_tianqi"
     },
     "person.cartman_alu": {
-      "volume": 3,
+      "volume": 1,
       "title": "阿禄",
       "body": "年纪不大，认车却准。哪根辕木松了，他摸一把就知道。",
       "links": [
@@ -666,7 +666,7 @@
       "discovery": "person.cartman_alu"
     },
     "person.tiezhua_xiong": {
-      "volume": 3,
+      "volume": 1,
       "title": "铁爪熊",
       "body": "渡口拦车的人，声称收的是过路钱。赶车人眼里，那是全镇等着下锅的米。",
       "links": [
@@ -676,7 +676,7 @@
       "discovery": "person.tiezhua_xiong"
     },
     "place.cloud_valley_observatory": {
-      "volume": 4,
+      "volume": 2,
       "title": "云谷观星台",
       "body": "三隐士守着山中石台，浑仪残环指向天空。云谷及星枢故事均为本作虚构。",
       "links": [
@@ -686,7 +686,7 @@
       "discovery": "place.cloud_valley_observatory"
     },
     "place.huaiyin_town": {
-      "volume": 4,
+      "volume": 2,
       "title": "槐荫镇",
       "body": "本作虚构的汝南小镇。车马从街心走，巷里有泥窑和灶火。顺着货担来去的方向，能看见镇民怎样把一天的生计串起来。",
       "links": [
@@ -697,7 +697,7 @@
       "discovery": "place.huaiyin_town"
     },
     "place.huaiyin_potter_yard": {
-      "volume": 4,
+      "volume": 2,
       "title": "缪家陶院",
       "body": "临街的陶家院子里，晾架离地一臂高。新坯要避碰，常用的碗也能在这里晒到太阳。",
       "links": [
@@ -707,7 +707,7 @@
       "discovery": "place.huaiyin_potter_yard"
     },
     "place.huaiyin_potter_house": {
-      "volume": 4,
+      "volume": 2,
       "title": "缪家正屋",
       "body": "门槛里是另一种尺度。桌上的筷子、墙边的草席，都比户册更能说明这家人怎样过日子。",
       "links": [
@@ -717,7 +717,7 @@
       "discovery": "place.huaiyin_potter_house"
     },
     "place.huaiyin_forge_interior": {
-      "volume": 4,
+      "volume": 2,
       "title": "鲁记铁铺",
       "body": "炉火照着磨石。附近农户和过路行人都来这里，兵器与车具共用一方铁砧。",
       "links": [
@@ -727,7 +727,7 @@
       "discovery": "place.huaiyin_forge_interior"
     },
     "place.huaiyin_shop_interior": {
-      "volume": 4,
+      "volume": 2,
       "title": "百工药肆",
       "body": "前柜称散药，后头收大宗南北货。药碾再重，也压不住铺子里的谈价声。",
       "links": [
@@ -737,7 +737,7 @@
       "discovery": "place.huaiyin_shop_interior"
     },
     "place.zuiyue_tavern": {
-      "volume": 4,
+      "volume": 2,
       "title": "醉月酒肆",
       "body": "酒幌底下常有赶夜路的人。掌柜给人添一副碗筷，也给路上来的消息留个位子。",
       "links": [
@@ -747,7 +747,7 @@
       "discovery": "place.zuiyue_tavern"
     },
     "place.zuiyue_guestroom": {
-      "volume": 4,
+      "volume": 2,
       "title": "醉月客房",
       "body": "楼下酒气与人声到了楼上渐渐散去。出门在外，清水一盆、干铺一张，便能安睡。",
       "links": [
@@ -757,7 +757,7 @@
       "discovery": "place.zuiyue_guestroom"
     },
     "place.gudu_ford": {
-      "volume": 4,
+      "volume": 2,
       "title": "古渡枯林",
       "body": "槐荫南面的河岸。木棚留着船户的旧痕，深辙绕过坡脚。河水不断换道，车马只能沿实地走。",
       "links": [
@@ -767,7 +767,7 @@
       "discovery": "place.gudu_ford"
     },
     "place.xuchang_main_street": {
-      "volume": 4,
+      "volume": 2,
       "title": "许昌街市",
       "body": "本作中的街巷汇聚卖书人、官吏与等粮的百姓。",
       "links": [
@@ -778,7 +778,7 @@
       "discovery": "place.xuchang_main_street"
     },
     "place.nanyang_main_street": {
-      "volume": 4,
+      "volume": 2,
       "title": "南阳宛城",
       "body": "本作以茶摊、驿路串起宛城过客的见闻。",
       "links": [
@@ -788,7 +788,7 @@
       "discovery": "place.nanyang_main_street"
     },
     "place.chaisang_main_street": {
-      "volume": 4,
+      "volume": 2,
       "title": "柴桑江口",
       "body": "本作江边集市，南来北往的船货在这里换手。",
       "links": [
@@ -798,7 +798,7 @@
       "discovery": "place.chaisang_main_street"
     },
     "rift": {
-      "volume": 4,
+      "volume": 2,
       "title": "乱纪与归途",
       "body": "在这段旅程里，人和物可能从不同年月来到同一处。过去的事迹留在史书中，眼前的抉择只属于这段旅程。",
       "links": [
@@ -808,7 +808,7 @@
       "discovery": "place.cloud_valley_observatory"
     },
     "lands": {
-      "volume": 4,
+      "volume": 2,
       "title": "汉末各方",
       "body": "旅途中提到的魏、蜀、吴用来梳理人物渊源。初次相见时，各人仍有各人的牵挂和立场。",
       "links": [
@@ -821,7 +821,7 @@
       "discovery": "item.armillary_shard"
     },
     "guandu": {
-      "volume": 5,
+      "volume": 3,
       "title": "官渡之战",
       "body": "书里记的是军队的进退。回头看一眼，车夫、运粮人和守仓人也都在这场战事里。",
       "links": [
@@ -833,7 +833,7 @@
       "discovery": "person.elder_zhou"
     },
     "chibi": {
-      "volume": 5,
+      "volume": 3,
       "title": "赤壁之战",
       "body": "江面上的风、水和病痛，也会改变人的选择。史书记载的这一战与旅程中的渡口遭遇各有来由。",
       "links": [
@@ -845,8 +845,8 @@
       "discovery": "place.gudu_ford"
     },
     "ford_memory": {
-      "volume": 5,
-      "title": "槐荫归车",
+      "volume": 3,
+      "title": "槐荫归车（本作）",
       "body": "五人把车从渡口赶回镇上。锅里的饭凉了又热，这一次，碗旁终于坐满了人。",
       "links": [
         "place.gudu_ford",
@@ -856,7 +856,7 @@
       "discovery": "ford_memory"
     },
     "grain": {
-      "volume": 7,
+      "volume": 4,
       "title": "辎重与粮道",
       "body": "军粮到了谁的车上、路上如何保全，都关乎沿路百姓。本作中的粮车也牵着一家一户的生计。",
       "links": [
@@ -868,7 +868,7 @@
       "discovery": "person.elder_zhou"
     },
     "river": {
-      "volume": 7,
+      "volume": 4,
       "title": "舟师",
       "body": "水面看似开阔，大船转舵、靠岸装卸都得留出地方。",
       "links": [
@@ -879,7 +879,7 @@
       "discovery": "place.gudu_ford"
     },
     "troops": {
-      "volume": 7,
+      "volume": 4,
       "title": "刀手、盾兵与弓手",
       "body": "刀手近前争先，盾兵重在护身，弓手能从远处发箭。这是战棋中的分工。临阵看实际射程、站位和顺序。",
       "links": [
@@ -889,7 +889,7 @@
       "discovery": "troops"
     },
     "jp": {
-      "volume": 7,
+      "volume": 5,
       "title": "武学点数 · JP",
       "body": "一场仗，各人学到的东西不同。JP 用来记录每个人可投入武学的心得，花掉它不会降低人物等级。",
       "links": [
@@ -898,7 +898,7 @@
       ]
     },
     "order": {
-      "volume": 7,
+      "volume": 4,
       "title": "时序",
       "body": "行动条把敌我安排在同一条时间线上。两人同走一步，脚程不同，下一次轮到他们的时间也会不同。",
       "links": [
@@ -907,7 +907,7 @@
       ]
     },
     "person.bookseller_zhou": {
-      "volume": 3,
+      "volume": 1,
       "title": "周文",
       "body": "许昌文渊书肆的掌柜。接过旧卷，先看落款，再把纸斜过来对着窗。读书人来问篇章，他更爱听人讲书在路上经过了谁的手。\n铺里也卖伤药。周文说，常走远路的客人，书箱最底下多半留了个空角。",
       "links": [
@@ -919,7 +919,7 @@
       "discovery": "person.bookseller_zhou"
     },
     "place.xuchang_bookshop_interior": {
-      "volume": 4,
+      "volume": 2,
       "title": "文渊书肆",
       "body": "许昌街上的书铺，案上常摊着印谱。有人来请教兵书，也有人捏着一角旧纸，想知道上头的字还能不能作数。",
       "links": [
@@ -959,7 +959,7 @@
     "aged_herbal_wine": [
       "",
       "",
-      "坛口封着旧泥，酒里有一股药香。它是交谈中的信物，不能当作伤药服用。"
+      "坛口封着旧泥，酒里有一股药香。柳二娘托带的药酒，可用于交涉，不能在行囊里当伤药喝。"
     ],
     "sima_yi_sealed_note": [
       "",
@@ -979,27 +979,27 @@
     "forge_bow": [
       "",
       "",
-      "弓把缠了两层旧皮，外层磨得发亮。挽弓时，手掌恰好压住接缝。\n普通攻击仍只能近身。远射要研习箭术、装入主动栏，出手时仍须持弓。换回剑后，学过的箭术会保留。"
+      "弓把缠了两层旧皮，外层磨得发亮。挽弓时，手掌恰好压住接缝。"
     ],
     "forge_saber": [
       "",
       "",
-      "红绦从刀首的铜环里穿了两遍。走夜路只需摸一摸结头，便知道刀柄朝哪边。\n近身刀招可借刀势削弱护甲的阻挡。穿戴后在刀法一脉研习。"
+      "红绦从刀首的铜环里穿了两遍。走夜路只需摸一摸结头，便知道刀柄朝哪边。"
     ],
     "forge_spear": [
       "",
       "",
-      "枪杆留了一段没上漆的白木，握久了，掌心会把它磨成蜜色。\n长枪的隔格之利在枪招上。普通攻击仍要近身，出手前可从目标格核对距离。"
+      "枪杆留了一段没上漆的白木，握久了，掌心会把它磨成蜜色。"
     ],
     "forge_hammer": [
       "",
       "",
-      "铁铺的学徒管这柄锤叫小砧台。抡出去容易，要在一击之后稳住脚，比举起来费力得多。\n锤招能把对手的下一次行动推后，出招前也要看自己的时序。"
+      "铁铺的学徒管这柄锤叫小砧台。抡出去容易，要在一击之后稳住脚，比举起来费力得多。"
     ],
     "qingfeng_blade": [
       "",
       "",
-      "初行时随身的剑。鞘口有一道细痕，每次收剑，护手都落在同一处。\n换上别的兵器，它就回到行囊。重新佩剑便能施展原先装好的剑招。"
+      "初行时随身的剑。鞘口有一道细痕，每次收剑，护手都落在同一处。"
     ],
     "jinggang_sword": [
       "",
@@ -1153,7 +1153,8 @@
       "shortcuts"
     ],
     "salt_ledger": [
-      "person.merchant_chen"
+      "person.merchant_chen",
+      "person.drug_porter"
     ],
     "aged_herbal_wine": [
       "person.liu_erniang"
@@ -1161,6 +1162,39 @@
     "perilla_seed": [
       "person.seeds",
       "person.weigher"
+    ],
+    "qingfeng_blade": [
+      "chart"
+    ],
+    "bronze_hammer": [
+      "person.xu_chu"
+    ],
+    "qinglong_guandao": [
+      "person.guanyu"
+    ],
+    "jinfan_saber": [
+      "person.ganning"
+    ],
+    "linhuai_scroll_staff": [
+      "person.lusu"
+    ],
+    "changshan_silver_spear": [
+      "person.zhaoyun"
+    ],
+    "baiyi_scholar_blade": [
+      "person.lumeng"
+    ],
+    "yuzhou_ivory_tablet": [
+      "person.xunyu"
+    ],
+    "yushan_bamboo_fan": [
+      "person.guojia"
+    ],
+    "book_liutao_notes": [
+      "person.lumeng"
+    ],
+    "book_river_tides": [
+      "river"
     ]
   },
   "journey_notes": {
@@ -1196,6 +1230,16 @@
     "axle_return": {
       "home": {
         "person.axle": "新辕留下了五道刻痕。阎五把旧木截成车楔，给车队带上了。"
+      }
+    },
+    "potter_stamp": {
+      "shared": {
+        "person.potter_daughter": "新窑的碗底有了两道印，修坯案也替人封药了。",
+        "person.potter": "他把客人往院里让，叫闺女一声缪师傅。"
+      },
+      "single": {
+        "person.potter_daughter": "她削掉新印，工钱还搁在窗下。",
+        "person.potter": "这一窑保住了买卖，却没等到闺女喊一声爹。"
       }
     }
   }

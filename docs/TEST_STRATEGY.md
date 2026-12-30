@@ -1,5 +1,19 @@
 # 验收方式与历史验证记录
 
+## R58 晚间 · 两条样板与初遇专项
+
+在 PowerShell 项目根目录启动独立进程，以下环境变量只改该进程。测试场景拒绝非隔离目录或无图形运行。日志与截图留在 .godot/r58-tales，不提交。
+
+```powershell
+$h = Join-Path (Get-Location) '.godot/r58-tales'
+New-Item -ItemType Directory -Force -Path $h | Out-Null
+$env:APPDATA = $env:LOCALAPPDATA = $env:TEMP = $env:TMP = $h
+$godot = 'F:/godot/Godot_v4.8-stable_win64_console.exe'
+& $godot --path . --audio-driver Dummy --position "-3200,0" --resolution 1280x720 --fixed-fps 30 --disable-vsync --max-fps 240 --quit-after 20000 --log-file "$h/verify.log" res://tests/e2e_r58_tales.tscn -- --r58-tales --verify *> "$h/verify.out"
+```
+
+末尾 --verify 为完整和平线含暂退复谈。替换为 --fight 走战斗与失败，--favor 检查留座，--origins 定向切已有场景查三人见证。另可换为 --pause 在默认和平线西侧中止，下一进程改用 --resume 继续。分开命名日志。看 TALES PASS 对应分支与退出错误，--pause 只看 MIDPOINT。实测范围和阻断记录见[晚间交付](R58_TALES_DELIVERY.md)。历史测试沿用对应时期的输入约定，不据此宣称整库回归。
+
 ## R58 清晨 · 隔离续测
 
 在项目根将 APPDATA、LOCALAPPDATA、TEMP、TMP 指向新建的项目内 .godot/r58-dawn，Godot 4.8 使用 `--audio-driver Dummy --resolution 1280x720 --fixed-fps 30 --disable-vsync --max-fps 240 --quit-after 18000 res://tests/e2e_r58_dawn.tscn -- --r58-dawn`。不要带旧版 --r58-isolated。独立 --direct 检查官道直赴古渡与书肆，暗雷绕行可能失败。主线追加 --delivery --save-tags --pause-west，退出后去掉 --pause-west，追加 --resume。仅使用测试档继续和客观读数。5、6 根据自然消耗触发，逐条核对输出，ROUTE PASS 不等于二者均触发。详见 [R58](R58_HUAIYIN.md)。

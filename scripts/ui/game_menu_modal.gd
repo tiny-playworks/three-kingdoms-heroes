@@ -1336,9 +1336,9 @@ func _build_journal_page() -> void:
 	_body_host.add_child(sub_hb)
 
 	for st in [
-		{"id":"current","label":"当前任务"},
+		{"id":"current","label":"进行中"},
 		{"id":"done","label":"已完成"},
-		{"id":"failed","label":"失败"},
+		{"id":"failed","label":"已失败"},
 		{"id": "trade", "label": "跨城行商志"}
 	]:
 		var sid := String(st["id"])

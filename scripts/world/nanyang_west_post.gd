@@ -9,6 +9,7 @@ extends ExplorationScene
 # Post-resolution: Guan Yu joins as Shu's first vanguard hero (without triggering Zhuge Liang senior stage!),
 # and West Post Innkeeper opens free rest + Shu-themed supply shop (selling 【春秋竹简】)!
 
+const Origins := preload("res://scripts/world/hero_origins.gd")
 const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
 const SCROLL_DESK := Vector2(1255, 566)
 
@@ -99,15 +100,15 @@ func _refresh_post_visuals() -> void:
 	if _scroll_hint:
 		_scroll_hint.text = NanyangScroll.desk_hint()
 	if _npc_guanyu:
-		_npc_guanyu.visible = not recruited
+		_npc_guanyu.visible = not recruited and Origins.shown("guanyu")
 		if _npc_guanyu.visible:
 			_npc_guanyu.set_bubble("！解良亡命")
 	if _npc_pursuer:
 		_npc_pursuer.visible = not resolved and not bool(GameState.world_flags.get("nanyang_pursuit_cleared", false))
 		if _npc_pursuer.visible:
-			_npc_pursuer.set_bubble("合围拿人")
+			_npc_pursuer.set_bubble("合围拿人" if Origins.shown("guanyu") else "解良追令")
 	if _npc_zhaoyun:
-		_npc_zhaoyun.visible = not zy_recruited
+		_npc_zhaoyun.visible = not zy_recruited and Origins.shown("zhaoyun")
 		if _npc_zhaoyun.visible:
 			_npc_zhaoyun.set_bubble("！博望两难")
 	if _npc_bowang_refugee:
@@ -134,13 +135,15 @@ func _trigger_interact(id: String) -> void:
 		"guanyu":
 			_talk_guanyu()
 		"hedong_pursuer_cap":
-			_talk_pursuer()
+			if not Origins.recall(dialogue,"guanyu",_refresh_post_visuals):
+				_talk_pursuer()
 		"west_post_keeper":
 			_talk_innkeeper()
 		"zhaoyun":
 			_talk_zhaoyun()
 		"bowang_refugee":
-			_talk_bowang_refugee()
+			if not Origins.recall(dialogue,"zhaoyun",_refresh_post_visuals):
+				_talk_bowang_refugee()
 
 func _can_resolve_by_petition() -> bool:
 	return GameState.has_item("xieliang_petition") and (GameState.benevolence >= 14 or GameState.wisdom >= 16)
@@ -194,11 +197,11 @@ func _talk_innkeeper() -> void:
 	if not bool(GameState.world_flags.get("nanyang_guanyu_resolved", false)):
 		var pre_choices: Array = []
 		if need_smoke:
-			pre_choices.append({"id": "take_bowang_smoke", "label": "【筹备智计】讨一束「干艾烟束」（可在博望坡助赵云声东击西全救难民与密使）", "style": "jade"})
+			pre_choices.append({"id": "take_bowang_smoke", "label": "【筹备智计】讨一束「干艾烟束」（博望道上可用来引开追兵）", "style": "jade"})
 		pre_choices.append({"id": "gy_leave", "label": "多谢掌柜提醒，我去瞧瞧"})
 		dialogue.start_dialogue([{
 			"speaker": "古驿老掌柜", "title": "宛西古驿", "portrait": p_k,
-			"text": "唉呀，东头有河东追兵围着关壮士，西北博望坡口又有黑衣游骑夹击流民和报信密使，亏得一位白袍银枪的常山青年挡在路口！小店柴房里倒存着防潮熏蚊的【干艾烟束】，若要施计引敌尽管拿去！" + k_echo,
+			"text": "唉呀，问海捕令，去问河东校尉。打听博望道的兵祸，就问西边的流民阿嫂。小店柴房里倒存着防潮熏蚊的【干艾烟束】，若要施计引敌尽管拿去！" + k_echo,
 			"choices": pre_choices
 		}])
 		return

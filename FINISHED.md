@@ -1,5 +1,13 @@
 # FINISHED · 交付台账
 
+## 2026-12-30 晚 · R58 槐荫后续样板
+
+[本轮交付与本机证据](docs/R58_TALES_DELIVERY.md)对应[五阶段计划](docs/MUSE_HUAIYIN_EXECUTION_PLAN_20261230.md)的阶段一和二、三局部。完成陶院合印、独印与人情说服，古渡机关、议和及强攻分流，保留救援、涨水、一次复命和回访。七枚原创透明指针已接入，任务日志按状态，[百科主卷对照](docs/R58_CODEX_AUDIT.md)随附。[三段旧影与名将去处](docs/narrative/HERO_ORIGINS_R58.md)区分首幕与真实任务地，无新城。
+
+Godot 4.8 图形隔离档 verify1、fight1、favor1、origins2 分别走通议和、战斗、说情、人物初识专项，peace4 中途保存接 peace5 冷启动继续。shipcheck 导入返回 0。未验证所有旧进度、全人物招募和最终观感。玩家初评 50/100 未通过，未开 R59。
+
+### 较早记录
+
 - 07:54 清晨版 a246395 已做第二次只读复审（不升 R）：核实换装、射击、读档与救援状态证据，记录仍需修整的接触姿态和未验证项，非玩家验收。见 [R58 独立复审](docs/R58_INDEPENDENT_REVIEW.md)。
 
 - **2026-12-30 清晨 · R58 续作**　[实装和证据](docs/R58_HUAIYIN.md)。Godot 4.8 隔离新档从标题启程，酒肆检查点续测换弓、键 5/7/9、古渡胜利和西侧救援。重开继续至发车、复访、换枪刀锤剑。route2.out 的 MIDPOINT PASS 和 route3.out 的 RESUME / RETURN / ROUTE PASS 已核。另档直赴古渡未泄名。6 键与低内力、周文查阅闭环未通过验收，未计新轮。

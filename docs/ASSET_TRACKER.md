@@ -1,5 +1,11 @@
 # 《三国群侠录：乱纪寻英》逐项美术与音视频素材状态表（Asset Tracker）
 
+## R58 晚间 · 已接入，待玩家视觉验收
+
+- assets/art_han25d/cursors/jade_*.svg 共七张原创透明矢量及 Godot 导入记录。黑褐轮廓、暖白手指、青玉袖口、朱色禁标。160 像素源图按 40 逻辑像素渲染。移动、门和禁用以箭尖 (2,2) 接触，交谈用指尖 (4,4)，远处发现用星芒 (9,9)，拈取或拖拽用手指 (9,9)，察看用镜心 (15,15)。旧 PNG 只留对比。沿用项目实况记录，[同期攻略](https://gl.ali213.net/html/2002/4328.html)与[《博德之门》手册](https://dosdays.co.uk/media/games/baldur/BG_Manual.pdf#page=9)用于辨认动作语义。原版指针尺寸和热点未核，无原版贴图。
+- .godot/r58-tales/verify_pointers.webp 在槐荫镇实景叠排，上旧下新。七个热点取样非透明，verify_bamboo_far、near、spent 和 verify_book6 分别看实物与菜单。未覆盖系统缩放、高分屏、玩家视距。
+- assets/art_han25d/props/ford_snare.svg 原创铜铃与绳，接入古渡车辙。塞铃后侧倒，响铃收走。已有实景静态证据，缺动作帧。旧影复用现有肖像，未补城镇背景。木楔仍见人手悬空，周文独立美术与既有武器缺向未补。
+
 ## R58 清晨增量 · 2026-12-30
 
 原生 Codex ImageGen 编辑，19 张透明候选源及[提示词](../art_reference/r58_dawn/PROMPTS.md)，离线切片见 tools/import_r58_dawn.gd。按格筛选、固定鞋底、保留透明，未程序镜像。运行时使用 assets/art_han25d/manifest.json 的 weapon_atlases 及 ford_* 道具，源图不入游戏。未调用外部收费 API。

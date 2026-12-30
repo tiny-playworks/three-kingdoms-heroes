@@ -2,6 +2,7 @@ extends "res://scripts/world/huaiyin_scene.gd"
 
 # Source coordinates on the ungridded riverbank. Collision follows the bank,
 # the two fence openings and the planks, independently of combat cells.
+const Snare := preload("res://scripts/world/ford_snare.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 # Logical points are at half-resolution for a 2560x1440 exploration canvas.
 const TOWN := Vector2(246, 174)
@@ -15,6 +16,7 @@ const CARTMEN := [
 	["tianqi", "田七", Vector2(848, 340), "_v2"],
 	["alu", "阿禄", Vector2(870, 400), ""]
 ]
+var _trap: Sprite2D
 var _xu: CharacterActor
 var _cartmen: Array[CharacterActor] = []
 var _cart: Sprite2D
@@ -73,14 +75,22 @@ func _build_scene() -> void:
 		Vector2(212,222),Vector2(187,195),Vector2(158,174)])
 	# Intact northern pier connected to the dirt approach, not the broken SE span.
 	_floor([Vector2(750,270),Vector2(798,237),Vector2(855,205),Vector2(920,174),
-		Vector2(983,211),Vector2(923,261),Vector2(873,284),Vector2(822,287),Vector2(797,306)])
+		Vector2(983,211),Vector2(923,261),Vector2(873,284),Vector2(841,287),Vector2(820,327),Vector2(767,321),Vector2(750,286)])
 	_block([Vector2(218,426),Vector2(303,363),Vector2(462,367),Vector2(524,402),
 		Vector2(560,452),Vector2(503,490),Vector2(418,523),Vector2(298,497)])
 	_exit("town", "回槐荫镇", Vector2(218,142))
 	_exit("road", "中原官道", Vector2(167,692))
 	_spot("hut", "渡口木棚", Vector2(508,289))
 	_spot("tracks", "绕坡的车辙", Vector2(600,400))
+	if GameState.quest_stage < 3:
+		_trap = Sprite2D.new()
+		_trap.texture = preload("res://assets/art_han25d/props/ford_snare.svg")
+		_trap.scale = Vector2.ONE * 0.38
+		_trap.position = Vector2(1200,800)
+		ground_layer.add_child(_trap)
+		_show_snare()
 	_spot("pier", "旧渡泊船", Vector2(854,254))
+	interactables.back().approach = Vector2(1656,540)
 	var pending: bool = GameState.world_flags.get("ford_rescue_pending", false)
 	if GameState.quest_stage < 3 or pending:
 		_cart_floor = PackedVector2Array([Vector2(1418,759),Vector2(1576,672),
@@ -146,9 +156,15 @@ func _spawn_player() -> void:
 	if f.get("ford_rescue_pending",false) and not f.get("ford_greeted",false):
 		f.ford_greeted = true
 		GameState.met("heer")
-		dialogue.start_dialogue([
+		var greeting := []
+		if f.get("ford_peace",false):
+			greeting.append({"speaker":"林中弓手","text":"药酒我拿了。绳头就在车底下。熊哥，把刀留下，咱们走。"})
+			if f.get("bowl_tags","") == "lost":
+				greeting.append(DialogueBox.player_line("一股浑水掠过棚脚，木签转眼便不见了。"))
+		greeting.append_array([
 			{"speaker":"赶车人 · 禾儿","text":"绳子都割开了。我叫禾儿，赶头车的。西边满仓扭了脚，东边车套又脱了，大家都在等。"},
 			DialogueBox.player_line("我去两头照看。等人齐了，咱们再发车。")])
+		dialogue.start_dialogue(greeting)
 
 func _pair(id: String) -> void:
 	var west := id in ["cartman_mancang","cartman_shisheng"]
@@ -217,19 +233,30 @@ func _on_portal_entered(id: String) -> void:
 		GameState.player_dir = "SW"
 		SceneRouter.go_to("overworld_map", WorldRegistry.gate_return("gudu_battle"))
 
+func _show_snare() -> void:
+	if not is_instance_valid(_trap):
+		return
+	match GameState.world_flags.get("ford_bell",""):
+		"rang":
+			_trap.hide()
+		"quiet":
+			_trap.rotation = 0.32
+			_trap.modulate = Color("aa9376")
+			_trap.position = Vector2(1176,819)
+
 func _trigger_interact(id: String) -> void:
 	var safe := GameState.quest_stage >= 3
+	if not safe:
+		var evidence := Snare.examine(id)
+		if not evidence.is_empty():
+			dialogue.start_dialogue(evidence)
+			return
 	if safe and id.begins_with("cartman_"):
 		_pair(id)
 		return
-	if id.begins_with("cartman_"):
-		for actor in _cartmen:
-			if actor.actor_id == id:
-				dialogue.start_dialogue([{"speaker": actor.display_name, "text": "再等片刻，我们随禾儿一道回镇。" if safe else "绳索勒得紧，他们不许我们碰粮车，先想法子引开铁爪熊。"}])
-				return
 	match id:
 		"tracks":
-			var sign := "回镇的辙印很深，粮食一袋没少。" if safe else "满载的车在这里急转了弯，往东北的水边去了。"
+			var sign := "回镇的辙印很深，粮食一袋没少。"
 			if GameState.world_flags.get("ford_rescue_pending",false):
 				sign = "车还停在坡上。新压出来的车辙有半指深。"
 			dialogue.start_dialogue([DialogueBox.player_line(sign)])
@@ -269,14 +296,29 @@ func _trigger_interact(id: String) -> void:
 			else:
 				lines.append(DialogueBox.player_line("五个人都在。那弓手盯着车辕，得先把他引开。实在拼不过，先退到坡后。"))
 			if GameState.world_flags.get("bowl_tags","") == "asked":
-				lines.append(DialogueBox.player_line("水已漫到棚下，现在开战就来不及取木签了。"))
-			var plan := "喊话离间弓手" if GameState.route_choice == "diplomacy" and GameState.has_hero("xu_chu") else "冲向车辕，掩护五人"
+				lines.append(DialogueBox.player_line("水已漫到棚下，现在救人就来不及取木签了。"))
+			var plan := "喊话离间弓手 · 开战" if GameState.route_choice == "diplomacy" and GameState.has_hero("xu_chu") else "冲向车辕，掩护五人 · 开战"
 			lines.append({"speaker":"{player_name}", "text":"他们等着这车粮救命。", "choices":[
 				{"id":"rescue", "label":plan + ("（不可撤退）" if GameState.has_hero("xu_chu") else "（可撤退）")},
 				{"id":"ford_leave","label":"先退开整备"}]})
+			if Snare.available():
+				lines.back().choices.push_front({"id":"snare_talk","label":"绕到树后，问弓手那船怎么开"})
+			elif not GameState.world_flags.has("ford_bell"):
+				lines.back().text += " 他一面喊价，一面用脚跟踩着通往坡下车辙的绳。"
 			dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(id: String) -> void:
+	if id.begins_with("snare_"):
+		if id == "snare_terms" and Snare.release():
+			GameState.player_pos = RETURN * 2
+			GameState.save_story_checkpoint()
+			SceneRouter.go_to("gudu_ford",RETURN * 2)
+		else:
+			var answer := Snare.respond(id)
+			_show_snare()
+			if not answer.is_empty():
+				dialogue.start_dialogue(answer)
+		return
 	var f := GameState.world_flags
 	if f.get("ford_rescue_pending",false):
 		if id == "send_home" and f.has("ford_west") and f.has("ford_east"):

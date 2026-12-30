@@ -1,5 +1,7 @@
 extends ExplorationScene
 
+const Origins := preload("res://scripts/world/hero_origins.gd")
+
 # First Core City: Xuchang (许昌 / 许县) — Zhuque Avenue (朱雀大街)
 # Open-world accessible immediately (NO prerequisite lock!).
 # Features 3-scene city network (Zhuque Avenue <-> Wenyuan Bookshop Interior <-> West Granary Courtyard),
@@ -138,7 +140,7 @@ func _refresh_xuchang_visuals() -> void:
 				_npc_guojia.set_bubble("？假军令案")
 
 	if _npc_xunyu:
-		_npc_xunyu.visible = not xy_recruited
+		_npc_xunyu.visible = not xy_recruited and Origins.shown("xunyu")
 		if not xy_recruited:
 			if xy_resolved or xy_won or (GameState.has_item("runan_land_counterfoil") and GameState.has_item("cui_forged_deed_note")):
 				_npc_xunyu.set_bubble("！屯田定策")
@@ -155,7 +157,7 @@ func _refresh_xuchang_visuals() -> void:
 			elif xy_started:
 				_npc_cui.set_bubble("？查验私契")
 			else:
-				_npc_cui.set_bubble("世家催田")
+				_npc_cui.set_bubble("田契疑云")
 
 	if _npc_clerk and _npc_clerk.visible:
 		_npc_clerk.set_bubble("？对质" if _count_clues() >= 2 else "斥民封仓")
@@ -204,7 +206,8 @@ func _trigger_interact(id: String) -> void:
 		"xunyu":
 			_talk_xunyu()
 		"cui_steward":
-			_talk_cui_steward()
+			if not Origins.recall(dialogue,"xunyu",_refresh_xuchang_visuals):
+				_talk_cui_steward()
 		"xuchang_clerk":
 			_talk_clerk()
 		"xuchang_refugee":
@@ -372,11 +375,11 @@ func _talk_courier() -> void:
 	elif resolved and xy_done:
 		txt += "假军令囤粮案与屯田黄册错籍案双双平息，如今许昌城里人人称颂{player_name}少侠与荀、郭二位先生！若槐荫镇的许壮士也已同行，听闻河内司马氏近日正向许昌打听豫州三英动向呢。"
 	elif resolved:
-		txt += "假军令案破获后集市热闹不少，不过官署前那位尚书郎荀彧先生近日正为「屯田黄册错籍」与崔氏豪强僵持不下，少侠不妨去瞧瞧。"
+		txt += "假军令案破获后集市热闹不少，不过官署前那位崔家管事手里有张可疑的田契，先问问他吧。"
 	elif xy_done:
 		txt += "多亏少侠帮荀彧先生保住了四十户流民屯田！城中司仓囤粮案若尚未查清，也可随时找郭先生或去东北文渊书肆打听。"
 	else:
-		txt += "最近官署前风声紧得很——一边是司仓囤粮风波，另一边尚书郎荀彧正被门阀崔氏拿假田契刁难，东北「文渊书肆」掌柜见多识广，少侠不妨多方走访。"
+		txt += "最近官署前风声紧得很——一边是司仓囤粮风波，另一边崔家管事拿了张田契催人交地，东北「文渊书肆」掌柜见多识广，少侠不妨多方走访。"
 	if not ny_done and not bool(GameState.world_flags.get("sima_yi_note_received", false)):
 		txt += " 另闻西南荆北「南阳宛城」急传河东海捕风声，少侠可自由安排行程。"
 	dialogue.start_dialogue([{

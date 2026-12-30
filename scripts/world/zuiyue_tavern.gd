@@ -107,7 +107,14 @@ func _trigger_interact(id: String) -> void:
 
 func _knock_table() -> void:
 	if GameState.quest_stage < 3:
-		var clue := "碗旁一双筷子斜指渡口。许褚已经带着主意上路了。" if GameState.has_hero("xu_chu") else "许褚把筷子当车辕，酒碗当粮车，摆来摆去，始终绕不过那处弯道。"
+		if not GameState.has_hero("xu_chu"):
+			var model := {"speaker":"前桌","text":"一根长筷搭在碗沿，稍一抬，另一端的短筷就往下落，筷尖正对着一只酒盏。","choices":[
+				{"id":"model_pull","label":"先抽长筷，腾出车底"},
+				{"id":"model_hold","label":"按稳短筷，再把长筷推开"},
+				{"id":"model_leave","label":"不动，先想想"}]}
+			dialogue.start_dialogue([model])
+			return
+		var clue := "碗旁一双筷子斜指渡口。许褚已经带着主意上路了。"
 		dialogue.start_dialogue([DialogueBox.player_line(clue)])
 		return
 	if GameState.world_flags.get(KNOCK, false):
@@ -191,6 +198,10 @@ func _liu_news() -> void:
 		var news := "抱锤那位还在等你呢。他把跟你一道上路的话，在我这儿练了三遍。"
 		if GameState.has_hero("xu_chu"):
 			news = "许壮士回来把那条险路又摆了一遍。这回酒碗从头到尾没倒。" if GameState.world_flags.get("gudu_xu_fought", false) else "许壮士托我留句话。日后要赶远路，他愿替你们扛最重的包袱。"
+		if GameState.world_flags.get("ford_peace",false):
+			news = "那弓手用空坛给我捎了一把干菊花。连个落款都没敢留。"
+			if not GameState.has_hero("xu_chu"):
+				news += " 抱锤那位还在等你。"
 		lines.append({"speaker": "掌柜柳二娘", "text": news})
 		dialogue.start_dialogue(lines)
 		return
@@ -203,7 +214,7 @@ func _liu_news() -> void:
 			{"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
 			 "text": "许壮士临走还惦记着车旁那五个人。你们带上这坛酒吧。" if GameState.has_hero("xu_chu") else "客官也是来找那位抱锤壮士的？他叫许褚，虽生得虎背熊腰、气力惊人，心地却最是仁厚——昨夜一口气背出三名老弱，如今却因怕强攻伤了被押乡亲，正对着酒碗发愁呢。"},
 			{"speaker": "掌柜柳二娘", "title": "醉月酒肆东家", "portrait": p_liu,
-			 "text": "黑风寨头目铁爪熊最好贪杯，若少侠打算先礼后兵、智取瓦解贼众，我这坛【陈年药酒】带去兴许大有用处！",
+			 "text": "铁爪熊爱喝这口。树上那弓手手掌也伤了，一直托人讨药酒。我这坛陈年药酒，你看着给。",
 			 "choices": [
 				{"id": "take_herbal_wine", "label": "【智计】多谢二娘，收下「陈年药酒」以备古渡谈判！", "style": "jade"},
 				{"id": "decline_wine", "label": "多谢二娘，先替我留着"}
@@ -221,10 +232,29 @@ func _talk_xuchu() -> void:
 	if GameState.quest_stage >= 3:
 		dialogue.start_dialogue(DataRegistry.huaiyin_lines("late_invite"))
 		return
-	dialogue.start_dialogue(DataRegistry.huaiyin_lines("xuchu_tavern_dual_route"))
+	var lines := DataRegistry.huaiyin_lines("xuchu_tavern_dual_route")
+	if not GameState.world_flags.has("xu_model"):
+		lines.back().choices[0] = {"id":"model_try","label":"我去前桌试试这双筷子，再定智计"}
+	else:
+		lines = [{"speaker":"许褚","text":"短的按住，长的推开……酒盏一声没响。成！到渡口，我这双手听你的。","choices":lines.back().choices}]
+	dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
+		"model_try","model_pull","model_hold":
+			if GameState.quest_stage >= 3 or GameState.has_hero("xu_chu"):
+				return
+			if choice_id == "model_try":
+				GameState.world_flags.xu_table = true
+				dialogue.start_dialogue([{"speaker":"许褚","text":"就我身后，倒扣着碗那张桌。替我试试，别叫那酒盏响。"}])
+			elif choice_id == "model_pull":
+				AudioManager.play_sfx("step_wood_3")
+				GameState.world_flags.xu_table = true
+				dialogue.start_dialogue([DialogueBox.player_line("当啷！碗翻了。长筷一离开，短筷便敲在盏上。把它们摆回去，再试一次。")])
+			else:
+				GameState.world_flags.xu_model = true
+				dialogue.start_dialogue([DialogueBox.player_line("短筷稳稳压在指下，碗挪开了，酒盏一声没响。抱锤的汉子把身旁的凳子往外挪了挪。")])
+			GameState.save_story_checkpoint()
 		"liu_talk":
 			_liu_news()
 		"liu_rest":
@@ -244,6 +274,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.save_story_checkpoint()
 			hud.show_toast("陈年药酒已入行囊，可与许褚商量智取。")
 		"route_diplomacy", "route_assault", "invite_after_gudu":
+			if choice_id == "route_diplomacy" and not GameState.world_flags.has("xu_model"):
+				return
 			var late := GameState.quest_stage >= 3
 			if late != (choice_id == "invite_after_gudu") or GameState.has_hero("xu_chu"):
 				return

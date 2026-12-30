@@ -166,17 +166,19 @@ func _select(id: String) -> void:
 	if entry.get("history","") != "":
 		_heading("史料记载")
 		_paragraph(entry.history)
-	_heading("行旅须知" if entry.volume < 3 else "本作设定")
+	_heading("行旅须知" if int(entry.volume) in [0,4,5] and not entry.has("discovery") else "本作设定")
 	for words in entry.body.split("\n"):
 		_paragraph(words)
 	if entry.get("source","") != "":
 		_paragraph("出处　"+entry.source,16,"624a33")
 	if not entry.links.is_empty():
-		_heading("参阅")
+		_heading("另卷与相关条目")
 		var links := HFlowContainer.new()
 		article.add_child(links)
 		for other in entry.links:
-			button(links,index[other].title,_volume.bind(int(index[other].volume),other))
+			var destination := int(index[other].volume)
+			var prefix := "" if destination == entry.volume else str(Library.load_catalog().volumes[destination]) + " · "
+			button(links,prefix + index[other].title,_volume.bind(destination,other))
 
 func _heading(words: String) -> void:
 	label(article,words,19,"246353")
