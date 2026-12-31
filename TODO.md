@@ -1,5 +1,8 @@
 # TODO · 当前开发任务
 
+## R62 / PR #30 自审修订
+三个自审问题已修正并有定向实鼠标证据：托付 4/5 行为账、代送前五碗回话、食案阴影。待双审最新提交及玩家验收，不关关联 Issue；具体测试见 [R62 报告](docs/R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。
+
 ## 2026-12-31 · R62 古渡到家书，待双审与玩家亲测
 
 [PR #29](https://github.com/tiny-playworks/three-kingdoms-heroes/pull/29) 已双审合入 main `d3bc952`。本轮候选分支 `feat/huaiyin-presentation-adventure-r62`，详见[路线与证据](docs/R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。下方 R61 条目为合并前历史。

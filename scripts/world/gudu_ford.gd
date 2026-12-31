@@ -238,11 +238,12 @@ func _remove_chock() -> void:
 		_loose_chock.hide()
 		interactables = interactables.filter(func(it): return it.id != "loose_chock")
 
-func _send_cart_home() -> void:
+func _send_cart_home(dispatch: String) -> void:
 	var f := GameState.world_flags
 	if not f.get("ford_rescue_pending",false):
 		return
-	f.ford_counted = f.has("ford_west") and f.has("ford_east")
+	# Both pairs account for four people. Only the roll call with He'er adds the fifth.
+	f.ford_counted = dispatch == "send_home"
 	f.erase("ford_rescue_pending")
 	_remove_chock()
 	for key in ["ford_chock_taken","ford_brace","ford_oar","ford_wheel_seen"]:
@@ -306,7 +307,9 @@ func _spot(id: String, title: String, at: Vector2) -> void:
 
 func _on_portal_entered(id: String) -> void:
 	if GameState.world_flags.get("ford_rescue_pending",false):
-		dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":"这就走？我去喊艄公帮忙，五个人和粮车一起回镇。","choices":[
+		var ready := GameState.world_flags.has("ford_west") and GameState.world_flags.has("ford_east")
+		var words := "伤脚和车套都照看好了。你留下来跟我一道点名，还是我点齐了就发车？" if ready else "这就走？我去喊艄公帮忙，五个人和粮车一起回镇。"
+		dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":words,"choices":[
 			{"id":"rescue_leave","label":"留下来亲自清点"},{"id":"delegate_"+id,"label":"托付给禾儿，先离开"}]}])
 		return
 	if id == "town":
@@ -432,11 +435,12 @@ func _on_dialogue_choice(id: String) -> void:
 		return
 	var f := GameState.world_flags
 	if f.get("ford_rescue_pending",false):
-		if id == "send_home" and f.has("ford_west") and f.has("ford_east"):
-			_send_cart_home()
-		elif id in ["delegate_town","delegate_road"]:
-			_send_cart_home()
-			_on_portal_entered(id.trim_prefix("delegate_"))
+		if id in ["send_home","delegate_town","delegate_road"]:
+			if id == "send_home" and not (f.has("ford_west") and f.has("ford_east")):
+				return
+			_send_cart_home(id)
+			if id != "send_home":
+				_on_portal_entered(id.trim_prefix("delegate_"))
 		elif id == "take_oar" and not f.has("ford_west") and not f.has("ford_oar"):
 			f.ford_oar = true
 			AudioManager.play_sfx("item")

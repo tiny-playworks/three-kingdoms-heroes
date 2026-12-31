@@ -1,8 +1,12 @@
 extends "res://tests/run_e2e_r60_growth.gd"
 
-# Real viewport inputs only. Slots are shared only by the matching cold-start pair.
+# Real viewport inputs only. Fork all dispatch routes from the same manual save.
 const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const FORD := "gudu_ford"
+const RUN_GROUPS := {
+	"--bench":"bench", "--resume":"bench", "--delegate-town":"bench", "--delegate-road":"bench",
+	"--delegate-partial":"bench", "--delegate-reload":"bench", "--solo":"solo", "--lift":"lift", "--home":"lift"
+}
 var cues: Array[String] = []
 var folder := ""
 
@@ -11,7 +15,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	folder = OS.get_environment("APPDATA").simplify_path()
 	phase = args[-1] if not args.is_empty() else ""
-	if not folder.begins_with(ProjectSettings.globalize_path("res://.godot/r62/")) or not folder.ends_with("/r62-verify") or "--r62-verify" not in args or DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() != "Dummy" or phase not in ["--lift","--bench","--resume","--solo","--home"]:
+	if not folder.begins_with(ProjectSettings.globalize_path("res://.godot/r62/")) or not folder.ends_with("/r62-verify") or "--r62-verify" not in args or DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() != "Dummy" or phase not in RUN_GROUPS:
 		tree.quit(2)
 		return
 	for key in ["HOME","LOCALAPPDATA"]:
@@ -19,7 +23,7 @@ func _ready() -> void:
 			tree.quit(2)
 			return
 	get_window().unfocusable = true
-	var group: String = {"--resume":"bench","--home":"lift"}.get(phase,phase.trim_prefix("--"))
+	var group: String = RUN_GROUPS[phase]
 	GameState.save_dir_override = folder + "/" + group
 	Preferences.path = folder + "/" + group + ".cfg"
 	AudioManager.effect_started.connect(_effect)
@@ -74,6 +78,13 @@ func _run() -> void:
 			await _save(1)
 		"--bench","--solo":
 			await _peace(phase == "--bench")
+		"--delegate-town","--delegate-road","--delegate-partial":
+			await _load(FORD)
+			await _delegate("road" if phase == "--delegate-road" else "town", phase != "--delegate-partial")
+		"--delegate-reload":
+			await _load(TOWN, 0)
+			await _check_dispatch(false, true)
+			await _revisit_zhou()
 		"--resume":
 			await _load(FORD)
 			await _check(not GameState.is_in_battle_squad("xu_chu") and GameState.world_flags.ford_chock_taken and not is_instance_valid(tree.current_scene._loose_chock),"bench and removed wood persisted")
@@ -82,17 +93,18 @@ func _run() -> void:
 			await _letter("carry")
 		"--home":
 			await _load(TOWN)
+			await _check_dispatch(true, true)
 			await _check(Letter.state().delivered and Letter.state().route == "own","family on cold load")
 			await _family_revisit("own")
 	_account(phase)
 	print("R62 PASS ",phase," checks=",checks_passed)
 	await AudioManager.quit_game()
 
-func _load(scene: String) -> void:
+func _load(scene: String, slot := 1) -> void:
 	await _press("读取档位")
-	await _press("读取此档")
+	await _press("读取自动档" if slot == 0 else "读取此档")
 	await _scene(scene)
-	var sd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameState.resolve_slot_path(1)))
+	var sd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameState.resolve_slot_path(slot)))
 	await _check(tree.current_scene.player.position.distance_to(Vector2(sd.player_pos[0],sd.player_pos[1])) < 1 and sd.player_dir == GameState.player_dir and sd.scene_return_stack.size() == GameState.scene_return_stack.size(),"cold position, direction and stack")
 
 func _ui() -> void:
@@ -240,23 +252,74 @@ func _assist() -> void:
 	await _check(GameState.world_flags.ford_east == "lift","raised with partner")
 	await _snap("lift")
 
+func _check_dispatch(personal: bool, east_done: bool) -> void:
+	var f := GameState.world_flags
+	await _check(not f.has("ford_rescue_pending") and f.ford_counted == personal
+		and Ledger.has_event("huaiyin.ford_rescue.all_counted") == personal
+		and Ledger.has_event("huaiyin.ford_rescue.delegated") != personal, "only the selected dispatch recorded")
+	await _check(f.has("ford_west") and f.has("ford_east") == east_done
+		and not f.has("ford_chock_taken") and not f.has("ford_brace"), "aid retained, temporary tools cleared")
+	var memory: String = Library.known(true)["person.heer"].body
+	if personal:
+		await _check("五人齐整" in memory and "托付" not in memory, "He'er remembers personal roll call")
+	else:
+		var record := Ledger.get_event("huaiyin.ford_rescue.delegated")
+		await _check(record.polarity == "negative" and "已照看满仓" in record.summary
+			and ("已扣好车套" in record.summary) == east_done, "delegation preserves completed work")
+		await _check("托付" in memory and "安顿好满仓" in memory and ("扣牢车套" in memory) == east_done, "He'er remembers remaining work")
+
+func _delegate(exit_id: String, finish_east: bool) -> void:
+	if finish_east:
+		await _fit_wheel()
+	var count := "4 / 5" if finish_east else "2 / 5"
+	await _check(count in Journal.entries().grain.reason, "before departure " + count)
+	await _click_portal(exit_id, TOWN if exit_id == "town" else "overworld_map")
+	await _snap("departure")
+	await _choose("delegate_" + exit_id)
+	if exit_id == "road":
+		await _scene("overworld_map")
+		await _check(GameState.scene_return_stack.is_empty(), "road clears the town stack")
+		await _overworld_gate(TOWN)
+	await _scene(TOWN)
+	await _check_dispatch(false, finish_east)
+	await _report_in_town()
+	await _revisit_zhou()
+
+func _revisit_zhou() -> void:
+	var gold := GameState.gold
+	await _click_talk_or_use("elder_zhou","grab_hand")
+	await _close_lines()
+	await _check(GameState.quest_stage == 4 and GameState.gold == gold and GameState.get_item_count("qingshen_talisman") == 1,"one reward after revisit")
+
 func _report() -> void:
 	await _act("heer","send_home")
-	await _check(Ledger.has_event("huaiyin.ford_rescue.all_counted"),"rescue ledger")
+	await _check_dispatch(true, true)
 	await _click_portal("town",TOWN)
+	await _report_in_town()
+
+func _report_in_town() -> void:
 	await _click_talk_or_use("five_bowls","inspect")
 	await _close_lines()
 	await _check_bowls()
 	await _snap("empty")
 	var before := GameState.gold
 	await _click_talk_or_use("elder_zhou","grab_hand")
+	await _check("满仓没再下地" in str(tree.current_scene.dialogue._lines), "injured driver stayed on the cart")
 	await _close_lines()
-	await _check(GameState.gold == before+220 and GameState.quest_stage == 4,"one report")
+	await _check(GameState.gold == before+220 and GameState.quest_stage == 4 and GameState.get_item_count("qingshen_talisman") == 1,"one report")
 	await _check_bowls()
 	await _snap("filled")
 
 func _check_bowls() -> void:
 	var town = tree.current_scene
+	var centre := Paving.point(360,1008)
+	var aligned := false
+	for shadow in town.shadow_layer.get_children():
+		if shadow is Sprite2D and shadow.position.distance_to(centre) < 2 and shadow.texture != null:
+			aligned = is_equal_approx(shadow.rotation, Vector2(2,-1).angle()) and shadow.scale.x > shadow.scale.y
+			if aligned:
+				break
+	await _check(aligned, "board shadow follows the footprint and long axis")
 	await _check(town._cart_bowls.size() == 5, "five bowls on one board")
 	for bowl: Sprite2D in town._cart_bowls:
 		var at: Vector2 = town.to_local(bowl.to_global(bowl.get_rect().get_center()))
@@ -270,6 +333,8 @@ func _letter(route: String) -> void:
 	await _act("letters","letter_tie","inspect")
 	await _snap("tied")
 	await _act("heer","letter_"+route)
+	await _check(not tree.current_scene._letter_prop.visible and not Letter.state().has("delivered"), "letter off desk, delivery pending")
+	await _bowl_memory(route, false)
 	await _click_talk_or_use("refugee_woman","grab_hand")
 	await _choose("letter_deliver")
 	for i in (6 if route=="own" else 5):
@@ -285,6 +350,19 @@ func _letter(route: String) -> void:
 	await _check(not tree.current_scene.dialogue.is_open() and Letter.state().delivered and GameState.gold == gold,"finished letter once")
 	await _family_revisit(route)
 
+func _bowl_memory(route: String, delivered: bool) -> void:
+	await _click_talk_or_use("five_bowls","inspect")
+	await _choose("bowl_detail_carters")
+	await _click(Vector2(70,160))
+	var words: String = tree.current_scene.dialogue._text_label.get_parsed_text()
+	var expected := "亲手把「归」" if route == "own" else "代送的家书换来"
+	if not delivered:
+		expected = "已到石栏尽头" if route == "own" else "系红线的信在我身上"
+	await _check(expected in words and "琢磨给娘" not in words, "bowl account matches " + route + " delivered=" + str(delivered))
+	await _snap("memory" if delivered else "pending")
+	await _close_lines()
+	await _choose("bowls_leave")
+
 func _family_revisit(route: String) -> void:
 	var s = tree.current_scene
 	var gold := GameState.gold
@@ -292,12 +370,7 @@ func _family_revisit(route: String) -> void:
 	await _click_talk_or_use("refugee_woman","grab_hand")
 	await _check("letter_deliver" not in str(s.dialogue._lines),"no duplicate letter")
 	await _right()
-	await _click_talk_or_use("five_bowls","inspect")
-	await _choose("bowl_detail_carters")
-	await _click(Vector2(70,160))
-	await _snap("memory")
-	await _close_lines()
-	await _choose("bowls_leave")
+	await _bowl_memory(route, true)
 	await _click_talk_or_use("elder_zhou","grab_hand")
 	await _close_lines()
 	await _check(GameState.gold == gold and GameState.get_item_count("qingshen_talisman") == 1,"no duplicate payout")

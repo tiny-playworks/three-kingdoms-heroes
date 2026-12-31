@@ -63,7 +63,15 @@ static func known(on_road: bool) -> Dictionary:
 				page.body += "\n旅途记载　脱险后一道照看伤员并扣牢车套，五人齐整回到镇里。"
 				page.version = int(page.get("version", 1)) + 1
 			elif ledger.has_event("huaiyin.ford_rescue.delegated"):
-				page.body += "\n旅途记载　古渡脱险后将清点伤员与套车托付给他，由他领着大伙回镇。"
+				var f := GameState.world_flags
+				var helped := ""
+				if f.has("ford_west") and f.has("ford_east"):
+					helped = "安顿好满仓、扣牢车套后，"
+				elif f.has("ford_west"):
+					helped = "安顿好满仓后，"
+				elif f.has("ford_east"):
+					helped = "扣牢车套后，"
+				page.body += "\n旅途记载　%s把点名发车的事托付给禾儿，由他领着大伙回镇。" % helped
 				page.version = int(page.get("version", 1)) + 1
 		if id == "person.weigher":
 			var ledger2 := preload("res://scripts/systems/behavior_ledger.gd")

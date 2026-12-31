@@ -191,7 +191,8 @@ func _build_yards() -> void:
 	var table := add_prop("res://assets/art_han25d/props/zhou_supper_board.svg",centre+Vector2(0,26),32)
 	var footprint := make_iso_diamond(centre,19,69)
 	obstacle_polygons.append(footprint)
-	_add_soft_contact_shadow(table,footprint)
+	# The board is centred, unlike the top-left-anchored props in add_iso_prop.
+	_shade(centre, Vector2(196, 54), Vector2(2, -1).angle())
 	for i in 5:
 		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", Vector2(26,-13)*(i-2)-Vector2(0,45),34,0.292,table)
 		bowl.region_enabled = true
@@ -689,6 +690,8 @@ func _inspect_five_bowls() -> void:
 		heer_note += " 他亲手把「归」递给了娘。母子俩还在石栏尽头。" if lstate.route == "own" else " 我代送的家书换来一个「去」字，禾儿把它收在车把里。"
 	elif lstate.get("route","") == "own":
 		heer_note += " 他拿着自己写的信，已到石栏尽头的阿婆身边。"
+	elif lstate.get("route","") == "carry":
+		heer_note += " 他还在粮车旁等着。系红线的信在我身上，得送到石栏尽头的阿婆手里。"
 	else:
 		heer_note += " 他正躲在车棚旁琢磨给娘送一封家书，赵翁书案和桑娘晾线处都还忙着。"
 	var tags_note := "五枚木签与碗底刻痕一一核销，粮行旧账已经两清。" if f.get("bowl_tags", "") == "home" else ("木签虽被涨水冲走，周伯已答应亲自去粮行替五人作证。" if f.get("bowl_tags", "") == "lost" else "五只碗盛满热粟饭，周伯把新粮袋都码在摊边。")

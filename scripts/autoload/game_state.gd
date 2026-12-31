@@ -698,7 +698,7 @@ func grain_lead() -> String:
 			return "先问问渡口西头的石生和满仓。"
 		if not world_flags.has("ford_east"):
 			return "到车辕东边，看看田七和阿禄。"
-		return "人已齐，找禾儿商量发车。"
+		return "车子收拾好了，去和禾儿一道点名发车。"
 	if current_scene == "gudu_ford" and quest_stage < 3:
 		return "查找车辙，看看被扣的粮车。"
 	match quest_stage:
