@@ -1,6 +1,6 @@
 # 《三国群侠录：乱纪寻英》阶段交付说明
 
-> **R59 槐荫实机交互与行为账整包（分支 `feat/huaiyin-playability-r59`，待 PR 审核与喵总亲测）。** [R59 交付与试玩路线](R59_HUAIYIN_PLAYABILITY.md) · [行为账合同](BEHAVIOR_LEDGER_CONTRACT.md) · [验收方式](TEST_STRATEGY.md) · [R59 五轮复审](ORIGINAL_FIDELITY_PROGRESS.md#r59-全维复审)（保留 45/20/15，下一次 R64）。**未获玩家认可，暂不扩城。**
+> **main 当前 R59 已合并（3447772，待喵总亲测）；R60 候选分支：槐荫战斗成长与经济体验，待 PR 复审。** [R60 交付](R60_HUAIYIN_COMBAT_GROWTH.md) · [R59 交付与试玩路线](R59_HUAIYIN_PLAYABILITY.md) · [行为账合同](BEHAVIOR_LEDGER_CONTRACT.md) · [验收方式](TEST_STRATEGY.md) · [R59 五轮复审](ORIGINAL_FIDELITY_PROGRESS.md#r59-全维复审)（保留 45/20/15，下一次 R64）。**未获玩家认可，暂不扩城。**
 
 ## 一、当前已实装范围
 

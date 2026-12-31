@@ -63,7 +63,10 @@ static func apply_hit(actor: Dictionary, target: Dictionary, sk: Dictionary, dam
 	var effect := String(sk.get("effect", ""))
 	var push := 0
 	match effect:
-		"stagger_push": push = int(sk.get("effect_value", 60))
+		"stagger_push":
+			push = int(sk.get("effect_value", 60))
+			if sk.has("reach_push_bonus") and BattleAI.manhattan(actor.cell, target.cell) == int(sk.range):
+				push += int(sk.reach_push_bonus)
 		"star_reversal": push = int(sk.get("effect_value", 54))
 		"timeline_steal": push = int(sk.get("effect_value", 44))
 		"slow_and_push": push = int(sk.get("effect_value", 38))

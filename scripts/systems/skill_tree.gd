@@ -135,6 +135,14 @@ static func evaluate_node(member: Dictionary, skill_id: String, world_flags: Dic
 		"reason": "可耗 %d JP 习得" % jp_cost if can_learn else "；".join(reasons)
 	}
 
+static func is_only_jp_short(ev: Dictionary) -> bool:
+	return String(ev.get("status", "")) == "locked" \
+		and String(ev.get("weapon", "")).is_empty() \
+		and bool(ev.get("level_ok", false)) \
+		and String(ev.get("missing_qualification", "")) == "" \
+		and Array(ev.get("missing_prereqs", [])).is_empty() \
+		and not bool(ev.get("jp_ok", true))
+
 # Both the victory slip and the study list start with the same affordable
 # skills. Show the next affordable step only if JP is its sole missing gate.
 static func study_order(member: Dictionary, flags: Dictionary, inventory: Dictionary) -> Array[String]:
@@ -150,7 +158,7 @@ static func study_order(member: Dictionary, flags: Dictionary, inventory: Dictio
 			"learned":
 				learned.append(sid)
 			"locked":
-				if node.weapon.is_empty() and node.level_ok and node.missing_qualification == "" and node.missing_prereqs.is_empty():
+				if is_only_jp_short(node):
 					saving.append(sid)
 				else:
 					locked.append(sid)

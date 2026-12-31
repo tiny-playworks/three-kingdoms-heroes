@@ -591,6 +591,13 @@ func _weapon_gate(sid: String) -> String:
 		return "这门招式尚未装配"
 	return SkillTree.weapon_reason(member,sk)
 
+func _skill_block(sid: String) -> String:
+	var gate := _weapon_gate(sid)
+	if gate != "":
+		return gate
+	var missing := int(DataRegistry.get_skill(sid).get("mp_cost", 0)) - int(current_unit.mp)
+	return "内力不足，还差 %d 点" % missing if missing > 0 else ""
+
 func _shortcut(index: int) -> void:
 	if battle_phase != "player_input" or _dialogue.is_open() or _result_modal.visible or input_mode == "confirm_retreat":
 		_quick_note("此刻无法出招")
@@ -617,12 +624,9 @@ func _shortcut(index: int) -> void:
 		if action not in current_unit.equipped_active or sk.get("kind") != "active":
 			_quick_note("这门招式已卸下，请在武学中重新装配")
 			return
-	var need := _weapon_gate(action)
+	var need := _skill_block(action)
 	if need != "":
 		_quick_note(need)
-		return
-	if current_unit.mp < sk.mp_cost:
-		_quick_note("内力不足，还差 %d 点" % (sk.mp_cost-current_unit.mp))
 		return
 	_menu_anchor = cell_to_screen(current_unit.cell)
 	_enter_target_select(action)
@@ -706,7 +710,7 @@ func _build_ui() -> void:
 	_preview_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_preview_lbl.clip_text = true
 	_preview_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_preview_lbl.add_theme_font_size_override("font_size", 13)
+	_preview_lbl.add_theme_font_size_override("font_size", 15)
 	_preview_lbl.add_theme_color_override("font_color", Color(0.68, 0.98, 0.80))
 	tl_head.add_child(_preview_lbl)
 
@@ -771,7 +775,7 @@ func _build_ui() -> void:
 	_submenu_desc_lbl = Label.new()
 	_submenu_desc_lbl.custom_minimum_size = Vector2(246, 36)
 	_submenu_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_submenu_desc_lbl.add_theme_font_size_override("font_size", 12)
+	_submenu_desc_lbl.add_theme_font_size_override("font_size", 14)
 	_submenu_desc_lbl.add_theme_color_override("font_color", Color(0.96, 0.91, 0.78))
 	desc_box.add_child(_submenu_desc_lbl)
 	# ON-DEMAND UNIT STATUS CARD (Top-left 12,8 — hidden by default, appears only when inspecting a unit!)
@@ -839,14 +843,14 @@ func _build_ui() -> void:
 	_mode_badge_lbl.size.x = 272
 	_mode_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_badge_lbl.add_theme_font_override("font", UITheme.get_title_font())
-	_mode_badge_lbl.add_theme_font_size_override("font_size", 14)
+	_mode_badge_lbl.add_theme_font_size_override("font_size", 16)
 	_mode_badge_lbl.add_theme_color_override("font_color", Color(0.56, 0.18, 0.10))
 	mid_hint_box.add_child(_mode_badge_lbl)
 
 	_mode_hint_lbl = Label.new()
 	_mode_hint_lbl.size.x = 272
 	_mode_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mode_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_mode_hint_lbl.add_theme_font_size_override("font_size", 14)
 	_mode_hint_lbl.add_theme_color_override("font_color", Color(0.28, 0.16, 0.08))
 	mid_hint_box.add_child(_mode_hint_lbl)
 
@@ -1195,15 +1199,16 @@ func _consume_honed_blade() -> void:
 		GameState.world_flags["forge_honed_charges"] = maxi(0, charges - 1)
 		_add_log("炉前淬锋之刃经此一战锋芒已卸。")
 
+func _battle_defense(target: Dictionary, board: Array) -> int:
+	return int(target.def) + int(target.get("def_buff", 0)) + (6 if _is_shidan_active(target, board) else 0)
+
 func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictionary, board: Array) -> int:
 	var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
 	if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
 		atk_val *= 1.22
 	if _is_shidan_active(attacker, board):
 		atk_val *= 1.18
-	var def_val := float(int(target["def"]) + int(target.get("def_buff", 0)))
-	if _is_shidan_active(target, board):
-		def_val += 6.0
+	var def_val := float(_battle_defense(target, board))
 	var eff := String(sk.get("effect", "none"))
 	if eff == "armor_pierce" or eff == "armor_break_and_ward":
 		def_val = maxf(0.0, def_val - float(sk.get("effect_value", 6)))
@@ -1281,7 +1286,7 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 		_preview_lbl.text = "还未出招 · 可返回换招或调整站位"
 		_set_mode_prompt("范围内没有可选目标", "按 Esc 换招，再按一次返回指令。")
 		return
-	_preview_skill(sk, c)
+	var forecast := _preview_skill(sk, c)
 	if kind in ["self_aoe", "ally_aoe"]:
 		var count := _skill_targets(units, current_unit, sk, current_unit.cell).size()
 		var team := "友军" if kind == "ally_aoe" else "敌军"
@@ -1308,34 +1313,40 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 	elif kind == "ally":
 		_set_mode_prompt("援护 %s · 血 %d/%d · 蓝 %d/%d" % [u.name, u.hp, u.max_hp, u.mp, u.max_mp], controls)
 	else:
-		var damage := _estimate_skill_damage(current_unit, sk, u, units)
+		var hit: Dictionary = forecast.hits[u.uid]
+		var damage := int(hit.damage)
+		var defense := _battle_defense(u, units)
 		var eff_tags: Array[String] = []
 		if _has_honed_blade(current_unit, sk):
 			eff_tags.append("淬锋+5")
 		var sk_eff := String(sk.get("effect", "none"))
 		match sk_eff:
 			"stagger_push":
-				eff_tags.append("震退+%d" % int(sk.get("effect_value", 0)))
+				eff_tags.append("震退+%d" % hit.push)
 			"slow_and_push":
-				eff_tags.append("减速/推条+%d" % int(sk.get("effect_value", 0)))
+				eff_tags.append(("免减速" if hit.immune else "减速两动") + "/推条+%d" % hit.push)
 			"timeline_steal":
-				eff_tags.append("窃时 敌+%d/己-%d" % [int(sk.get("effect_value", 0)), int(sk.get("steal_pull", 26))])
+				eff_tags.append("窃时 敌+%d/己-%d" % [hit.push, int(sk.delay) - TimelineEngine.skill_delay(sk)])
 			"star_reversal":
 				eff_tags.append("破甲%d/逆时" % int(sk.get("armor_pierce", 8)))
 			"armor_pierce":
-				eff_tags.append("破甲%d" % int(sk.get("effect_value", 6)))
+				eff_tags.append("破甲%d" % mini(defense, int(sk.get("effect_value", 6))))
 			"armor_break_and_ward":
 				eff_tags.append("破甲%d/自防+%d" % [int(sk.get("effect_value", 6)), int(sk.get("def_bonus", 6))])
 			"true_armor_ignore", "shibie_burst":
 				eff_tags.append("无视防御")
 			"weaken_atk":
-				eff_tags.append("降攻-%d" % int(sk.get("effect_value", 6)))
+				eff_tags.append("免降攻" if hit.immune else "降攻-%d" % int(sk.get("effect_value", 6)))
 			"diplomatic_pacify":
-				eff_tags.append("降攻-%d/回蓝+%d" % [int(sk.get("atk_drop", 8)), int(sk.get("self_mp_gain", 10))])
-		if damage >= int(u.hp):
+				eff_tags.append(("免降攻" if hit.immune else "降攻-%d" % int(hit.atk_drop)) + "/推条+%d/回蓝+%d" % [int(hit.push), int(hit.mp_gain)])
+		if hit.blast > 0:
+			eff_tags.append("另受火油伤%d" % hit.blast)
+		if hit.hp == 0:
 			eff_tags.append("可击破")
-		var tail := (" · " + " · ".join(eff_tags)) if not eff_tags.is_empty() else ""
-		var stats := "血 %d/%d · 防 %d · 速 %d" % [u.hp, u.max_hp, u.def, int(round(TimelineEngine.get_effective_speed(u)))]
+		var tail := ("\n" + " · ".join(eff_tags)) if not eff_tags.is_empty() else ""
+		var stats := "血 %d→%d · 防 %d · 内力 %d→%d" % [u.hp, hit.hp, defense, int(forecast.actor_mp_before), int(forecast.actor_mp_after)]
+		if hit.hp > 0 and hit.delta > 0:
+			stats += "\n敌方行动延后 %.1f · 速 %d→%d" % [hit.delta, roundi(TimelineEngine.get_effective_speed(u)), hit.speed]
 		_set_mode_prompt("%s · 预计伤 %d%s" % [u.name, damage, tail], stats + "\n" + controls)
 
 func _enter_move_ready() -> void:
@@ -1406,11 +1417,11 @@ func _preview_basic_attack(steps: int) -> void:
 
 func _preview_first_item() -> void:
 	for item in BATTLE_ITEMS:
-		if GameState.has_item(item["id"]):
+		if GameState.has_item(item["id"]) and current_unit[item.kind] < current_unit["max_"+item.kind]:
 			_update_timeline_ui(moved_steps_this_turn, item["delay"], true, item["name"])
 			return
 	_update_timeline_ui(0, 0, false)
-	_preview_lbl.text = "行囊中暂无战中可用道具"
+	_preview_lbl.text = "当前没有可用药物"
 
 func _item_delay(item_id: String) -> int:
 	for item in BATTLE_ITEMS:
@@ -1430,8 +1441,11 @@ func _focus_menu(buttons: Array[Button], preferred: int) -> void:
 	for button in buttons:
 		button.add_theme_stylebox_override("focus", outline)
 		button.gui_input.connect(_focus_on_motion.bind(button))
-	if not buttons.is_empty():
-		buttons[preferred].grab_focus()
+	for offset in buttons.size():
+		var button := buttons[(preferred + offset) % buttons.size()]
+		if not button.disabled:
+			button.grab_focus()
+			return
 
 func _focus_on_motion(event: InputEvent, button: Button) -> void:
 	# A menu reopening beneath a stationary mouse must keep its restored row.
@@ -1580,7 +1594,7 @@ func _position_submenu() -> void:
 
 func _make_submenu_entry_button(ic: HanIconBadge, title_txt: String, badge_txt: String, sub_txt: String, is_disabled: bool, accent: String = "") -> Button:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(248, 46)
+	btn.custom_minimum_size = Vector2(248, 52)
 	btn.disabled = is_disabled
 	if accent == "crimson":
 		UITheme.style_crimson_button(btn)
@@ -1617,23 +1631,23 @@ func _make_submenu_entry_button(ic: HanIconBadge, title_txt: String, badge_txt: 
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_lbl.clip_text = true
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t_lbl.add_theme_font_size_override("font_size", 14)
-	t_lbl.add_theme_color_override("font_color", Color(0.75, 0.72, 0.66) if is_disabled else Color(1.0, 0.96, 0.86))
+	t_lbl.add_theme_font_size_override("font_size", 16)
+	t_lbl.add_theme_color_override("font_color", Color("e4daca") if is_disabled else Color(1.0, 0.96, 0.86))
 	top_r.add_child(t_lbl)
 
 	var b_lbl := Label.new()
 	b_lbl.text = badge_txt
 	b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b_lbl.add_theme_font_size_override("font_size", 12)
-	b_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50) if not is_disabled else Color(0.78, 0.44, 0.38))
+	b_lbl.add_theme_font_size_override("font_size", 14)
+	b_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.50) if not is_disabled else Color("ffd3a4"))
 	top_r.add_child(b_lbl)
 
 	var s_lbl := Label.new()
 	s_lbl.text = sub_txt
 	s_lbl.clip_text = true
 	s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s_lbl.add_theme_font_size_override("font_size", 11)
-	s_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.74))
+	s_lbl.add_theme_font_size_override("font_size", 13)
+	s_lbl.add_theme_color_override("font_color", Color("ffdfaf") if is_disabled else Color("eee7da"))
 	vb.add_child(s_lbl)
 	return btn
 
@@ -1691,12 +1705,12 @@ func _open_skill_submenu() -> void:
 		var icon_badge := HanIconBadge.for_skill(sk, 28.0)
 		var desc_s := String(sk.get("description", "常规兵器出招。"))
 		var accent := "jade" if (ttype == "ally" or ttype == "ally_aoe") else ("crimson" if sid != "basic_attack" else "")
-		var need := _weapon_gate(sid)
-		var btn := _make_submenu_entry_button(icon_badge, String(sk.get("name", sid)), badge, need if need != "" else "耗时 %d  ·  %s" % [delay_v, rng_str], need != "" or int(current_unit["mp"]) < mp_cost, accent)
+		var need := _skill_block(sid)
+		var btn := _make_submenu_entry_button(icon_badge, String(sk.get("name", sid)), badge, need if need != "" else "耗时 %d  ·  %s" % [delay_v, rng_str], need != "", accent)
 		if sid == restore and not btn.disabled:
 			preferred = _submenu_buttons.size()
 		if btn.disabled:
-			btn.tooltip_text = need if need != "" else "内力不足，还差 %d 点。%s" % [mp_cost - int(current_unit.mp), desc_s]
+			btn.tooltip_text = need + "。" + desc_s
 		btn.focus_entered.connect(func():
 			selected_skill_id = sid
 			var count := _legal_targets().size()
@@ -1725,16 +1739,19 @@ func _open_skill_submenu() -> void:
 func _open_item_submenu() -> void:
 	_prepare_submenu("submenu_item", "战中道具")
 	var first_desc := "行囊中暂无战中可用道具。"
+	_preview_first_item()
 	for cfg in BATTLE_ITEMS:
 		var iid := String(cfg["id"])
 		var cnt := GameState.get_item_count(iid)
 		if cnt <= 0:
 			continue
-		var desc_s := String(cfg["desc"])
+		var gain := mini(cfg.val, int(current_unit["max_" + cfg.kind]) - int(current_unit[cfg.kind]))
+		var resource := "气血" if cfg.kind == "hp" else "内力"
+		var desc_s := "%s已满，不消耗药物和行动。" % resource if gain == 0 else "%s可恢复 %d 点%s（最多 %d）。" % [current_unit.name, gain, resource, cfg.val]
 		if first_desc == "行囊中暂无战中可用道具。":
 			first_desc = desc_s
 		var item_badge := HanIconBadge.for_item(DataRegistry.get_item(iid), 28.0)
-		var btn := _make_submenu_entry_button(item_badge, String(cfg["name"]), "×%d" % cnt, String(cfg["sub"]), false, String(cfg["accent"]))
+		var btn := _make_submenu_entry_button(item_badge, String(cfg["name"]), "×%d" % cnt, String(cfg["sub"]) if gain > 0 else resource + "已满", gain == 0, String(cfg["accent"]))
 		var preview_item := func():
 			if _submenu_desc_lbl:
 				_submenu_desc_lbl.text = desc_s
@@ -1812,35 +1829,96 @@ func _execute_retreat() -> void:
 		GameState.heal_party_full()
 	SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
 
+func _spend_skill_mp(actor: Dictionary, sk: Dictionary) -> void:
+	var mp_cost := int(sk.get("mp_cost", 0))
+	actor["mp"] = maxi(0, int(actor["mp"]) - mp_cost)
+
+func _apply_strike_hit(attacker: Dictionary, target: Dictionary, sk: Dictionary, board: Array) -> Dictionary:
+	var dmg := _estimate_skill_damage(attacker, sk, target, board)
+	var immune := _team_has_passive(String(target["team"]), "qingyi_mingbian", board)
+	var clock := float(target["next_time"])
+	var push := TimelineEngine.apply_hit(attacker, target, sk, dmg, immune)
+	var eff := String(sk.get("effect", "none"))
+	var mp_gain := 0
+	var atk_drop := 0
+	if eff == "weaken_atk":
+		if not immune:
+			atk_drop = int(sk.get("effect_value", 6))
+			target["atk_debuff"] = atk_drop
+	elif eff == "diplomatic_pacify":
+		var drop := int(sk.get("atk_drop", 8))
+		if not immune:
+			atk_drop = drop
+			target["atk_debuff"] = maxi(int(target.get("atk_debuff", 0)), drop)
+		var mp_back := int(sk.get("self_mp_gain", 10))
+		if mp_back > 0:
+			var before_mp := int(attacker["mp"])
+			var after_mp := mini(int(attacker["max_mp"]), before_mp + mp_back)
+			attacker["mp"] = after_mp
+			mp_gain = maxi(0, after_mp - before_mp)
+	elif eff == "true_armor_ignore":
+		var drop := int(sk.get("atk_drop", 0))
+		if drop > 0 and not immune:
+			atk_drop = drop
+			target["atk_debuff"] = maxi(int(target.get("atk_debuff", 0)), drop)
+	elif eff == "armor_break_and_ward":
+		var db := int(sk.get("def_bonus", 6))
+		attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
+		attacker["def_buff_turns"] = 2
+	return {
+		"damage": dmg,
+		"push": push,
+		"immune": immune,
+		"clock": clock,
+		"hp": int(target["hp"]),
+		"mp_gain": mp_gain,
+		"atk_drop": atk_drop,
+	}
+
 # The forecast runs on copied combatants. No MP, inventory, nodes or barrel
 # state may change while moving the pointer over a potential target.
 func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
 	var board := units.duplicate(true)
 	var actor: Dictionary = board[units.find(current_unit)]
+	var actor_mp_before := int(actor["mp"])
+	_spend_skill_mp(actor, sk)
 	var kind := String(sk.get("target_type", "enemy"))
 	var needs_target := kind in ["enemy", "ally"]
 	var in_range := BattleAI.manhattan(actor["cell"], cell) <= int(sk.get("range", 1))
 	var targets := _skill_targets(board, actor, sk, cell if in_range else Vector2i(-1, -1))
+	var hits := {}
 	var barrels: Array[Vector2i] = []
+	var total_mp_gain := 0
 	if kind == "enemy" and fire_barrels.has(cell) and in_range:
 		barrels.append(cell)
 	for target in targets:
 		if kind in ["ally", "ally_aoe"]:
 			TimelineEngine.support_clock(target, sk)
 		else:
-			var dmg := _estimate_skill_damage(actor, sk, target, board)
-			var immune := _team_has_passive(target["team"], "qingyi_mingbian", board)
-			TimelineEngine.apply_hit(actor, target, sk, dmg, immune)
+			var hit := _apply_strike_hit(actor, target, sk, board)
+			total_mp_gain += int(hit.mp_gain)
+			hits[target.uid] = hit
 			_collect_barrels(target["cell"], barrels)
 	for barrel in barrels:
 		for u in board:
 			if _in_blast(u, barrel):
 				TimelineEngine.apply_barrel_hit(u)
+	for target in targets:
+		if hits.has(target.uid):
+			var hit: Dictionary = hits[target.uid]
+			hit.blast = hit.hp - target.hp
+			hit.hp = target.hp
+			hit.delta = target.next_time - hit.clock
+			hit.speed = roundi(TimelineEngine.get_effective_speed(target))
 	var label := String(sk.get("name", "招式"))
 	if needs_target and targets.is_empty() and barrels.is_empty():
 		label += "·待选目标"
 	var delay := TimelineEngine.skill_delay(sk)
 	var prev := TimelineEngine.preview_after_action(board, actor["uid"], moved_steps_this_turn, delay)
+	prev.hits = hits
+	prev.actor_mp_before = actor_mp_before
+	prev.actor_mp_after = int(actor["mp"])
+	prev.actor_mp_gain = total_mp_gain
 	_update_timeline_ui(moved_steps_this_turn, delay, true, label, prev)
 	return prev
 
@@ -1878,8 +1956,8 @@ func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: b
 		highlight_rank = int(prev["next_rank"])
 		var an := action_name if action_name != "" else String(DataRegistry.get_skill(selected_skill_id).get("name", "普攻"))
 		var rank_str := "第 %d 位" % highlight_rank if highlight_rank <= 8 else "8 位之后"
-		_preview_lbl.text = "预估【%s】：移%d格(+%d) + 行动%d = 耗时%d → 下次排 %s" % [
-			an, preview_steps, preview_steps * TimelineEngine.MOVE_STEP_COST, preview_delay, int(prev["total_cost"]), rank_str
+		_preview_lbl.text = "预估【%s】 移%d格(+%d) + 行动%d = 耗时%d　计时 +%.1f　下次排 %s" % [
+			an, preview_steps, preview_steps * TimelineEngine.MOVE_STEP_COST, preview_delay, int(prev["total_cost"]), prev.delta_time, rank_str
 		]
 	else:
 		queue = TimelineEngine.build_upcoming_queue(units, 8)
@@ -1926,13 +2004,13 @@ func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: b
 		var n_lbl := Label.new()
 		n_lbl.text = ("%s%s" % ["★" if is_predicted else "", String(item["name"]).left(4)])
 		n_lbl.clip_text = true
-		n_lbl.add_theme_font_size_override("font_size", 12)
+		n_lbl.add_theme_font_size_override("font_size", 14)
 		n_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56) if is_predicted else Color(1.0, 0.96, 0.86))
 		info_v.add_child(n_lbl)
 
 		var r_lbl := Label.new()
 		r_lbl.text = "#%d · 速%d" % [idx + 1, int(item["eff_spd"])]
-		r_lbl.add_theme_font_size_override("font_size", 10)
+		r_lbl.add_theme_font_size_override("font_size", 12)
 		r_lbl.add_theme_color_override("font_color", Color(0.96, 0.86, 0.54) if is_predicted else Color(0.84, 0.80, 0.70))
 		info_v.add_child(r_lbl)
 
@@ -2107,7 +2185,10 @@ func _input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	var index := buttons.find(focus) if focus is Button else -1
 	if index < 0:
-		buttons[0].grab_focus()
+		for button in buttons:
+			if not button.disabled:
+				button.grab_focus()
+				break
 		return
 	if accept:
 		if not buttons[index].disabled:
@@ -2230,11 +2311,13 @@ func _use_healing_item(item_id: String, item_name: String, heal: int) -> void:
 	if not GameState.remove_item(item_id, 1):
 		return
 	_begin_player_action()
+	heal = mini(heal, current_unit.max_hp - current_unit.hp)
 	current_unit["hp"] = mini(int(current_unit["max_hp"]), int(current_unit["hp"]) + heal)
 	_refresh_unit_visual(current_unit)
 	_spawn_floating_text(cell_to_screen(current_unit["cell"]) - Vector2(0, 80), "+%d 气血" % heal, Color(0.45, 0.98, 0.56))
 	_add_log("%s 使用%s恢复 %d 点气血。" % [current_unit["name"], item_name, heal])
 	TimelineEngine.advance_clock(current_unit, moved_steps_this_turn, _item_delay(item_id))
+	_tick_unit_buffs(current_unit)
 	await get_tree().create_timer(0.30).timeout
 	_advance_to_next_turn()
 
@@ -2242,11 +2325,13 @@ func _use_mp_item(item_id: String, item_name: String, mp_gain: int) -> void:
 	if not GameState.remove_item(item_id, 1):
 		return
 	_begin_player_action()
+	mp_gain = mini(mp_gain, current_unit.max_mp - current_unit.mp)
 	current_unit["mp"] = mini(int(current_unit["max_mp"]), int(current_unit["mp"]) + mp_gain)
 	_refresh_unit_visual(current_unit)
 	_spawn_floating_text(cell_to_screen(current_unit["cell"]) - Vector2(0, 80), "+%d 内力" % mp_gain, Color(0.48, 0.82, 1.0))
 	_add_log("%s 服用%s恢复 %d 点内力。" % [current_unit["name"], item_name, mp_gain])
 	TimelineEngine.advance_clock(current_unit, moved_steps_this_turn, _item_delay(item_id))
+	_tick_unit_buffs(current_unit)
 	await get_tree().create_timer(0.30).timeout
 	_advance_to_next_turn()
 
@@ -2258,13 +2343,12 @@ func _begin_player_action() -> void:
 
 func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
 	var sk := DataRegistry.get_skill(skill_id)
-	var mp_cost := int(sk.get("mp_cost", 0))
-	var need := _weapon_gate(skill_id)
-	if need != "" or mp_cost > current_unit.mp:
-		_quick_note(need if need != "" else "内力不足，还差 %d 点" % (mp_cost - current_unit.mp))
+	var need := _skill_block(skill_id)
+	if need != "":
+		_quick_note(need)
 		return
 	_begin_player_action()
-	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
+	_spend_skill_mp(current_unit, sk)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
 
@@ -2294,8 +2378,7 @@ func _run_enemy_turn() -> void:
 			if String(u["uid"]) == t_uid:
 				target_cell = u["cell"]
 				break
-	var mp_cost := int(sk.get("mp_cost", 0))
-	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
+	_spend_skill_mp(current_unit, sk)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
 
@@ -2439,6 +2522,8 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		if eff == "rest_recover":
 			var rec_hp := maxi(12, int(round(float(attacker["max_hp"]) * 0.12)))
 			var rec_mp := int(sk.get("effect_value", 18))
+			rec_hp = mini(rec_hp, attacker.max_hp - attacker.hp)
+			rec_mp = mini(rec_mp, attacker.max_mp - attacker.mp)
 			attacker["hp"] = mini(int(attacker["max_hp"]), int(attacker["hp"]) + rec_hp)
 			attacker["mp"] = mini(int(attacker["max_mp"]), int(attacker["mp"]) + rec_mp)
 			_refresh_unit_visual(attacker)
@@ -2567,17 +2652,18 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 	var barrels_to_pop: Array[Vector2i] = []
 	for t in targets:
 		_start_reaction(t, cell_to_screen(attacker.cell), reactions)
-		var dmg := _estimate_skill_damage(attacker, sk, t, units)
+		var hit := _apply_strike_hit(attacker, t, sk, units)
+		var dmg := int(hit.damage)
+		var target_has_mingbian := bool(hit.immune)
+		var push := int(hit.push)
 		var extra_msg := ""
-		var target_has_mingbian := _team_has_passive(String(t["team"]), "qingyi_mingbian", units)
-		var push := TimelineEngine.apply_hit(attacker, t, sk, dmg, target_has_mingbian)
 		if eff == "stagger_push":
 			extra_msg = "，震退时序 +%d！" % push
 		elif eff == "star_reversal":
-			var pull := int(sk.get("steal_pull", 18))
+			var pull := int(sk.delay) - TimelineEngine.skill_delay(sk)
 			extra_msg = "，九曜破防并逆转时序（敌+%d / 己-%d）！" % [push, pull]
 		elif eff == "timeline_steal":
-			var pull := int(sk.get("steal_pull", 26))
+			var pull := int(sk.delay) - TimelineEngine.skill_delay(sk)
 			extra_msg = "，窃取时序（敌+%d / 己-%d）！" % [push, pull]
 		elif eff == "slow_and_push":
 			if target_has_mingbian:
@@ -2588,30 +2674,20 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 			if target_has_mingbian:
 				extra_msg = "（降攻被荀彧「清议明辨」化解）！"
 			else:
-				t["atk_debuff"] = int(sk.get("effect_value", 6))
 				extra_msg = "，威慑降攻！"
 		elif eff == "diplomatic_pacify":
-			var drop := int(sk.get("atk_drop", 8))
-			var mp_back := int(sk.get("self_mp_gain", 10))
-			if not target_has_mingbian:
-				t["atk_debuff"] = maxi(int(t.get("atk_debuff", 0)), drop)
-			if mp_back > 0:
-				attacker["mp"] = mini(int(attacker["max_mp"]), int(attacker["mp"]) + mp_back)
+			if int(hit.mp_gain) > 0:
 				_refresh_unit_visual(attacker)
-			extra_msg = "，调停折锋（敌时序+%d · 降攻-%d · 自回+%d内力）！" % [push, drop, mp_back]
+			var debuff_txt := "降攻被荀彧「清议明辨」化解" if target_has_mingbian else "降攻-%d" % int(hit.atk_drop)
+			extra_msg = "，调停折锋（敌时序+%d · %s · 自回+%d内力）！" % [push, debuff_txt, int(hit.mp_gain)]
 		elif eff == "true_armor_ignore":
-			var drop := int(sk.get("atk_drop", 0))
-			if drop > 0 and not target_has_mingbian:
-				t["atk_debuff"] = maxi(int(t.get("atk_debuff", 0)), drop)
-				extra_msg = "，白衣奇袭全额破甲并降攻-%d！" % drop
+			if int(hit.atk_drop) > 0:
+				extra_msg = "，白衣奇袭全额破甲并降攻-%d！" % int(hit.atk_drop)
 			else:
 				extra_msg = "，白衣奇袭全额无视防御！"
 		elif eff == "armor_break_and_ward":
-			var db := int(sk.get("def_bonus", 6))
-			attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
-			attacker["def_buff_turns"] = 2
 			_refresh_unit_visual(attacker)
-			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % db
+			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % int(sk.get("def_bonus", 6))
 		elif eff == "shibie_burst":
 			_refresh_unit_visual(attacker)
 			extra_msg = "，士别三日全额破甲、时序+%d且净除自身异常！" % push
