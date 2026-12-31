@@ -1,5 +1,6 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 const DOOR := Vector2(506, 574)
 const BED := Vector2(790, 413)
 
@@ -51,7 +52,7 @@ func _on_portal_entered(id: String) -> void:
 func _fee() -> int:
 	if GameState.world_flags.get("bowl_route", "") == "pot":
 		return 0
-	var base := 10 if GameState.world_flags.get("ford_peace", false) else 20
+	var base := 10 if (GameState.world_flags.get("ford_peace", false) or Ledger.npc_knows("liu_erniang", "huaiyin.ford_resolution.peace")) else 20
 	return 0 if GameState.gold < base else base
 
 func _trigger_interact(id: String) -> void:

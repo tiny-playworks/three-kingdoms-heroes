@@ -9,6 +9,10 @@ var results: Array = []
 var volumes: Array[Button] = []
 var directory: VBoxContainer
 var article: VBoxContainer
+var _dir_scroll: ScrollContainer
+var _art_scroll: ScrollContainer
+var _back_btn: Button
+var _back_stack: Array[String] = []
 var search: LineEdit
 var page_num: Label
 var recent := false
@@ -18,9 +22,17 @@ var listed_query := ""
 func build(person: String, topic: String) -> void:
 	var on_road := not person.is_empty()
 	index = Library.known(on_road)
-	history = {"reads":{},"recent":[],"stars":[]}
+	history = {"reads": {}, "recent": [], "stars": []}
 	if on_road:
-		history = GameState.world_flags.get("reading",history)
+		var saved = GameState.world_flags.get("reading", null)
+		if typeof(saved) == TYPE_DICTIONARY:
+			history = saved
+		if not history.has("reads") or typeof(history["reads"]) != TYPE_DICTIONARY:
+			history["reads"] = {}
+		if not history.has("recent") or typeof(history["recent"]) != TYPE_ARRAY:
+			history["recent"] = []
+		if not history.has("stars") or typeof(history["stars"]) != TYPE_ARRAY:
+			history["stars"] = []
 		GameState.world_flags.reading = history
 	var head := frame("乱纪寻英志",Rect2(44,34,1192,652))
 	search = LineEdit.new()
@@ -47,10 +59,14 @@ func build(person: String, topic: String) -> void:
 	left.custom_minimum_size.x = 258
 	label(left,"目　录",21,"882e20")
 	directory = _column(left)
+	_dir_scroll = directory.get_parent() as ScrollContainer
 	var right := paper(pages)
 	article = _column(right)
+	_art_scroll = article.get_parent() as ScrollContainer
 	var foot := row(right)
 	button(foot,"上一页",_turn.bind(-1),112)
+	_back_btn = button(foot,"返回上篇",_go_back,112)
+	_back_btn.disabled = true
 	page_num = label(foot,"",17)
 	page_num.size_flags_horizontal = SIZE_EXPAND_FILL
 	page_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -125,11 +141,31 @@ func _star() -> void:
 	else:
 		_select(current)
 
+func _follow_link(destination: int, other: String) -> void:
+	if not current.is_empty() and current != other:
+		_back_stack.append(current)
+		if _back_stack.size() > 24:
+			_back_stack.pop_front()
+	_volume(destination, other)
+
+func _go_back() -> void:
+	while not _back_stack.is_empty():
+		var prev := String(_back_stack.pop_back())
+		if index.has(prev):
+			_volume(int(index[prev].volume), prev)
+			return
+	if is_instance_valid(_back_btn):
+		_back_btn.disabled = true
+
 func _select(id: String) -> void:
+	var prev_dir_scroll := _dir_scroll.scroll_vertical if is_instance_valid(_dir_scroll) else 0
 	current = id
 	clear(article)
 	clear(directory)
-	article.get_parent().scroll_vertical = 0
+	if is_instance_valid(_art_scroll):
+		_art_scroll.scroll_vertical = 0
+	if is_instance_valid(_back_btn):
+		_back_btn.disabled = _back_stack.is_empty()
 	if id == "":
 		page_num.text = ""
 		_paragraph("已知条目中没有相符的记载。" if not listed_query.is_empty() else "卷中尚无记录。",22)
@@ -140,13 +176,18 @@ func _select(id: String) -> void:
 	history.recent.push_front(id)
 	if history.recent.size() > 14:
 		history.recent.pop_back()
+	var active_btn: Button = null
 	for key in results:
 		var mark := "  " if history.reads.get(key,0) == index[key].get("version",1) else "· "
 		var b := button(directory,mark+index[key].title,_select.bind(key),0,key==id)
 		b.clip_text = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if key == id:
-			directory.get_parent().call_deferred("ensure_control_visible",b)
+			active_btn = b
+	if is_instance_valid(_dir_scroll):
+		_dir_scroll.set_deferred("scroll_vertical", prev_dir_scroll)
+		if active_btn != null:
+			call_deferred("_ensure_dir_visible", active_btn)
 	page_num.text = "%s　%d / %d" % [Library.load_catalog().volumes[int(entry.volume)],results.find(id)+1,results.size()]
 	var header := row(article,16)
 	if entry.has("item"):
@@ -178,7 +219,11 @@ func _select(id: String) -> void:
 		for other in entry.links:
 			var destination := int(index[other].volume)
 			var prefix := "" if destination == entry.volume else str(Library.load_catalog().volumes[destination]) + " · "
-			button(links,prefix + index[other].title,_volume.bind(destination,other))
+			button(links,prefix + index[other].title,_follow_link.bind(destination,other))
+
+func _ensure_dir_visible(btn: Button) -> void:
+	if is_instance_valid(_dir_scroll) and is_instance_valid(btn) and _dir_scroll.is_ancestor_of(btn):
+		_dir_scroll.ensure_control_visible(btn)
 
 func _heading(words: String) -> void:
 	label(article,words,19,"246353")
@@ -196,6 +241,12 @@ func _input(event: InputEvent) -> void:
 			return
 		if event.keycode in [KEY_LEFT,KEY_RIGHT]:
 			_turn(1 if event.keycode == KEY_RIGHT else -1)
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode in [KEY_UP,KEY_DOWN,KEY_PAGEUP,KEY_PAGEDOWN] and is_instance_valid(_art_scroll):
+			var step := 220 if event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN] else 64
+			var delta := -step if event.keycode in [KEY_UP,KEY_PAGEUP] else step
+			_art_scroll.scroll_vertical = maxi(0, _art_scroll.scroll_vertical + delta)
 			get_viewport().set_input_as_handled()
 			return
 	super._input(event)

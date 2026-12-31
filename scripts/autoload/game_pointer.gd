@@ -52,7 +52,15 @@ func _process(_delta: float) -> void:
 		return
 	icon.position = point
 	var control := get_viewport().gui_get_hovered_control()
-	if control and (control.mouse_filter == Control.MOUSE_FILTER_STOP or is_instance_valid(Preferences.overlay)):
+	if is_instance_valid(Preferences.overlay):
+		if control and control.has_method("pointer_kind"):
+			_set_icon(control.call("pointer_kind"))
+		elif control is BaseButton:
+			_set_icon("forbidden" if control.disabled else "grab_hand")
+		else:
+			_set_icon("default_hand")
+		return
+	if control and control.mouse_filter == Control.MOUSE_FILTER_STOP:
 		if control.has_method("pointer_kind"):
 			_set_icon(control.call("pointer_kind"))
 		elif control is BaseButton:

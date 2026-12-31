@@ -439,7 +439,9 @@
       "body": "修车人把一块木头翻来覆去地看。他知道哪一面该刨，哪道痕该留下。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "person.writer",
+        "person.forge_master",
+        "person.smith"
       ],
       "discovery": "person.axle"
     },
@@ -449,7 +451,9 @@
       "body": "粮行伙计，靠袋口的绳结认货。账房记在纸上的数，他一路都记在指头上。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "person.writer",
+        "person.porter",
+        "grain"
       ],
       "discovery": "person.mill"
     },
@@ -469,7 +473,11 @@
       "body": "替街坊代笔。有人求一封长信，有人只请他教一个字，两样都得等墨干。",
       "links": [
         "place.huaiyin_town",
-        "person.loom"
+        "person.loom",
+        "person.porter",
+        "person.mill",
+        "person.axle",
+        "person.heer"
       ],
       "discovery": "person.writer"
     },
@@ -479,7 +487,9 @@
       "body": "挑出饱满的种子分成小包。能卖的摆在手边，留给自家田里的另收着。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "person.weigher",
+        "person.apprentice",
+        "item.perilla_seed"
       ],
       "discovery": "person.seeds"
     },
@@ -489,7 +499,9 @@
       "body": "采药人。大叶交铺子，碎叶带给娘。山里的季节就这样进了屋。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "person.weigher",
+        "person.seeds",
+        "person.herbalist"
       ],
       "discovery": "person.apprentice"
     },
@@ -499,7 +511,10 @@
       "body": "收药多年，阴天眼力差些，便靠孙儿缝在袋口的线疙瘩分辨药材。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "person.seeds",
+        "person.apprentice",
+        "person.herbalist",
+        "place.huaiyin_shop_interior"
       ],
       "discovery": "person.weigher"
     },
@@ -529,7 +544,10 @@
       "body": "跑南路的脚夫。药怕闷，鱼怕坏，哪一程该赶，问他便知。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "person.writer",
+        "person.mill",
+        "person.ferryman",
+        "trade"
       ],
       "discovery": "person.porter"
     },
@@ -627,7 +645,8 @@
       "body": "酒肆的酿酒人。桌上催得再急，酒坛里该等的日子也不能少。",
       "links": [
         "place.huaiyin_town",
-        "talk"
+        "place.zuiyue_tavern",
+        "person.liu_erniang"
       ],
       "discovery": "person.brewer"
     },
