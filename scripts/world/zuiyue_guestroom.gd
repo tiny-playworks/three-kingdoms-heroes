@@ -43,7 +43,9 @@ func _build_scene() -> void:
 		Vector2(457,442),Vector2(471,449),Vector2(474,579),Vector2(459,574)]))
 	_foreground(bg, 620, PackedVector2Array([
 		Vector2(539,479),Vector2(554,485),Vector2(554,619),Vector2(539,613)]))
-	AudioManager.play_bgm.call_deferred("tavern_bgm")
+
+func _scene_music() -> String:
+	return "tavern_bgm"
 
 func _on_portal_entered(id: String) -> void:
 	if id == "exit_to_tavern":

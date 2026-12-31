@@ -60,7 +60,9 @@ func _build_scene() -> void:
 	_street_exit("exit_to_town", bg)
 
 	_refresh_tavern_visuals()
-	AudioManager.play_bgm.call_deferred("tavern_bgm")
+
+func _scene_music() -> String:
+	return "tavern_bgm"
 
 func _refresh_tavern_visuals() -> void:
 	var was_visible := _npc_xuchu.visible
@@ -143,7 +145,7 @@ func _tap(short_beat: bool) -> void:
 	if GameState.quest_stage < 3 or GameState.world_flags.get(KNOCK, false):
 		return
 	_beats.append("笃" if short_beat else "咚——")
-	AudioManager.play_sfx("step_wood_1" if short_beat else "step_wood_3")
+	AudioManager.play_sfx("bowl_tap" if short_beat else "bowl_ring")
 	if _beats.size() < 3:
 		_knock_table()
 		return
@@ -271,7 +273,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				GameState.world_flags.xu_table = true
 				dialogue.start_dialogue([{"speaker":"许褚","text":"就我身后，倒扣着碗那张桌。替我试试，别叫那酒盏响。"}])
 			elif choice_id == "model_pull":
-				AudioManager.play_sfx("step_wood_3")
+				AudioManager.play_sfx("bowl_ring")
 				GameState.world_flags.xu_table = true
 				dialogue.start_dialogue([DialogueBox.player_line("当啷！碗翻了。长筷一离开，短筷便敲在盏上。把它们摆回去，再试一次。")])
 			else:
@@ -283,6 +285,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"liu_rest":
 			_rest()
 		"liu_room":
+			AudioManager.play_sfx("door_open")
 			SceneRouter.enter_subscene("zuiyue_guestroom", Vector2(578, 523), "zuiyue_tavern", Vector2(687, 452), "SW", "guestroom_stairs")
 		"tap_short", "tap_long":
 			_tap(choice_id == "tap_short")

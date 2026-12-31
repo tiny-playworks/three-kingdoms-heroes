@@ -133,9 +133,16 @@ class _MarkerCanvas extends Control:
 			if not is_instance_valid(actor) or not actor.is_visible_in_tree():
 				continue
 			var head_world: Vector2 = actor.position - Vector2(0.0, _npc_head_offset(actor))
+			if it.has("silhouette") and not actor.visual.visible:
+				var pose: Sprite2D = it.silhouette
+				head_world.y = pose.global_position.y + pose.get_rect().position.y * pose.global_scale.y - 7.0
 			var sp := xform * head_world
 			if sp.x < -90 or sp.x > vp.x + 90 or sp.y < -40 or sp.y > vp.y + 40:
 				continue
+			# On the ford the foreground driver can otherwise label the face of
+			# a kneeling driver behind him. Reserve the visible head area first.
+			if GameState.current_scene == "gudu_ford":
+				occupied.append(Rect2(sp + Vector2(-22,5),Vector2(44,49)))
 			var title := String(actor.display_name).strip_edges()
 			if title.is_empty():
 				continue

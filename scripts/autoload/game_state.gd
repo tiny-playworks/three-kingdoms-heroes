@@ -687,6 +687,13 @@ func ganning_clue() -> String:
 
 func grain_lead() -> String:
 	if world_flags.get("ford_rescue_pending", false):
+		if not world_flags.has("ford_east"):
+			if world_flags.get("ford_brace",false) and is_in_battle_squad("xu_chu"):
+				return "到辕头和许褚对个号。"
+			if world_flags.get("ford_chock_taken",false):
+				return "带着斜木回粮车旁看看。"
+			if world_flags.get("ford_wheel_seen",false):
+				return "东侧木箱附近还留着拖痕。"
 		if not world_flags.has("ford_west"):
 			return "先问问渡口西头的石生和满仓。"
 		if not world_flags.has("ford_east"):

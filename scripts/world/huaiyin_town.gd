@@ -14,6 +14,19 @@ var _cart_bowls: Array[Sprite2D] = []
 var _well_bowls: Array[Sprite2D] = []
 var _well_record: Dictionary
 var _heer: CharacterActor
+var _mother: CharacterActor
+var _handovers := {}
+var _herbs := {}
+const LETTER_FRAMES := {
+	"heer": [
+		preload("res://assets/art_han25d/huaiyin_hd/letter_event/heer-deliver-letter-sw_0.webp"),
+		preload("res://assets/art_han25d/huaiyin_hd/letter_event/heer-deliver-letter-sw_1.webp"),
+		preload("res://assets/art_han25d/huaiyin_hd/letter_event/heer-deliver-letter-sw_2.webp")],
+	"refugee_woman": [
+		preload("res://assets/art_han25d/huaiyin_hd/letter_event/apo-receive-letter-ne_0.webp"),
+		preload("res://assets/art_han25d/huaiyin_hd/letter_event/apo-receive-letter-ne_1.webp"),
+		preload("res://assets/art_han25d/huaiyin_hd/letter_event/apo-receive-letter-ne_2.webp")]
+}
 var _letter_prop: Sprite2D
 var _letter_record: Dictionary
 var _herb_spot_records: Dictionary = {}
@@ -173,8 +186,14 @@ func _build_yards() -> void:
 	else:
 		_object("grain_sacks", 636, 606, 0.59, 38, 48)
 	_object("dock_cargo", 1294, 510, 0.59, 39, 42)
+	# The server stands behind a low table. Group the bowls under one depth pivot.
+	var centre := _p(360,1008)
+	var table := add_prop("res://assets/art_han25d/props/zhou_supper_board.svg",centre+Vector2(0,26),32)
+	var footprint := make_iso_diamond(centre,19,69)
+	obstacle_polygons.append(footprint)
+	_add_soft_contact_shadow(table,footprint)
 	for i in 5:
-		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", _p(360, 1060 - 26 * i), 34, 0.292)
+		var bowl := add_prop("res://assets/art_han25d/props/zhou_empty.webp", Vector2(26,-13)*(i-2)-Vector2(0,45),34,0.292,table)
 		bowl.region_enabled = true
 		bowl.region_rect = Rect2(96 * i, 0, 96, 80)
 		_cart_bowls.append(bowl)
@@ -191,7 +210,9 @@ func _build_yards() -> void:
 	paper.color = Color("a7301b")
 	seal.add_child(paper)
 	_wine_character(seal, Vector2(-15.5, -27))
-	_spot("five_bowls", "周伯的五只碗", _p(360, 1008), 50)
+	_spot("five_bowls", "周伯的五只碗", centre, 50)
+	interactables.back().silhouette = table
+	interactables.back().approach = centre + Vector2(84,32)
 	var well := _p(1325, 1270)
 	_object("village_well", 1325, 1270, 0.91, 50, 55)
 	for i in 2:
@@ -205,13 +226,21 @@ func _build_yards() -> void:
 	_spot("shrine_scroll", "古槐石龛", _p(1600, 1305), 59)
 	interactables.back().silhouette = shrine_scroll_art
 	for herb_def in [
-		["herb_spot_well", _p(1455, 1155)],
-		["herb_spot_south", _p(1530, 1610)],
-		["herb_spot_east", _p(2090, 1240)]
+		["herb_spot_well", _p(1340, 1132)],
+		["herb_spot_south", _p(1626, 1567)],
+		["herb_spot_east", _p(2126, 1181)]
 	]:
 		var hid: String = herb_def[0]
 		_spot(hid, HerbMarket.spot_hint(hid), herb_def[1], 44)
+		var patch := Sprite2D.new()
+		patch.position = herb_def[1]
+		patch.scale = Vector2.ONE * 0.5
+		patch.offset = Vector2(0,-22)
+		ysort_world.add_child(patch)
+		_herbs[hid] = patch
 		_herb_spot_records[hid] = interactables.back()
+		interactables.back().silhouette = patch
+		interactables.back().approach = patch.position + Vector2(-72,12)
 	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
 	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
 	_object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
@@ -292,9 +321,13 @@ func _people() -> void:
 	_worker("drug_porter", "药行脚夫 · 陆九", "sandbar_oarsman", _p(1335, 433), "SW", Color("436851"))
 	if GameState.quest_stage >= 3:
 		_heer = _worker("heer", "赶车人 · 禾儿", "courier_ashun", _p(671, 1525), "SE", Color("a45338")).node
-	var apo := add_npc("huaiyin_refugee_rest", "流民阿婆", HUAIYIN_ART + "r57_gemini/apo_rest_SW_candidate.webp", _p(1177, 1434), "", "SW", 0.47)
+	var apo := add_npc("huaiyin_refugee_rest", "流民阿婆", HUAIYIN_ART + "r57_gemini/apo_rest_SW_candidate.webp", _p(1198, 1462), "", "SW", 0.47)
+	_mother = apo
 	apo.actor_id = "refugee_woman"
 	interactables.back().id = "refugee_woman"
+	if is_instance_valid(_heer):
+		_seat_family()
+		dialogue.line_shown.connect(_show_letter_beat)
 	add_npc("courier_ashun", "驿卒阿顺", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", _p(1360, 56), "", "SE", 0.47)
 	for it in interactables:
 		if it.node != null:
@@ -352,18 +385,67 @@ func _refresh_well() -> void:
 			cup.texture = preload("res://assets/art_han25d/props/zhou_millet.webp")
 	_well_record.hint = "井沿上有两只碗" if returned else "井沿上搁着一只碗"
 
+# Only change workstations between conversations. No synthetic walking frames.
+func _seat_family() -> void:
+	if Letter.state().get("route","") != "own":
+		return
+	var at := _mother.position + Vector2(72,-14)
+	if _heer.position == at:
+		return
+	_heer.position = at
+	for it in interactables:
+		if it.node == _heer:
+			it.pos = at
+	if is_instance_valid(player):
+		_refresh_footprints()
+
+func _letter_pose(actor: CharacterActor, frame: int) -> void:
+	var id := actor.actor_id
+	if not _handovers.has(id):
+		var pose := Sprite2D.new()
+		pose.centered = false
+		pose.offset = Vector2(-120,-226)
+		pose.scale = Vector2.ONE * actor.sprite_scale
+		actor.add_child(pose)
+		_handovers[id] = pose
+	var sp: Sprite2D = _handovers[id]
+	actor.visual._sprite.visible = frame < 0
+	sp.visible = frame >= 0
+	if frame >= 0:
+		sp.texture = LETTER_FRAMES[id][frame]
+
+func _show_letter_beat(entry: Dictionary) -> void:
+	if not entry.has("letter_beat"):
+		return
+	var beat: int = entry.letter_beat
+	# Each drawing includes the letter. Switch ownership on the same beat.
+	if Letter.state().route == "own":
+		_letter_pose(_heer, mini(beat,2))
+		_letter_pose(_mother, clampi(beat-2,-1,2))
+	else:
+		_letter_pose(_mother, mini(beat,2))
+	if beat == 2:
+		AudioManager.play_sfx("page")
+
+func _finish_letter() -> void:
+	_letter_pose(_heer,-1)
+	_letter_pose(_mother,-1)
+
 func _refresh_letter() -> void:
 	if _letter_prop != null:
 		var folded := Letter.on_desk()
 		_letter_prop.visible = not Letter.state().has("route")
 		_letter_prop.texture = preload("res://assets/art_han25d/huaiyin_hd/letter_event/letter_folded_redcord.webp") if folded else preload("res://assets/art_han25d/huaiyin_hd/letter_event/letter_unfolded_redcord.webp")
-		_letter_record.hint = "系好红线的信" if folded else "案头的家书"
+		_letter_record.hint = "案上旧账" if not _letter_prop.visible else ("系好红线的信" if folded else "案头的家书")
+		_letter_record.aim = _letter_prop.global_position
 
 func _refresh_world_visuals() -> void:
 	_refresh_letter()
 	_refresh_well()
 	for hid in _herb_spot_records:
 		_herb_spot_records[hid].hint = HerbMarket.spot_hint(hid)
+		var suffix := "_cut" if HerbMarket.spot_harvested(hid) != "" else ""
+		_herbs[hid].texture = load("res://assets/art_han25d/props/" + hid + suffix + ".svg")
 	var cart_home: bool = GameState.quest_stage >= 3 and not bool(GameState.world_flags.get("ford_rescue_pending", false))
 	# At stage 3 the cart has just returned and awaits Zhou's roll call; bowls fill at stage 4.
 	var filled := GameState.quest_stage >= 4
@@ -374,6 +456,13 @@ func _refresh_world_visuals() -> void:
 		bowl.texture = bowls
 	if _grain_cart_prop:
 		_grain_cart_prop.visible = cart_home
+
+func _object_hit(it: Dictionary, at: Vector2) -> bool:
+	if it.id == "five_bowls":
+		for bowl in _cart_bowls:
+			if bowl.is_visible_in_tree() and bowl.is_pixel_opaque(bowl.to_local(to_global(at))):
+				return true
+	return super._object_hit(it, at)
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_overworld":
@@ -394,7 +483,7 @@ func _on_portal_entered(portal_id: String) -> void:
 		SceneRouter.go_to("gudu_ford")
 
 func _speaker_position(speaker: String) -> Vector2:
-	if speaker == "赶车人 · 禾儿" and is_instance_valid(_heer):
+	if speaker == "赶车人 · 禾儿" and is_instance_valid(_heer) and _heer.position.distance_to(player.position) < 290:
 		return get_canvas_transform() * (_heer.position - Vector2(0, _heer.sprite_scale * 219))
 	return super._speaker_position(speaker)
 
@@ -520,7 +609,7 @@ func _talk_mill() -> void:
 		head.text += " " + fb
 	if GameState.quest_stage >= 3:
 		var delegated := Ledger.npc_knows("mill", "huaiyin.ford_rescue.delegated")
-		if delegated:
+		if delegated and not GameState.world_flags.has("ford_west"):
 			for ch in head.choices:
 				if String(ch.get("id", "")) == "roll":
 					ch.reply = "石生一路搀着满仓进的镇，他脚踝肿得老高，歇在车头还惦记着数少没少袋呢。"
@@ -577,7 +666,7 @@ func _inspect_five_bowls() -> void:
 	if stage < 3:
 		if not f.has("bowl_tags"):
 			dialogue.start_dialogue([{"speaker": "周伯", "text": "这五只碗，碗底都有记号。领粮的木签也刻着同样的记号。听说木签还落在渡口木棚里，水一涨就冲走了。", "choices": [
-				{"id": "tags_accept", "label": "【支线】我先去木棚找找，替赶车人保住销账木签（影响粮行旧账与回访）"},
+				{"id": "tags_accept", "label": "我去木棚找找，替他们保住木签"},
 				{"id": "leave", "label": "人要紧，木签随缘吧"}
 			]}])
 			return
@@ -597,7 +686,9 @@ func _inspect_five_bowls() -> void:
 	var heer_note := "禾儿这回随车平安回来" + ("（药酒换得无伤脱险）。" if f.get("ford_peace", false) else "（渡口激战突围脱险）。")
 	var lstate: Dictionary = f.get("huaiyin_home_letter", {})
 	if lstate.has("delivered"):
-		heer_note += " 他托赵翁写的「归」字家书已送到阿婆手里，母子俩心里都踏实了。"
+		heer_note += " 他亲手把「归」递给了娘。母子俩还在石栏尽头。" if lstate.route == "own" else " 我代送的家书换来一个「去」字，禾儿把它收在车把里。"
+	elif lstate.get("route","") == "own":
+		heer_note += " 他拿着自己写的信，已到石栏尽头的阿婆身边。"
 	else:
 		heer_note += " 他正躲在车棚旁琢磨给娘送一封家书，赵翁书案和桑娘晾线处都还忙着。"
 	var tags_note := "五枚木签与碗底刻痕一一核销，粮行旧账已经两清。" if f.get("bowl_tags", "") == "home" else ("木签虽被涨水冲走，周伯已答应亲自去粮行替五人作证。" if f.get("bowl_tags", "") == "lost" else "五只碗盛满热粟饭，周伯把新粮袋都码在摊边。")
@@ -636,7 +727,7 @@ func _report_gudu() -> void:
 		home.append({"speaker":"周伯","text":"五枚木签，五只碗。瞧，刻痕全对得上。凭这几块木头，就能替他们销了粮行的旧账。"})
 	elif f.get("bowl_tags","") == "lost":
 		home.append({"speaker":"周伯","text":"木签冲走了就冲走了。我陪他们去粮行作证。饭得趁热吃！"})
-	if f.get("ford_counted",false):
+	if f.get("ford_counted",false) or f.has("ford_west"):
 		home.append({"speaker":"赶车人 · 禾儿","text":"满仓没再下地走一步。到了镇口，还是石生把他背过门槛的。"})
 	elif Ledger.npc_knows("elder_zhou", "huaiyin.ford_rescue.delegated"):
 		home.append({"speaker":"镇长周伯","text":"满仓一瘸一拐走回来时脚踝又肿了一圈，幸好石生一路搀着。下回遇着伤员，能亲手照看便多看顾一眼。"})
@@ -644,12 +735,12 @@ func _report_gudu() -> void:
 	Ledger.propagate("huaiyin.ford_resolution.battle", ["elder_zhou"], ["huaiyin_grain_depot", "huaiyin_east_gate"])
 	if f.get("ford_peace",false):
 		home.append({"speaker":"周伯","text":"你肯把药留给张弓的人，我这五碗饭才没凉。那头领跑了，以后这趟车，我多派两个人跟着。"})
-		if f.get("ford_xu_witness",false):
+		if f.get("ford_xu_witness",false) and GameState.is_in_battle_squad("xu_chu"):
 			home.append({"speaker":"许褚","text":"周伯，再添双筷子吧。我想教禾儿拆那个套，往后他也能教别人。"})
 	if not GameState.has_hero("xu_chu"):
 		if GameState.has_met("xu_chu"):
 			home.append_array(DataRegistry.huaiyin_lines("alone"))
-	elif not f.get("ford_peace",false):
+	elif not f.get("ford_peace",false) and GameState.is_in_battle_squad("xu_chu"):
 		if f.get("gudu_xu_fought", false):
 			home.append_array(DataRegistry.huaiyin_lines("xuchu_post_victory_banter"))
 		else:
@@ -804,6 +895,14 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		var reply := Letter.choose(choice_id)
 		if not reply.is_empty():
 			_refresh_letter()
+			if choice_id == "letter_own":
+				dialogue.dialogue_finished.connect(_seat_family, CONNECT_ONE_SHOT)
+			elif choice_id == "letter_deliver":
+				for i in reply.size():
+					reply[i].letter_beat = i
+				dialogue.dialogue_finished.connect(_finish_letter, CONNECT_ONE_SHOT)
+			elif choice_id == "letter_tie":
+				AudioManager.play_sfx("item")
 			dialogue.start_dialogue(reply)
 		return
 	if choice_id.begins_with("bowl_"):

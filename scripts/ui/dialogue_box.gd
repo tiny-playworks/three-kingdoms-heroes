@@ -2,6 +2,7 @@ class_name DialogueBox
 extends CanvasLayer
 
 signal dialogue_opened
+signal line_shown(entry: Dictionary)
 signal dialogue_finished
 signal choice_selected(choice_id: String)
 
@@ -234,6 +235,12 @@ func _place_bubble() -> void:
 	elif head.x - extent.x - 78 < 0:
 		right = true
 	var x := head.x + 59 if right else head.x - 59 - extent.x
+	# During a handover the speaker and recipient share the centre of the shot.
+	# Keep the whole strip clear, including when the recipient is speaking.
+	if _lines[_index].has("letter_beat"):
+		_panel.position = Vector2(x, 696 - extent.y).clamp(Vector2(14,14), Vector2(1266,706)-extent)
+		_tail.visible = false
+		return
 	_panel.position = Vector2(x, head.y - 32).clamp(Vector2(14, 14), Vector2(1266, 706) - extent)
 	_choices_scroll.position = _panel.position + Vector2(0, _panel.size.y + 5)
 	var base := _panel.position + Vector2(2 if right else _panel.size.x - 2, clampf(head.y + 15 - _panel.position.y, 19, _panel.size.y - 19))
@@ -252,6 +259,7 @@ func _show_current() -> void:
 	_waiting_choice = false
 
 	var entry: Dictionary = _lines[_index]
+	line_shown.emit(entry)
 	if entry.has("quote"):
 		TradeSystem.remember_quote(GameState,entry.quote,TradeSystem.get_city_export_id(entry.quote),true)
 	_name_label.text = GameState.format_text(String(entry.get("speaker", "旁白")))

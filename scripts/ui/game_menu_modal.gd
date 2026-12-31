@@ -1858,6 +1858,12 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_row_bindings[ctrl].call(event.position)
 			return
+	if mouse and event.button_index == MOUSE_BUTTON_RIGHT and active_tab == "skills" and is_instance_valid(_chart) and _chart.get_global_rect().has_point(event.position):
+		var sid := _chart._hit(event.position - _chart.global_position)
+		if not sid.is_empty():
+			get_viewport().set_input_as_handled()
+			_choose_node(sid)
+			return
 	if esc or (mouse and event.button_index == MOUSE_BUTTON_RIGHT):
 		AudioManager.play_sfx("click")
 		close_menu()

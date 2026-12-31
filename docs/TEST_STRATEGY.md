@@ -1,5 +1,13 @@
 # 验收方式与历史验证记录
 
+## R62 · Windows Godot 4.8 静音图形路线
+
+[入口](../tests/e2e_r62_adventure.tscn) · [输入驱动](../tests/run_e2e_r62_adventure.gd) · [结果和边界](R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。每批新建项目内 `.godot/r62/<批次>/r62-verify`，仅在测试进程将 APPDATA、LOCALAPPDATA、HOME、USERPROFILE、TEMP、TMP 指向该绝对路径。驱动额外核对前三项、目录前后缀、Dummy、渲染器与参数，偏好和存档分组。勿用玩家目录。
+
+- 通过隐藏窗口运行 `--audio-driver Dummy --position -6600,0 --resolution 1280x720 --fixed-fps 30 --max-fps 240 --disable-vsync --quit-after 42000 res://tests/e2e_r62_adventure.tscn -- --r62-verify --bench`。每阶段独立进程，依次用 `--bench` → `--resume`、`--lift` → `--home`、`--solo`。每次须有 R62 PASS 对应阶段标识、退出 0、无脚本或引擎错误。图形输入都走视口。界面取图临时切实际窗口尺寸并校验像素，复位后继续输入。
+- R59 portals 的 controls 和 R60 peace/resume 使用固定 60 帧。云谷卷轴出画时先点空地，待镜头停稳且仍是远处宝物光标才继续，无直接传送或假拾取。R59/R61 东侧流程补点实体道具或许褚。兼容性专项只验证既有城门入口及城内往返。
+- 全库单测保留错误退出码，退出前等待音频流释放。初始 317/3 和修订依据均见 R62 报告。禁止用 Dummy 输出作听感结论。
+
 ## R59 · 槐荫交互、行为账与三条隔离图形 E2E（macOS / Godot 4.8）
 
 入口场景 [tests/e2e_r59_huaiyin.tscn](../tests/e2e_r59_huaiyin.tscn) 与驱动脚本 [tests/run_e2e_r59_huaiyin.gd](../tests/run_e2e_r59_huaiyin.gd)。脚本启动前强校验 `--r59-verify`、隔离环境变量 `APPDATA=.../r59-verify` 以及真实图形渲染器（拒绝无头与非隔离运行），存档与 1280×720 WebP 均写入本地 gitignore 目录 `.godot/r59-verify/`，不触碰玩家存档，不提交截图。

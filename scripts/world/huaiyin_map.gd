@@ -53,7 +53,7 @@ func _scene_landmarks() -> Array[Dictionary]:
 	match GameState.current_scene:
 		"huaiyin_town":
 			return [
-				{"name": "五碗摊", "pos": Paving.point(360, 1008), "off": Vector2(-50, 13)},
+				{"name": "五碗摊", "pos": Paving.point(360, 1008), "off": Vector2(-64, -9)},
 				{"name": "粮棚", "pos": Paving.point(666, 494), "off": Vector2(7, -5)},
 				{"name": "书案", "pos": Paving.point(645, 982), "off": Vector2(7, 4)},
 				{"name": "车棚", "pos": Paving.point(670, 1435), "off": Vector2(-42, 14)},
@@ -109,18 +109,11 @@ func _place_label(font: Font, desired: Vector2, text: String, font_size: int, pl
 	var rect := Rect2(Vector2(desired.x, desired.y - sz.y + 2.0), Vector2(sz.x, sz.y))
 	rect.position.x = clampf(rect.position.x, 8.0, size.x - sz.x - 8.0)
 	rect.position.y = clampf(rect.position.y, 38.0, size.y - sz.y - 8.0)
-	for _pass in 5:
-		var hit := false
-		for used in placed:
-			if rect.intersects(used):
-				var alt_y := used.end.y + 2.0
-				if alt_y + sz.y <= size.y - 8.0:
-					rect.position.y = alt_y
-				else:
-					rect.position.y = maxf(38.0, used.position.y - sz.y - 2.0)
-				hit = true
-				break
-		if not hit:
+	var start := rect.position
+	for step in 24:
+		var dy := (1 if step%2 == 1 else -1) * ceili(step*0.5)*(sz.y+3)
+		rect.position.y = clampf(start.y + dy,38.0,size.y-sz.y-8.0)
+		if not placed.any(func(used: Rect2): return used.intersects(rect)):
 			break
 	placed.append(rect.grow(2.0))
 	return Vector2(rect.position.x, rect.position.y + sz.y - 2.0)
@@ -135,12 +128,12 @@ func _draw() -> void:
 
 	# Compact legend
 	draw_rect(Rect2(Vector2(246, 13), Vector2(8, 8)), INK, true)
-	draw_string(font, Vector2(258, 22), "出入口", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	draw_string(font, Vector2(258, 22), "出入口", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 	draw_circle(Vector2(316, 17), 3.5, LANDMARK_COL)
-	draw_string(font, Vector2(324, 22), "地点", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, LANDMARK_COL)
+	draw_string(font, Vector2(324, 22), "地点", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LANDMARK_COL)
 	draw_circle(Vector2(368, 17), 4.0, PLAYER_COL)
-	draw_string(font, Vector2(376, 22), "你在", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PLAYER_COL)
-	draw_string(font, Vector2(414, 22), "[M 关]", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("b4a78c"))
+	draw_string(font, Vector2(376, 22), "你在", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PLAYER_COL)
+	draw_string(font, Vector2(414, 22), "[M 关]", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("b4a78c"))
 
 	if street and GameState.current_scene != "gudu_ford":
 		for lane in [Vector4(-256,800,2400,800), Vector4(450,-76,450,1640), Vector4(1425,-76,1425,1640), Vector4(450,1640,1425,1640), Vector4(450,-76,1425,-76),
@@ -162,14 +155,22 @@ func _draw() -> void:
 
 	var placed: Array[Rect2] = []
 
+	# Reserve pins before laying out labels. The pottery gate and the five
+	# bowls are only a few pixels apart at this scale.
+	for door in scene.portals:
+		placed.append(Rect2(_point(door.get("landing",Rect2(door.rect).get_center()))-Vector2(6,6),Vector2(12,12)))
+	for lm in _scene_landmarks():
+		placed.append(Rect2(_point(lm.pos)-Vector2(5,5),Vector2(10,10)))
+	placed.append(Rect2(_point(scene.player.position)-Vector2(7,7),Vector2(14,14)))
+
 	# 1. Real physical landmarks (车棚, 村井, 粮棚, 书案, 五碗摊, etc.)
 	for lm in _scene_landmarks():
 		var p := _point(Vector2(lm.pos))
 		draw_circle(p, 4.5, Color("101c23"))
 		draw_circle(p, 3.3, LANDMARK_COL)
-		var lpos := _place_label(font, p + Vector2(lm.off), String(lm.name), 13, placed)
-		draw_string_outline(font, lpos, String(lm.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color("0d161cd8"))
-		draw_string(font, lpos, String(lm.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, LANDMARK_COL)
+		var lpos := _place_label(font, p + Vector2(lm.off), String(lm.name), 15, placed)
+		draw_string_outline(font, lpos, String(lm.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 3, Color("0d161cd8"))
+		draw_string(font, lpos, String(lm.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, LANDMARK_COL)
 
 	# 2. Scene entrances and exits
 	for door in scene.portals:
@@ -188,9 +189,9 @@ func _draw() -> void:
 			offset = Vector2(-46, 18)
 		elif door.id == "exit_to_overworld":
 			offset = Vector2(8, -8)
-		var lpos := _place_label(font, p + offset, caption, 13, placed)
-		draw_string_outline(font, lpos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color("0d161cd8"))
-		draw_string(font, lpos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+		var lpos := _place_label(font, p + offset, caption, 15, placed)
+		draw_string_outline(font, lpos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 3, Color("0d161cd8"))
+		draw_string(font, lpos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 
 	# 3. Current player pin
 	var here := _point(scene.player.position)

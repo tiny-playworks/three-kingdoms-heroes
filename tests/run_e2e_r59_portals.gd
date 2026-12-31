@@ -218,7 +218,7 @@ func _controls() -> void:
 	await _check(not tree.current_scene._naming_modal.visible, "right click dismisses naming")
 	await _start_from_title()
 	var valley = tree.current_scene
-	var scroll := _world_to_screen(_hit_point_for("scroll_table"))
+	var scroll := await _frame_scroll()
 	# Block all paths to the scroll, then restore the original terrace.
 	valley.walkable_obstacles.append(Rect2(0, 356, 1600, 40))
 	valley._prepare_paths()

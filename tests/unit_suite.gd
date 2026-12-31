@@ -144,7 +144,22 @@ func _run_all() -> void:
 		if aud["rendered_dir"] != d8 or aud["is_fallback_direction"] or aud["flip_h"]:
 			all_8_xu_ok = false
 	_check(all_8_xu_ok and ds.get_direction_audit()["native_idle_count"] == 8, "Xu Chu renders all 8 native idle directions without mirroring")
-	_check(not ds.get_direction_audit()["has_any_walk_frames"] and String(ds.get_direction_audit()["known_art_notes"]).contains("shoulder"), "Xu Chu explicitly reports missing walk frames & shoulder-switch note")
+	# R56 approved one native stride. Every missing direction must keep its own idle.
+	ds.set_anim_state("walk")
+	for d8 in DirectionalSprite2D.DIRS_8:
+		ds.set_direction(d8)
+		var audit := ds.get_direction_audit()
+		var native: bool = d8 == "SW"
+		_check(audit.has_any_walk_frames and audit.uses_walk_frames == native
+			and audit.rendered_dir == d8 and not audit.flip_h and not audit.is_fallback_direction
+			and "shoulder" in audit.known_art_notes and ds.get_walk_frame_count(d8) == (4 if native else 0)
+			and (native or ds._sprite.texture.resource_path == manifest.characters.xu_chu.idle[d8].path),
+			"Xu Chu native stride or own idle, no mirror: " + d8)
+	ds.set_direction("SW")
+	for i in 4:
+		_check(ds._sprite.texture.resource_path.ends_with("xu_chu/walk_SW_%d.webp" % i)
+			and ds._sprite.offset == Vector2(-112,-265) and not ds._sprite.flip_h, "Xu SW stride and anchor %d" % i)
+		ds._process(DirectionalSprite2D.WALK_STEP_INTERVAL)
 	ds.queue_free()
 
 	# 6. Custom Player Naming, {player_name} Replacement, Combat Wait vs Rest, & Legacy Save Compatibility
@@ -327,7 +342,25 @@ func _run_all() -> void:
 	for b3p in ["ancient_locust_tree", "ancient_locust_tree_upper", "shrine_niche", "village_well", "courier_signpost", "grain_cart"]:
 		_check(props_m.has(b3p), "Manifest includes B3 Huaiyin prop %s" % b3p)
 	var am = root.get_node("AudioManager")
-	_check(am._streams.has("click") and not am._streams.has("town_bgm"), "AudioManager keeps SFX active while holding unapproved BGM candidates silent")
+	# The two rejected MP3s and legacy WAV must never replace approved OGGs.
+	var scores := {"town_bgm":"huaiyin_street","battle_bgm":"huaiyin_battle","tavern_bgm":"huaiyin_tavern"}
+	_check(am._streams.has("click") and am._bgm_player.bus == "Score", "Effects active with separate score bus")
+	for key in scores:
+		var stream = am._streams.get(key)
+		_check(stream is AudioStreamOggVorbis and stream.loop and stream.resource_path == "res://assets/audio/%s.ogg" % scores[key], "Approved loop only: " + key)
+	var rejected: Array[String] = []
+	for key in am._streams:
+		var path: String = am._streams[key].resource_path
+		if scores.has(key):
+			continue
+		if key in ["bowl_tap", "bowl_ring"]:
+			if not (am._streams[key] is AudioStreamWAV and path.is_empty()):
+				rejected.append(key)
+		elif not (key in am.SFX_KEYS and path == am.SFX_DIR + key + ".ogg" and not am._streams[key].loop):
+			rejected.append(key)
+	_check(rejected.is_empty(), "Only approved effects outside the three scores. Unexpected keys %s" % [rejected])
+	_check(am._streams.bowl_tap.get_length() < 0.15 and am._streams.bowl_ring.get_length() > 0.39, "Distinct short and sustained bowl contacts")
+
 	var terr_m: Dictionary = manifest.get("terrain", {})
 	_check(terr_m.size() == 6 and terr_m.has("grass") and terr_m.has("loess_dirt") and terr_m.has("river_mud"), "Manifest includes all 6 seamless HD world terrain tiles (%d)" % terr_m.size())
 
@@ -612,7 +645,9 @@ func _run_all() -> void:
 	_check(pre_turn_idx == 1 and ds_lin._frame_idx == 1 and ds_lin.logical_dir == "E", "Mid-walk direction change preserves stride phase continuously without reset")
 	ds_lin.free()
 	var xc24: Dictionary = m24["characters"]["xu_chu"]
-	_check(Dictionary(xc24.get("walk", {})).is_empty() and Array(xc24.get("missing_walk_directions", [])).size() == 8, "Xu Chu honestly keeps empty walk dict (no fake or mirrored walk frames)")
+	_check(xc24.walk.keys() == ["SW"] and xc24.walk.SW.size() == 4
+		and xc24.missing_walk_directions == ["S","W","NW","N","NE","E","SE"], "Xu manifest: only SW supplied, all seven gaps explicit")
+
 
 	_test_round25()
 	_test_round28()
@@ -623,6 +658,7 @@ func _run_all() -> void:
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
+	await am.stop_playback()
 	get_tree().quit(0 if failed == 0 else 1)
 
 func _test_round59() -> void:

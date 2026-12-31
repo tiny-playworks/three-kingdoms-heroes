@@ -57,7 +57,12 @@ func _ready() -> void:
 	menu_modal.banter_requested.connect(func(): banter_requested.emit())
 	menu_modal.mentor_requested.connect(func(hid: String): mentor_requested.emit(hid))
 	menu_modal.toast_requested.connect(show_toast)
-	menu_modal.tab_changed.connect(_sync_menu_chrome)
+	menu_modal.tab_changed.connect(func():
+		# A notice from the previous tab must not cover the chart's last row.
+		if menu_modal.active_tab == "skills":
+			_toast_timer = 0
+		_sync_menu_chrome()
+	)
 	_root.add_child(menu_modal)
 
 	_build_toast()
