@@ -618,6 +618,7 @@ func _run_all() -> void:
 	_test_round28()
 	_test_round29()
 	_test_round59()
+	await _test_round60_p2()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -775,3 +776,264 @@ func _test_round25() -> void:
 	_check(GameState.world_flags.get("qual_tri_star_rubbings", false), "City-only route also unlocks secret")
 	var queue := TimelineEngine.build_upcoming_queue([{"uid": "a", "spd": 100, "slow_turns": 1}], 3)
 	_check(queue[0].eff_spd == 78 and queue[1].eff_spd == 100 and is_equal_approx(queue[2].time - queue[1].time, 100.0), "Forecast expires slow after its last turn")
+
+func _collect_control_texts(node: Node) -> String:
+	var parts: Array[String] = []
+	if node is Label:
+		parts.append((node as Label).text)
+	elif node is Button:
+		parts.append((node as Button).text)
+	for child in node.get_children():
+		var sub := _collect_control_texts(child)
+		if not sub.is_empty():
+			parts.append(sub)
+	return "\n".join(parts)
+
+func _find_learn_button(node: Node) -> Button:
+	if node is Button:
+		var b := node as Button
+		if "研习 ·" in b.text or "升级 ·" in b.text:
+			return b
+	for child in node.get_children():
+		var found := _find_learn_button(child)
+		if found != null:
+			return found
+	return null
+
+func _test_round60_p2() -> void:
+	# --- P2 #1: GameMenuModal._describe_node locked-skill disclosure & JP-only preview ---
+	GameState.reset_new_game("沈清河", false)
+	GameState.recruit_hero("xu_chu")
+	var modal := GameMenuModal.new()
+	get_tree().root.add_child(modal)
+	await get_tree().process_frame
+	modal.selected_char_id = "lin_qingyun"
+	modal.open_menu("skills")
+
+	var jifeng := DataRegistry.get_skill("jifeng_combo")
+	var star := DataRegistry.get_skill("star_reversal_blade")
+	var sword3 := DataRegistry.get_skill("chuanyun_sword_3")
+
+	# 1A: Missing personal prereq (no yunbu_step) hides full description & MP/range/delay
+	modal._choose_node("jifeng_combo")
+	var txt_missing_pre := _collect_control_texts(modal._details)
+	var btn_missing_pre := _find_learn_button(modal._details)
+	_check(
+		"疾风连刺" in txt_missing_pre and "需前置：流云身法" in txt_missing_pre
+		and not ("内力 %d" % int(jifeng.mp_cost) in txt_missing_pre)
+		and not ("射程 %d" % int(jifeng.range) in txt_missing_pre)
+		and not ("耗时 %d" % TimelineEngine.skill_delay(jifeng) in txt_missing_pre)
+		and not (String(jifeng.description) in txt_missing_pre)
+		and btn_missing_pre != null and btn_missing_pre.disabled,
+		"R60 P2#1 missing personal prereq hides jifeng_combo full effect/MP/range/delay"
+	)
+
+	# 1B: Satisfy real personal prereq (learn yunbu_step), keep JP short (only gate missing) -> preview allowed, learn still blocked
+	var lin: Dictionary = GameState.party["lin_qingyun"]
+	lin["jp"] = 130 # 80 for yunbu_step -> leaves 50 JP (< 110 for jifeng_combo)
+	_check(GameState.learn_skill("lin_qingyun", "yunbu_step") and int(lin["jp"]) == 50, "R60 P2#1 hero learns real yunbu_step prereq leaving 50 JP")
+	modal.rebuild()
+	modal._choose_node("jifeng_combo")
+	var ev_jp_only := SkillTree.evaluate_node(lin, "jifeng_combo", GameState.world_flags, GameState.inventory)
+	var txt_jp_only := _collect_control_texts(modal._details)
+	var btn_jp_only := _find_learn_button(modal._details)
+	_check(
+		SkillTree.is_only_jp_short(ev_jp_only)
+		and ("内力 %d" % int(jifeng.mp_cost) in txt_jp_only)
+		and ("射程 %d" % int(jifeng.range) in txt_jp_only)
+		and ("耗时 %d" % TimelineEngine.skill_delay(jifeng) in txt_jp_only)
+		and (String(jifeng.description) in txt_jp_only)
+		and btn_jp_only != null and btn_jp_only.disabled
+		and not GameState.learn_skill("lin_qingyun", "jifeng_combo") and int(lin["jp"]) == 50,
+		"R60 P2#1 JP-only shortfall previews details for planning without relaxing SkillTree auth"
+	)
+
+	# 1C: Wrong weapon hides details even when prereqs & JP are satisfied
+	lin["jp"] = 200
+	var old_weapon := String(lin["weapon"])
+	lin["weapon"] = "forge_spear"
+	modal.rebuild()
+	modal._choose_node("jifeng_combo")
+	var txt_wrong_wpn := _collect_control_texts(modal._details)
+	_check(
+		"需持剑" in txt_wrong_wpn
+		and not ("内力 %d" % int(jifeng.mp_cost) in txt_wrong_wpn)
+		and not (String(jifeng.description) in txt_wrong_wpn),
+		"R60 P2#1 wrong weapon hides jifeng_combo details"
+	)
+	lin["weapon"] = old_weapon
+
+	# 1D: Missing level hides details even when prereqs, weapon & JP are satisfied
+	lin["jp"] = 400
+	_check(GameState.learn_skill("lin_qingyun", "chuanyun_sword_2"), "R60 P2#1 hero learns chuanyun_sword_2 at Lv.1")
+	modal.rebuild()
+	modal._choose_node("chuanyun_sword_3")
+	var txt_low_lv := _collect_control_texts(modal._details)
+	_check(
+		"需等级 Lv.2" in txt_low_lv
+		and not ("内力 %d" % int(sword3.mp_cost) in txt_low_lv)
+		and not (String(sword3.description) in txt_low_lv),
+		"R60 P2#1 unmet min_level hides chuanyun_sword_3 details"
+	)
+
+	# 1E: Special hidden qualification hides details and never leaks specific qualification_hint
+	modal._choose_node("star_reversal_blade")
+	var txt_secret := _collect_control_texts(modal._details)
+	_check(
+		"游历所得" in txt_secret and not ("天枢" in txt_secret)
+		and not ("内力 %d" % int(star.mp_cost) in txt_secret)
+		and not (String(star.description) in txt_secret),
+		"R60 P2#1 locked special qualification keeps clue generic and hides details"
+	)
+
+	# 1F: Switching between Xu Chu and Protagonist does not bleed disclosure state
+	modal.selected_char_id = "lin_qingyun"
+	modal.rebuild()
+	modal._choose_node("jifeng_combo")
+	var txt_lin_ok := _collect_control_texts(modal._details)
+	_check(String(jifeng.description) in txt_lin_ok and ("内力 %d" % int(jifeng.mp_cost) in txt_lin_ok), "R60 P2#1 learnable jifeng_combo displays full details for protagonist")
+
+	modal.selected_char_id = "xu_chu"
+	modal.rebuild()
+	modal._choose_node("jifeng_combo")
+	var txt_xu := _collect_control_texts(modal._details)
+	_check(
+		"本门超出此人的武器或传承范围" in txt_xu
+		and not ("内力 %d" % int(jifeng.mp_cost) in txt_xu)
+		and not (String(jifeng.description) in txt_xu),
+		"R60 P2#1 switching to Xu Chu hides restricted jifeng_combo without state bleed"
+	)
+
+	modal.selected_char_id = "lin_qingyun"
+	modal.rebuild()
+	modal._choose_node("jifeng_combo")
+	var txt_lin_back := _collect_control_texts(modal._details)
+	_check(String(jifeng.description) in txt_lin_back and ("内力 %d" % int(jifeng.mp_cost) in txt_lin_back), "R60 P2#1 switching back to protagonist restores jifeng_combo details cleanly")
+	modal.close_menu()
+	modal.queue_free()
+
+	# --- P2 #2: BattleScene hezhong_mediate shared settlement, MP net/cap, immunity & preview purity ---
+	GameState.reset_new_game("沈清河", false)
+	GameState.recruit_hero("lusu")
+	var bt_scene: PackedScene = load("res://scenes/gudu_battle.tscn")
+	var bt = bt_scene.instantiate()
+	bt.battle_mode = "skirmish"
+	bt.return_scene = "huaiyin_town"
+	bt.return_pos = Vector2.ZERO
+	get_tree().root.add_child(bt)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var lusu_u: Dictionary = {}
+	var enemy_u: Dictionary = {}
+	for u in bt.units:
+		if String(u.get("uid", "")) == "lusu":
+			lusu_u = u
+		elif String(u.get("team", "")) == "enemy" and enemy_u.is_empty():
+			enemy_u = u
+	_check(not lusu_u.is_empty() and not enemy_u.is_empty(), "R60 P2#2 BattleScene initialized with Lu Su and enemy unit")
+
+	var hz_sk: Dictionary = DataRegistry.get_skill("hezhong_mediate")
+	lusu_u["cell"] = Vector2i(1, 2)
+	enemy_u["cell"] = Vector2i(3, 2) # distance 2 <= range 3
+	bt.unit_nodes[String(lusu_u["uid"])].position = bt.cell_to_screen(Vector2i(1, 2))
+	bt.unit_nodes[String(enemy_u["uid"])].position = bt.cell_to_screen(Vector2i(3, 2))
+	bt.current_unit = lusu_u
+	bt.battle_phase = "player_input"
+	bt.input_mode = "target_select"
+	bt.selected_skill_id = "hezhong_mediate"
+	bt.moved_steps_this_turn = 0
+
+	# 2A: Non-immune target (MP 30 -> 26, atk_debuff -8, push +40, preview pure)
+	lusu_u["max_mp"] = 80
+	lusu_u["mp"] = 30
+	enemy_u["hp"] = int(enemy_u["max_hp"])
+	enemy_u["alive"] = true
+	enemy_u["atk_debuff"] = 0
+	var en_hp0 := int(enemy_u["hp"])
+	var en_t0 := float(enemy_u["next_time"])
+	bt._update_target_prompt(Vector2i(enemy_u["cell"]), enemy_u)
+	var fc_norm: Dictionary = bt._preview_skill(hz_sk, Vector2i(enemy_u["cell"]))
+	var hit_norm: Dictionary = fc_norm.hits[enemy_u["uid"]]
+	_check(
+		int(lusu_u["mp"]) == 30 and int(enemy_u["hp"]) == en_hp0
+		and is_equal_approx(float(enemy_u["next_time"]), en_t0) and int(enemy_u["atk_debuff"]) == 0,
+		"R60 P2#2 hezhong_mediate preview does not mutate real unit state"
+	)
+	_check(
+		int(fc_norm.actor_mp_before) == 30 and int(fc_norm.actor_mp_after) == 26
+		and int(hit_norm.mp_gain) == 10 and not bool(hit_norm.immune) and int(hit_norm.atk_drop) == 8
+		and "内力 30→26" in bt._mode_hint_lbl.text and not ("内力 30→16" in bt._mode_hint_lbl.text)
+		and "降攻-8/推条+40/回蓝+10" in bt._mode_badge_lbl.text,
+		"R60 P2#2 non-immune hezhong_mediate preview shows net MP 30->26 and debuff/push/gain"
+	)
+	var t_list: Array[Dictionary] = [enemy_u]
+	bt._spend_skill_mp(lusu_u, hz_sk)
+	bt._resolve_strike(lusu_u, hz_sk, Vector2i(enemy_u["cell"]), t_list, {})
+	var log_norm := String(bt._history[-1]) if not bt._history.is_empty() else ""
+	_check(
+		int(lusu_u["mp"]) == int(fc_norm.actor_mp_after) and int(enemy_u["hp"]) == int(hit_norm.hp)
+		and is_equal_approx(float(enemy_u["next_time"]), en_t0 + float(hit_norm.delta))
+		and int(enemy_u["atk_debuff"]) == 8
+		and "敌时序+40" in log_norm and "降攻-8" in log_norm and "自回+10内力" in log_norm,
+		"R60 P2#2 non-immune hezhong_mediate settlement and log match preview exactly"
+	)
+
+	# 2B: Immune target (enemy team has qingyi_mingbian) -> no atk_debuff, still pushes & restores MP
+	var imm_ally := {
+		"uid": "enemy_xunyu_aura", "name": "清议军师", "team": "enemy", "alive": true,
+		"hp": 100, "max_hp": 100, "mp": 40, "max_mp": 40, "atk": 10, "def": 10, "spd": 80,
+		"cell": Vector2i(7, 5), "next_time": 999.0, "equipped_passive": "qingyi_mingbian"
+	}
+	bt.units.append(imm_ally)
+	lusu_u["mp"] = 30
+	enemy_u["hp"] = int(enemy_u["max_hp"])
+	enemy_u["alive"] = true
+	enemy_u["atk_debuff"] = 0
+	var en_hp1 := int(enemy_u["hp"])
+	var en_t1 := float(enemy_u["next_time"])
+	bt._update_target_prompt(Vector2i(enemy_u["cell"]), enemy_u)
+	var fc_imm: Dictionary = bt._preview_skill(hz_sk, Vector2i(enemy_u["cell"]))
+	var hit_imm: Dictionary = fc_imm.hits[enemy_u["uid"]]
+	_check(
+		int(lusu_u["mp"]) == 30 and int(enemy_u["hp"]) == en_hp1
+		and is_equal_approx(float(enemy_u["next_time"]), en_t1) and int(enemy_u["atk_debuff"]) == 0,
+		"R60 P2#2 immune hezhong_mediate preview does not mutate real unit state"
+	)
+	_check(
+		int(fc_imm.actor_mp_after) == 26 and bool(hit_imm.immune) and int(hit_imm.atk_drop) == 0 and int(hit_imm.push) == 40
+		and "内力 30→26" in bt._mode_hint_lbl.text
+		and "免降攻/推条+40/回蓝+10" in bt._mode_badge_lbl.text and not ("降攻-8" in bt._mode_badge_lbl.text),
+		"R60 P2#2 immune hezhong_mediate preview shows 免降攻 while keeping push +40 and MP 30->26"
+	)
+	bt._spend_skill_mp(lusu_u, hz_sk)
+	bt._resolve_strike(lusu_u, hz_sk, Vector2i(enemy_u["cell"]), t_list, {})
+	var log_imm := String(bt._history[-1]) if not bt._history.is_empty() else ""
+	_check(
+		int(lusu_u["mp"]) == 26 and int(enemy_u["atk_debuff"]) == 0
+		and is_equal_approx(float(enemy_u["next_time"]), en_t1 + float(hit_imm.delta))
+		and "敌时序+40" in log_imm and "清议明辨" in log_imm and "自回+10内力" in log_imm and not ("降攻-8" in log_imm),
+		"R60 P2#2 immune hezhong_mediate settlement and log skip debuff, keep push and +10 MP"
+	)
+
+	# 2C: MP cap clamping when self_mp_gain exceeds remaining headroom after mp_cost
+	var hz_cap := hz_sk.duplicate(true)
+	hz_cap["mp_cost"] = 4
+	lusu_u["max_mp"] = 80
+	lusu_u["mp"] = 80
+	var fc_cap: Dictionary = bt._preview_skill(hz_cap, Vector2i(enemy_u["cell"]))
+	var hit_cap: Dictionary = fc_cap.hits[enemy_u["uid"]]
+	_check(int(lusu_u["mp"]) == 80 and int(fc_cap.actor_mp_after) == 80 and int(hit_cap.mp_gain) == 4, "R60 P2#2 MP cap clamps forecast gain to actual headroom (+4)")
+	bt._spend_skill_mp(lusu_u, hz_cap)
+	bt._resolve_strike(lusu_u, hz_cap, Vector2i(enemy_u["cell"]), t_list, {})
+	var log_cap := String(bt._history[-1]) if not bt._history.is_empty() else ""
+	_check(int(lusu_u["mp"]) == 80 and "自回+4内力" in log_cap, "R60 P2#2 MP cap clamps actual settlement and battle log to +4")
+
+	# 2D: Standard spear/saber skill preview remains exact and pure
+	var sp_sk: Dictionary = DataRegistry.get_skill("point_spear")
+	lusu_u["mp"] = 30
+	var fc_sp: Dictionary = bt._preview_skill(sp_sk, Vector2i(enemy_u["cell"]))
+	_check(int(lusu_u["mp"]) == 30 and int(fc_sp.actor_mp_after) == 30 - int(sp_sk.mp_cost) and int(fc_sp.actor_mp_gain) == 0, "R60 P2#2 standard spear skill forecast preserves exact mp_cost deduction")
+
+	bt.queue_free()
+	await get_tree().process_frame

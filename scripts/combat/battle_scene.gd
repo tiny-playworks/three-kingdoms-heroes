@@ -1338,13 +1338,13 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 			"weaken_atk":
 				eff_tags.append("免降攻" if hit.immune else "降攻-%d" % int(sk.get("effect_value", 6)))
 			"diplomatic_pacify":
-				eff_tags.append("降攻-%d/回蓝+%d" % [int(sk.get("atk_drop", 8)), int(sk.get("self_mp_gain", 10))])
+				eff_tags.append(("免降攻" if hit.immune else "降攻-%d" % int(hit.atk_drop)) + "/推条+%d/回蓝+%d" % [int(hit.push), int(hit.mp_gain)])
 		if hit.blast > 0:
 			eff_tags.append("另受火油伤%d" % hit.blast)
 		if hit.hp == 0:
 			eff_tags.append("可击破")
 		var tail := ("\n" + " · ".join(eff_tags)) if not eff_tags.is_empty() else ""
-		var stats := "血 %d→%d · 防 %d · 内力 %d→%d" % [u.hp, hit.hp, defense, current_unit.mp, current_unit.mp - sk.mp_cost]
+		var stats := "血 %d→%d · 防 %d · 内力 %d→%d" % [u.hp, hit.hp, defense, int(forecast.actor_mp_before), int(forecast.actor_mp_after)]
 		if hit.hp > 0 and hit.delta > 0:
 			stats += "\n敌方行动延后 %.1f · 速 %d→%d" % [hit.delta, roundi(TimelineEngine.get_effective_speed(u)), hit.speed]
 		_set_mode_prompt("%s · 预计伤 %d%s" % [u.name, damage, tail], stats + "\n" + controls)
@@ -1829,28 +1829,75 @@ func _execute_retreat() -> void:
 		GameState.heal_party_full()
 	SceneRouter.go_to(String(ret["scene"]), Vector2(ret["pos"]))
 
+func _spend_skill_mp(actor: Dictionary, sk: Dictionary) -> void:
+	var mp_cost := int(sk.get("mp_cost", 0))
+	actor["mp"] = maxi(0, int(actor["mp"]) - mp_cost)
+
+func _apply_strike_hit(attacker: Dictionary, target: Dictionary, sk: Dictionary, board: Array) -> Dictionary:
+	var dmg := _estimate_skill_damage(attacker, sk, target, board)
+	var immune := _team_has_passive(String(target["team"]), "qingyi_mingbian", board)
+	var clock := float(target["next_time"])
+	var push := TimelineEngine.apply_hit(attacker, target, sk, dmg, immune)
+	var eff := String(sk.get("effect", "none"))
+	var mp_gain := 0
+	var atk_drop := 0
+	if eff == "weaken_atk":
+		if not immune:
+			atk_drop = int(sk.get("effect_value", 6))
+			target["atk_debuff"] = atk_drop
+	elif eff == "diplomatic_pacify":
+		var drop := int(sk.get("atk_drop", 8))
+		if not immune:
+			atk_drop = drop
+			target["atk_debuff"] = maxi(int(target.get("atk_debuff", 0)), drop)
+		var mp_back := int(sk.get("self_mp_gain", 10))
+		if mp_back > 0:
+			var before_mp := int(attacker["mp"])
+			var after_mp := mini(int(attacker["max_mp"]), before_mp + mp_back)
+			attacker["mp"] = after_mp
+			mp_gain = maxi(0, after_mp - before_mp)
+	elif eff == "true_armor_ignore":
+		var drop := int(sk.get("atk_drop", 0))
+		if drop > 0 and not immune:
+			atk_drop = drop
+			target["atk_debuff"] = maxi(int(target.get("atk_debuff", 0)), drop)
+	elif eff == "armor_break_and_ward":
+		var db := int(sk.get("def_bonus", 6))
+		attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
+		attacker["def_buff_turns"] = 2
+	return {
+		"damage": dmg,
+		"push": push,
+		"immune": immune,
+		"clock": clock,
+		"hp": int(target["hp"]),
+		"mp_gain": mp_gain,
+		"atk_drop": atk_drop,
+	}
+
 # The forecast runs on copied combatants. No MP, inventory, nodes or barrel
 # state may change while moving the pointer over a potential target.
 func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
 	var board := units.duplicate(true)
 	var actor: Dictionary = board[units.find(current_unit)]
+	var actor_mp_before := int(actor["mp"])
+	_spend_skill_mp(actor, sk)
 	var kind := String(sk.get("target_type", "enemy"))
 	var needs_target := kind in ["enemy", "ally"]
 	var in_range := BattleAI.manhattan(actor["cell"], cell) <= int(sk.get("range", 1))
 	var targets := _skill_targets(board, actor, sk, cell if in_range else Vector2i(-1, -1))
 	var hits := {}
 	var barrels: Array[Vector2i] = []
+	var total_mp_gain := 0
 	if kind == "enemy" and fire_barrels.has(cell) and in_range:
 		barrels.append(cell)
 	for target in targets:
 		if kind in ["ally", "ally_aoe"]:
 			TimelineEngine.support_clock(target, sk)
 		else:
-			var dmg := _estimate_skill_damage(actor, sk, target, board)
-			var immune := _team_has_passive(target["team"], "qingyi_mingbian", board)
-			var clock := float(target.next_time)
-			var push := TimelineEngine.apply_hit(actor, target, sk, dmg, immune)
-			hits[target.uid] = {"damage": dmg, "push": push, "immune": immune, "clock": clock, "hp": target.hp}
+			var hit := _apply_strike_hit(actor, target, sk, board)
+			total_mp_gain += int(hit.mp_gain)
+			hits[target.uid] = hit
 			_collect_barrels(target["cell"], barrels)
 	for barrel in barrels:
 		for u in board:
@@ -1869,6 +1916,9 @@ func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
 	var delay := TimelineEngine.skill_delay(sk)
 	var prev := TimelineEngine.preview_after_action(board, actor["uid"], moved_steps_this_turn, delay)
 	prev.hits = hits
+	prev.actor_mp_before = actor_mp_before
+	prev.actor_mp_after = int(actor["mp"])
+	prev.actor_mp_gain = total_mp_gain
 	_update_timeline_ui(moved_steps_this_turn, delay, true, label, prev)
 	return prev
 
@@ -2293,13 +2343,12 @@ func _begin_player_action() -> void:
 
 func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
 	var sk := DataRegistry.get_skill(skill_id)
-	var mp_cost := int(sk.get("mp_cost", 0))
 	var need := _skill_block(skill_id)
 	if need != "":
 		_quick_note(need)
 		return
 	_begin_player_action()
-	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
+	_spend_skill_mp(current_unit, sk)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
 
@@ -2329,8 +2378,7 @@ func _run_enemy_turn() -> void:
 			if String(u["uid"]) == t_uid:
 				target_cell = u["cell"]
 				break
-	var mp_cost := int(sk.get("mp_cost", 0))
-	current_unit["mp"] = maxi(0, int(current_unit["mp"]) - mp_cost)
+	_spend_skill_mp(current_unit, sk)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
 
@@ -2604,10 +2652,11 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 	var barrels_to_pop: Array[Vector2i] = []
 	for t in targets:
 		_start_reaction(t, cell_to_screen(attacker.cell), reactions)
-		var dmg := _estimate_skill_damage(attacker, sk, t, units)
+		var hit := _apply_strike_hit(attacker, t, sk, units)
+		var dmg := int(hit.damage)
+		var target_has_mingbian := bool(hit.immune)
+		var push := int(hit.push)
 		var extra_msg := ""
-		var target_has_mingbian := _team_has_passive(String(t["team"]), "qingyi_mingbian", units)
-		var push := TimelineEngine.apply_hit(attacker, t, sk, dmg, target_has_mingbian)
 		if eff == "stagger_push":
 			extra_msg = "，震退时序 +%d！" % push
 		elif eff == "star_reversal":
@@ -2625,30 +2674,20 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 			if target_has_mingbian:
 				extra_msg = "（降攻被荀彧「清议明辨」化解）！"
 			else:
-				t["atk_debuff"] = int(sk.get("effect_value", 6))
 				extra_msg = "，威慑降攻！"
 		elif eff == "diplomatic_pacify":
-			var drop := int(sk.get("atk_drop", 8))
-			var mp_back := int(sk.get("self_mp_gain", 10))
-			if not target_has_mingbian:
-				t["atk_debuff"] = maxi(int(t.get("atk_debuff", 0)), drop)
-			if mp_back > 0:
-				attacker["mp"] = mini(int(attacker["max_mp"]), int(attacker["mp"]) + mp_back)
+			if int(hit.mp_gain) > 0:
 				_refresh_unit_visual(attacker)
-			extra_msg = "，调停折锋（敌时序+%d · 降攻-%d · 自回+%d内力）！" % [push, drop, mp_back]
+			var debuff_txt := "降攻被荀彧「清议明辨」化解" if target_has_mingbian else "降攻-%d" % int(hit.atk_drop)
+			extra_msg = "，调停折锋（敌时序+%d · %s · 自回+%d内力）！" % [push, debuff_txt, int(hit.mp_gain)]
 		elif eff == "true_armor_ignore":
-			var drop := int(sk.get("atk_drop", 0))
-			if drop > 0 and not target_has_mingbian:
-				t["atk_debuff"] = maxi(int(t.get("atk_debuff", 0)), drop)
-				extra_msg = "，白衣奇袭全额破甲并降攻-%d！" % drop
+			if int(hit.atk_drop) > 0:
+				extra_msg = "，白衣奇袭全额破甲并降攻-%d！" % int(hit.atk_drop)
 			else:
 				extra_msg = "，白衣奇袭全额无视防御！"
 		elif eff == "armor_break_and_ward":
-			var db := int(sk.get("def_bonus", 6))
-			attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
-			attacker["def_buff_turns"] = 2
 			_refresh_unit_visual(attacker)
-			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % db
+			extra_msg = "，破甲伤敌且自固护阵（自身防+%d）！" % int(sk.get("def_bonus", 6))
 		elif eff == "shibie_burst":
 			_refresh_unit_visual(attacker)
 			extra_msg = "，士别三日全额破甲、时序+%d且净除自身异常！" % push

@@ -838,7 +838,7 @@ func _describe_node() -> void:
 		_explain("修习与施展须持"+SkillTree.ARMS[sk.weapon],17,"704126")
 	_details.add_child(_make_divider())
 	var equipped := known and _is_skill_equipped(m,sid)
-	if known or ev.ok or (ev.status == "locked" and ev.missing_qualification == ""):
+	if known or ev.ok or SkillTree.is_only_jp_short(ev):
 		if sk.kind == "active":
 			var reach := "周围 %d 格" % sk.aoe_radius if sk.get("aoe_radius",0) > 0 else "射程 %d" % sk.range
 			_explain("内力 %d　%s　耗时 %d" % [sk.mp_cost,reach,TimelineEngine.skill_delay(sk)])
