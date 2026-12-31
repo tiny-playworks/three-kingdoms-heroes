@@ -10,18 +10,18 @@ const LOCAL_IDLE := {
 	"mill": "SW", "heer": "SW", "writer": "SW", "watch_west": "NE", "axle": "SW", "loom": "SW"
 }
 var _facades: Array[Sprite2D] = []
-var _grid := AStarGrid2D.new()
-var _route := PackedVector2Array()
 var _locals: Dictionary = {}
 var _street := false
 var _dye: Shader
 const DistrictMap := preload("res://scripts/world/huaiyin_map.gd")
 var _map: DistrictMap
 var _speaker: CharacterActor
-var _feet: Array[Rect2] = []
 const STREET_ZOOM := 1.55
 func _zoom() -> float:
 	return STREET_ZOOM if _street else 2.32
+
+func _path_pitch() -> int:
+	return 20 if _street else 8
 
 func _spawn_player() -> void:
 	super._spawn_player()
@@ -72,14 +72,6 @@ func _refresh_footprints() -> void:
 			_feet.append(Rect2(Vector2(it.pos) - radius, radius * 2))
 	_prepare_paths()
 
-func _is_blocked(pt: Vector2) -> bool:
-	if super._is_blocked(pt):
-		return true
-	for foot in _feet:
-		if foot.has_point(pt):
-			return true
-	return false
-
 func _speaker_position(speaker: String) -> Vector2:
 	var actor := player
 	if speaker != player.display_name and is_instance_valid(_speaker) and _speaker.visible:
@@ -113,13 +105,59 @@ func _interact_nearest() -> void:
 
 func _mark_threshold(door: Dictionary, words: String, offset: Vector2) -> void:
 	var center: Vector2 = door.landing + offset
-	var sign := add_plaque_label(words, center, 13 if _street else 10)
-	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sign.size = Vector2(90, 20)
-	sign.position = center - sign.size * 0.5
-	sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	door.sign = sign
+	door.sign_caption = words
+	door.sign_offset = offset
+	door.sign_world_pos = center
 	door.anchor = center + Vector2(0, 15.0 / _zoom())
+
+func npc_quest_badge(id: String) -> String:
+	var f := GameState.world_flags
+	var stage := GameState.quest_stage
+	# Main quest indicators (only for current visible main steps; never spoil unrevealed roles)
+	if id == "elder_zhou" and (stage == 0 or stage == 3):
+		return "main"
+	if id == "xu_chu" and stage == 1 and not GameState.has_hero("xu_chu"):
+		return "main"
+	if id == "tiezhua_xiong" and stage == 2 and GameState.current_scene == "gudu_ford":
+		return "main"
+	if id == "heer" and f.get("ford_rescue_pending", false):
+		return "main"
+	# Side quest indicators (only open town errands or already-discovered side chains)
+	var stamp: String = f.get("potter_stamp", "")
+	if id == "potter_daughter" and (stamp in ["heard", "sample"] or f.get("huaiyin_potter_guest", "") == "noticed"):
+		return "side"
+	if id == "potter" and stamp == "sample":
+		return "side"
+	if not GameState.claimed_rewards.has("huaiyin_perilla"):
+		var has_seed := GameState.has_item("perilla_seed")
+		var seed_ok := bool(f.get("seed_checked", false))
+		if id == "seeds" and not has_seed:
+			return "side"
+		if id == "apprentice" and has_seed and not seed_ok:
+			return "side"
+		if id == "weigher" and has_seed and seed_ok:
+			return "side"
+	var axle_state: String = f.get("axle_return", "")
+	if stage >= 4 and GameState.is_in_battle_squad("xu_chu"):
+		if id == "axle" and axle_state in ["", "measured"]:
+			return "side"
+		if id == "forge_master" and axle_state == "asked":
+			return "side"
+	var ls: Dictionary = f.get("huaiyin_home_letter", {})
+	if stage >= 3 and not ls.is_empty() and not ls.has("delivered"):
+		if id == "heer" and (not ls.has("asked") or (ls.has("folded") and not ls.has("route"))):
+			return "side"
+		if id == "writer" and not ls.has("paper"):
+			return "side"
+		if id == "loom" and not ls.has("thread"):
+			return "side"
+		if id == "refugee_woman" and ls.has("route"):
+			return "side"
+	if id == "tea_runner" and f.get("night_soup_heard", false) and not f.get("huaiyin_tavern_knock", false):
+		return "side"
+	if id == "liu_erniang" and stage < 3 and f.has("ford_terms") and not GameState.has_item("aged_herbal_wine") and not GameState.collected_spots.has("liu_herbal_wine"):
+		return "side"
+	return ""
 
 func _street_exit(id: String, bg: Sprite2D) -> void:
 	# All three cutaways share the same sill. Join the main floor to the door.
@@ -129,7 +167,7 @@ func _street_exit(id: String, bg: Sprite2D) -> void:
 	var door: Dictionary = portals.back()
 	door.landing = at
 	door.hit = Rect2(434, 494, 118, 148)
-	_mark_threshold(door, "↙ 出口", Vector2(-19, 37))
+	_mark_threshold(door, "返回镇街", Vector2(-19, 37))
 	# Foreground jamb only, so the lintel never covers a face on the threshold.
 	if id != "exit_to_town":
 		_foreground(bg, 622, PackedVector2Array([Vector2(532,508),Vector2(543,514),Vector2(543,615),Vector2(532,621)]))
@@ -185,104 +223,6 @@ func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> voi
 	face.texture = bg.texture
 	ysort_world.add_child(face)
 
-func _prepare_paths() -> void:
-	var pitch := 20 if _street else 8
-	_grid.region = Rect2i(Vector2i.ZERO, Vector2i((map_bounds.size / pitch).floor()) + Vector2i.ONE)
-	_grid.cell_size = Vector2.ONE * pitch
-	_grid.offset = map_bounds.position
-	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_grid.update()
-	for y in _grid.region.size.y:
-		for x in _grid.region.size.x:
-			var c := Vector2i(x, y)
-			# Rebuilding after a resident leaves must also free their old cells.
-			_grid.set_point_solid(c, _is_blocked(_grid.get_point_position(c)))
-
-	# A sharp corner can cross an edge between two free grid centres. Keep
-	# route waypoints outside a half-cell apron. Actual WASD collision and
-	# the final short approach to a door still use the exact footprint.
-	for poly in obstacle_polygons:
-		if poly.size() < 3:
-			continue
-		for padded in Geometry2D.offset_polygon(poly, pitch * 0.58, Geometry2D.JOIN_ROUND):
-			var bounds := Rect2(padded[0],Vector2.ZERO)
-			for vertex in padded:
-				bounds = bounds.expand(vertex)
-			var start := Vector2i(((bounds.position - _grid.offset) / pitch).floor())
-			var end := Vector2i(((bounds.end - _grid.offset) / pitch).ceil())
-			for y in range(start.y, end.y+1):
-				for x in range(start.x, end.x+1):
-					var cell := Vector2i(x,y)
-					if _grid.region.has_point(cell) and Geometry2D.is_point_in_polygon(_grid.get_point_position(cell), padded):
-						_grid.set_point_solid(cell)
-	for foot in _feet:
-		var center := Vector2i(((foot.get_center()-_grid.offset)/pitch).round())
-		for x in range(center.x-4,center.x+5):
-			for y in range(center.y-4,center.y+5):
-				var cell := Vector2i(x,y)
-				if _grid.region.has_point(cell) and foot.grow(3).has_point(_grid.get_point_position(cell)):
-					_grid.set_point_solid(cell)
-
-func _nearest_cell(pt: Vector2) -> Vector2i:
-	var origin := Vector2i(((pt - _grid.offset) / _grid.cell_size).round()).clamp(Vector2i.ZERO, _grid.region.size - Vector2i.ONE)
-	for radius in range(maxi(_grid.region.size.x, _grid.region.size.y)):
-		var best := INF
-		var result := origin
-		for y in range(-radius, radius + 1):
-			for x in range(-radius, radius + 1):
-				if maxi(absi(x), absi(y)) != radius:
-					continue
-				var c := origin + Vector2i(x, y)
-				if _grid.region.has_point(c) and not _grid.is_point_solid(c):
-					var d := pt.distance_squared_to(_grid.get_point_position(c))
-					if d < best:
-						best = d
-						result = c
-		if best < INF:
-			return result
-	return origin
-
-func _clear_line(a: Vector2, b: Vector2) -> bool:
-	var n := maxi(1, ceili(a.distance_to(b) / 5.0))
-	for i in range(1, n + 1):
-		if _is_blocked(a.lerp(b, float(i) / n)):
-			return false
-	return true
-
-func _safe_approach(pt: Vector2) -> bool:
-	if not map_bounds.has_point(pt) or _is_blocked(pt):
-		return false
-	for door in portals:
-		if _in_doorway(door, pt, arrival_tolerance):
-			return false
-	return true
-
-func _approach_point(it: Dictionary) -> Vector2:
-	var center: Vector2 = it.pos
-	var preferred := super._approach_point(it)
-	if it.has("approach") and _safe_approach(preferred):
-		return preferred
-	if player.position.distance_to(center) < interaction_range and _safe_approach(player.position):
-		return player.position
-	if _safe_approach(preferred):
-		return preferred
-	# Try other sides of a person or prop when a sill, wall or another
-	# resident occupies the near side. Keep the entire arrival disk in E range.
-	var best := preferred
-	var cost := INF
-	for radius in [approach_distance, interaction_range - arrival_tolerance - 1.0]:
-		for i in 16:
-			var pt := center + Vector2.from_angle(TAU * i / 16.0) * float(radius)
-			if not _safe_approach(pt):
-				continue
-			var d := pt.distance_squared_to(preferred)
-			if d < cost:
-				cost = d
-				best = pt
-	return best
-
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
@@ -291,46 +231,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	super._unhandled_input(event)
-	if not is_inside_tree() or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
-		return
-	_route.clear()
-	if click_target.x < 0 or _clear_line(player.position, click_target):
-		return
-	var path := _grid.get_point_path(_nearest_cell(player.position), _nearest_cell(click_target))
-	if path.is_empty():
-		click_target = Vector2(-1, -1)
-		pending_interact_id = ""
-		return
-	if _clear_line(path[-1], click_target):
-		path.append(click_target)
-	# Straight runs between bends avoid the sawtooth of cell-by-cell movement.
-	var start := player.position
-	var i := 0
-	while i < path.size():
-		var end := path.size() - 1
-		while end > i and not _clear_line(start, path[end]):
-			end -= 1
-		start = path[end]
-		_route.append(start)
-		i = end + 1
-	_next_corner()
-
-func _next_corner() -> void:
-	click_target = _route[0]
-	_route.remove_at(0)
 
 func _process(delta: float) -> void:
-	if not dialogue.is_open() and not hud.is_modal_open():
-		if click_target.x < 0:
-			_route.clear()
-		elif not _route.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance and _clear_line(player.position, _route[0]):
-			_next_corner()
 	super._process(delta)
 	var exploring := not dialogue.is_open() and not hud.is_modal_open()
 	for door in portals:
-		if door.has("sign"):
-			var nearby := _portal_grace_timer <= 0 and _in_doorway(door, player.position)
-			door.sign.visible = exploring and not nearby
+		if door.has("sign") and is_instance_valid(door.sign):
+			door.sign.visible = exploring
 
 	if is_inside_tree() and not _facades.is_empty():
 		_fade_foreground(delta)

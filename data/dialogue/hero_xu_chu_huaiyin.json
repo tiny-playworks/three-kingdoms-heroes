@@ -29,19 +29,19 @@
         },
         {
           "speaker": "镇长周伯",
-          "title": "槐荫里正",
+          "title": "主线委托 · 古渡护粮",
           "portrait": "res://assets/art_han25d/portraits/elder_zhou.webp",
-          "text": "他在街口醉月酒肆。车棚东边石栏尽头的阿婆是禾儿的娘，母子俩赶了半辈子车。出发前听听她的话，兴许用得上。",
+          "text": "他在街口醉月酒肆。车棚东边石栏尽头的阿婆是禾儿的娘，母子俩赶了半辈子车。若能救回五人，乡亲们凑了二百二十两盘缠和车把式的行路竹符作谢。",
           "choices": [
             {
               "id": "zhou_accept_benevolent",
-              "label": "【仁义】救民如救火，在下即刻入醉月酒肆拜会那位壮士！",
+              "label": "【主线 · 仁义】救民如救火，即刻赴醉月酒肆拜会壮士（酬：220 两与轻身竹符）",
               "style": "jade",
               "virtue_delta": { "wisdom": 2, "benevolence": 6, "courage": 0 }
             },
             {
               "id": "zhou_accept_courage",
-              "label": "【侠勇】荒年劫粮天理难容！我去邀那位壮士一并踏平黑风寨！",
+              "label": "【主线 · 侠勇】荒年劫粮天理难容！邀壮士踏平黑风寨（酬：220 两与轻身竹符）",
               "style": "crimson",
               "virtue_delta": { "wisdom": 0, "benevolence": 2, "courage": 6 }
             },

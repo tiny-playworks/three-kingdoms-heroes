@@ -47,6 +47,7 @@ var _party_bench_page: int = 0
 var _party_selected_id: String = "lin_qingyun"
 
 var _journal_subtab := "current"
+var _journal_kind := "all" # "all" | "main" | "side"
 var _system_mode: String = "save" # "save" | "load"
 
 var _frame: PanelContainer
@@ -1339,12 +1340,13 @@ func _build_journal_page() -> void:
 		{"id":"current","label":"进行中"},
 		{"id":"done","label":"已完成"},
 		{"id":"failed","label":"已失败"},
+		{"id":"ledger","label":"行迹账"},
 		{"id": "trade", "label": "跨城行商志"}
 	]:
 		var sid := String(st["id"])
 		var b := Button.new()
 		b.text = String(st["label"])
-		b.custom_minimum_size = Vector2(118, 30)
+		b.custom_minimum_size = Vector2(104, 30)
 		b.add_theme_font_size_override("font_size", 14)
 		if _journal_subtab == sid: UITheme.style_jade_button(b)
 		b.pressed.connect(func():
@@ -1353,6 +1355,24 @@ func _build_journal_page() -> void:
 			rebuild()
 		)
 		sub_hb.add_child(b)
+
+	if _journal_subtab in ["current", "done", "failed"]:
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_hb.add_child(sp)
+		for kf in [{"id": "all", "label": "全部"}, {"id": "main", "label": "只看主线"}, {"id": "side", "label": "只看支线"}]:
+			var kid := String(kf["id"])
+			var kb := Button.new()
+			kb.text = String(kf["label"])
+			kb.custom_minimum_size = Vector2(78, 28)
+			kb.add_theme_font_size_override("font_size", 13)
+			if _journal_kind == kid: UITheme.style_crimson_button(kb)
+			kb.pressed.connect(func():
+				AudioManager.play_sfx("click")
+				_journal_kind = kid
+				rebuild()
+			)
+			sub_hb.add_child(kb)
 
 	var folio := PanelContainer.new()
 	folio.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1380,16 +1400,57 @@ func _build_journal_page() -> void:
 		for key in quotes:
 			_journal_line(box,"%s　%d 两／份" % [key,quotes[key]])
 		return
+
+	var ledger_cls := preload("res://scripts/systems/behavior_ledger.gd")
+	if _journal_subtab == "ledger":
+		var all_acts: Array[Dictionary] = ledger_cls.all_entries()
+		_journal_line(box, "行迹账只记你亲手做过的抉择、代价与在场见证，旧档不伪造，亦不透露未遇人物的去留。", 16, "6a4d32")
+		box.add_child(_make_divider())
+		if all_acts.is_empty():
+			_journal_line(box, "尚未留下足以改变乡邻印象的抉择记述。", 19)
+			return
+		for rec in all_acts:
+			var pol := String(rec.get("polarity", "neutral"))
+			var tint := "8e271a" if pol == "negative" else ("1f5c4b" if pol == "positive" else "6c4516")
+			_journal_line(box, ledger_cls.format_entry_line(rec), 17, tint)
+			box.add_child(_make_divider())
+		return
+
 	var entries := preload("res://scripts/systems/journey_log.gd").entries()
 	var current := preload("res://scripts/systems/journey_log.gd").lead()
-	for id in entries:
+	var ordered_ids: Array[String] = []
+	for want_cat in ["main", "side"]:
+		for id in entries:
+			var task: Dictionary = entries[id]
+			if task.state != _journal_subtab:
+				continue
+			var cat := String(task.get("category", "side"))
+			if cat != want_cat:
+				continue
+			if _journal_kind != "all" and cat != _journal_kind:
+				continue
+			ordered_ids.append(id)
+
+	for id in ordered_ids:
 		var task: Dictionary = entries[id]
-		if task.state != _journal_subtab:
-			continue
+		var cat := String(task.get("category", "side"))
+		var is_main := cat == "main"
 		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
 		box.add_child(line)
-		var title := _ink(task.title,22)
-		title.add_theme_color_override("font_color",Color("812d1b"))
+
+		var badge_panel := PanelContainer.new()
+		badge_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(
+			Color("88261a") if is_main else Color("1f5648"),
+			Color("f0cf7b") if is_main else Color("8fd9bf"), 1, 3
+		))
+		var badge_lbl := _ink("主线" if is_main else "支线", 14)
+		badge_lbl.add_theme_color_override("font_color", Color("fff1c9") if is_main else Color("e4fff4"))
+		badge_panel.add_child(badge_lbl)
+		line.add_child(badge_panel)
+
+		var title := _ink(task.title, 21)
+		title.add_theme_color_override("font_color", Color("812d1b") if is_main else Color("2a4d41"))
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(title)
 		if task.state == "current":
@@ -1403,8 +1464,16 @@ func _build_journal_page() -> void:
 				rebuild()
 			)
 			line.add_child(track)
-		_journal_line(box,task.reason)
-		_journal_line(box,task.target,19,"24564d")
+		_journal_line(box, task.reason, 17, "433325")
+		_journal_line(box, "去向：" + String(task.target), 18, "24564d")
+		var reward_text := String(task.get("reward", ""))
+		if not reward_text.is_empty():
+			_journal_line(box, "回报：" + reward_text, 16, "7a4814")
+		var q_acts: Array = task.get("ledger", [])
+		for rec in q_acts:
+			var pol := String(rec.get("polarity", "neutral"))
+			var l_tint := "8e271a" if pol == "negative" else "52402b"
+			_journal_line(box, "　• " + ledger_cls.format_entry_line(rec), 15, l_tint)
 		box.add_child(_make_divider())
 	if box.get_child_count() == 0:
 		_journal_line(box,{"current":"如今无事挂心，且去走走。","done":"尚无了结的委托。","failed":"尚无失约之事。"}[_journal_subtab],20)

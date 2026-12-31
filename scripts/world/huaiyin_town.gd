@@ -5,6 +5,7 @@ const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const PotterYard := preload("res://scripts/world/huaiyin_potter_yard.gd")
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 var _grain_cart_prop: Sprite2D
 var _cart_bowls: Array[Sprite2D] = []
@@ -77,9 +78,9 @@ func _door(id: String, title: String, at: Vector2, extent: Vector2) -> void:
 		door.hit = Rect2(door.hit).expand(at + Vector2(90, -193))
 	var caption := title
 	if id == "exit_to_overworld":
-		caption = "↖ 官道"
+		caption = "出镇 · 官道"
 	elif id == "go_gudu_battle":
-		caption = "古渡 ↘"
+		caption = "南郊古渡"
 	_mark_threshold(door, caption, Vector2(0, 35))
 
 # Pivot at the footprint centre. Source pixels for the footprint are
@@ -395,6 +396,23 @@ func _trigger_interact(id: String) -> void:
 		"basket":
 			if GameState.quest_stage >= 3:
 				follow_up = "喜子总算把最后那碗汤端出去了。" if GameState.world_flags.get("huaiyin_tavern_knock", false) else "倒还有个送夜车的等汤。喜子在里头忙，连声招呼也听不清。"
+			if Ledger.npc_knows_any("basket", ["huaiyin.potter_stamp.shared_silver", "huaiyin.potter_stamp.shared_favor"]):
+				follow_up = (follow_up + " " if follow_up != "" else "") + "西巷街坊都在说缪家新窑的双月牙碗抢手得很，连陈掌柜都夸小满的封药罐严实。"
+			elif Ledger.npc_knows("basket", "huaiyin.potter_stamp.single_sealed"):
+				follow_up = (follow_up + " " if follow_up != "" else "") + "刚才路过陶院，见小满一声不吭把架上的湿坯全刮了，怪叫人心疼的。"
+		"watch_east":
+			if Ledger.npc_knows("watch_east", "huaiyin.ford_resolution.peace"):
+				follow_up = "听周伯说渡口没动刀兵便换回了五人。铁爪熊走山路溜了，我夜里还得替东头多留一双眼睛。"
+			elif Ledger.npc_knows("watch_east", "huaiyin.ford_resolution.battle"):
+				follow_up = "听周伯说你们在古渡正面打散了黑风寨，这回南郊官道才算真正清净。"
+		"ferryman":
+			if Ledger.npc_knows("ferryman", "huaiyin.ford_resolution.peace"):
+				follow_up = "旧渡的船锁断了，匪首倒肯弃船步行。这河面总算没沾血腥气。"
+			elif Ledger.npc_knows("ferryman", "huaiyin.ford_resolution.battle"):
+				follow_up = "听说渡口那一仗打得干脆，船帮明日就能重开南渡。"
+		"smith":
+			if Ledger.npc_knows("smith", "huaiyin.axle_wedge.crafted"):
+				follow_up = "阎五把旧辕截成的车楔擦得油亮，师傅还夸你们没把老赶车人的五道痕磨掉。"
 	if id == "wine_seal":
 		dialogue.start_dialogue([DialogueBox.player_line("封泥上印着一轮弯月。酒香从台阶上飘来，柳二娘的客房也该在这家。")])
 		return
@@ -405,14 +423,14 @@ func _trigger_interact(id: String) -> void:
 		var state: String = GameState.world_flags.get("axle_return","")
 		if state == "measured":
 			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"拓样带回来了？我拿它往新辕上一贴，五道刻痕就能原样留下。旧木头也舍不得扔……","choices":[
-				{"id":"axle_finish","label":"截成车楔，下回歇脚垫住轮子"},{"id":"leave","label":"先收着"}]}])
+				{"id":"axle_finish","label":"【支线完结】截成车楔，下回歇脚垫住轮子（留痕成楔 · 获全队基础 JP +25）"},{"id":"leave","label":"先收着"}]}])
 			return
 		if state == "home" or state == "asked":
 			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"现在每回停车，石生都拿旧辕做的楔子垫在轮下。" if state == "home" else "许褚能扛得动旧辕。你们一起去趟铁铺，请鲁师傅拓下刻痕吧。"}])
 			return
 		if GameState.is_in_battle_squad("xu_chu"):
 			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"车辕裂了，得换。你看这五道痕，第一回赶这条路时，他们一人刻了一道。","choices":[
-				{"id":"axle_take","label":"请许褚扛去铁铺，留个拓样"},{"id":"leave","label":"改日再来"}]}])
+				{"id":"axle_take","label":"【支线】请许褚扛去铁铺，留个拓样（成楔可得全队基础 JP +25）"},{"id":"leave","label":"改日再来"}]}])
 			return
 	if _talk_neighbor(id, follow_up):
 		return
@@ -420,7 +438,7 @@ func _trigger_interact(id: String) -> void:
 		"five_bowls":
 			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
 				dialogue.start_dialogue([{"speaker":"周伯","text":"这五只碗，碗底都有记号。领粮的木签也刻着同样的记号。听说木签还落在渡口木棚里，水一涨就冲走了。","choices":[
-					{"id":"tags_accept","label":"我先去木棚找找，再动手救人"},{"id":"leave","label":"人要紧，木签随缘吧"}]}])
+					{"id":"tags_accept","label":"【支线】我先去木棚找找，替赶车人保住销账木签（影响粮行旧账与回访）"},{"id":"leave","label":"人要紧，木签随缘吧"}]}])
 				return
 			var meaning := "一只碗等一个赶车人。五只空碗，等的就是古渡失踪的五个人。" if GameState.quest_stage < 3 else "五只碗都盛上了热饭。石生、满仓、田七、阿禄、禾儿，一个不少。"
 			dialogue.start_dialogue([DialogueBox.player_line(meaning)])
@@ -456,7 +474,7 @@ func _perilla(id: String) -> void:
 		"seeds":
 			entry.text = "这是罗婆婆要的那包苏子。她怕掺了陈货，拿去让东边路牌旁的陶青验验。" if packet else "最后一包紫苏子，六两。药肆门前罗婆婆正收，得先让东边路牌旁的陶青验一验。"
 			if not packet:
-				entry.choices.append({"id":"seed_buy","label":"买下这包苏子 · 6 两"})
+				entry.choices.append({"id":"seed_buy","label":"【支线】买下这包苏子 · 6 两（验货交罗婆婆得 16 两）"})
 		"apprentice":
 			entry.text = "采苏子要趁穗子发褐，回来摊在阴凉处。指尖一捻，油润带香才是新货。"
 			if packet:
@@ -492,6 +510,10 @@ func _report_gudu() -> void:
 		home.append({"speaker":"周伯","text":"木签冲走了就冲走了。我陪他们去粮行作证。饭得趁热吃！"})
 	if f.get("ford_counted",false):
 		home.append({"speaker":"赶车人 · 禾儿","text":"满仓没再下地走一步。到了镇口，还是石生把他背过门槛的。"})
+	elif Ledger.npc_knows("elder_zhou", "huaiyin.ford_rescue.delegated"):
+		home.append({"speaker":"镇长周伯","text":"满仓一瘸一拐走回来时脚踝又肿了一圈，幸好石生一路搀着。下回遇着伤员，能亲手照看便多看顾一眼。"})
+	Ledger.propagate("huaiyin.ford_resolution.peace", ["elder_zhou"], ["huaiyin_grain_depot", "huaiyin_east_gate"])
+	Ledger.propagate("huaiyin.ford_resolution.battle", ["elder_zhou"], ["huaiyin_grain_depot", "huaiyin_east_gate"])
 	if f.get("ford_peace",false):
 		home.append({"speaker":"周伯","text":"你肯把药留给张弓的人，我这五碗饭才没凉。那头领跑了，以后这趟车，我多派两个人跟着。"})
 		if f.get("ford_xu_witness",false):
@@ -674,7 +696,25 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				dialogue.start_dialogue([{"speaker":"许褚","text":"这点分量还用两个人？我来扛，你领我去见鲁师傅。"}])
 			elif choice_id == "axle_finish" and stage == "measured":
 				GameState.world_flags.axle_return = "home"
-				dialogue.start_dialogue([{"speaker":"修车的阎五","text":"好主意！新辕留了记号，旧辕还能保他们一路平安。"}])
+				Ledger.record({
+					"event_id": "huaiyin.axle_wedge.crafted",
+					"quest_id": "axle",
+					"actor": "axle",
+					"place": "huaiyin_town",
+					"outcome": "crafted",
+					"polarity": "positive",
+					"cost": "",
+					"witnesses": ["axle", "forge_master", "xu_chu"],
+					"spread": ["huaiyin_cart_shed", "huaiyin_forge_interior"],
+					"summary": "与许褚同赴鲁记铁铺拓下五道旧痕，请阎五将旧辕截成车楔留作车队护具。",
+					"feedback_ref": "journal:axle"
+				})
+				var extra_note := ""
+				if GameState.claim_reward_once("huaiyin_axle_craft", {"jp": 25}):
+					AudioManager.play_sfx("loot")
+					extra_note = "（工艺留痕 · 全队基础 JP +25）"
+					hud.show_toast("新辕旧痕成楔，全队基础 JP +25。")
+				dialogue.start_dialogue([{"speaker":"修车的阎五","text":"好主意！新辕留了记号，旧辕还能保他们一路平安。" + extra_note}])
 			GameState.save_story_checkpoint()
 		"seed_buy":
 			if GameState.has_item("perilla_seed") or GameState.claimed_rewards.has("huaiyin_perilla"):
@@ -696,6 +736,19 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"seed_sell":
 			if not GameState.claimed_rewards.has("huaiyin_perilla") and GameState.world_flags.get("seed_checked", false) and GameState.remove_item("perilla_seed"):
 				GameState.claim_reward_once("huaiyin_perilla", {"gold":16})
+				Ledger.record({
+					"event_id": "huaiyin.perilla_seed.verified",
+					"quest_id": "seed",
+					"actor": "weigher",
+					"place": "huaiyin_town",
+					"outcome": "verified",
+					"polarity": "positive",
+					"cost": "垫付种钱 6 两",
+					"witnesses": ["seeds", "apprentice", "weigher"],
+					"spread": ["huaiyin_market"],
+					"summary": "向陶青验明新紫苏子后交与罗婆婆，实得十六两（净利十两）。",
+					"feedback_ref": "journal:seed"
+				})
 				GameState.save_story_checkpoint()
 				dialogue.start_dialogue([{"speaker":"收药的罗婆婆","text":"这股香气对了。十六两，收好！这包正够我用到秋天。"}])
 		"zhou_give_counterfoil":

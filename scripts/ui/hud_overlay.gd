@@ -163,19 +163,30 @@ func _update_lead() -> void:
 		var task: Dictionary = tasks[id]
 		if _records.get(id) == task:
 			continue
-		var notice := "任务更新" if _records.has(id) else "新线索"
+		var tag := String(task.get("category_label", "支线"))
+		var is_new := not _records.has(id)
+		var notice := "任务更新" if not is_new else "新接"
 		if task.state == "done":
 			notice = "已完成"
 		elif task.state == "failed":
 			notice = "任务失败"
-		messages.append(notice+" · "+task.title)
+		var msg := "%s[%s] · %s" % [notice, tag, String(task.title)]
+		if is_new and task.state == "current":
+			var rw := String(task.get("reward", ""))
+			if not rw.is_empty():
+				var brief := rw.split("。")[0].split("；")[0]
+				if brief.length() > 26:
+					brief = brief.substr(0, 26) + "…"
+				msg += "（%s）" % brief
+		messages.append(msg)
 	if not messages.is_empty():
 		show_toast("　".join(messages))
 	_records = tasks
 	var lead := Journal.lead()
 	_lead.visible = Preferences.options.track and not lead.is_empty()
 	if _lead.visible:
-		var caption: String = lead.title + " ◂" if _folded else lead.title + "　▸\n" + lead.target
+		var head := "[%s] %s" % [String(lead.get("category_label", "支线")), String(lead.title)]
+		var caption: String = head + " ◂" if _folded else head + "　▸\n" + lead.target
 		if caption != _lead.text:
 			_lead.text = caption
 			_lead.reset_size()

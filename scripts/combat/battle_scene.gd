@@ -1184,6 +1184,17 @@ func _is_shidan_active(u: Dictionary, board: Array) -> bool:
 				nearby_foes += 1
 	return nearby_foes >= 2
 
+func _has_honed_blade(attacker: Dictionary, sk: Dictionary) -> bool:
+	return battle_mode != "tutorial" and String(attacker.get("uid", "")) == GameState.PROTAGONIST_ID and float(sk.get("power_mult", 0.0)) > 0.0 and int(GameState.world_flags.get("forge_honed_charges", 0)) > 0
+
+func _consume_honed_blade() -> void:
+	if battle_mode == "tutorial":
+		return
+	var charges := int(GameState.world_flags.get("forge_honed_charges", 0))
+	if charges > 0:
+		GameState.world_flags["forge_honed_charges"] = maxi(0, charges - 1)
+		_add_log("炉前淬锋之刃经此一战锋芒已卸。")
+
 func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictionary, board: Array) -> int:
 	var atk_val := float(int(attacker["atk"]) + int(attacker.get("atk_buff", 0)) - int(attacker.get("atk_debuff", 0)))
 	if String(attacker.get("equipped_passive", "")) == "passive_luoyi" and float(attacker["hp"]) / maxf(1.0, float(attacker["max_hp"])) < 0.6:
@@ -1201,6 +1212,8 @@ func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictio
 	elif eff == "star_reversal":
 		def_val = maxf(0.0, def_val - float(sk.get("armor_pierce", 8)))
 	var raw := atk_val * float(sk.get("power_mult", 1.0)) - def_val * 0.45
+	if _has_honed_blade(attacker, sk):
+		raw += 5.0
 	return maxi(10, int(round(raw)))
 
 func _compute_move_path(from_c: Vector2i, to_c: Vector2i) -> Array[Vector2i]:
@@ -1296,9 +1309,34 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 		_set_mode_prompt("援护 %s · 血 %d/%d · 蓝 %d/%d" % [u.name, u.hp, u.max_hp, u.mp, u.max_mp], controls)
 	else:
 		var damage := _estimate_skill_damage(current_unit, sk, u, units)
-		var lethal := " · 可击破" if damage >= int(u.hp) else ""
+		var eff_tags: Array[String] = []
+		if _has_honed_blade(current_unit, sk):
+			eff_tags.append("淬锋+5")
+		var sk_eff := String(sk.get("effect", "none"))
+		match sk_eff:
+			"stagger_push":
+				eff_tags.append("震退+%d" % int(sk.get("effect_value", 0)))
+			"slow_and_push":
+				eff_tags.append("减速/推条+%d" % int(sk.get("effect_value", 0)))
+			"timeline_steal":
+				eff_tags.append("窃时 敌+%d/己-%d" % [int(sk.get("effect_value", 0)), int(sk.get("steal_pull", 26))])
+			"star_reversal":
+				eff_tags.append("破甲%d/逆时" % int(sk.get("armor_pierce", 8)))
+			"armor_pierce":
+				eff_tags.append("破甲%d" % int(sk.get("effect_value", 6)))
+			"armor_break_and_ward":
+				eff_tags.append("破甲%d/自防+%d" % [int(sk.get("effect_value", 6)), int(sk.get("def_bonus", 6))])
+			"true_armor_ignore", "shibie_burst":
+				eff_tags.append("无视防御")
+			"weaken_atk":
+				eff_tags.append("降攻-%d" % int(sk.get("effect_value", 6)))
+			"diplomatic_pacify":
+				eff_tags.append("降攻-%d/回蓝+%d" % [int(sk.get("atk_drop", 8)), int(sk.get("self_mp_gain", 10))])
+		if damage >= int(u.hp):
+			eff_tags.append("可击破")
+		var tail := (" · " + " · ".join(eff_tags)) if not eff_tags.is_empty() else ""
 		var stats := "血 %d/%d · 防 %d · 速 %d" % [u.hp, u.max_hp, u.def, int(round(TimelineEngine.get_effective_speed(u)))]
-		_set_mode_prompt("%s · 预计伤 %d%s" % [u.name, damage, lethal], stats + "\n" + controls)
+		_set_mode_prompt("%s · 预计伤 %d%s" % [u.name, damage, tail], stats + "\n" + controls)
 
 func _enter_move_ready() -> void:
 	input_mode = "move_select"
@@ -1767,6 +1805,7 @@ func _execute_retreat() -> void:
 	GameState.player_dir = String(ret["dir"])
 	GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 14)
 	_add_log("全队有序撤离战场，返回原位（获 14 步避敌冷却）。")
+	_consume_honed_blade()
 	if battle_mode == "wild" or return_scene == "gudu_ford":
 		_carry_wounds(false)
 	else:
@@ -2724,6 +2763,7 @@ func _show_victory() -> void:
 	battle_phase = "victory"
 	_hide_action_menus()
 	AudioManager.play_sfx("fanfare")
+	_consume_honed_blade()
 	if battle_mode == "tutorial":
 		GameState.tutorial_completed = true
 		GameState.heal_party_full()
@@ -3036,8 +3076,38 @@ func _settle_gudu() -> void:
 	GameState.world_flags["gudu_xu_fought"] = fighters.has("xu_chu")
 	GameState.quest_stage = maxi(GameState.quest_stage, 3)
 	GameState.world_flags["ford_rescue_pending"] = return_scene == "gudu_ford"
+	var battle_ledger := preload("res://scripts/systems/behavior_ledger.gd")
+	var b_wit: Array = ["heer", "cartman_shisheng", "cartman_mancang", "cartman_tianqi", "cartman_alu"]
+	if fighters.has("xu_chu"):
+		b_wit.append("xu_chu")
+	battle_ledger.record({
+		"event_id": "huaiyin.ford_resolution.battle",
+		"quest_id": "grain",
+		"actor": "tiezhua_xiong",
+		"place": "gudu_ford",
+		"outcome": "battle_diplomacy" if diplomacy else "battle_assault",
+		"polarity": "positive",
+		"cost": "正面交锋承受战损与药耗",
+		"witnesses": b_wit,
+		"spread": ["gudu_ford", "huaiyin_grain_depot"],
+		"summary": "在古渡枯林正面击溃铁爪熊一众救出五位赶车人（%s）。" % ("智计诱敌" if diplomacy else "侠勇突阵"),
+		"feedback_ref": "journal:grain"
+	})
 	if GameState.world_flags.get("bowl_tags","") == "asked":
 		GameState.world_flags.bowl_tags = "lost"
+		battle_ledger.record({
+			"event_id": "huaiyin.ford_tags.lost",
+			"quest_id": "tags",
+			"actor": "elder_zhou",
+			"place": "gudu_ford",
+			"outcome": "lost",
+			"polarity": "negative",
+			"cost": "未先收木签便开战，涨水冲走五枚木签",
+			"witnesses": ["heer"],
+			"spread": ["gudu_ford", "huaiyin_grain_depot"],
+			"summary": "交锋期间河水漫过渡口木棚，五枚领粮木签被急流冲失。",
+			"feedback_ref": "journal:tags"
+		})
 	_carry_wounds(true)
 
 	var item := DataRegistry.get_item(rewards.item)

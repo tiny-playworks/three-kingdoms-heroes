@@ -49,14 +49,17 @@ func _on_portal_entered(id: String) -> void:
 		SceneRouter.leave_subscene("zuiyue_tavern", Vector2(687,452), "SW")
 
 func _fee() -> int:
-	return 0 if GameState.world_flags.get("bowl_route", "") == "pot" or GameState.gold < 20 else 20
+	if GameState.world_flags.get("bowl_route", "") == "pot":
+		return 0
+	var base := 10 if GameState.world_flags.get("ford_peace", false) else 20
+	return 0 if GameState.gold < base else base
 
 func _trigger_interact(id: String) -> void:
 	if id == "guest_basin":
 		dialogue.start_dialogue([DialogueBox.player_line("掌柜备了清水，可以洗一洗渡口沾来的泥。")])
 	elif id == "guest_bed":
 		dialogue.start_dialogue([{"speaker":"{player_name}","text":"草席和被褥都齐全，睡上一晚再赶路。","choices":[
-			{"id":"guest_rest","label":"歇息一晚 · 全队 %d 钱" % _fee()},
+			{"id":"guest_rest","label":"歇息一晚 · 全队 %d 两（身上 %d 两）" % [_fee(), GameState.gold]},
 			{"id":"guest_leave","label":"暂且不歇"}]}])
 
 func _on_dialogue_choice(id: String) -> void:
@@ -69,10 +72,10 @@ func _on_dialogue_choice(id: String) -> void:
 		if m.hp < stats.max_hp or m.mp < stats.max_mp:
 			injured = true
 	if not injured:
-		hud.show_toast("全队气血与真气充盈，未收房钱。")
+		hud.show_toast("全队气血与内力充盈，未收房钱。")
 		return
 	var fee := _fee()
 	GameState.gold -= fee
 	GameState.heal_party_full()
 	GameState.save_story_checkpoint()
-	dialogue.start_dialogue([{"speaker":"次日清晨","text":"全队气血、真气恢复。房钱 %d，余 %d 钱。" % [fee, GameState.gold]}])
+	dialogue.start_dialogue([{"speaker":"次日清晨","text":"全队气血、内力恢复。房钱 %d 两，余 %d 两。" % [fee, GameState.gold]}])

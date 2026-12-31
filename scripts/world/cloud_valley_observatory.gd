@@ -70,6 +70,7 @@ func _build_scene() -> void:
 	)
 	add_spot_interactable("scroll_table", Vector2(800, 270), 88.0)
 	interactables.back().silhouette = scroll_table_art
+	interactables.back().approach = Vector2(800, 327)
 
 	# NW Earthen Training Yard Wooden Dummy (aligned on the painted sandy training patch!)
 	add_iso_prop(
@@ -95,9 +96,6 @@ func _build_scene() -> void:
 		make_iso_diamond(Vector2(525, 577), 24.0, 24.0)
 	)
 
-	# SE Exit plaque aligned cleanly with the painted stone stairs & descending mountain trail
-	add_plaque_label("↘ 下山出谷 · 前往中原大地图", Vector2(1245, 795), 17, Color(1.0, 0.94, 0.68), ground_layer)
-
 	# 3. Real B1 Keyed Three Hermits arranged naturally around the circular stone pedestal
 	_npc_nanhua = add_npc("nanhua", "南华道长", "res://assets/art_han25d/chars/nanhua/idle_SE.webp", Vector2(635, 470), "", "SE", 0.49)
 	_npc_yuji = add_npc("yuji", "于吉道长", "res://assets/art_han25d/chars/yuji/idle_SE.webp", Vector2(965, 410), "", "SE", 0.49)
@@ -105,10 +103,18 @@ func _build_scene() -> void:
 
 	# 4. SE Exit Portal right at the foot of the carved SE stone stairs
 	add_portal("exit_to_overworld", Rect2(1135, 685, 190, 125), "中原大地图")
+	portals.back().landing = Vector2(1225, 745)
+	portals.back().sign_caption = "出谷 · 中原官道"
+	portals.back().sign_world_pos = Vector2(1225, 725)
 
 	_refresh_valley_visuals()
 	AudioManager.play_bgm("valley_bgm")
 	call_deferred("_check_auto_events")
+
+func npc_quest_badge(id: String) -> String:
+	if id == "nanhua" and not GameState.claimed_rewards.has("cv_starter_kit"):
+		return "main"
+	return ""
 
 func _load_dialogue_pack() -> void:
 	if not FileAccess.file_exists(DIALOGUE_PACK_PATH):
@@ -248,32 +254,6 @@ func _inspect_armillary() -> void:
 		"speaker": "{player_name}", "title": "九曜青铜残仪", "portrait": p_lin,
 		"text": "九道青铜环轨断口参差，残余星铭竟与现代博物馆展柜里的那件一模一样。只有让失散的星枢重新共鸣，这面浑仪才会再度指回归乡之途。"
 	}])
-
-# A straight click from the south would stop against the raised armillary.
-# Round its nearest edge, then stop at the table. Picking up is a second action.
-var _scroll_path: Array[Vector2] = []
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
-		return
-	_scroll_path.clear()
-	if pending_interact_id != "scroll_table" or click_target.x < 0 or dialogue.is_open() or hud.is_modal_open():
-		return
-	if player.position.y >= 376:
-		var side := 970.0 if player.position.x >= 800 else 630.0
-		if player.position.y > 490:
-			_scroll_path.append(Vector2(side,546))
-		_scroll_path.append(Vector2(side,345))
-	_scroll_path.append(Vector2(800,327))
-	click_target = _scroll_path.pop_front()
-
-func _process(delta: float) -> void:
-	if pending_interact_id != "scroll_table":
-		_scroll_path.clear()
-	elif not _scroll_path.is_empty() and player.position.distance_to(click_target) <= arrival_tolerance:
-		click_target = _scroll_path.pop_front()
-	super._process(delta)
 
 func _inspect_scroll_table() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"

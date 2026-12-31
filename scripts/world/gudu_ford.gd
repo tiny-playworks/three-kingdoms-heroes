@@ -4,6 +4,7 @@ extends "res://scripts/world/huaiyin_scene.gd"
 # the two fence openings and the planks, independently of combat cells.
 const Snare := preload("res://scripts/world/ford_snare.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 # Logical points are at half-resolution for a 2560x1440 exploration canvas.
 const TOWN := Vector2(246, 174)
 const ROAD := Vector2(194, 673)
@@ -188,6 +189,34 @@ func _send_cart_home() -> void:
 		return
 	f.ford_counted = f.has("ford_west") and f.has("ford_east")
 	f.erase("ford_rescue_pending")
+	if f.ford_counted:
+		Ledger.record({
+			"event_id": "huaiyin.ford_rescue.all_counted",
+			"quest_id": "grain",
+			"actor": "heer",
+			"place": "gudu_ford",
+			"outcome": "all_counted",
+			"polarity": "positive",
+			"cost": "",
+			"witnesses": ["heer", "cartman_shisheng", "cartman_mancang", "cartman_tianqi", "cartman_alu"],
+			"spread": ["gudu_ford", "huaiyin_grain_depot"],
+			"summary": "亲手照看满仓伤脚并稳妥扣紧车套，清点五人后目送粮车发车回镇。",
+			"feedback_ref": "journal:grain"
+		})
+	else:
+		Ledger.record({
+			"event_id": "huaiyin.ford_rescue.delegated",
+			"quest_id": "grain",
+			"actor": "heer",
+			"place": "gudu_ford",
+			"outcome": "delegated",
+			"polarity": "negative",
+			"cost": "未亲手照看伤员与车套便托付禾儿先行离渡",
+			"witnesses": ["heer"],
+			"spread": ["gudu_ford", "huaiyin_grain_depot"],
+			"summary": "脱险后急于离渡，将清点伤员与套车托付给禾儿自行照料。",
+			"feedback_ref": "journal:grain"
+		})
 	_cart.hide()
 	obstacle_polygons.erase(_cart_floor)
 	for shade in _shadows:
@@ -349,6 +378,19 @@ func _on_dialogue_choice(id: String) -> void:
 		return
 	if id == "tags_pick" and GameState.quest_stage < 3:
 		f.bowl_tags = "taken"
+		Ledger.record({
+			"event_id": "huaiyin.ford_tags.saved",
+			"quest_id": "tags",
+			"actor": "elder_zhou",
+			"place": "gudu_ford",
+			"outcome": "saved",
+			"polarity": "positive",
+			"cost": "",
+			"witnesses": ["elder_zhou", "heer"],
+			"spread": ["gudu_ford", "huaiyin_grain_depot"],
+			"summary": "抢在河水漫棚前收妥五枚领粮木签，保住赶车人的交粮凭据。",
+			"feedback_ref": "journal:tags"
+		})
 		GameState.save_story_checkpoint()
 		hud.show_toast("木签收妥，等赶车人平安回镇再交给周伯。")
 		return
