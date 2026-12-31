@@ -57,6 +57,7 @@ func _ready() -> void:
 	menu_modal.banter_requested.connect(func(): banter_requested.emit())
 	menu_modal.mentor_requested.connect(func(hid: String): mentor_requested.emit(hid))
 	menu_modal.toast_requested.connect(show_toast)
+	menu_modal.tab_changed.connect(_sync_menu_chrome)
 	_root.add_child(menu_modal)
 
 	_build_toast()
@@ -123,7 +124,7 @@ func _sync_menu_chrome() -> void:
 		_top_panel.visible = not quiet_street and not open and _prompt_allowed
 	if _toast_panel:
 		_toast_panel.visible = _toast_timer > 0 and _prompt_allowed
-		_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_toast_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 		_toast_panel.position = Vector2(373, 664) if open else Vector2(730, 14)
 		if open and menu_modal.active_tab == "skills":
 			_toast_panel.position = Vector2(166,582)

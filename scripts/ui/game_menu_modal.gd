@@ -7,6 +7,7 @@ extends Control
 # - Zero horizontal scrollbars, zero clipped text/buttons, mouse-wheel page flip
 # - Left click selects or opens details. Right click backs out one layer.
 
+signal tab_changed
 signal closed
 signal banter_requested
 signal mentor_requested(hero_id: String)
@@ -188,6 +189,7 @@ func close_menu() -> void:
 
 func switch_tab(tab_id: String) -> void:
 	active_tab = tab_id
+	tab_changed.emit()
 	_persisted_tab = active_tab
 	_ensure_valid_char()
 	rebuild()
@@ -615,7 +617,7 @@ func _build_status_page() -> void:
 		l2.add_theme_font_size_override("font_size", 15)
 		l2.add_theme_color_override("font_color", Color(0.22, 0.44, 0.28) if not item.is_empty() else Color(0.50, 0.42, 0.32))
 		tv.add_child(l2)
-		_bind_row(row_p, func():
+		_bind_row(row_p, func(_at: Vector2):
 			AudioManager.play_sfx("click")
 			_selected_equip_item_id = ""
 			switch_tab("equip")
@@ -670,7 +672,7 @@ func _build_status_page() -> void:
 		shb.add_child(nl)
 		var ml := Label.new()
 		if not sk.is_empty() and String(sk.get("kind", "active")) == "active":
-			ml.text = "蓝%d·耗%d" % [int(sk.get("mp_cost", 0)), int(sk.get("delay", 95))]
+			ml.text = "蓝%d·耗%d" % [int(sk.get("mp_cost", 0)), TimelineEngine.skill_delay(sk)]
 		elif not sk.is_empty():
 			ml.text = _format_item_bonuses_short(sk)
 		else:
@@ -678,7 +680,7 @@ func _build_status_page() -> void:
 		ml.add_theme_font_size_override("font_size", 11)
 		ml.add_theme_color_override("font_color", Color(0.38, 0.26, 0.14))
 		shb.add_child(ml)
-		_bind_row(row_s, func():
+		_bind_row(row_s, func(_at: Vector2):
 			AudioManager.play_sfx("click")
 			_selected_skill_id = sid
 			switch_tab("skills")
@@ -784,6 +786,30 @@ func _explain(words: String, px := 17, ink := "493321") -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.add_child(label)
 
+# Compare the actual slots, including the passive being displaced and stat caps.
+func _loadout_change(member: Dictionary, sk: Dictionary) -> String:
+	if sk.kind == "active":
+		var family := SkillTree.has_same_family_equipped(member.equipped_active, sk.id)
+		if family != "":
+			var verb := "学成替换" if sk.get("replaces") == family and sk.id not in member.learned_skills else "装配替换"
+			return verb + "「" + DataRegistry.get_skill(family).name + "」"
+		return "三招已满，装配时须换下一招" if member.equipped_active.size() >= GameState.MAX_ACTIVE_SKILL_SLOTS else "装入主动栏后可用"
+	var slot := "equipped_passive" if sk.kind == "passive" else "equipped_movement"
+	var copy := member.duplicate()
+	copy[slot] = sk.id
+	var before := GameState.stats_for_member(member)
+	var after := GameState.stats_for_member(copy)
+	before.jp = SkillTree.get_jp_bonus_pct(member)
+	after.jp = SkillTree.get_jp_bonus_pct(copy)
+	var terms := {"atk":"攻","def":"防","spd":"速","move":"移","max_hp":"血上限","max_mp":"内上限","jp":"JP加成%"}
+	var diff: Array[String] = []
+	for k in terms:
+		if before[k] != after[k]:
+			diff.append("%s%d→%d" % [terms[k], before[k], after[k]])
+	var old := String(member.get(slot, ""))
+	var label := "装配" if old == "" else "换下" + String(DataRegistry.get_skill(old).name)
+	return label + "　" + ("面板不变" if diff.is_empty() else "　".join(diff))
+
 func _describe_node() -> void:
 	for child in _details.get_children():
 		_details.remove_child(child)
@@ -811,10 +837,16 @@ func _describe_node() -> void:
 	if sk.has("weapon"):
 		_explain("修习与施展须持"+SkillTree.ARMS[sk.weapon],17,"704126")
 	_details.add_child(_make_divider())
-	if known or ev.ok:
+	var equipped := known and _is_skill_equipped(m,sid)
+	if known or ev.ok or (ev.status == "locked" and ev.missing_qualification == ""):
 		if sk.kind == "active":
-			_explain("内力 %d　射程 %d　时序 %d" % [sk.mp_cost,sk.range,sk.delay])
+			var reach := "周围 %d 格" % sk.aoe_radius if sk.get("aoe_radius",0) > 0 else "射程 %d" % sk.range
+			_explain("内力 %d　%s　耗时 %d" % [sk.mp_cost,reach,TimelineEngine.skill_delay(sk)])
 		_explain(sk.description)
+		if equipped:
+			_explain("已装配",16,"226059")
+		elif known or ev.ok:
+			_explain(_loadout_change(m,sk),16,"226059")
 	if ev.status == "restricted":
 		_explain("本门超出此人的武器或传承范围。可转修调息、负重、流云身法与守御。")
 	elif not known:
@@ -822,7 +854,7 @@ func _describe_node() -> void:
 			_explain("《疾行步要诀》已减 %d JP" % ev.discount,16,"226059")
 		if not ev.ok:
 			_explain(ev.reason,17,"892f1f")
-		var learn := _skill_button(_details,("升级" if sk.has("replaces") else "研习")+" · %d JP" % ev.jp_cost,_learn.bind(sid,m.id),18)
+		var learn := _skill_button(_details,("升级" if sk.has("replaces") else "研习")+" · %d JP" % ev.jp_cost + ("（余 %d）" % (m.jp-ev.jp_cost) if ev.ok else ""),_learn.bind(sid,m.id),18)
 		learn.disabled = not ev.ok
 		if ev.ok:
 			UITheme.style_crimson_button(learn)
@@ -830,7 +862,6 @@ func _describe_node() -> void:
 		var need := SkillTree.weapon_reason(m,sk)
 		if need != "":
 			_explain(need+"方可出招",16,"892f1f")
-		var equipped := _is_skill_equipped(m,sid)
 		UITheme.style_jade_button(_skill_button(_details,"卸下" if equipped else "装配",_toggle_skill.bind(sid),18))
 	if not sk.get("prereqs",[]).is_empty():
 		_explain("本人前置 · 须全部学会",16)
@@ -933,8 +964,7 @@ func _goods_row(rows: VBoxContainer, iid: String, slot: String, worn: bool) -> v
 	if slot in SLOTS:
 		line.add_child(_ink(_format_item_bonuses_short(item), 16))
 	line.add_child(_ink("穿戴中" if worn else "× %d" % GameState.get_item_count(iid), 17))
-	var open := _goods_popup.bind(iid, slot, worn)
-	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()))
+	_bind_row(row, _goods_popup.bind(iid, slot, worn))
 	if active_tab == "equip" and not worn and iid == _selected_equip_item_id:
 		rows.get_parent().call_deferred("ensure_control_visible", row)
 
@@ -957,6 +987,17 @@ func _goods_popup(at: Vector2, iid: String, slot: String, worn: bool) -> void:
 				if before[k] != after[k]:
 					diff.append("%s %d→%d" % [names[k], before[k], after[k]])
 			info += "\n" + ("基本属性不变" if diff.is_empty() else "　".join(diff))
+			if slot == "weapon":
+				var wearer: Dictionary = GameState.party[selected_char_id]
+				var candidate := wearer.duplicate()
+				candidate.weapon = iid
+				var blocked: Array[String] = []
+				for sid in wearer.equipped_active:
+					var skill := DataRegistry.get_skill(sid)
+					if SkillTree.weapon_reason(wearer,skill) == "" and SkillTree.weapon_reason(candidate,skill) != "":
+						blocked.append(skill.name)
+				if not blocked.is_empty():
+					info += "\n换后无法施展　" + "、".join(blocked)
 			actions["给%s换上" % GameState.party[selected_char_id].name] = _wear.bind(iid, slot)
 	elif slot == "consumable" and (item.get("heal_hp", 0) > 0 or item.get("heal_mp", 0) > 0):
 		for cid in GameState.party_order:
@@ -1219,9 +1260,9 @@ func _build_party_ledger_row(cid: String, is_active: bool) -> PanelContainer:
 		r_acts["请教师承"] = func():
 			close_menu()
 			mentor_requested.emit(cid)
-	_bind_row(row, func():
+	_bind_row(row, func(at: Vector2):
 		if is_sel:
-			_show_action_popup(get_viewport().get_mouse_position(), r_acts)
+			_show_action_popup(at, r_acts)
 		else:
 			sel_fn.call()
 	)
@@ -1815,7 +1856,7 @@ func _input(event: InputEvent) -> void:
 			if get_viewport().gui_get_hovered_control() is Button and not (ctrl is Button):
 				return
 			get_viewport().set_input_as_handled()
-			_row_bindings[ctrl].call()
+			_row_bindings[ctrl].call(event.position)
 			return
 	if esc or (mouse and event.button_index == MOUSE_BUTTON_RIGHT):
 		AudioManager.play_sfx("click")

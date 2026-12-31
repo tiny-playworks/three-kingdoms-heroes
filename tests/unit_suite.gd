@@ -61,21 +61,36 @@ func _run_all() -> void:
 	var p_nopush := TimelineEngine.preview_after_action(units, "fast", 0, 100, {})
 	_check(p_push["queue"].size() == 8 and p_nopush["queue"].size() == 8, "Timeline preview produces 8 slots")
 
+	for distance in [1, 2]:
+		var victim := {"cell":Vector2i(distance,0), "hp":100, "next_time":10.0, "spd":80}
+		var push := TimelineEngine.apply_hit({"cell":Vector2i.ZERO}, victim, dr.get_skill("point_spear"), 25, false)
+		_check(push == 18 * distance and is_equal_approx(victim.next_time, 10.0 + 22.5 * distance), "Spear spacing scales push at distance %d" % distance)
+		TimelineEngine.apply_hit({}, victim, dr.get_skill("qimen_slow"), 20, true)
+		_check(not victim.has("slow_turns") and victim.hp == 55 and is_equal_approx(victim.next_time, 57.5 + 22.5 * distance), "Immunity blocks slow but not push")
 	# 3. Skill Learning vs Skill Equip Slots & Passive Stat Impact
 	gs.reset_new_game()
 	var base_eff: Dictionary = gs.get_effective_stats("lin_qingyun")
+	var lin: Dictionary = gs.party.lin_qingyun
+	_check(lin.jp == 60 and not gs.learn_skill(lin.id, "yunbu_step") and lin.jp == 60, "Starting JP cannot buy movement, balance intact")
+	gs.grant_party_jp(225) # Unit budget 285 = movement 80 + combo 70 + heal 80 + passive 55.
+	_check(gs.claim_huaiyin_scroll() and not gs.claim_huaiyin_scroll(), "Shrine grants a single discount scroll")
+	for sid in ["jifeng_combo", "passive_jifeng"]:
+		var gate: Dictionary = gs.learn_skill_with_jp(lin.id, sid)
+		_check(not gate.ok and gate.missing_prereqs == ["yunbu_step"] and gate.discount == 40 and lin.jp == 285, "Scroll does not bypass movement for " + sid)
+	_check(gs.learn_skill(lin.id, "yunbu_step") and lin.jp == 205 and lin.equipped_movement == "", "Learned, unequipped prerequisite is sufficient")
 	_check(gs.learn_skill("lin_qingyun", "jifeng_combo"), "Lin learns jifeng_combo")
 	_check(not gs.party["lin_qingyun"]["equipped_active"].has("jifeng_combo"), "Learning skill does NOT auto-equip it")
 	_check(gs.toggle_equip_skill("lin_qingyun", "jifeng_combo") == "ok", "Equipping 3rd active skill succeeds")
 	_check(gs.party["lin_qingyun"]["equipped_active"].size() == 3, "Equipped active count is now 3")
-	gs.learn_skill("lin_qingyun", "huichun_heal")
+	_check(lin.jp == 135 and not gs.learn_skill(lin.id, "jifeng_combo") and lin.jp == 135, "Combo costs 70 once")
+	_check(gs.learn_skill(lin.id, "huichun_heal") and lin.jp == 55, "Fourth active actually learned before slot-cap check")
 	var over_msg: String = gs.toggle_equip_skill("lin_qingyun", "huichun_heal")
-	_check(over_msg != "ok", "4th active skill rejected by 3-slot cap (%s)" % over_msg)
-	gs.learn_skill("lin_qingyun", "passive_jifeng")
-	gs.toggle_equip_skill("lin_qingyun", "passive_jifeng")
+	_check("装备格已满" in over_msg and lin.equipped_active.size() == 3, "4th active skill rejected by 3-slot cap (%s)" % over_msg)
+	_check(gs.learn_skill(lin.id, "passive_jifeng") and lin.jp == 0 and gs.toggle_equip_skill(lin.id, "passive_jifeng") == "ok", "Discounted passive costs 55 and equips")
 	var new_eff: Dictionary = gs.get_effective_stats("lin_qingyun")
 	_check(new_eff["move"] == base_eff["move"] + 1 and new_eff["spd"] == base_eff["spd"] + 14, "Passive skill passive_jifeng updates move(+1) & spd(+14)")
 
+	_check(new_eff.def == base_eff.def - 6 and gs.toggle_equip_skill(lin.id, "yunbu_step") == "ok" and gs.get_effective_stats(lin.id).move == base_eff.move + 2, "Movement stacks with passive after replacing guard")
 	# 4. Recruitment, Dual Route, & Anti-Duplicate Rewards
 	_check(gs.recruit_hero("xu_chu"), "Recruit Xu Chu succeeds")
 	_check(not gs.recruit_hero("xu_chu"), "Duplicate recruit Xu Chu rejected")
@@ -166,6 +181,8 @@ func _run_all() -> void:
 	_check(gs.quest_stage == 4 and gs.route_choice == "diplomacy", "Loaded state restored quest_stage=4 & diplomacy route")
 	_check(gs.claimed_rewards.has("zhou_victory_reward"), "Loaded state restored anti-duplicate reward lock")
 	_check(gs.party["lin_qingyun"]["equipped_passive"] == "passive_jifeng", "Loaded state restored equipped passive skill")
+	var restored: Dictionary = gs.get_effective_stats("lin_qingyun")
+	_check(restored.move == base_eff.move + 2 and restored.spd == base_eff.spd + 22 and gs.party.lin_qingyun.jp == 0 and gs.party.lin_qingyun.equipped_active.has("jifeng_combo"), "Disk restores both slots, effective stats, combo and remaining JP")
 	_check(gs.player_pos.distance_to(Vector2(512, 624)) < 1.0, "Loaded state restored exact player_pos")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save))
 	gs.active_save_path = gs.SAVE_PATH
@@ -412,9 +429,15 @@ func _run_all() -> void:
 	var mp_gj: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_guojia")
 	var mp_gn: Dictionary = MentorSystem.handle_choice(gs, "mentor_pass_ganning")
 	_check(bool(mp_gj["handled"]) and MentorSystem.is_unlocked(gs, "guojia") and MentorSystem.is_unlocked(gs, "ganning"), "Guo Jia & Gan Ning personal mentorship events unlock heritage qualifications")
+	var ally_jp: int = gs.party.ganning.jp
+	var wrong_arm: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "mentor_ganning_raider")
+	_check(not wrong_arm.ok and wrong_arm.weapon == "需持刀" and gs.party.lin_qingyun.jp == 310, "Mentorship cannot bypass saber requirement")
+	gs.add_item("forge_saber")
+	_check(gs.equip_weapon("lin_qingyun", "forge_saber"), "Equip Huaiyin saber for Gan Ning heritage")
 	var lr_gj: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "mentor_guojia_tempo")
 	var lr_gn: Dictionary = gs.learn_skill_with_jp("lin_qingyun", "mentor_ganning_raider")
 	_check(bool(lr_gj["ok"]) and bool(lr_gn["ok"]) and int(gs.party["lin_qingyun"]["jp"]) == 120, "Protagonist spends independent JP (250+60-95-95=120) to learn 2 heritage skills")
+	_check(gs.party.ganning.jp == ally_jp and not gs.learn_skill("ganning", "huchi_smash") and gs.party.ganning.jp == ally_jp, "Mentor balance independent and other general signature restricted")
 	_check(not gs.party["lin_qingyun"]["learnable_skills"].has("binggui_shensu") and not gs.party["lin_qingyun"]["learnable_skills"].has("huchi_smash"), "Famous heroes' exclusive signature skills remain strictly preserved to their owners")
 	var sd14: Dictionary = gs.to_save_dict()
 	gs.reset_new_game()
