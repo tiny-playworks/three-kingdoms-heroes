@@ -138,6 +138,19 @@ func _ready() -> void:
 	refresh_save_buttons()
 	AudioManager.play_bgm("town_bgm")
 
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	var modal: Control = _save_modal if _save_modal.visible else _naming_modal
+	if not modal.visible:
+		return
+	if event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and not modal.get_global_rect().has_point(event.position)):
+		get_viewport().set_input_as_handled()
+		if modal == _save_modal:
+			_save_modal.close_modal()
+		else:
+			_naming_modal.hide()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.book and not _naming_modal.visible and not _save_modal.visible:
 		get_viewport().set_input_as_handled()

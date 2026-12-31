@@ -33,7 +33,6 @@ func _ready() -> void:
 		track = "negative"
 	GameState.save_dir_override = OUT + track
 	Preferences.path = OUT + "preferences_" + track + ".cfg"
-	DisplayServer.window_move_to_foreground()
 	_run.call_deferred()
 
 func _frames(n := 4) -> void:
@@ -134,7 +133,7 @@ func _advance(d) -> void:
 	for _n in 35:
 		if not is_instance_valid(d) or not d.is_open() or d._waiting_choice:
 			return
-		await _key(KEY_SPACE)
+		await _click(Vector2(70, 160))
 	await _fail("dialogue stalled")
 
 func _choose(id: String) -> void:
@@ -178,7 +177,12 @@ func _hit_point_for(id: String) -> Vector2:
 				var sp3: Sprite2D = it.silhouette
 				return sp3.to_global(sp3.get_rect().get_center())
 			if it.node != null:
-				return Vector2(it.pos) - Vector2(0, it.node.sprite_scale * 105.0)
+				var body := Vector2(it.pos) - Vector2(0, it.node.sprite_scale * 105.0)
+				if s._pointer_entity(body).get("id", "") != id:
+					var plates: Dictionary = s.markers_overlay._canvas._name_rects
+					if plates.has(id):
+						return s.make_canvas_position_local(plates[id].get_center())
+				return body
 			return it.get("aim", Vector2(it.pos))
 	return Vector2(-1, -1)
 
@@ -227,10 +231,12 @@ func _bring_onscreen(id: String) -> Vector2:
 					break
 		await _check(scr_pt.x >= 0, "found safe empty ground point walking toward " + id)
 		await _click(scr_pt)
-		for _f in 120:
+		for _f in 420:
 			if GameState.current_scene != start_scene or s.dialogue.is_open() or s.click_target.x < 0:
 				break
 			await _frames(1)
+		# Wait for camera smoothing before picking another screen-space point.
+		await _frames(32)
 		await _check(GameState.current_scene == start_scene and not s.dialogue.is_open(), "empty ground walk did not auto-trigger while moving toward " + id)
 	return _world_to_screen(_hit_point_for(id))
 
@@ -310,15 +316,25 @@ func _overworld_gate(id: String) -> void:
 					break
 			await _advance(d)
 			continue
-		if s._nearby_gate().get("id", "") == id:
-			await _key(KEY_E)
-			return
+		var gate_screen := _world_to_screen(pos)
+		if Rect2(20, 60, 1240, 580).has_point(gate_screen):
+			await _check(s.cursor_at(gate_screen) == "door", "world gate cursor " + id)
+			await _click(gate_screen)
+			for _frame in 360:
+				if not is_instance_valid(s) or not s.is_inside_tree():
+					return
+				if s.dialogue.is_open() or s._walk_path.is_empty():
+					break
+				await _frames(1)
+			continue
 		var path = s._path_to(pos)
 		await _check(not path.is_empty(), "overworld route to " + id)
 		var view: Transform2D = s.get_canvas_transform()
 		var aim := view * Vector2(path[0])
 		await _click(view * s.player.position + (aim - view * s.player.position).limit_length(260.0))
 		for _frame in 95:
+			if not is_instance_valid(s) or not s.is_inside_tree():
+				return
 			if s.dialogue.is_open() or s._walk_path.is_empty():
 				break
 			await _frames(1)
@@ -343,7 +359,7 @@ func _start_from_title() -> void:
 	await _press("启程入世")
 	await _press("确认入世")
 	await _scene("opening_sequence")
-	await _key(KEY_ESCAPE)
+	await _press("跳过开场")
 	await _scene("cloud_valley_observatory")
 	await _choose("cv_q_wisdom")
 	await _close_lines()
@@ -689,7 +705,7 @@ func _run_negative() -> void:
 		if bs.scene_file_path.ends_with("/gudu_ford.tscn"):
 			break
 		if bs.get("_dialogue") != null and bs._dialogue.is_open():
-			await _key(KEY_SPACE)
+			await _click(Vector2(70, 160))
 			await _frames(4)
 			continue
 		if bs._result_modal.visible:
@@ -729,7 +745,7 @@ func _run_negative() -> void:
 		for _mm in 3:
 			if bs.input_mode == "main_menu":
 				break
-			await _key(KEY_ESCAPE)
+			await _click(Vector2(620, 360), MOUSE_BUTTON_RIGHT)
 			await _frames(4)
 		# Heal if wounded and balm/herbs available
 		if int(u.hp) * 100 < int(u.max_hp) * 52 and (GameState.get_item_count("jinchuang_balm") > 0 or GameState.get_item_count("cloud_valley_herbs") > 0):
@@ -758,16 +774,16 @@ func _run_negative() -> void:
 					saw_honed_preview = true
 					await _snap("01_battle_honed_preview")
 				if not bs._legal_targets().is_empty():
-					await _key(KEY_ENTER)
+					await _click(bs.cell_to_screen(bs._legal_targets()[0]))
 					for _aw in 90:
 						await _frames(2)
 						if bs.battle_phase != "animating":
 							break
 					continue
 			# Fallback if skill had no legal target
-			await _key(KEY_ESCAPE)
+			await _click(Vector2(620, 360), MOUSE_BUTTON_RIGHT)
 			await _frames(3)
-			await _key(KEY_ESCAPE)
+			await _click(Vector2(620, 360), MOUSE_BUTTON_RIGHT)
 			await _frames(3)
 		await _press("待  机")
 		for _ww in 40:
@@ -789,7 +805,8 @@ func _run_negative() -> void:
 	await _close_lines()
 
 	# Inspect Journal Failed & Behavior Ledger with negative outcomes!
-	await _key(KEY_J)
+	await _click(Vector2(90, 230), MOUSE_BUTTON_RIGHT)
+	await _press("任务")
 	await _frames(6)
 	await _press("已失败")
 	await _frames(6)
@@ -797,4 +814,4 @@ func _run_negative() -> void:
 	await _press("行迹账")
 	await _frames(6)
 	await _snap("03_behavior_ledger_neg")
-	await _key(KEY_ESCAPE)
+	await _click(Vector2(620, 360), MOUSE_BUTTON_RIGHT)

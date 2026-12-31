@@ -49,6 +49,8 @@ func _build_scene() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not is_inside_tree():
+		return
 	if _sacks_hint and player:
 		_sacks_hint.visible = player.position.distance_to(SACKS) < 140.0 and not dialogue.is_open() and not hud.is_modal_open()
 

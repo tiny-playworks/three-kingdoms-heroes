@@ -7,6 +7,11 @@ func frame(title: String, bounds: Rect2) -> HBoxContainer:
 	theme = UITheme.get_game_theme()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var veil := ColorRect.new()
+	veil.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			veil.accept_event()
+			Preferences.close_panel()
+	)
 	veil.color = Color("100e0ac9")
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)

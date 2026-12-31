@@ -19,7 +19,7 @@ var camera: Camera2D
 const WorldMarkers := preload("res://scripts/ui/world_markers_overlay.gd")
 var hud: HudOverlay
 var dialogue: DialogueBox
-var markers_overlay: CanvasLayer
+var markers_overlay: WorldMarkers
 
 var interaction_range := 140.0
 var approach_distance := 62.0
@@ -269,7 +269,7 @@ func _plan_route_to(dest: Vector2) -> PackedVector2Array:
 		_prepare_paths()
 	var start_cell := _nearest_cell(player.position, true)
 	var dest_cell := _nearest_cell(dest, not _is_blocked(dest))
-	if _grid.is_point_solid(start_cell) or _grid.is_point_solid(dest_cell):
+	if _grid.is_point_solid(start_cell) or _grid.is_point_solid(dest_cell) or not _clear_line(player.position, _grid.get_point_position(start_cell)):
 		return empty
 	# Reject unreachable destinations behind walls/cliffs when nearest open cell is far from dest.
 	var max_snap := maxf(float(_path_pitch()) * 2.5, 42.0)
@@ -553,7 +553,7 @@ func add_spot_interactable(id: String, pos: Vector2, radius: float = 84.0) -> vo
 	})
 
 # The stair painting extends beyond the walkable floor. Both the sign and
-# the steps lead to the same walkable landing, and only E crosses the door.
+# the steps lead to the same walkable landing for clicks and keyboard interaction.
 func add_portal(id: String, rect: Rect2, label_text: String) -> void:
 	portals.append({"id": id, "rect": rect, "label": label_text})
 
@@ -620,12 +620,7 @@ func _process(delta: float) -> void:
 				var should_trigger := _auto_interact and not pending_interact_id.is_empty()
 				var target_id := pending_interact_id
 				var target_is_door := _auto_interact_door
-				click_target = Vector2(-1, -1)
-				_route.clear()
-				_auto_interact = false
-				_auto_interact_door = false
-				_stall_frames = 0
-				player.set_moving(false)
+				_clear_navigation()
 				if should_trigger:
 					_complete_auto_interact(target_id, target_is_door)
 		else:
@@ -647,6 +642,10 @@ func _process(delta: float) -> void:
 		_stall_frames = 0
 		player.set_moving(false)
 
+	# Both arrival and stalled-route completion can detach this scene.
+	# The router now owns the destination position and facing.
+	if not is_inside_tree():
+		return
 	GameState.player_pos = player.position
 	if player.visual:
 		GameState.player_dir = player.visual.logical_dir
@@ -742,41 +741,52 @@ func _cursor_for(at: Vector2) -> String:
 	return "inspect" if _is_target_reachable(target) else "forbidden"
 
 func _pointer_entity(at: Vector2) -> Dictionary:
-	var facade := {}
+	# The name may be displaced by the overlay to avoid a neighbour or a door.
+	var name_id := markers_overlay.name_at(get_canvas_transform() * at) if markers_overlay else ""
+	var front := {}
+	var world_point := to_global(at)
+	for it in interactables:
+		var actor: CharacterActor = it.node
+		if not is_instance_valid(actor) or not actor.is_visible_in_tree():
+			continue
+		if it.id == name_id:
+			return it
+		var hit := _object_hit(it, at) if it.has("silhouette") else actor.visual.hit_body(world_point)
+		if hit and (front.is_empty() or actor.position.y > front.node.position.y or (
+				actor.position.y == front.node.position.y and actor.get_index() > front.node.get_index())):
+			front = it
+
+	var threshold := {}
 	for door in portals:
-		var icon_hit := false
-		if door.has("sign") and is_instance_valid(door.sign) and door.sign.visible:
-			if door.sign is Control and door.sign.get_rect().has_point(at):
-				icon_hit = true
 		if door.has("marker_rect") and Rect2(door.marker_rect).has_point(at):
-			icon_hit = true
-		if Rect2(door.rect).has_point(at) or icon_hit:
 			return {"door": true, "id": door.id}
-		if door.has("hit") and Rect2(door.hit).has_point(at):
-			facade = {"door": true, "id": door.id}
+		# A painted facade may extend over walkable street. Only the actual
+		# threshold or the blocked part of that painting is a door target.
+		if Rect2(door.rect).has_point(at) or (door.has("hit") and Rect2(door.hit).has_point(at) and _is_blocked(at)):
+			threshold = {"door": true, "id": door.id}
+	if not front.is_empty():
+		return front
+	if not threshold.is_empty():
+		return threshold
+
 	var closest := INF
 	var picked := {}
 	var prop := {}
 	for it in interactables:
-		if is_instance_valid(it.node) and not it.node.visible:
+		if it.node != null:
 			continue
-		if it.id == "shrine_scroll" or HIDDEN_REWARDS.has(it.id):
+		if it.has("silhouette") or it.id == "shrine_scroll" or HIDDEN_REWARDS.has(it.id):
 			if _object_hit(it, at):
 				if _hidden_unclaimed(it.id):
 					return it
 				prop = it
 			continue
-		if it.has("silhouette"):
-			if _object_hit(it, at):
-				prop = it
-			continue
-		var pos: Vector2 = it.pos
-		var aim: Vector2 = it.get("aim", pos if it.node == null else pos - Vector2(0, it.node.sprite_scale * 105.0))
+		var aim: Vector2 = it.get("aim", it.pos)
 		var d := at.distance_to(aim)
 		if d <= float(it.radius) and d < closest:
 			closest = d
 			picked = it
-	return picked if not picked.is_empty() else (prop if not prop.is_empty() else facade)
+	return picked if not picked.is_empty() else prop
 
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
@@ -803,8 +813,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					continue
 				if _in_doorway(portal, player.position):
 					pending_interact_id = portal.id
-					_interact_nearest()
 					get_viewport().set_input_as_handled()
+					_interact_nearest()
 					return
 				var dest: Vector2 = portal.get("landing", Rect2(portal.rect).get_center())
 				var route := _plan_route_to(dest)
@@ -822,8 +832,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not picked.is_empty():
 			if _can_reach_interactable(player.position, picked):
 				pending_interact_id = picked.id
-				_interact_nearest()
 				get_viewport().set_input_as_handled()
+				_interact_nearest()
 				return
 			var route := _find_interact_route(picked)
 			if route.is_empty():
@@ -869,11 +879,8 @@ func _in_doorway(portal: Dictionary, pt: Vector2, margin := 0.0) -> bool:
 		portal.has("landing") and pt.distance_to(portal.landing) < 22.0 + margin)
 
 func _nearby_action() -> Dictionary:
-	if not pending_interact_id.is_empty():
-		var target := _find_action(pending_interact_id)
-		if not target.is_empty() or click_target.x >= 0:
-			return target
-	return _find_action("")
+	# Never fall back to a different doorway or resident during an approach.
+	return _find_action(pending_interact_id)
 
 func _find_action(focus: String) -> Dictionary:
 	if _portal_grace_timer <= 0:
@@ -889,9 +896,9 @@ func _find_action(focus: String) -> Dictionary:
 		if it.node != null and (not is_instance_valid(it.node) or not it.node.visible):
 			continue
 		var d := player.position.distance_to(Vector2(it.pos))
-		if d >= interaction_range or not _can_reach_interactable(player.position, it):
+		if not _can_reach_interactable(player.position, it):
 			continue
-		var preferred: bool = it.id == pending_interact_id and d < interaction_range
+		var preferred: bool = it.id == focus
 		if d < best_dist or preferred:
 			best_dist = d
 			var anchor := Vector2(it.pos) - Vector2(0, 28)

@@ -5,7 +5,7 @@ extends Control
 # - Compact lacquer-and-parchment ledger (1048x596 inside 1280x720), translucent veil, zero web-admin card clutter
 # - 7 dedicated pages: 状态 / 技能 / 装备 / 物品 / 队伍 / 纪事 / 系统
 # - Zero horizontal scrollbars, zero clipped text/buttons, mouse-wheel page flip
-# - Skills right-click opens a compact local contextual panel (details + 装配 / 卸下 / 研习 / 升级)
+# - Left click selects or opens details. Right click backs out one layer.
 
 signal closed
 signal banter_requested
@@ -50,13 +50,14 @@ var _journal_subtab := "current"
 var _journal_kind := "all" # "all" | "main" | "side"
 var _system_mode: String = "save" # "save" | "load"
 
+var map_button := Button.new()
 var _frame: PanelContainer
 var _tab_buttons: Dictionary = {}
 var _gold_badge: Label
 var _body_host: VBoxContainer
 
-# Row hit-test map: Control -> {"left": Callable, "right": Callable}
-var _row_bindings: Dictionary = {}
+# Visible ledger row -> primary action.
+var _row_bindings: Dictionary[Control, Callable] = {}
 var _popup: PanelContainer
 
 func _ready() -> void:
@@ -109,7 +110,7 @@ func _ready() -> void:
 		var tid := String(t["id"])
 		var btn := Button.new()
 		btn.text = String(t["label"])
-		btn.custom_minimum_size = Vector2(82, 32)
+		btn.custom_minimum_size = Vector2(74, 32)
 		btn.clip_text = true
 		btn.add_theme_font_size_override("font_size", 15)
 		btn.pressed.connect(func():
@@ -118,6 +119,11 @@ func _ready() -> void:
 		)
 		hdr_hb.add_child(btn)
 		_tab_buttons[tid] = btn
+
+	map_button.text = "地图"
+	map_button.custom_minimum_size = Vector2(60, 32)
+	map_button.hide()
+	hdr_hb.add_child(map_button)
 
 	var book := Button.new()
 	book.text = "寻英志"
@@ -259,8 +265,8 @@ func _make_vdivider(dark_bg: bool = false) -> VSeparator:
 	sep.add_theme_constant_override("separation", 4)
 	return sep
 
-func _bind_row(ctrl: Control, on_left: Callable, on_right: Callable = Callable()) -> void:
-	_row_bindings[ctrl] = {"left": on_left, "right": on_right}
+func _bind_row(ctrl: Control, on_left: Callable) -> void:
+	_row_bindings[ctrl] = on_left
 
 func select_character(cid: String) -> void:
 	if not GameState.party.has(cid):
@@ -612,11 +618,7 @@ func _build_status_page() -> void:
 		_bind_row(row_p, func():
 			AudioManager.play_sfx("click")
 			_selected_equip_item_id = ""
-			switch_tab("equip"), func(at: Vector2):
-			if iid != "":
-				_goods_popup(at, iid, skey, true)
-			else:
-				switch_tab("equip")
+			switch_tab("equip")
 		)
 
 	rvb.add_child(_make_divider(false))
@@ -932,7 +934,7 @@ func _goods_row(rows: VBoxContainer, iid: String, slot: String, worn: bool) -> v
 		line.add_child(_ink(_format_item_bonuses_short(item), 16))
 	line.add_child(_ink("穿戴中" if worn else "× %d" % GameState.get_item_count(iid), 17))
 	var open := _goods_popup.bind(iid, slot, worn)
-	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()), open)
+	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()))
 	if active_tab == "equip" and not worn and iid == _selected_equip_item_id:
 		rows.get_parent().call_deferred("ensure_control_visible", row)
 
@@ -1217,9 +1219,11 @@ func _build_party_ledger_row(cid: String, is_active: bool) -> PanelContainer:
 		r_acts["请教师承"] = func():
 			close_menu()
 			mentor_requested.emit(cid)
-	_bind_row(row, sel_fn, func(pos: Vector2):
-		_party_selected_id = cid
-		_show_action_popup(pos, r_acts)
+	_bind_row(row, func():
+		if is_sel:
+			_show_action_popup(get_viewport().get_mouse_position(), r_acts)
+		else:
+			sel_fn.call()
 	)
 	return row
 
@@ -1793,7 +1797,11 @@ func _input(event: InputEvent) -> void:
 		_dismiss_popup()
 		get_viewport().set_input_as_handled()
 		return
-	if mouse and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+	if mouse and event.button_index == MOUSE_BUTTON_LEFT and not get_frame_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+		close_menu()
+		return
+	if mouse and event.button_index == MOUSE_BUTTON_LEFT:
 		for ctrl in _row_bindings:
 			if not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree():
 				continue
@@ -1804,21 +1812,11 @@ func _input(event: InputEvent) -> void:
 				parent = parent.get_parent()
 			if parent and not parent.get_global_rect().has_point(event.position):
 				continue
-			var bind: Dictionary = _row_bindings[ctrl]
-			if event.button_index == MOUSE_BUTTON_RIGHT:
-				var rfn: Callable = bind.get("right", Callable())
-				if rfn.is_valid():
-					rfn.call(event.position)
-					get_viewport().set_input_as_handled()
-					return
-			else:
-				if get_viewport().gui_get_hovered_control() is Button and not (ctrl is Button):
-					return
-				var lfn: Callable = bind.get("left", Callable())
-				if lfn.is_valid():
-					lfn.call()
-					get_viewport().set_input_as_handled()
-					return
+			if get_viewport().gui_get_hovered_control() is Button and not (ctrl is Button):
+				return
+			get_viewport().set_input_as_handled()
+			_row_bindings[ctrl].call()
+			return
 	if esc or (mouse and event.button_index == MOUSE_BUTTON_RIGHT):
 		AudioManager.play_sfx("click")
 		close_menu()

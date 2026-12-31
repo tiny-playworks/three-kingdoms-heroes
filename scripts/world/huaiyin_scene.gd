@@ -36,6 +36,11 @@ func _spawn_player() -> void:
 	dialogue.speaker_position = _speaker_position
 	_map = DistrictMap.new(self, _street)
 	hud.add_child(_map)
+	hud.menu_modal.map_button.show()
+	hud.menu_modal.map_button.pressed.connect(func():
+		hud.close_modals()
+		_map.enabled = true
+	)
 	interaction_range = 114 if _street else 72
 	approach_distance = 68 if _street else 46
 	arrival_tolerance = 3.5
@@ -78,15 +83,6 @@ func _speaker_position(speaker: String) -> Vector2:
 		if speaker.is_empty() or speaker.contains(_speaker.display_name) or _speaker.display_name.contains(speaker):
 			actor = _speaker
 	return get_canvas_transform() * (actor.position - Vector2(0, actor.sprite_scale * 219))
-
-func _nearby_action() -> Dictionary:
-	# A click commits to an approach, never to an action. Don't offer a
-	# different door or resident along the route. Walking clears the intent.
-	if not pending_interact_id.is_empty():
-		var chosen := _find_action(pending_interact_id)
-		if not chosen.is_empty() or click_target.x >= 0 or _portal_grace_timer > 0.0:
-			return chosen
-	return super._nearby_action()
 
 func _interact_nearest() -> void:
 	_speaker = null
@@ -226,7 +222,9 @@ func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> voi
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.map:
+	var back: bool = _map.enabled and ((event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT) or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE))
+	if back or (event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.map):
+		_clear_navigation()
 		_map.enabled = not _map.enabled
 		get_viewport().set_input_as_handled()
 		return
@@ -234,12 +232,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not is_inside_tree():
+		return
 	var exploring := not dialogue.is_open() and not hud.is_modal_open()
 	for door in portals:
 		if door.has("sign") and is_instance_valid(door.sign):
 			door.sign.visible = exploring
 
-	if is_inside_tree() and not _facades.is_empty():
+	if not _facades.is_empty():
 		_fade_foreground(delta)
 
 func _fade_foreground(delta: float) -> void:

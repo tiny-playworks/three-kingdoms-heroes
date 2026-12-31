@@ -129,6 +129,7 @@ func _pose(id: String, pose: String, feet: Vector2, offset := Vector2.ZERO) -> v
 		actor.visual.hide()
 		var piece := add_iso_prop("ford_"+pose,offset,0.50,PackedVector2Array(),actor)
 		it.pos = feet
+		it.silhouette = piece
 		it.aim = feet + offset + piece.get_rect().get_center()*piece.scale
 		it.radius = 38.0
 		if pose != "seat":

@@ -49,6 +49,8 @@ func _build_scene() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not is_inside_tree():
+		return
 	if _ink_hint and player:
 		_ink_hint.visible = player.position.distance_to(INKSTONE) < 126.0 and not dialogue.is_open() and not hud.is_modal_open()
 

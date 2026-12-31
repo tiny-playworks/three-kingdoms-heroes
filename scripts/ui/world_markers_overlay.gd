@@ -20,6 +20,13 @@ func _ready() -> void:
 	add_child(_canvas)
 
 
+func name_at(screen: Vector2) -> String:
+	if _canvas.visible:
+		for id in _canvas._name_rects:
+			if _canvas._name_rects[id].has_point(screen):
+				return id
+	return ""
+
 class _MarkerCanvas extends Control:
 	var scene: ExplorationScene
 	var _time: float = 0.0
@@ -123,7 +130,7 @@ class _MarkerCanvas extends Control:
 		var items: Array[Dictionary] = []
 		for it in scene.interactables:
 			var actor = it.get("node", null)
-			if not is_instance_valid(actor) or not actor.visible:
+			if not is_instance_valid(actor) or not actor.is_visible_in_tree():
 				continue
 			var head_world: Vector2 = actor.position - Vector2(0.0, _npc_head_offset(actor))
 			var sp := xform * head_world
