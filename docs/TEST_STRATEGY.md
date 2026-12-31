@@ -1,5 +1,26 @@
 # 验收方式与历史验证记录
 
+## R59 · 槐荫交互、行为账与三条隔离图形 E2E（macOS / Godot 4.8）
+
+入口场景 [tests/e2e_r59_huaiyin.tscn](../tests/e2e_r59_huaiyin.tscn) 与驱动脚本 [tests/run_e2e_r59_huaiyin.gd](../tests/run_e2e_r59_huaiyin.gd)。脚本启动前强校验 `--r59-verify`、隔离环境变量 `APPDATA=.../r59-verify` 以及真实图形渲染器（拒绝无头与非隔离运行），存档与 1280×720 WebP 均写入本地 gitignore 目录 `.godot/r59-verify/`，不触碰玩家存档，不提交截图。
+
+```zsh
+VERIFY_ROOT="$PWD/.godot/r59-verify"
+mkdir -p "$VERIFY_ROOT"
+# 1) 主线、全出入口、隐藏物拾取/取消、地图/名牌/日志/行为账、回访与手动 1 档保存
+HOME="$VERIFY_ROOT" APPDATA="$VERIFY_ROOT" LOCALAPPDATA="$VERIFY_ROOT" XDG_DATA_HOME="$VERIFY_ROOT" XDG_CONFIG_HOME="$VERIFY_ROOT" TMPDIR="$VERIFY_ROOT" \
+  /Applications/Godot.app/Contents/MacOS/Godot --path "$PWD" --audio-driver Dummy res://tests/e2e_r59_huaiyin.tscn -- --r59-verify --main
+# 2) 冷重启读回手动 1 档，核实行为账持久化、淬锋次数与复访防重
+HOME="$VERIFY_ROOT" APPDATA="$VERIFY_ROOT" LOCALAPPDATA="$VERIFY_ROOT" XDG_DATA_HOME="$VERIFY_ROOT" XDG_CONFIG_HOME="$VERIFY_ROOT" TMPDIR="$VERIFY_ROOT" \
+  /Applications/Godot.app/Contents/MacOS/Godot --path "$PWD" --audio-driver Dummy res://tests/e2e_r59_huaiyin.tscn -- --r59-verify --resume
+# 3) 负向与实战分支：独印封窑、惊铃强攻、淬锋+5 目标预览与消耗、托付先走与已失败/行迹账
+HOME="$VERIFY_ROOT" APPDATA="$VERIFY_ROOT" LOCALAPPDATA="$VERIFY_ROOT" XDG_DATA_HOME="$VERIFY_ROOT" XDG_CONFIG_HOME="$VERIFY_ROOT" TMPDIR="$VERIFY_ROOT" \
+  /Applications/Godot.app/Contents/MacOS/Godot --path "$PWD" --audio-driver Dummy res://tests/e2e_r59_huaiyin.tscn -- --r59-verify --negative
+```
+
+- **本轮实测读数（2026-12-31，Apple M4 Pro Metal，Godot 4.8）**：`--main` 退出 0（494 项通过，10 张 WebP）、`--resume` 退出 0（19 项通过，1 张 WebP）、`--negative` 退出 0（288 项通过，3 张 WebP）；另隔离 `--headless --import --quit` 退出 0、`tests/unit_suite.tscn` 中 R59 新增 17/17 通过（全库 232 通过 / 9 项为既有历史旧断言）。
+- **未验范围**：静音驱动不代表实机听感，1280×720 不代表 1080p/1440p 高分观感，自动全绿不代表玩家体验验收。详见 [R59 交付报告](R59_HUAIYIN_PLAYABILITY.md)。
+
 ## R58 晚间 · 两条样板与初遇专项
 
 在 PowerShell 项目根目录启动独立进程，以下环境变量只改该进程。测试场景拒绝非隔离目录或无图形运行。日志与截图留在 .godot/r58-tales，不提交。

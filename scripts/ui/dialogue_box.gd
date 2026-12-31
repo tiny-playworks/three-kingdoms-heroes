@@ -371,6 +371,14 @@ func _show_page(page: int, focus_last := false) -> void:
 	_choices_box.get_child(last if focus_last else first).grab_focus()
 
 func _input(event: InputEvent) -> void:
+	if _active and not _waiting_choice and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		# Finish plain speech without skipping a pending decision or its consequences.
+		get_viewport().set_input_as_handled()
+		while _index + 1 < _lines.size() and not _waiting_choice:
+			advance()
+		if not _waiting_choice:
+			advance()
+		return
 	if not _waiting_choice or not event.is_pressed():
 		return
 	var key := KEY_NONE

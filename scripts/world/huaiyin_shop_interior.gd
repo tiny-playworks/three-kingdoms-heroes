@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 const ROAD_KIT := {"jinchuang_balm": 50, "huiqi_pill": 45}
 const MILL := Vector2(664, 529)
 
@@ -36,6 +37,8 @@ func _build_scene() -> void:
 	# Interactive Curio Scroll Desk right on the painted bamboo scrolls on the counter!
 	add_spot_interactable("curio_desk", Vector2(665, 411), 40.0)
 	_desk = interactables.back()
+	_desk.aim = Vector2(736, 366)
+	_desk.approach = Vector2(665, 411)
 	_foreground(bg, 510, PackedVector2Array([Vector2(618, 511), Vector2(660, 473), Vector2(710, 474), Vector2(720, 492), Vector2(661, 554), Vector2(620, 528)]))
 	_resident("herbalist", "拣药人 · 兰姑", "liu_erniang", Vector2(536, 429), "SE", Color("58825a"),
 		"怎么把碎末单挑出来？", "碾过的茯苓，留一撮在牙缝里就能串了下一味药。你看碾座下头，年年都有人刻记号。")
@@ -77,17 +80,28 @@ func _missing_medicine() -> Array[String]:
 			missing.append(item)
 	return missing
 
+func _pouch_unit_price(item_id: String) -> int:
+	var base := int(ROAD_KIT.get(item_id, 50))
+	if Ledger.npc_knows_any("herbalist", ["huaiyin.potter_stamp.shared_silver", "huaiyin.potter_stamp.shared_favor"]):
+		return maxi(10, base - 5)
+	return base
+
 func _check_pouch() -> void:
 	var missing := _missing_medicine()
 	var line := "救回来的车夫说，赶路最怕一袋子都是同一种药。" if GameState.quest_stage >= 3 else "去古渡前，把止血的和回气的分开包，摸黑也好找。"
+	var jar_discount := Ledger.npc_knows_any("herbalist", ["huaiyin.potter_stamp.shared_silver", "huaiyin.potter_stamp.shared_favor"])
+	if jar_discount:
+		line += " 听说你保住了小满的双月牙窑，她新烧的封药小罐送来铺里，省了油纸钱，补药每味少算五两。"
+	elif Ledger.npc_knows("herbalist", "huaiyin.perilla_seed.verified"):
+		line += " 听罗婆婆夸你认得新紫苏子，是个懂药的行家。"
 	var options: Array = []
 	if not missing.is_empty():
 		var names: Array[String] = []
 		var cost := 0
 		for item in missing:
 			names.append(DataRegistry.get_item(item).name)
-			cost += ROAD_KIT[item]
-		options.append({"id": "pouch_fill", "label": "补齐缺的%s，各一份 · 共 %d 两" % ["、".join(names), cost]})
+			cost += _pouch_unit_price(item)
+		options.append({"id": "pouch_fill", "label": "补齐缺的%s，各一份 · 共 %d 两%s" % ["、".join(names), cost, "（小满瓷罐惠减）" if jar_discount else ""]})
 	else:
 		line += "两样都齐，不必多花钱。"
 	options.append({"id": "pouch_mill", "label": "问她为何细拣药末"})
@@ -100,7 +114,7 @@ func _fill_pouch() -> void:
 	var missing := _missing_medicine()
 	var cost := 0
 	for item in missing:
-		cost += ROAD_KIT[item]
+		cost += _pouch_unit_price(item)
 	if cost == 0:
 		return
 	if GameState.gold < cost:
@@ -134,6 +148,8 @@ func _open_shop_dialogue() -> void:
 		news = "许壮士来问过哪箱药最怕潮。只盼他把人和车一道带回来。"
 	news += " 茯苓现有 %d 份，货架能放 %d 份。" % [TradeSystem.get_city_stock(GameState, "huaiyin"), TradeSystem.get_stock_cap(GameState, "huaiyin")]
 	var herbs := "这回你替乡亲留了药，草药散给你算二十五两。" if _herb_price() == 25 else "药碾边有些药末，别拂掉，乡亲们还等着煎药呢。"
+	if Ledger.npc_knows_any("merchant_chen", ["huaiyin.potter_stamp.shared_silver", "huaiyin.potter_stamp.shared_favor"]):
+		herbs += " 缪家新窑那批带双月牙印的封药罐也进了铺里，防潮极好，我让兰姑替你补药时少算五两。"
 	var topics: Array = [
 		{"id": "wares", "label": "看看货单，买卖货物", "ask": "路上想备些药。你这儿也收外地货吗？",
 		 "reply": "收。大宗买卖看南北货栈，散药随你挑。你身上有 %d 两。" % GameState.gold, "options": choices},

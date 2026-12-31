@@ -57,6 +57,14 @@ static func known(on_road: bool) -> Dictionary:
 				if not memory.is_empty():
 					page.body += "\n旅途记载　" + memory
 					page.version = int(page.get("version",1)) + 1
+		if id == "person.heer":
+			var ledger := preload("res://scripts/systems/behavior_ledger.gd")
+			if ledger.has_event("huaiyin.ford_rescue.all_counted"):
+				page.body += "\n旅途记载　脱险后一道照看伤员并扣牢车套，五人齐整回到镇里。"
+				page.version = int(page.get("version", 1)) + 1
+			elif ledger.has_event("huaiyin.ford_rescue.delegated"):
+				page.body += "\n旅途记载　古渡脱险后将清点伤员与套车托付给他，由他领着大伙回镇。"
+				page.version = int(page.get("version", 1)) + 1
 		if id == "place.huaiyin_town" and seen.has("ford_memory"):
 			page.body += "\n旅途记载　车轮声重新进了镇，街口的五只碗都盛上了饭。"
 			page.links.append("ford_memory")

@@ -5,6 +5,7 @@ extends RefCounted
 const FATHER := "陶匠 · 缪伯"
 const GIRL := "缪小满"
 const LATER := {"id":"stamp_leave","label":"容我再想想"}
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 static func state() -> String:
 	return GameState.world_flags.get("potter_stamp","")
@@ -88,6 +89,20 @@ static func choose(id: String) -> Array:
 			return [DialogueBox.player_line("手心托住碗心，指甲只往圈足里送了半分。小满把双印样坯放进我手里，请我带给门外的爹。")]
 		"stamp_single":
 			_remember("single")
+			Ledger.record({
+				"event_id": "huaiyin.potter_stamp.single_sealed",
+				"quest_id": "stamp",
+				"actor": "potter",
+				"place": GameState.current_scene,
+				"outcome": "single_sealed",
+				"polarity": "negative",
+				"cost": "封窑独印，小满撤碗且不再对外封药",
+				"witnesses": ["potter", "potter_daughter"],
+				"spread": ["huaiyin_west_alley", "huaiyin_potter_yard"],
+				"summary": "顺从客商旧规替缪伯答应独印，保住窑钱却关了小满的印与封药工位。",
+				"feedback_ref": "journal:stamp"
+			})
+			GameState.save_story_checkpoint()
 			return [{"speaker":FATHER,"text":"行，我去封窑。劳你别进院里说是你劝的。她往后若要怨，怨我一个就够了。"}]
 		"stamp_favor","stamp_silver":
 			if state() != "sample":
@@ -102,6 +117,21 @@ static func choose(id: String) -> Array:
 					return []
 				reply = "阿梨……是啊。连个不相干的娃娃，我们都肯挪出个位子。倒容不下亲闺女半枚指印？这柴钱我担。"
 			_remember("shared")
+			var by_silver := id == "stamp_silver"
+			Ledger.record({
+				"event_id": "huaiyin.potter_stamp.shared_silver" if by_silver else "huaiyin.potter_stamp.shared_favor",
+				"quest_id": "stamp",
+				"actor": "potter",
+				"place": GameState.current_scene,
+				"outcome": "shared_silver" if by_silver else "shared_favor",
+				"polarity": "positive",
+				"cost": "垫付银 12 两担柴钱" if by_silver else "凭给阿梨留座之约说情",
+				"witnesses": ["potter", "potter_daughter"],
+				"spread": ["huaiyin_west_alley", "huaiyin_potter_yard", "huaiyin_shop_interior"],
+				"summary": "垫付十二两柴钱，保住父女双月牙印并开启修坯案封药。" if by_silver else "以正屋替阿梨留座的旧情说动缪伯，免去柴钱并开启父女双印与封药。",
+				"feedback_ref": "journal:stamp"
+			})
+			GameState.save_story_checkpoint()
 			return [{"speaker":FATHER,"text":reply},{"speaker":FATHER,"text":"大小月牙一道烧！再给你搭一排小药罐。带两包云谷草药散到院里修坯案，让小满替你封药。"}]
 	return []
 
@@ -110,9 +140,22 @@ static func journal() -> Dictionary:
 	var why := "小满想在自己拉的碗上留印。客商只认她爹的月牙。"
 	if GameState.world_flags.has("potter_risk"):
 		why += " 缪伯怕退货，白赔十二两柴钱。"
+	var reward := "成双印可开启陶院修坯案封药（2 包云谷草药散封 1 匣金疮药），并得百工药肆兰姑瓷罐补药每味减 5 两；独印则封窑失此工位。"
 	match state():
 		"sample": aim = "拿双印样坯，给陶院门外的缪伯看。"
-		"shared": aim = "父女同印。陶院修坯案能用两包云谷草药散封一匣金疮药。"
-		"single": aim = "我替缪伯答应独印，小满收了样，不再替我封药。"
-	return {"title":"谁的月牙","reason":why,"target":aim,
-		"state":{"shared":"done","single":"failed"}.get(state(),"current")}
+		"shared":
+			aim = "父女同印。陶院修坯案能用两包云谷草药散封一匣金疮药。"
+			reward = "已开启：修坯案封药（2 包草药散 → 1 匣金疮药）；兰姑补药每味减 5 两。"
+		"single":
+			aim = "我替缪伯答应独印，小满收了样，不再替我封药。"
+			reward = "已关闭：封窑独印，修坯案不再对外封药，无瓷罐补药优惠。"
+	return {
+		"title": "谁的月牙",
+		"category": "side",
+		"category_label": "支线",
+		"reason": why,
+		"target": aim,
+		"reward": reward,
+		"state": {"shared": "done", "single": "failed"}.get(state(), "current"),
+		"ledger": Ledger.for_quest("stamp")
+	}

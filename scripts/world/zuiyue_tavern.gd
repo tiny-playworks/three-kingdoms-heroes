@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
 const KNOCK := "huaiyin_tavern_knock"
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 var _beats: Array[String] = []
 var _npc_liu: CharacterActor
 var _npc_xuchu: CharacterActor
@@ -149,20 +150,30 @@ func _tap(short_beat: bool) -> void:
 	dialogue.start_dialogue([DialogueBox.player_line(pattern + "。　" + answer)])
 
 func _room_fee() -> int:
-	if GameState.world_flags.get("bowl_route", "") == "pot" or GameState.gold < 20:
+	if GameState.world_flags.get("bowl_route", "") == "pot":
 		return 0
-	return 20
+	var base := 10 if (GameState.world_flags.get("ford_peace", false) or Ledger.npc_knows("liu_erniang", "huaiyin.ford_resolution.peace")) else 20
+	if GameState.gold < base:
+		return 0
+	return base
 
 func _talk_liu() -> void:
 	var fee := _room_fee()
+	var peace_discount: bool = bool(GameState.world_flags.get("ford_peace", false)) or Ledger.npc_knows("liu_erniang", "huaiyin.ford_resolution.peace")
 	var offer := "后院还空着几间房。住一晚，全队气血和内力都能养足。"
 	if fee == 0:
 		offer += "你帮井边支起了粥锅，往后住店免钱。" if GameState.world_flags.get("bowl_route", "") == "pot" else "手头紧？柴房有铺盖，我不收钱。"
-	dialogue.start_dialogue([{"speaker":"掌柜柳二娘", "text":offer, "choices":[
+	elif peace_discount:
+		offer += "古渡那回没见血便救回五人，我的药酒也算没白送，房钱只收你十两。"
+	var choices := [
 		{"id":"liu_talk","label":"问问镇里的事和药酒"},
 		{"id":"liu_rest","label":"留宿一晚 · 全队 %d 两（身上 %d 两）" % [fee, GameState.gold]},
 		{"id":"liu_room","label":"去楼上看看客房"},
-		{"id":"liu_leave","label":"告辞"}]}])
+		{"id":"liu_leave","label":"告辞"}
+	]
+	if GameState.quest_stage < 3 and GameState.world_flags.has("ford_terms") and not GameState.has_item("aged_herbal_wine") and not GameState.collected_spots.has("liu_herbal_wine"):
+		choices.push_front({"id":"take_herbal_wine","label":"【古渡议和】讨那坛陈年药酒（拿去换五人脱险）","style":"jade"})
+	dialogue.start_dialogue([{"speaker":"掌柜柳二娘", "text":offer, "choices":choices}])
 
 func _rest() -> void:
 	var injured := false
@@ -202,6 +213,11 @@ func _liu_news() -> void:
 			news = "那弓手用空坛给我捎了一把干菊花。连个落款都没敢留。"
 			if not GameState.has_hero("xu_chu"):
 				news += " 抱锤那位还在等你。"
+			if GameState.claim_reward_once("liu_peace_chrysanthemum", {"item": "huiqi_pill", "item_count": 1}):
+				AudioManager.play_sfx("loot")
+				GameState.save_story_checkpoint()
+				news += " 我拿这把干菊配了一颗回气丸，收着赶路用；往后住店也只收你十两。"
+				hud.show_toast("柳二娘以空坛干菊赠【回气丸】×1，醉月住店减至 10 两。")
 		lines.append({"speaker": "掌柜柳二娘", "text": news})
 		dialogue.start_dialogue(lines)
 		return

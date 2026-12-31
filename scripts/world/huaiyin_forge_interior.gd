@@ -1,5 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+const HONE_PRICE := 25
 const GOODS := {"forge_buy_sword": "jinggang_sword", "forge_buy_robe": "cloth_ranger_robe",
 	"forge_saber":"forge_saber", "forge_spear":"forge_spear", "forge_bow":"forge_bow", "forge_hammer":"forge_hammer"}
 const FLOOR := [Vector2(421, 445), Vector2(624, 326), Vector2(861, 428), Vector2(670, 577), Vector2(547, 601), Vector2(478, 549), Vector2(446, 513)]
@@ -95,22 +97,44 @@ func _weigh(iid: String) -> void:
 	dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "%s　%s" % [item.name, item.description], "choices": options}])
 
 func _talk_forge() -> void:
+	var honed := int(GameState.world_flags.get("forge_honed_charges", 0)) > 0
+	var hone_label := "炉前淬锋（已开锋 · 下场战斗主角兵刃招式攻 +5）" if honed else "炉前淬锋 · %d 两（下场战斗主角兵刃招式攻 +5，可消耗）" % HONE_PRICE
 	dialogue.start_dialogue([DialogueBox.player_line("师傅，这炉火可真旺。"), {"speaker": "鲁师傅", "text": "庄户的锄，行路人的刀，都等着我这炉火呢。客官有什么事？", "choices": [
 		{"id": "forge_news", "label": "打听镇上见闻"},
 		{"id": "forge_goods", "label": "看看兵甲"},
+		{"id": "forge_hone", "label": hone_label},
 		{"id": "forge_samples", "label": "借铁砧比比身上的装备"},
 		{"id": "forge_leave", "label": "告辞"}
 	]}])
+
+func _hone_blade() -> void:
+	if int(GameState.world_flags.get("forge_honed_charges", 0)) > 0:
+		dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "刃口还亮着呢，不必白花银子。等过了一仗锋口钝了，再来找我磨。"}])
+		return
+	if GameState.gold < HONE_PRICE:
+		hud.show_toast("淬锋需 %d 两炭火工料，还差 %d 两。" % [HONE_PRICE, HONE_PRICE - GameState.gold])
+		return
+	GameState.gold -= HONE_PRICE
+	GameState.world_flags["forge_honed_charges"] = 1
+	AudioManager.play_sfx("blade")
+	GameState.save_story_checkpoint()
+	var w_name := String(DataRegistry.get_item(String(GameState.party.get(GameState.PROTAGONIST_ID, {}).get("weapon", ""))).get("name", "随身兵器"))
+	hud.show_toast("已为【%s】炉前淬锋（-%d 两 · 下场战斗兵刃招式攻 +5）" % [w_name, HONE_PRICE])
+	dialogue.start_dialogue([{"speaker": "鲁师傅", "text": "淬过凉水、压过细石，这口【%s】利索多了。下场交手头一回见刃便有准头，打完一仗锋气就散了。" % w_name}])
 
 func _on_dialogue_choice(id: String) -> void:
 	if id.begins_with("weigh_"):
 		_weigh(id.trim_prefix("weigh_"))
 		return
 	match id:
+		"forge_hone":
+			_hone_blade()
 		"forge_samples":
 			_show_samples()
 		"forge_news":
 			var news := "粮车回来后，禾儿送来一只磨损的车轴。阎五怕旧辕上的刻痕剥落，用油布裹了好几层。" if GameState.quest_stage >= 3 else ("听说你们正商量去古渡救人。我把赶车人的车轴修好了，盼他们都能平安回来。" if GameState.has_hero("xu_chu") else "早晨几位赶车的来修车轴，听说古渡粮道有匪。若要行远路，先和酒肆的壮士商量。")
+			if Ledger.npc_knows("forge_master", "huaiyin.axle_wedge.crafted"):
+				news = "你和许壮士拓下的那五道刻痕，阎五已经照着留在新辕上了，旧木截成的车楔也垫上了轮子。手艺传得下去，炉火才没白旺。"
 			dialogue.start_dialogue([DialogueBox.player_line("古渡那边近日可安稳？"), {"speaker": "鲁师傅", "text": news}])
 		"forge_goods":
 			var stock: Array = []

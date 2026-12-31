@@ -12,6 +12,8 @@ var encounter_sys: EncounterSystem
 
 var move_speed: float = WorldRegistry.DEFAULT_WALK_SPEED
 var _walk_path := PackedVector2Array()
+var _gate_target := ""
+var _exteriors: Dictionary[String, Sprite2D] = {}
 var overview_mode: bool = false
 var logical_steps_walked: float = 0.0
 var _click_ring_timer: float = 0.0
@@ -131,6 +133,7 @@ func _ready() -> void:
 	dialogue = DialogueBox.new()
 	add_child(dialogue)
 	dialogue.dialogue_opened.connect(func():
+		_stop_walk()
 		hud.set_toolbar_visible(false)
 		if _toggle_btn: _toggle_btn.hide()
 		if _terrain_panel: _terrain_panel.visible = false
@@ -160,6 +163,8 @@ func _ready() -> void:
 
 	_build_map_hud_controls()
 	hud.modal_state_changed.connect(func(is_open: bool):
+		if is_open:
+			_stop_walk()
 		_toggle_btn.visible = not is_open and not dialogue.is_open()
 		if _terrain_panel:
 			_terrain_panel.visible = not is_open and not dialogue.is_open() and not overview_mode
@@ -210,6 +215,7 @@ func _build_world_exteriors_and_overview() -> void:
 				if n.has("exterior_tint"):
 					sp.modulate = Color(n["exterior_tint"])
 				_ysort_world.add_child(sp)
+				_exteriors[nid] = sp
 				if not bool(em.get("align_to_gate", false)) and (nid == "xuchang_main_street" or nid == "nanyang_main_street" or nid == "chaisang_main_street"):
 					# Modular prefectural/harbor gate lanterns flanking major city entrances (candidate until dedicated exteriors arrive)
 					for lx_off in [-68.0, 68.0]:
@@ -390,6 +396,7 @@ func _build_map_hud_controls() -> void:
 	_terrain_panel.add_child(_terrain_lbl)
 
 func set_overview_mode(enable: bool, instant: bool = false) -> void:
+	_stop_walk()
 	overview_mode = enable
 	_terrain_panel.visible = not enable
 	hud.set_toolbar_visible(not enable)
@@ -509,13 +516,15 @@ func _path_to(dest: Vector2) -> PackedVector2Array:
 			return graph.get_point_path(0, 1).slice(1)
 	return PackedVector2Array()
 
-func _walk_to(dest: Vector2) -> void:
+func _walk_to(dest: Vector2, gate_id := "") -> void:
+	_gate_target = gate_id
 	_walk_path = _path_to(_clamp_to_frontier(dest))
 	if _walk_path.is_empty():
-		player.set_moving(false)
+		_stop_walk()
 		hud.show_toast("此处无法落脚，请点选附近空地。")
 
 func _stop_walk() -> void:
+	_gate_target = ""
 	_walk_path.clear()
 	player.set_moving(false)
 
@@ -585,6 +594,12 @@ func _process(delta: float) -> void:
 		var enc := encounter_sys.tick_movement(region_id, moved_dist)
 		if bool(enc.get("triggered", false)):
 			present_wild_encounter(enc)
+
+	# Only a deliberate gate click can trigger entry. A new walk, encounter
+	# or menu cancels that intention, even when its path crosses a gate.
+	if not _gate_target.is_empty() and _nearby_gate().get("id") == _gate_target:
+		trigger_location(_gate_target)
+		return
 
 func _update_occlusion() -> void:
 	_occlusion.set_shader_parameter("traveller", player.position)
@@ -669,15 +684,29 @@ func _on_stele(at: Vector2) -> bool:
 		return false
 	return GamePointer.over_scroll(_stele.to_local(to_global(at)) - _stele.get_rect().position)
 
+func _gate_at(at: Vector2) -> String:
+	if _on_stele(at):
+		return "runan_star_stele"
+	for n in WorldRegistry.ACCESSIBLE_NODES:
+		if n.id == "runan_star_stele":
+			continue
+		if at.distance_to(n.gate_pos) <= 78.0:
+			return n.id
+		if _exteriors.has(n.id) and at.distance_to(n.pos - Vector2(0, 48)) <= 125.0:
+			var face := _exteriors[n.id]
+			if face.is_pixel_opaque(face.to_local(to_global(at))):
+				return n.id
+	return ""
+
 func cursor_at(screen: Vector2) -> String:
 	if dialogue.is_open() or hud.is_modal_open() or overview_mode:
 		return "default_hand"
 	var at := make_canvas_position_local(screen)
-	if _on_stele(at):
-		return "pickup" if _nearby_gate().get("id") == "runan_star_stele" else "treasure"
-	for n in WorldRegistry.ACCESSIBLE_NODES:
-		if n.id != "runan_star_stele" and at.distance_to(n.gate_pos) <= 78:
-			return "door"
+	var gate := _gate_at(at)
+	if gate == "runan_star_stele":
+		return "pickup" if _nearby_gate().get("id") == gate else "treasure"
+	if not gate.is_empty():
+		return "door"
 	return "forbidden" if _is_blocked(at) else "default_hand"
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -694,12 +723,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if not overview_mode and event.keycode == Preferences.keys.interact:
+			get_viewport().set_input_as_handled()
 			_interact_nearest_gate()
 			return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		if overview_mode:
 			set_overview_mode(false)
+		elif not _walk_path.is_empty():
+			_stop_walk()
 		else:
 			AudioManager.play_sfx("click")
 			hud.toggle_menu()
@@ -721,24 +753,17 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 			return
 
-		if _on_stele(wp):
-			if _nearby_gate().get("id") == "runan_star_stele":
-				_interact_nearest_gate()
-			else:
-				_walk_to(WorldRegistry.get_accessible_node("runan_star_stele").gate_pos)
-			return
+		get_viewport().set_input_as_handled()
 		_click_ring_pos = wp
 		_click_ring_timer = 0.40
 		queue_redraw()
-		for n in WorldRegistry.ACCESSIBLE_NODES:
-			if n.id == "runan_star_stele":
-				continue
-			var gp: Vector2 = n["gate_pos"]
-			var bp: Vector2 = n["pos"]
-			if wp.distance_to(gp) <= 78.0 or wp.distance_to(bp - Vector2(0, 48)) <= 125.0:
-				_walk_to(gp)
-				return
-		_walk_to(wp)
+		var gate := _gate_at(wp)
+		if gate.is_empty():
+			_walk_to(wp)
+		elif _nearby_gate().get("id") == gate:
+			trigger_location(gate)
+		else:
+			_walk_to(WorldRegistry.get_accessible_node(gate).gate_pos, gate)
 
 func _nearby_gate() -> Dictionary:
 	var best := {}

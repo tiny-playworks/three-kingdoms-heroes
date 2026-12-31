@@ -195,6 +195,19 @@ func _on_dialogue_choice(id: String) -> void:
 	var where := id.trim_prefix("seat_")
 	if GameState.quest_stage >= 3:
 		GameState.world_flags[WAITING] = true
+	preload("res://scripts/systems/behavior_ledger.gd").record({
+		"event_id": "huaiyin.potter_seat.placed",
+		"quest_id": "seat",
+		"actor": "potter_daughter",
+		"place": "huaiyin_potter_house",
+		"outcome": where,
+		"polarity": "positive",
+		"cost": "",
+		"witnesses": ["potter_daughter", "potter"],
+		"spread": ["huaiyin_potter_yard", "huaiyin_potter_house"],
+		"summary": "在缪家正屋把小雀碗摆在%s，替怕生的阿梨留出喝粥的位子。" % ("饭案下首" if where == "table" else "草席一角"),
+		"feedback_ref": "journal:seat"
+	})
 	_remember(where)
 	_arrange_bowl()
 	AudioManager.play_sfx("item")

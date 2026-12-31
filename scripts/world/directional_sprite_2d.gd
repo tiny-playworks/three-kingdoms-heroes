@@ -465,6 +465,14 @@ func _process(delta: float) -> void:
 		_sprite.position.y = 0.0 if _grounded_exploration else -absf(sin(_anim_timer)) * (2.6 if anim_state == "walk" else 0.8)
 		_update_shadow_size(0.0)
 
+# Only the displayed frame participates, never the contact shadow or the
+# surrounding transparent rectangle. Keep atlas offsets and scale intact.
+func hit_body(world_point: Vector2) -> bool:
+	if not _sprite.is_visible_in_tree() or _sprite.texture == null:
+		return false
+	var local := _sprite.to_local(world_point)
+	return _sprite.get_rect().has_point(local) and _sprite.is_pixel_opaque(local)
+
 func _apply_current_frame() -> void:
 	if _sprite == null:
 		return

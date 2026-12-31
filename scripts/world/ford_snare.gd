@@ -2,6 +2,7 @@ extends RefCounted
 
 const LATER := {"id":"snare_leave","label":"先退开"}
 const BEAR := "铁爪熊"
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 static func available() -> bool:
 	var f := GameState.world_flags
@@ -36,10 +37,43 @@ static func respond(id: String) -> Array:
 		return []
 	if id in ["snare_long","snare_short"] and f.has("ford_track") and not f.has("ford_bell"):
 		f.ford_bell = "quiet" if id == "snare_short" else "rang"
-		GameState.save_story_checkpoint()
+		var bell_witnesses: Array = []
+		if GameState.is_in_battle_squad("xu_chu"):
+			bell_witnesses.append("xu_chu")
 		if f.ford_bell == "rang":
+			bell_witnesses.append("tiezhua_xiong")
+			Ledger.record({
+				"event_id": "huaiyin.ford_snare.bell_rang",
+				"quest_id": "snare",
+				"actor": "tiezhua_xiong",
+				"place": "gudu_ford",
+				"outcome": "bell_rang",
+				"polarity": "negative",
+				"cost": "惊动树上弓手，关闭议和之路",
+				"witnesses": bell_witnesses,
+				"spread": ["gudu_ford"],
+				"summary": "斩断绷紧的长绳致使铜铃震响，树上弓手收线戒备，失去不流血交涉的机会。",
+				"feedback_ref": "journal:snare"
+			})
+			GameState.save_story_checkpoint()
 			AudioManager.play_sfx("step_wood_3")
 			return [DialogueBox.player_line("长绳一断，短绳弹起。叮的一声，树上收了铃，箭尖转向车夫。没法绕到弓手身后谈条件了。")]
+		if f.has("ford_whisper"):
+			bell_witnesses.append("cartman_alu")
+		Ledger.record({
+			"event_id": "huaiyin.ford_snare.bell_quiet",
+			"quest_id": "snare",
+			"actor": "tracks",
+			"place": "gudu_ford",
+			"outcome": "bell_quiet",
+			"polarity": "positive",
+			"cost": "",
+			"witnesses": bell_witnesses,
+			"spread": ["gudu_ford"],
+			"summary": "按住短绳并用泥塞住铃舌，悄声绕过警戒听出弓手与铁爪熊的裂隙。",
+			"feedback_ref": "journal:snare"
+		})
+		GameState.save_story_checkpoint()
 		var lines := [DialogueBox.player_line("短头弹了两下。泥把铃舌吃住了。现在能绕到树后，听见弓手冲铁爪熊喊：『说好的船呢？』")]
 		if GameState.is_in_battle_squad("xu_chu"):
 			lines.append({"speaker":"许褚","text":"我昨夜要是肯低头看这一眼……好。你往树后去，这回我等你。"})
@@ -67,8 +101,37 @@ static func release() -> bool:
 	f.ford_peace = true
 	f.ford_xu_witness = GameState.is_in_battle_squad("xu_chu")
 	f.ford_rescue_pending = true
+	var peace_witnesses: Array = ["heer", "tiezhua_xiong", "liu_erniang"]
+	if f.ford_xu_witness:
+		peace_witnesses.append("xu_chu")
+	Ledger.record({
+		"event_id": "huaiyin.ford_resolution.peace",
+		"quest_id": "snare",
+		"actor": "tiezhua_xiong",
+		"place": "gudu_ford",
+		"outcome": "peace",
+		"polarity": "mixed",
+		"cost": "交出陈年药酒，放弃战利品、经验与战斗 JP",
+		"witnesses": peace_witnesses,
+		"spread": ["gudu_ford", "huaiyin_tavern"],
+		"summary": "以陈年药酒和破绽换得铁爪熊弃粮走山路，五位赶车人未见刀兵便脱险。",
+		"feedback_ref": "journal:snare"
+	})
 	if f.get("bowl_tags","") == "asked":
 		f.bowl_tags = "lost"
+		Ledger.record({
+			"event_id": "huaiyin.ford_tags.lost",
+			"quest_id": "tags",
+			"actor": "elder_zhou",
+			"place": "gudu_ford",
+			"outcome": "lost",
+			"polarity": "negative",
+			"cost": "涨水冲走五枚木签，须周伯亲往粮行作证",
+			"witnesses": ["heer"],
+			"spread": ["gudu_ford", "huaiyin_grain_depot"],
+			"summary": "议和脱身时河水漫过渡口木棚，五枚领粮木签被急流冲失。",
+			"feedback_ref": "journal:tags"
+		})
 	GameState.quest_stage = 3
 	return true
 
@@ -103,4 +166,18 @@ static func journal() -> Dictionary:
 		next = "到粮车边向铁爪熊揭破退路。"
 		if f.has("ford_terms") and not GameState.has_item("aged_herbal_wine"):
 			next = "去槐荫醉月酒肆问柳二娘要陈年药酒，再回古渡找铁爪熊。"
-	return {"title":"第二根绳","reason":"".join(facts),"target":next,"state":status}
+	var reward := "塞铃并掌握船锁破绽可开启无血议和（须交 1 坛陈年药酒，放弃战利品与战斗成长，回访酒肆另获谢意与宿费减半）。"
+	if f.has("ford_peace"):
+		reward = "已成：五人无伤脱险、醉月酒肆宿费减至 10 两并留空坛谢礼（已付陈年药酒，未取战利与战斗 JP）。"
+	elif status == "failed":
+		reward = "议和已关闭：改为强攻（可获战斗经验、JP 与饰品战利）或先回镇整备。"
+	return {
+		"title": "第二根绳",
+		"category": "side",
+		"category_label": "支线",
+		"reason": "".join(facts),
+		"target": next,
+		"reward": reward,
+		"state": status,
+		"ledger": Ledger.for_quest("snare")
+	}

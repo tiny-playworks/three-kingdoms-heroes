@@ -87,6 +87,27 @@ static func choose(scene: ExplorationScene, id: String) -> void:
 			if key == "escort" and not GameState.get_battle_squad().has("xu_chu"):
 				return
 			flags["bowl_route"] = key
+			var wit: Array = ["merchant_chen"]
+			if key == "escort":
+				wit.append("xu_chu")
+			var summary_map := {
+				"pot": "决定用旧账善款在井边支锅熬粥，柳二娘感念善举免去宿费。",
+				"herbs": "决定用旧账善款添药纸包散药，百工药肆云谷草药散常年减至 25 两。",
+				"escort": "请许褚与脚夫结伴照应过路人，井边可约同行避敌 12 步。"
+			}
+			preload("res://scripts/systems/behavior_ledger.gd").record({
+				"event_id": "huaiyin.borrowed_bowl." + key,
+				"quest_id": "well",
+				"actor": "merchant_chen",
+				"place": "huaiyin_shop_interior",
+				"outcome": key,
+				"polarity": "positive",
+				"cost": "三项善款用途仅择其一",
+				"witnesses": wit,
+				"spread": ["huaiyin_well", "huaiyin_shop_interior", "huaiyin_tavern"],
+				"summary": String(summary_map.get(key, "")),
+				"feedback_ref": "journal:well"
+			})
 			GameState.save_story_checkpoint()
 			scene.dialogue.start_dialogue(_lines(key))
 		"rest":

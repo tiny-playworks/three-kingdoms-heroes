@@ -76,6 +76,8 @@ func _build_scene() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not is_inside_tree():
+		return
 	if _scroll_hint and player:
 		_scroll_hint.visible = player.position.distance_to(SCROLL_DESK) < 135.0 and not dialogue.is_open() and not hud.is_modal_open()
 

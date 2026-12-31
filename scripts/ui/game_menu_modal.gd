@@ -5,7 +5,7 @@ extends Control
 # - Compact lacquer-and-parchment ledger (1048x596 inside 1280x720), translucent veil, zero web-admin card clutter
 # - 7 dedicated pages: 状态 / 技能 / 装备 / 物品 / 队伍 / 纪事 / 系统
 # - Zero horizontal scrollbars, zero clipped text/buttons, mouse-wheel page flip
-# - Skills right-click opens a compact local contextual panel (details + 装配 / 卸下 / 研习 / 升级)
+# - Left click selects or opens details. Right click backs out one layer.
 
 signal closed
 signal banter_requested
@@ -47,15 +47,17 @@ var _party_bench_page: int = 0
 var _party_selected_id: String = "lin_qingyun"
 
 var _journal_subtab := "current"
+var _journal_kind := "all" # "all" | "main" | "side"
 var _system_mode: String = "save" # "save" | "load"
 
+var map_button := Button.new()
 var _frame: PanelContainer
 var _tab_buttons: Dictionary = {}
 var _gold_badge: Label
 var _body_host: VBoxContainer
 
-# Row hit-test map: Control -> {"left": Callable, "right": Callable}
-var _row_bindings: Dictionary = {}
+# Visible ledger row -> primary action.
+var _row_bindings: Dictionary[Control, Callable] = {}
 var _popup: PanelContainer
 
 func _ready() -> void:
@@ -108,7 +110,7 @@ func _ready() -> void:
 		var tid := String(t["id"])
 		var btn := Button.new()
 		btn.text = String(t["label"])
-		btn.custom_minimum_size = Vector2(82, 32)
+		btn.custom_minimum_size = Vector2(74, 32)
 		btn.clip_text = true
 		btn.add_theme_font_size_override("font_size", 15)
 		btn.pressed.connect(func():
@@ -117,6 +119,11 @@ func _ready() -> void:
 		)
 		hdr_hb.add_child(btn)
 		_tab_buttons[tid] = btn
+
+	map_button.text = "地图"
+	map_button.custom_minimum_size = Vector2(60, 32)
+	map_button.hide()
+	hdr_hb.add_child(map_button)
 
 	var book := Button.new()
 	book.text = "寻英志"
@@ -258,8 +265,8 @@ func _make_vdivider(dark_bg: bool = false) -> VSeparator:
 	sep.add_theme_constant_override("separation", 4)
 	return sep
 
-func _bind_row(ctrl: Control, on_left: Callable, on_right: Callable = Callable()) -> void:
-	_row_bindings[ctrl] = {"left": on_left, "right": on_right}
+func _bind_row(ctrl: Control, on_left: Callable) -> void:
+	_row_bindings[ctrl] = on_left
 
 func select_character(cid: String) -> void:
 	if not GameState.party.has(cid):
@@ -611,11 +618,7 @@ func _build_status_page() -> void:
 		_bind_row(row_p, func():
 			AudioManager.play_sfx("click")
 			_selected_equip_item_id = ""
-			switch_tab("equip"), func(at: Vector2):
-			if iid != "":
-				_goods_popup(at, iid, skey, true)
-			else:
-				switch_tab("equip")
+			switch_tab("equip")
 		)
 
 	rvb.add_child(_make_divider(false))
@@ -931,7 +934,7 @@ func _goods_row(rows: VBoxContainer, iid: String, slot: String, worn: bool) -> v
 		line.add_child(_ink(_format_item_bonuses_short(item), 16))
 	line.add_child(_ink("穿戴中" if worn else "× %d" % GameState.get_item_count(iid), 17))
 	var open := _goods_popup.bind(iid, slot, worn)
-	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()), open)
+	_bind_row(row, func(): open.call(get_viewport().get_mouse_position()))
 	if active_tab == "equip" and not worn and iid == _selected_equip_item_id:
 		rows.get_parent().call_deferred("ensure_control_visible", row)
 
@@ -1216,9 +1219,11 @@ func _build_party_ledger_row(cid: String, is_active: bool) -> PanelContainer:
 		r_acts["请教师承"] = func():
 			close_menu()
 			mentor_requested.emit(cid)
-	_bind_row(row, sel_fn, func(pos: Vector2):
-		_party_selected_id = cid
-		_show_action_popup(pos, r_acts)
+	_bind_row(row, func():
+		if is_sel:
+			_show_action_popup(get_viewport().get_mouse_position(), r_acts)
+		else:
+			sel_fn.call()
 	)
 	return row
 
@@ -1339,12 +1344,13 @@ func _build_journal_page() -> void:
 		{"id":"current","label":"进行中"},
 		{"id":"done","label":"已完成"},
 		{"id":"failed","label":"已失败"},
+		{"id":"ledger","label":"行迹账"},
 		{"id": "trade", "label": "跨城行商志"}
 	]:
 		var sid := String(st["id"])
 		var b := Button.new()
 		b.text = String(st["label"])
-		b.custom_minimum_size = Vector2(118, 30)
+		b.custom_minimum_size = Vector2(104, 30)
 		b.add_theme_font_size_override("font_size", 14)
 		if _journal_subtab == sid: UITheme.style_jade_button(b)
 		b.pressed.connect(func():
@@ -1353,6 +1359,24 @@ func _build_journal_page() -> void:
 			rebuild()
 		)
 		sub_hb.add_child(b)
+
+	if _journal_subtab in ["current", "done", "failed"]:
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_hb.add_child(sp)
+		for kf in [{"id": "all", "label": "全部"}, {"id": "main", "label": "只看主线"}, {"id": "side", "label": "只看支线"}]:
+			var kid := String(kf["id"])
+			var kb := Button.new()
+			kb.text = String(kf["label"])
+			kb.custom_minimum_size = Vector2(78, 28)
+			kb.add_theme_font_size_override("font_size", 13)
+			if _journal_kind == kid: UITheme.style_crimson_button(kb)
+			kb.pressed.connect(func():
+				AudioManager.play_sfx("click")
+				_journal_kind = kid
+				rebuild()
+			)
+			sub_hb.add_child(kb)
 
 	var folio := PanelContainer.new()
 	folio.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1380,16 +1404,57 @@ func _build_journal_page() -> void:
 		for key in quotes:
 			_journal_line(box,"%s　%d 两／份" % [key,quotes[key]])
 		return
+
+	var ledger_cls := preload("res://scripts/systems/behavior_ledger.gd")
+	if _journal_subtab == "ledger":
+		var all_acts: Array[Dictionary] = ledger_cls.all_entries()
+		_journal_line(box, "行迹账只记你亲手做过的抉择、代价与在场见证，旧档不伪造，亦不透露未遇人物的去留。", 16, "6a4d32")
+		box.add_child(_make_divider())
+		if all_acts.is_empty():
+			_journal_line(box, "尚未留下足以改变乡邻印象的抉择记述。", 19)
+			return
+		for rec in all_acts:
+			var pol := String(rec.get("polarity", "neutral"))
+			var tint := "8e271a" if pol == "negative" else ("1f5c4b" if pol == "positive" else "6c4516")
+			_journal_line(box, ledger_cls.format_entry_line(rec), 17, tint)
+			box.add_child(_make_divider())
+		return
+
 	var entries := preload("res://scripts/systems/journey_log.gd").entries()
 	var current := preload("res://scripts/systems/journey_log.gd").lead()
-	for id in entries:
+	var ordered_ids: Array[String] = []
+	for want_cat in ["main", "side"]:
+		for id in entries:
+			var task: Dictionary = entries[id]
+			if task.state != _journal_subtab:
+				continue
+			var cat := String(task.get("category", "side"))
+			if cat != want_cat:
+				continue
+			if _journal_kind != "all" and cat != _journal_kind:
+				continue
+			ordered_ids.append(id)
+
+	for id in ordered_ids:
 		var task: Dictionary = entries[id]
-		if task.state != _journal_subtab:
-			continue
+		var cat := String(task.get("category", "side"))
+		var is_main := cat == "main"
 		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
 		box.add_child(line)
-		var title := _ink(task.title,22)
-		title.add_theme_color_override("font_color",Color("812d1b"))
+
+		var badge_panel := PanelContainer.new()
+		badge_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(
+			Color("88261a") if is_main else Color("1f5648"),
+			Color("f0cf7b") if is_main else Color("8fd9bf"), 1, 3
+		))
+		var badge_lbl := _ink("主线" if is_main else "支线", 14)
+		badge_lbl.add_theme_color_override("font_color", Color("fff1c9") if is_main else Color("e4fff4"))
+		badge_panel.add_child(badge_lbl)
+		line.add_child(badge_panel)
+
+		var title := _ink(task.title, 21)
+		title.add_theme_color_override("font_color", Color("812d1b") if is_main else Color("2a4d41"))
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(title)
 		if task.state == "current":
@@ -1403,8 +1468,16 @@ func _build_journal_page() -> void:
 				rebuild()
 			)
 			line.add_child(track)
-		_journal_line(box,task.reason)
-		_journal_line(box,task.target,19,"24564d")
+		_journal_line(box, task.reason, 17, "433325")
+		_journal_line(box, "去向：" + String(task.target), 18, "24564d")
+		var reward_text := String(task.get("reward", ""))
+		if not reward_text.is_empty():
+			_journal_line(box, "回报：" + reward_text, 16, "7a4814")
+		var q_acts: Array = task.get("ledger", [])
+		for rec in q_acts:
+			var pol := String(rec.get("polarity", "neutral"))
+			var l_tint := "8e271a" if pol == "negative" else "52402b"
+			_journal_line(box, "　• " + ledger_cls.format_entry_line(rec), 15, l_tint)
 		box.add_child(_make_divider())
 	if box.get_child_count() == 0:
 		_journal_line(box,{"current":"如今无事挂心，且去走走。","done":"尚无了结的委托。","failed":"尚无失约之事。"}[_journal_subtab],20)
@@ -1724,7 +1797,11 @@ func _input(event: InputEvent) -> void:
 		_dismiss_popup()
 		get_viewport().set_input_as_handled()
 		return
-	if mouse and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+	if mouse and event.button_index == MOUSE_BUTTON_LEFT and not get_frame_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+		close_menu()
+		return
+	if mouse and event.button_index == MOUSE_BUTTON_LEFT:
 		for ctrl in _row_bindings:
 			if not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree():
 				continue
@@ -1735,21 +1812,11 @@ func _input(event: InputEvent) -> void:
 				parent = parent.get_parent()
 			if parent and not parent.get_global_rect().has_point(event.position):
 				continue
-			var bind: Dictionary = _row_bindings[ctrl]
-			if event.button_index == MOUSE_BUTTON_RIGHT:
-				var rfn: Callable = bind.get("right", Callable())
-				if rfn.is_valid():
-					rfn.call(event.position)
-					get_viewport().set_input_as_handled()
-					return
-			else:
-				if get_viewport().gui_get_hovered_control() is Button and not (ctrl is Button):
-					return
-				var lfn: Callable = bind.get("left", Callable())
-				if lfn.is_valid():
-					lfn.call()
-					get_viewport().set_input_as_handled()
-					return
+			if get_viewport().gui_get_hovered_control() is Button and not (ctrl is Button):
+				return
+			get_viewport().set_input_as_handled()
+			_row_bindings[ctrl].call()
+			return
 	if esc or (mouse and event.button_index == MOUSE_BUTTON_RIGHT):
 		AudioManager.play_sfx("click")
 		close_menu()

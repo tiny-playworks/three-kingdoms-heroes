@@ -594,10 +594,102 @@ func _run_all() -> void:
 	_test_round25()
 	_test_round28()
 	_test_round29()
+	_test_round59()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
 	get_tree().quit(0 if failed == 0 else 1)
+
+func _test_round59() -> void:
+	var ledger := preload("res://scripts/systems/behavior_ledger.gd")
+	var jlog := preload("res://scripts/systems/journey_log.gd")
+	var enc := preload("res://scripts/systems/encyclopedia.gd")
+
+	# 1. Old save without behavior_ledger returns empty without fabricating history
+	GameState.reset_new_game("沈清河", false)
+	_check(not GameState.world_flags.has("behavior_ledger") and ledger.all_entries().is_empty(), "R59 old/new save without behavior_ledger reads empty without fabrication")
+	_check(not ledger.npc_knows("basket", "huaiyin.potter_stamp.shared_silver"), "R59 npc_knows returns false on empty ledger")
+
+	# 2. Recording, dedup, negative actions, witness/spread anti-omniscience, and propagation
+	var first_ok: bool = ledger.record({
+		"event_id": "huaiyin.potter_stamp.shared_silver",
+		"quest_id": "stamp",
+		"actor": "potter",
+		"place": "huaiyin_town",
+		"outcome": "shared_silver",
+		"polarity": "positive",
+		"cost": "垫付银 12 两担柴钱",
+		"witnesses": ["potter", "potter_daughter"],
+		"spread": ["huaiyin_west_alley", "huaiyin_potter_yard", "huaiyin_shop_interior"],
+		"summary": "垫付十二两柴钱，保住父女双月牙印。",
+		"feedback_ref": "journal:stamp"
+	})
+	var dup_ok: bool = ledger.record({
+		"event_id": "huaiyin.potter_stamp.shared_silver",
+		"quest_id": "stamp",
+		"outcome": "shared_silver",
+		"polarity": "positive",
+		"summary": "duplicate"
+	})
+	_check(first_ok and not dup_ok and ledger.all_entries().size() == 1, "R59 BehaviorLedger deduplicates by stable event_id")
+	_check(ledger.npc_knows("potter", "huaiyin.potter_stamp.shared_silver") and ledger.npc_knows("basket", "huaiyin.potter_stamp.shared_silver") and ledger.npc_knows("herbalist", "huaiyin.potter_stamp.shared_silver"), "R59 witnesses and in-spread neighbors know event")
+	_check(not ledger.npc_knows("watch_east", "huaiyin.potter_stamp.shared_silver") and not ledger.npc_knows("courier_ashun", "huaiyin.potter_stamp.shared_silver"), "R59 unrelated district NPCs are NOT omniscient")
+
+	var neg_ok: bool = ledger.record({
+		"event_id": "huaiyin.ford_snare.bell_rang",
+		"quest_id": "snare",
+		"actor": "tiezhua_xiong",
+		"place": "gudu_ford",
+		"outcome": "bell_rang",
+		"polarity": "negative",
+		"cost": "惊动弓手，失去议和机会",
+		"witnesses": ["tiezhua_xiong"],
+		"spread": ["gudu_ford"],
+		"summary": "斩断长绳导致铜铃响起。",
+		"feedback_ref": "journal:snare"
+	})
+	_check(neg_ok and ledger.has_negative("snare") and ledger.negative_entries().size() == 1, "R59 negative outcomes share the same BehaviorLedger")
+
+	ledger.record({
+		"event_id": "huaiyin.ford_resolution.peace",
+		"quest_id": "snare",
+		"actor": "tiezhua_xiong",
+		"place": "gudu_ford",
+		"outcome": "peace",
+		"polarity": "mixed",
+		"cost": "交出陈年药酒",
+		"witnesses": ["heer", "liu_erniang"],
+		"spread": ["gudu_ford", "huaiyin_tavern"],
+		"summary": "药酒议和救回五人。",
+		"feedback_ref": "journal:snare"
+	})
+	_check(ledger.npc_knows("liu_erniang", "huaiyin.ford_resolution.peace") and not ledger.npc_knows("watch_east", "huaiyin.ford_resolution.peace"), "R59 peace resolution known to tavern before report, not east gate")
+	ledger.propagate("huaiyin.ford_resolution.peace", ["elder_zhou"], ["huaiyin_east_gate"])
+	_check(ledger.npc_knows("elder_zhou", "huaiyin.ford_resolution.peace") and ledger.npc_knows("watch_east", "huaiyin.ford_resolution.peace"), "R59 propagate expands knowledge plausibly after report")
+
+	# 3. BehaviorLedger persists across save/load round-trip
+	var snap := GameState.to_save_dict()
+	GameState.reset_new_game("临时", false)
+	_check(ledger.all_entries().is_empty(), "R59 reset clears BehaviorLedger")
+	_check(GameState.from_save_dict(JSON.parse_string(JSON.stringify(snap))), "R59 save dict reloads cleanly")
+	_check(ledger.all_entries().size() == 3 and ledger.has_negative("snare") and ledger.npc_knows("watch_east", "huaiyin.ford_resolution.peace"), "R59 BehaviorLedger persists intact across save/load")
+
+	# 4. JourneyLog main/side classification, truthful rewards, and zero spoilers on fresh save
+	GameState.reset_new_game("沈清河", false)
+	_check(jlog.entries().is_empty(), "R59 fresh Huaiyin start exposes zero unrevealed quests in JourneyLog")
+	GameState.quest_stage = 1
+	GameState.world_flags["potter_stamp"] = "heard"
+	GameState.world_flags["bowl_tags"] = "asked"
+	var entries: Dictionary = jlog.entries()
+	_check(entries.grain.category == "main" and entries.grain.category_label == "主线" and not String(entries.grain.reward).is_empty(), "R59 main quest labeled 主线 with truthful reward")
+	_check(entries.stamp.category == "side" and entries.stamp.category_label == "支线" and not String(entries.stamp.reward).is_empty(), "R59 side quest stamp labeled 支线 with truthful reward")
+	_check(entries.tags.category == "side" and entries.tags.category_label == "支线" and not String(entries.tags.reward).is_empty(), "R59 side quest tags labeled 支线 with truthful reward")
+
+	# 5. Encyclopedia 8-volume audit & updated #26/#1 control guides
+	enc.library.clear()
+	var cat: Dictionary = enc.load_catalog()
+	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 163, "R59 encyclopedia retains 8 volumes and 163 verified entries")
+	_check("直接" in String(cat.entries.talk.body) and "自动绕障" in String(cat.entries.find.body), "R59 encyclopedia talk/find entries match new click-to-talk & auto-pickup behavior")
 
 func _test_round29() -> void:
 	DirectionalSprite2D.clear_manifest_cache()

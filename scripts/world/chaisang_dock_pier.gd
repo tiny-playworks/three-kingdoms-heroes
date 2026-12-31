@@ -140,6 +140,8 @@ func _make_beacon_glow(pos: Vector2) -> Sprite2D:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not is_inside_tree():
+		return
 	if player:
 		var free_ui := not dialogue.is_open() and not hud.is_modal_open()
 		if _ferry_railing_hint:

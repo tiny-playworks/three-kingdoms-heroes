@@ -110,6 +110,8 @@ func _make_lantern_glow(pos: Vector2) -> Sprite2D:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not is_inside_tree():
+		return
 	if _lamp_hint and player:
 		_lamp_hint.visible = player.position.distance_to(EAST_LANTERN) < 135.0 and not dialogue.is_open() and not hud.is_modal_open()
 
