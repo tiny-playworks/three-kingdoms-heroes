@@ -60,9 +60,9 @@
 | `huaiyin.herb_weigh.honest` | `herb_weigh` | `positive` | `weigher` (+ `apprentice` 若验货) | `huaiyin_market`, `huaiyin_shop_interior` | 实秤付 24/36 两（满秤赠云谷草药散 ×1）；荆嫂紫苏子熟客价 6→4 两；百工药肆兰姑开放一次 15 两代煎云谷草药散；陈货郎赞许；东门/铁铺/酒肆不知情 |
 | `huaiyin.herb_weigh.cheated` | `herb_weigh` | `negative` | `weigher`, `herbalist` | `huaiyin_market`, `huaiyin_shop_interior` | 蒙混得 18 两但被兰姑退货；罗婆婆拒再收药、荆嫂冷淡无熟客价、兰姑拒代煎、陈货郎叹息；可赔还 18 两补救但原失策留账 |
 | `huaiyin.herb_weigh.atoned` | `herb_weigh` | `mixed` | `weigher` | `huaiyin_market`, `huaiyin_shop_interior` | 自赔 18 两致歉缓和罗婆婆与荆嫂态度，仍保留 `cheated` 历史且不开放兰姑代煎 |
-| `huaiyin.ledger_audit.verified` | `ledger_audit` | `positive` | `writer`, `porter`, `mill`, `axle` | `huaiyin_west_alley`, `huaiyin_east_road`, `huaiyin_grain_depot`, `huaiyin_cart_shed` | 核去虚船钱 6 两与串行换轴 10 两，得 20 两并将四城实价写入行商志；赵翁、庄七、满斗、阎五四人回访致谢；药肆/东门/西门不知情 |
-| `huaiyin.ledger_audit.sloppy` | `ledger_audit` | `negative` | `writer`, `porter`, `mill` | `huaiyin_west_alley`, `huaiyin_east_road`, `huaiyin_grain_depot` | 草率勾销令庄七与满斗背上错账埋怨，庄七拒透商情行情，满斗不再轻信代核；可自出 6 两补平致歉 |
-| `huaiyin.ledger_audit.mended` | `ledger_audit` | `mixed` | `writer`, `porter` | `huaiyin_west_alley`, `huaiyin_east_road`, `huaiyin_grain_depot` | 自出 6 两补平错账恢复庄七商情问答，原 `sloppy` 记录保留于行迹账 |
+| `huaiyin.ledger_audit.verified` | `ledger_audit` | `positive` | `writer`, `porter`, `mill`, `axle` | `huaiyin_east_road`, `huaiyin_grain_depot`, `huaiyin_cart_shed` | 核去虚船钱 6 两与串行换轴 10 两，得 20 两并将四城实价写入行商志；赵翁、庄七、满斗、阎五四人回访致谢；酒肆/陶院/药肆/东门/西门不知情 |
+| `huaiyin.ledger_audit.sloppy` | `ledger_audit` | `negative` | `writer`, `porter`, `mill` | `huaiyin_east_road`, `huaiyin_grain_depot` | 草率勾销令庄七与满斗背上错账埋怨，庄七拒透商情行情，满斗不再轻信代核；可自出 6 两补平致歉 |
+| `huaiyin.ledger_audit.mended` | `ledger_audit` | `mixed` | `writer`, `porter` | `huaiyin_east_road`, `huaiyin_grain_depot` | 自出 6 两补平错账恢复庄七商情问答，原 `sloppy` 记录保留于行迹账 |
 
 ## 5. 十案远期对接提示（未实施新城）
 

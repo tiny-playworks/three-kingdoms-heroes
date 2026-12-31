@@ -1107,6 +1107,28 @@ func _test_round61() -> void:
 		and GameState.get_item_count("cloud_valley_herbs") == herbs_before + 2,
 		"R61 Langu 15-silver brew succeeds once and prevents repeat")
 
+	# 2b. Herb market mixed-bag (2 clean + 1 damp): allow clean-only 24-silver delivery without dead end
+	GameState.reset_new_game("沈清河", false)
+	herb.choose("herb_pick_damp_herb_spot_well")
+	herb.choose("herb_pick_clean_herb_spot_south")
+	herb.choose("herb_pick_clean_herb_spot_east")
+	var w_lines: Array = herb.talk_weigher()
+	var w_cids: Array[String] = []
+	for ch in w_lines[0].choices:
+		w_cids.append(String(ch.get("id", "")))
+	_check("herb_deliver_clean_only" in w_cids and "herb_weigh_try" in w_cids,
+		"R61 mixed 2-clean + 1-damp sack offers both clean-only delivery and weigh_try")
+	var g_mix := GameState.gold
+	var h_mix := GameState.get_item_count("cloud_valley_herbs")
+	herb.choose("herb_deliver_clean_only")
+	_check(herb.status() == "honest" and GameState.gold == g_mix + 24
+		and GameState.get_item_count("cloud_valley_herbs") == h_mix
+		and int(GameState.world_flags["huaiyin_herb_market"]["delivered_clean"]) == 2
+		and herb.seed_price() == 4 and herb.can_langu_brew(),
+		"R61 clean-only delivery pays exact 24 silver without full-bundle bonus and unlocks market reputation")
+	herb.choose("herb_deliver_clean_only")
+	_check(GameState.gold == g_mix + 24, "R61 clean-only delivery cannot repeat")
+
 	# 3. Herb market negative cheat & atonement without erasing negative ledger record
 	GameState.reset_new_game("沈清河", false)
 	herb.choose("herb_pick_damp_herb_spot_well")
@@ -1129,11 +1151,37 @@ func _test_round61() -> void:
 		and not herb.can_langu_brew(),
 		"R61 atonement deducts 18 and records mixed entry while preserving original cheated record")
 
-	# 4. Ledger audit: reverse-order testimony, wrong-guess retry, accurate completion, anti-repeat, anti-omniscience
+	# 4. Ledger audit: zero-clue & partial-clue refusal, no-spoiler choices, reverse-order testimony, wrong-guess retry, 4-city quotes, anti-repeat, anti-omniscience
+	GameState.reset_new_game("沈清河", false)
+	var g_aud0 := GameState.gold
+	audit.choose("audit_open")
+	var s1_lines: Array = audit.choose("audit_review")
+	var s1_spoiler := false
+	for ch in s1_lines[0].choices:
+		if String(ch.get("id", "")) == "audit_step1_boat" and ("未装船" in String(ch.get("label", "")) or String(ch.get("style", "")) == "jade"):
+			s1_spoiler = true
+	_check(not s1_spoiler, "R61 ledger audit step 1 hides uncollected answer and removes jade answer highlight")
+	audit.choose("audit_step1_boat")
+	_check(int(GameState.world_flags["huaiyin_ledger_audit"].get("step", 0)) == 0 and audit.status() == ""
+		and GameState.gold == g_aud0 and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"R61 zero-clue guess cannot advance step 1 or claim audit reward")
+	audit.choose("audit_ask_porter")
+	audit.choose("audit_step1_boat")
+	_check(int(GameState.world_flags["huaiyin_ledger_audit"].get("step", 0)) == 1 and audit.status() == "",
+		"R61 porter testimony unlocks step 1 strike cleanly")
+	audit.choose("audit_step2_axle")
+	_check(audit.status() == "" and GameState.gold == g_aud0 and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"R61 partial clue (porter only) cannot claim step 2 reward without axle and mill")
+	audit.choose("audit_ask_axle")
+	audit.choose("audit_step2_axle")
+	_check(audit.status() == "" and GameState.gold == g_aud0 and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"R61 partial clues (porter + axle, missing mill) cannot claim verified reward")
+
+	# Reverse-order start still works cleanly once all 3 testimonies are collected
 	GameState.reset_new_game("沈清河", false)
 	audit.choose("audit_ask_porter")
-	_check(audit.has_clue("porter") and not audit.is_visible_in_journal(),
-		"R61 reverse-order porter testimony saved silently without premature journal spoiler")
+	_check(audit.has_clue("porter") and not audit.is_visible_in_journal() and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"R61 reverse-order porter testimony saved silently without premature journal spoiler or quote leak")
 	audit.choose("audit_open")
 	_check(audit.is_visible_in_journal() and audit.clue_count() == 1 and jlog.entries().ledger_audit.state == "current",
 		"R61 opening ledger audit recognizes prior testimony cleanly")
@@ -1145,16 +1193,27 @@ func _test_round61() -> void:
 	var g_aud := GameState.gold
 	audit.choose("audit_step1_boat")
 	audit.choose("audit_step2_axle")
+	var q_all: Dictionary = GameState.world_flags.get("quotes", {})
+	var has_four_cities := q_all.has("槐荫 · 汝南茯苓药材　买入") and q_all.has("柴桑 · 柴桑江干银鱼　买入") \
+		and q_all.has("许昌 · 许昌精刻兵书　买入") and q_all.has("南阳 · 南阳毛尖新茶　买入") \
+		and q_all.has("许昌 · 南阳毛尖新茶　卖出") and q_all.has("南阳 · 许昌精刻兵书　卖出")
 	_check(audit.status() == "verified" and GameState.gold == g_aud + 20
-		and not Dictionary(GameState.world_flags.get("quotes", {})).is_empty()
+		and q_all.size() == 8 and has_four_cities
 		and ledger.npc_knows("writer", "huaiyin.ledger_audit.verified")
 		and ledger.npc_knows("porter", "huaiyin.ledger_audit.verified")
 		and ledger.npc_knows("mill", "huaiyin.ledger_audit.verified")
 		and ledger.npc_knows("axle", "huaiyin.ledger_audit.verified")
+		and not ledger.npc_knows("liu_erniang", "huaiyin.ledger_audit.verified")
+		and not ledger.npc_knows("potter", "huaiyin.ledger_audit.verified")
+		and not ledger.npc_knows("basket", "huaiyin.ledger_audit.verified")
 		and not ledger.npc_knows("weigher", "huaiyin.ledger_audit.verified")
 		and not ledger.npc_knows("herbalist", "huaiyin.ledger_audit.verified")
 		and not ledger.npc_knows("watch_east", "huaiyin.ledger_audit.verified"),
-		"R61 accurate ledger audit pays 20, logs quotes, propagates to freight workers only")
+		"R61 accurate ledger audit pays 20, logs complete 4-city (8) quotes, propagates strictly to freight circle")
+	var w_post_choices: Array = [{"id": "price", "label": "问笔墨钱"}, {"id": "neighbor_leave", "label": "告辞"}]
+	audit.append_writer_choices(w_post_choices)
+	_check(String(w_post_choices[-1].get("id", "")) == "neighbor_leave" and String(w_post_choices[-2].get("id", "")) == "audit_revisit",
+		"R61 verified audit revisit option is inserted before neighbor_leave")
 	audit.choose("audit_step2_axle")
 	_check(GameState.gold == g_aud + 20, "R61 ledger audit payout cannot repeat")
 

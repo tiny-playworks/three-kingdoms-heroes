@@ -147,8 +147,13 @@ func _run_honest() -> void:
 	await _check(HerbMarket.counts().clean == 2 and HerbMarket.counts().damp == 1 and Journal.entries().has("herb_weigh"),
 		"reverse-order foraging collected 2 clean + 1 damp and logged non-spoiler entry")
 
-	# Attempt weigh -> understandable damp rejection -> postpone & retry via Tao Qing 4-silver sort!
+	# Attempt weigh -> verify 2-clean + 1-damp offers clean-only delivery alongside weigh_try -> reject -> postpone & retry via Tao Qing 4-silver sort!
 	await _click_talk_or_use("weigher", "grab_hand")
+	var w_mix_ids: Array[String] = []
+	for btn in tree.current_scene.dialogue._choices_box.get_children():
+		w_mix_ids.append(String(btn.get_meta("choice_id", "")))
+	await _check("herb_deliver_clean_only" in w_mix_ids and "herb_weigh_try" in w_mix_ids,
+		"2-clean + 1-damp sack offers clean-only delivery alongside weigh_try")
 	await _choose("herb_weigh_try")
 	await _snap("herb_rejected")
 	await _choose("herb_leave")
@@ -226,9 +231,28 @@ func _run_honest() -> void:
 		and not Ledger.npc_knows("forge_master", "huaiyin.herb_weigh.honest"),
 		"east gate and forge do not omnisciently know about herb market")
 
-	# 3. Ledger Audit: wrong-guess retry -> postpone -> 3 testimonies -> accurate 20-silver audit & trade quotes
+	# 3. Ledger Audit via real mouse: verify talking/leaving porter leaks 0 quotes,
+	#    zero-clue & partial-clue guesses CANNOT skip evidence, local 2-city rumor stays distinct from 4-city verified reward!
+	await _click_talk_or_use("porter", "grab_hand")
+	await _choose("porter_leave")
+	await _close_lines()
+	await _check(Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"talking to porter and leaving does NOT pre-populate trade quotes")
+
+	var gold_pre_audit := GameState.gold
 	await _click_talk_or_use("writer", "grab_hand")
 	await _choose("audit_open")
+	await _choose("audit_review")
+	var s1_has_spoiler := false
+	for btn in tree.current_scene.dialogue._choices_box.get_children():
+		if String(btn.get_meta("choice_id", "")) == "audit_step1_boat" and "未装船" in btn.text:
+			s1_has_spoiler = true
+	await _check(not s1_has_spoiler, "step 1 boat choice does not spoil uncollected clue")
+	await _choose("audit_step1_boat") # 0-clue mouse counterexample -> MUST refuse!
+	await _check(int(GameState.world_flags["huaiyin_ledger_audit"].get("step", 0)) == 0
+		and LedgerAudit.status() == "" and GameState.gold == gold_pre_audit
+		and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"0-clue mouse attempt on audit_step1_boat is refused without advancing or rewarding")
 	await _choose("audit_review")
 	await _choose("audit_step1_pins") # Wrong guess -> retry
 	await _choose("audit_leave")
@@ -236,32 +260,70 @@ func _run_honest() -> void:
 	await _check(int(GameState.world_flags["huaiyin_ledger_audit"]["mistakes"]) == 1 and LedgerAudit.status() == "",
 		"wrong ledger audit guess retries cleanly and allows postpone")
 
-	await _click_talk_or_use("mill", "grab_hand")
-	await _choose("audit_ask_mill")
-	await _close_lines()
+	# Collect ONLY porter testimony first -> verify still 0 quotes, step 1 unlocks, step 2 STILL refuses without axle/mill!
 	await _click_talk_or_use("porter", "grab_hand")
 	await _choose("audit_ask_porter")
 	await _close_lines()
+	await _check(LedgerAudit.clue_count() == 1 and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"asking porter testimony alone leaks 0 trade quotes")
+	await _click_talk_or_use("writer", "grab_hand")
+	await _choose("audit_review")
+	await _choose("audit_step1_boat") # Now porter testimony exists -> advances to step 2!
+	await _check(int(GameState.world_flags["huaiyin_ledger_audit"].get("step", 0)) == 1,
+		"porter testimony allows advancing step 1 via mouse")
+	await _choose("audit_step2_axle") # Partial clue (1/3) counterexample -> MUST refuse!
+	await _check(LedgerAudit.status() == "" and GameState.gold == gold_pre_audit
+		and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"1/3-clue mouse attempt on audit_step2_axle is refused without paying or logging quotes")
+	await _choose("audit_leave")
+	await _close_lines()
+
+	# Ask porter local south-road rumor explicitly via mouse -> records ONLY 3 local Huaiyin/Chaisang quotes (NO Xuchang/Nanyang!)
+	await _click_talk_or_use("porter", "grab_hand")
+	await _choose("porter_rumor")
+	await _close_lines()
+	var q_local: Dictionary = GameState.world_flags.get("quotes", {})
+	await _check(q_local.size() == 3 and q_local.has("槐荫 · 汝南茯苓药材　买入")
+		and not q_local.has("许昌 · 许昌精刻兵书　买入") and not q_local.has("南阳 · 南阳毛尖新茶　买入"),
+		"selecting porter_rumor explicitly logs only 3 local Huaiyin/Chaisang quotes (no Xuchang/Nanyang)")
+
+	# Collect axle (2/3, missing mill) -> mouse attempt on step 2 STILL refuses!
 	await _click_talk_or_use("axle", "grab_hand")
 	await _choose("audit_ask_axle")
 	await _close_lines()
+	await _click_talk_or_use("writer", "grab_hand")
+	await _choose("audit_review")
+	await _choose("audit_step2_axle") # Partial clue (2/3, missing mill) -> MUST refuse!
+	await _check(LedgerAudit.status() == "" and GameState.gold == gold_pre_audit
+		and Dictionary(GameState.world_flags.get("quotes", {})).size() == 3,
+		"2/3-clue mouse attempt (missing mill) is refused without paying or unlocking 4-city quotes")
+	await _choose("audit_leave")
+	await _close_lines()
+
+	# Collect final mill testimony (3/3) -> now step 2 succeeds and adds 5 NEW exclusive quotes (full 4 cities = 8 total)!
+	await _click_talk_or_use("mill", "grab_hand")
+	await _choose("audit_ask_mill")
+	await _close_lines()
 	await _check(LedgerAudit.clue_count() == 3, "collected all 3 freight worker testimonies via mouse")
 
-	var gold_pre_audit := GameState.gold
 	await _click_talk_or_use("writer", "grab_hand")
 	await _choose("audit_review")
 	await _snap("audit_deduction")
-	await _choose("audit_step1_boat")
 	await _choose("audit_step2_axle")
 	await _close_lines()
+	var q_full: Dictionary = GameState.world_flags.get("quotes", {})
 	await _check(LedgerAudit.status() == "verified" and GameState.gold == gold_pre_audit + 20
-		and not Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
-		"accurate ledger audit paid 20 silver and recorded trade quotes")
+		and q_full.size() == 8 and q_full.has("柴桑 · 柴桑江干银鱼　买入")
+		and q_full.has("许昌 · 许昌精刻兵书　买入") and q_full.has("南阳 · 许昌精刻兵书　卖出")
+		and q_full.has("南阳 · 南阳毛尖新茶　买入") and q_full.has("许昌 · 南阳毛尖新茶　卖出"),
+		"accurate 3-clue ledger audit paid 20 silver and genuinely added 5 exclusive north/chaisang quotes (8 quotes across 4 cities)")
 	await _check(Ledger.npc_knows("porter", "huaiyin.ledger_audit.verified")
 		and Ledger.npc_knows("mill", "huaiyin.ledger_audit.verified")
 		and Ledger.npc_knows("axle", "huaiyin.ledger_audit.verified")
+		and not Ledger.npc_knows("liu_erniang", "huaiyin.ledger_audit.verified")
+		and not Ledger.npc_knows("potter", "huaiyin.ledger_audit.verified")
 		and not Ledger.npc_knows("weigher", "huaiyin.ledger_audit.verified"),
-		"ledger audit propagates to freight workers only (anti-omniscience)")
+		"ledger audit propagates to freight workers only (no west-alley/tavern/market spillover)")
 
 	# Revisit porter & verify grateful feedback + anti-repeat on writer
 	await _click_talk_or_use("porter", "grab_hand")
@@ -452,7 +514,13 @@ func _run_negative() -> void:
 	await _close_lines()
 	await _portal("exit_shop", TOWN, Paving.point(1404, 280), "SW")
 
-	# 2. Negative sloppy ledger audit -> Porter & Mill negative fallout
+	# 2. Negative sloppy ledger audit -> verify talking/leaving porter leaks 0 quotes & sloppy blocks rumor cleanly!
+	await _click_talk_or_use("porter", "grab_hand")
+	await _choose("porter_leave")
+	await _close_lines()
+	await _check(Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"negative route talking/leaving porter does NOT leak trade quotes")
+
 	var g_before_slop := GameState.gold
 	await _click_talk_or_use("writer", "grab_hand")
 	await _choose("audit_open")
@@ -466,8 +534,9 @@ func _run_negative() -> void:
 	var p_choice_ids: Array[String] = []
 	for pbtn in tree.current_scene.dialogue._choices_box.get_children():
 		p_choice_ids.append(String(pbtn.get_meta("choice_id", "")))
-	await _check("多报了六两" in tree.current_scene.dialogue._text_label.get_parsed_text() and not ("porter_rumor" in p_choice_ids),
-		"porter reflects sloppy audit fallout and withholds trade rumor")
+	await _check("多报了六两" in tree.current_scene.dialogue._text_label.get_parsed_text()
+		and not ("porter_rumor" in p_choice_ids) and Dictionary(GameState.world_flags.get("quotes", {})).is_empty(),
+		"porter reflects sloppy audit fallout, withholds trade rumor, and quotes remain empty")
 	await _choose("porter_leave")
 	await _close_lines()
 	await _click_talk_or_use("mill", "grab_hand")
@@ -520,6 +589,14 @@ func _run_negative() -> void:
 	await _check(GameState.gold == low_gold - 6 and LedgerAudit.status() == "mended"
 		and Ledger.has_event("huaiyin.ledger_audit.mended") and Ledger.has_event("huaiyin.ledger_audit.sloppy"),
 		"6-silver audit mending succeeded while preserving original sloppy ledger record")
+	# Mending restores porter's local 2-city rumor ONLY (not the exclusive 4-city verified reward)
+	await _click_talk_or_use("porter", "grab_hand")
+	await _choose("porter_rumor")
+	await _close_lines()
+	var q_mended: Dictionary = GameState.world_flags.get("quotes", {})
+	await _check(q_mended.size() == 3 and q_mended.has("槐荫 · 汝南茯苓药材　买入")
+		and not q_mended.has("许昌 · 许昌精刻兵书　买入") and not q_mended.has("南阳 · 南阳毛尖新茶　买入"),
+		"mending sloppy audit restores only local 2-city porter rumor without granting verified 4-city master quotes")
 
 	# 4. Walk real peace rescue to verify Stage 3 vs Stage 4 Five Bowls clarity, stage NPC shifts, Brewer peace line & Zhao Weng coexistence
 	await _click_talk_or_use("elder_zhou", "grab_hand")
@@ -588,8 +665,9 @@ func _run_negative() -> void:
 	var w_choices: Array[String] = []
 	for btn in tree.current_scene.dialogue._choices_box.get_children():
 		w_choices.append(String(btn.get_meta("choice_id", "")))
-	await _check("letter_paper" in w_choices and "audit_revisit" in w_choices,
-		"Stage 4 Zhao Weng coexists Red-Thread Letter with Ledger Audit revisit")
+	await _check("letter_paper" in w_choices and "audit_revisit" in w_choices
+		and w_choices[-1] == "neighbor_leave" and w_choices[-2] == "audit_revisit",
+		"Stage 4 Zhao Weng coexists Red-Thread Letter with Ledger Audit revisit placed before neighbor_leave")
 	await _choose("neighbor_leave")
 	await _close_lines()
 

@@ -22,9 +22,9 @@ const SPOTS := {
 	"herb_spot_well": {
 		"title": "井畔湿荫草丛",
 		"herb": "鲜艾叶",
-		"look": "古槐与村井之间的阴凉地里长着一丛肥厚的艾草，叶背还挂着井边溅来的露水。",
-		"clean_label": "【细拣】只掐顶部嫩叶、抖净露水（收净艾叶）",
-		"damp_label": "【混采】连根带泥整把拔下凑分量（含潮泥杂草）",
+		"look": "古槐与村井之间的阴凉地里长着一丛肥厚的艾草，叶背还挂着井边溅来的露水，根脚沾着湿泥。",
+		"clean_label": "只掐叶背带霜的顶部嫩叶，甩净露水再包",
+		"damp_label": "图省事连根带泥整把扯下凑足份量",
 		"clean_text": "挑着叶背霜白的嫩艾掐了一把，顺手甩去水珠，拿素帕包好。",
 		"damp_text": "图省事连根带泥全扯了下来，份量沉甸甸的，帕子很快浸出一片湿印。"
 	},
@@ -32,8 +32,8 @@ const SPOTS := {
 		"title": "南墙根草丛",
 		"herb": "土茯苓片",
 		"look": "南巷老墙脚的干松土里露着几块截断的茯苓根，旁侧缠着些发灰受潮的枯蔓。",
-		"clean_label": "【细拣】掰开看断面雪白紧实才收（收净茯苓片）",
-		"damp_label": "【混采】连同发灰轻飘的潮块一块装袋（含次品湿料）",
+		"clean_label": "逐块掰验断面，只收雪白紧实的茯苓片",
+		"damp_label": "不细验断面，连发灰偏软的几块一道装袋",
 		"clean_text": "削去外皮验过断面，只捡紧实雪白的茯苓片收进袋中。",
 		"damp_text": "没细看断面，把发灰偏软的几块也一道塞进药袋里。"
 	},
@@ -41,8 +41,8 @@ const SPOTS := {
 		"title": "东坡老槐脚",
 		"herb": "紫苏穗",
 		"look": "东路老槐树脚的向阳坡长着一簇紫苏，半数结满褐穗，另有些被虫蛀发霉的碎枝。",
-		"clean_label": "【细拣】指尖轻捻选油润带香的饱满苏穗（收净苏穗）",
-		"damp_label": "【混采】把受潮碎枝也胡乱捋进袋里（含潮霉碎枝）",
+		"clean_label": "指尖轻捻辨香，细剪饱满油润的紫苏穗",
+		"damp_label": "顺着枝干整把往下捋，连潮烂碎枝一块收",
 		"clean_text": "指尖一捻果真油润清香，仔细剪下饱满的紫苏穗收妥。",
 		"damp_text": "整把顺着枝干往下捋，连潮烂碎叶也混在袋底。"
 	}
@@ -120,7 +120,7 @@ static func examine_spot(spot_id: String) -> Array:
 		"portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
 		"text": info.look,
 		"choices": [
-			{"id": "herb_pick_clean_" + spot_id, "label": info.clean_label, "style": "jade"},
+			{"id": "herb_pick_clean_" + spot_id, "label": info.clean_label},
 			{"id": "herb_pick_damp_" + spot_id, "label": info.damp_label},
 			{"id": "herb_leave", "label": "暂不采摘，先看看别处"}
 		]
@@ -248,11 +248,19 @@ static func talk_weigher() -> Array:
 				choices.append({"id": "herb_deliver_honest", "label": "【实秤交药】递上 %d 份净药（实付 %d 两%s）" % [c.clean, pay, extra], "style": "jade"})
 				if c.clean < 3:
 					choices.append({"id": "herb_leave", "label": "先留着，凑齐三份满秤再来"})
+			elif c.clean >= 2:
+				if not bool(_raw().get("rejected", false)):
+					choices.append({"id": "herb_deliver_clean_only", "label": "【挑净交药】剔出潮草，仅实秤交这 %d 份净药（实付 24 两）" % c.clean, "style": "jade"})
+					choices.append({"id": "herb_weigh_try", "label": "连潮草一道上秤请罗婆婆摸验（%s）" % bundle_summary()})
+				else:
+					text = "先前摸出袋里夹着潮泥湿草，湿的不能进药铺。你袋里倒有 %d 份干爽净叶：要么剔出潮草只交这 %d 份净药（实付 24 两），要么去东头请陶青晒拣凑满三份再来。" % [c.clean, c.clean]
+					choices.append({"id": "herb_deliver_clean_only", "label": "【挑净交药】剔出潮草，仅实秤交这 %d 份净药（实付 24 两）" % c.clean, "style": "jade"})
+					choices.append({"id": "herb_cheat", "label": "【失信】趁阴天洒干灰压底蒙混交货（先得 18 两 · 药铺查出将退货失信）", "style": "crimson"})
 			else:
 				if not bool(_raw().get("rejected", false)):
 					choices.append({"id": "herb_weigh_try", "label": "把袋里草药放上秤请罗婆婆摸验（%s）" % bundle_summary()})
 				else:
-					text = "先前摸出这包里夹着潮泥湿草，药铺见了要退货的。要么去东头请陶青帮着晒拣，或者再去另采两份净叶再来。"
+					text = "先前摸出这包里夹着潮泥湿草，药铺见了要退货的。先去东头请陶青帮着晒拣，或另采够两份净叶挑开潮草再来。"
 					choices.append({"id": "herb_cheat", "label": "【失信】趁阴天洒干灰压底蒙混交货（先得 18 两 · 药铺查出将退货失信）", "style": "crimson"})
 		elif c.total == 1:
 			text += " 一份不够开秤，再去别处采满两份净药再来吧。"
@@ -314,7 +322,9 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			st.inspected = true
 			GameState.save_story_checkpoint()
 			if c.damp > 0:
-				return [{"speaker": "采药人 · 陶青", "text": "我一摸就沾手——你这袋里混了 %d 份潮泥杂草，还有 %d 份倒算干爽。直接拎去秤摊，罗婆婆一摸准拒收。付 %d 两借我的晒匾分拣一遍，或者去别处另采净叶再交吧。" % [c.damp, c.clean, SORT_FEE]}]
+				if c.clean >= 2:
+					return [{"speaker": "采药人 · 陶青", "text": "我一摸就沾手——你这袋里混了 %d 份潮泥杂草，另 %d 份倒算干爽。直接全袋上秤，罗婆婆准拒收；你要么付 %d 两借我的晒匾分拣凑满三份，要么回罗婆婆那儿挑出潮草只交这两份净叶。" % [c.damp, c.clean, SORT_FEE]}]
+				return [{"speaker": "采药人 · 陶青", "text": "我一摸就沾手——你这袋里混了 %d 份潮泥杂草，还有 %d 份倒算干爽。直接拎去秤摊，罗婆婆一摸准拒收。付 %d 两借我的晒匾分拣一遍，或者去别处另采够两份净叶挑开潮草再交吧。" % [c.damp, c.clean, SORT_FEE]}]
 			return [{"speaker": "采药人 · 陶青", "text": "这 %d 份都是干爽净货，断面和香气都正。我替你系个草结，罗婆婆摸着结就知道验过了。" % c.clean}]
 
 		"herb_sort_pay":
@@ -383,14 +393,55 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			st.rejected = true
 			st.was_retried = true
 			GameState.save_story_checkpoint()
+			var rej_choices: Array = []
+			var rej_text := "慢着——我虽眼神不好，可这手一攥就发潮，还带着生泥味！湿草进了药铺一捂准发霉，我不能收。先拿去东头请陶青帮着晒拣，或另采够两份净叶挑开潮草再来吧。"
+			if c.clean >= 2:
+				rej_text = "慢着——我虽眼神不好，可这手一攥就发潮，还带着生泥味！湿草进了药铺一捂准发霉，我不能收。你袋里倒有 %d 份净叶，若不想跑腿可当场剔出潮草只交这 %d 份净药（24 两），或拿去东头请陶青晒拣凑满三份再来。" % [c.clean, c.clean]
+				rej_choices.append({"id": "herb_deliver_clean_only", "label": "【挑净交药】当场剔出潮草，仅交这 %d 份净药（实付 24 两）" % c.clean, "style": "jade"})
+				rej_choices.append({"id": "herb_leave", "label": "先拿去东头请陶青晒拣，凑齐三份再来"})
+			else:
+				rej_choices.append({"id": "herb_leave", "label": "是我疏忽了，先拿去重拣再来", "style": "jade"})
+			rej_choices.append({"id": "herb_cheat", "label": "【失信】撒把干灰把潮草压在袋底蒙混交货（先得 18 两 · 药铺验出将退货失信）", "style": "crimson"})
 			return [{
 				"speaker": "收药的罗婆婆",
-				"text": "慢着——我虽眼神不好，可这手一攥就发潮，还带着生泥味！湿草进了药铺一捂准发霉，我不能收。你拿去东头请陶青帮着晒拣，或者另采两份净药再来吧。",
-				"choices": [
-					{"id": "herb_leave", "label": "是我疏忽了，先拿去重拣再来", "style": "jade"},
-					{"id": "herb_cheat", "label": "【失信】撒把干灰把潮草压在袋底蒙混交货（先得 18 两 · 药铺验出将退货失信）", "style": "crimson"}
-				]
+				"text": rej_text,
+				"choices": rej_choices
 			}]
+
+		"herb_deliver_clean_only":
+			var c := counts()
+			if status() != "" or c.clean < 2 or c.damp <= 0:
+				return []
+			if GameState.claimed_rewards.has(PAY_REWARD_ID):
+				return []
+			if not GameState.claim_reward_once(PAY_REWARD_ID, {"gold": 24}):
+				return []
+			var st := _mutable()
+			st.known = true
+			st.status = "honest"
+			st.delivered_clean = c.clean
+			var wit: Array = ["weigher"]
+			if bool(st.get("inspected", false)):
+				wit.append("apprentice")
+			var cost_note := "先经退货并剔除潮杂，只交净药" if bool(st.get("was_retried", false)) else "当场剔除潮杂，只交净药"
+			Ledger.record({
+				"event_id": "huaiyin.herb_weigh.honest",
+				"quest_id": "herb_weigh",
+				"actor": "weigher",
+				"place": "huaiyin_town",
+				"outcome": "honest",
+				"polarity": "positive",
+				"cost": cost_note,
+				"witnesses": wit,
+				"spread": ["huaiyin_market", "huaiyin_shop_interior"],
+				"summary": "当场剔去潮杂草药，向罗婆婆实秤交付 %d 份干爽净药，得银 24 两；百工药肆兰姑与集市荆嫂均记下这份实在。" % c.clean,
+				"feedback_ref": "journal:herb_weigh"
+			})
+			AudioManager.play_sfx("loot")
+			GameState.save_story_checkpoint()
+			if hud != null:
+				hud.show_toast("剔去潮草、净药过秤得 24 两（现余 %d 两）。" % GameState.gold)
+			return [{"speaker": "收药的罗婆婆", "text": "挑出那把潮草就干爽多了！这 %d 份净叶实付 24 两现银，拿好。回头我送进百工药肆，兰姑准高兴。" % c.clean}]
 
 		"herb_deliver_honest":
 			var c := counts()
@@ -542,9 +593,14 @@ static func journal() -> Dictionary:
 			reward = "已赔还 18 两挽回基本往来，无净药代煎优惠。"
 		_:
 			if bool(st.get("rejected", false)) and c.damp > 0:
-				target = "暂缓重拣：袋中含 %d 份潮杂草药被罗婆婆退回，可请东头陶青晾拣（4 两或免费阴晾试手）或另采净叶，也可暂放。" % c.damp
+				if c.clean >= 2:
+					target = "暂缓重拣：袋中含 %d 份潮杂草药被罗婆婆退回，可直接挑净交付 %d 份净药（24 两），或请东头陶青晾拣凑齐 3 份满秤（36 两）。" % [c.damp, c.clean]
+				else:
+					target = "暂缓重拣：袋中含 %d 份潮杂草药被罗婆婆退回，可请东头陶青晾拣（4 两或免费阴晾试手）或另采净叶凑满两份，也可暂放。" % c.damp
 			elif c.total >= 2 and c.damp == 0:
 				target = "已备 %d 份净药，可赴药肆门前交给罗婆婆过秤%s。" % [c.clean, "（凑齐 3 份可满秤）" if c.clean < 3 else ""]
+			elif c.clean >= 2 and c.damp > 0:
+				target = "袋中现有 %s；可直接找罗婆婆挑出潮草交 %d 份净药（24 两），或先请东头陶青晒拣凑满 3 份。" % [bundle_summary(), c.clean]
 			elif c.damp > 0:
 				target = "袋中现有 %s；怕被秤摊退货可先找东头陶青验看晾拣。" % bundle_summary()
 			else:

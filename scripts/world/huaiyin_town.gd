@@ -506,9 +506,7 @@ func _talk_porter() -> void:
 	if not Ledger.npc_knows("porter", "huaiyin.ledger_audit.sloppy") or Ledger.npc_knows("porter", "huaiyin.ledger_audit.mended"):
 		choices.append({
 			"id": "porter_rumor",
-			"label": "打听南来北往的货价行情",
-			"ask": "这趟走柴桑，南北货色什么最俏？",
-			"reply": TradeSystem.get_city_rumor_text(GameState, "huaiyin")
+			"label": "打听南路槐荫与柴桑的货价行情"
 		})
 	choices.append({"id": "porter_leave", "label": "不耽搁你捆货，告辞"})
 	dialogue.start_dialogue([{"speaker": "脚夫 · 庄七", "text": text, "choices": choices}])
@@ -824,6 +822,15 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			dialogue.start_dialogue(areply)
 		return
 	match choice_id:
+		"porter_rumor":
+			if Ledger.npc_knows("porter", "huaiyin.ledger_audit.sloppy") and not Ledger.npc_knows("porter", "huaiyin.ledger_audit.mended"):
+				return
+			var rumor := TradeSystem.get_city_rumor_text(GameState, "huaiyin")
+			GameState.save_story_checkpoint()
+			dialogue.start_dialogue([
+				DialogueBox.player_line("这趟走柴桑，南路两头什么货色最俏？"),
+				{"speaker": "脚夫 · 庄七", "text": rumor}
+			])
 		"tags_accept":
 			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
 				GameState.world_flags.bowl_tags = "asked"
@@ -931,20 +938,6 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			GameState.claim_reward_once("comfort_refugee", reward)
 			_refresh_world_visuals()
 			_talk_refugee()
-		"buy_jinggang_sword":
-			if GameState.gold >= 150:
-				GameState.gold -= 150
-				GameState.add_item("jinggang_sword", 1)
-				hud.show_toast("购得【精钢游侠剑】×1（可在「装备」页换装！）")
-			else:
-				hud.show_toast("银两不足（需 150 两）。")
-		"buy_cloth_robe":
-			if GameState.gold >= 80:
-				GameState.gold -= 80
-				GameState.add_item("cloth_ranger_robe", 1)
-				hud.show_toast("购得【青布护身侠衣】×1（可在「装备」页穿戴！）")
-			else:
-				hud.show_toast("银两不足（需 80 两）。")
 
 
 func _hang_wine_banner(tavern: Sprite2D) -> void:

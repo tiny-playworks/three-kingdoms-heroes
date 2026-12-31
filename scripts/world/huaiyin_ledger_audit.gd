@@ -84,13 +84,13 @@ static func append_writer_choices(choices: Array) -> void:
 	elif cur == "sloppy":
 		choices.push_front({"id": "audit_mend", "label": "【补平错账】自出 %d 两替庄七补清错记的船钱致歉（现有 %d 两）" % [MEND_FEE, GameState.gold], "style": "crimson"})
 	elif cur == "verified":
-		choices.append({"id": "audit_revisit", "label": "问起前日核清的那页车脚回单"})
+		choices.insert(maxi(0, choices.size() - 1), {"id": "audit_revisit", "label": "问起前日核清的那页车脚回单"})
 	elif cur == "mended":
-		choices.append({"id": "audit_revisit", "label": "问起补平错账后的动静"})
+		choices.insert(maxi(0, choices.size() - 1), {"id": "audit_revisit", "label": "问起补平错账后的动静"})
 
 static func porter_feedback() -> String:
 	if Ledger.npc_knows("porter", "huaiyin.ledger_audit.verified"):
-		return "多亏你替我在赵翁案前核清那六两虚船钱，货主爽快结清了脚钱，连四城最新的茶书行市我都替你记下来了。"
+		return "多亏你替我在赵翁案前核清那六两虚船钱，货主爽快结清了脚钱，连北路许昌兵书、南阳新茶同南路四城实价我都托赵翁替你抄齐了。"
 	if Ledger.npc_knows("porter", "huaiyin.ledger_audit.mended"):
 		return "你自掏六两把那笔虚船钱补平了，货主也没再念叨。下回对账可别嫌跑腿烦。"
 	if Ledger.npc_knows("porter", "huaiyin.ledger_audit.sloppy"):
@@ -132,30 +132,42 @@ static func _bill_overview() -> String:
 
 static func _step1_dialogue() -> Array:
 	var choices: Array = [
-		{"id": "audit_step1_boat", "label": "指出「过渡船钱 6 两」是虚账（货箱未装船）", "style": "jade"},
-		{"id": "audit_step1_pins", "label": "指出「车钉修补 4 两」是虚账"},
 		{"id": "audit_step1_grain", "label": "指出「五袋粟黍押脚 2 两」是虚账"},
+		{"id": "audit_step1_boat", "label": "指出「过渡船钱 6 两」是虚账"},
+		{"id": "audit_step1_pins", "label": "指出「车钉修补 4 两」是虚账"},
 		{"id": "audit_sloppy", "label": "【草率结单】不必细查，照原单全额勾销结账（有失信风险）", "style": "crimson"},
 		{"id": "audit_leave", "label": "先暂缓，再去街上找人核实"}
 	]
 	return [{
 		"speaker": "代笔人 · 赵翁",
-		"text": _bill_overview() + "\n先看第一处：这几笔里，哪一笔压根还没发生过？",
+		"text": _bill_overview() + "\n先看第一处：对照核来的实情，哪一笔垫款压根还没发生过？",
 		"choices": choices
 	}]
 
 static func _step2_dialogue() -> Array:
 	var choices: Array = [
-		{"id": "audit_step2_axle", "label": "指出「换整根车轴 10 两」系串行错抄（实只补钉 4 两）", "style": "jade"},
-		{"id": "audit_step2_pins", "label": "指出「补两枚车钉 4 两」系串行错抄"},
+		{"id": "audit_step2_pins", "label": "指出「车钉修补 4 两」系串行错抄"},
+		{"id": "audit_step2_axle", "label": "指出「换整根车轴 10 两」系串行错抄"},
 		{"id": "audit_sloppy", "label": "【草率结单】后半页算了，其余照单勾销（有失信风险）", "style": "crimson"},
 		{"id": "audit_leave", "label": "先暂缓，回头再定"}
 	]
 	return [{
 		"speaker": "代笔人 · 赵翁",
-		"text": "第一处「过渡船钱 6 两」已经划去，难怪货主嫌多。再看修车那两行：哪一笔是把别车旧账串抄进来的？",
+		"text": _bill_overview() + "\n第一处「过渡船钱 6 两」已凭庄七证词划去。再看修车那两行：哪一笔是把别车旧账串抄进来的？",
 		"choices": choices
 	}]
+
+static func _record_four_city_quotes() -> void:
+	# Record genuine 4-city master freight quotes (Huaiyin, Chaisang, Xuchang, Nanyang)
+	# covering all 4 regional specialties' buy & prime-destination sell prices.
+	TradeSystem.remember_quote(GameState, "huaiyin", "trade_runan_herbs", true)
+	TradeSystem.remember_quote(GameState, "chaisang", "trade_runan_herbs", false)
+	TradeSystem.remember_quote(GameState, "chaisang", "trade_chaisang_saltfish", true)
+	TradeSystem.remember_quote(GameState, "huaiyin", "trade_chaisang_saltfish", false)
+	TradeSystem.remember_quote(GameState, "xuchang", "trade_xuchang_scrolls", true)
+	TradeSystem.remember_quote(GameState, "nanyang", "trade_xuchang_scrolls", false)
+	TradeSystem.remember_quote(GameState, "nanyang", "trade_nanyang_tea", true)
+	TradeSystem.remember_quote(GameState, "xuchang", "trade_nanyang_tea", false)
 
 static func choose(choice_id: String, hud: Node = null) -> Array:
 	if choice_id == "audit_leave":
@@ -210,7 +222,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			var st := _mutable()
 			st.mistakes = int(st.get("mistakes", 0)) + 1
 			GameState.save_story_checkpoint()
-			var hint := "车钉四两阎五昨儿还来要过收据，怎么会没发生过？去东路货堆问问庄七的船钱，再回来指吧。" if choice_id == "audit_step1_pins" else "五袋粟黍的押脚二两是粮行常例，满斗亲手打的绳结。不妨去问问满斗和东路庄七，看看哪笔压根还没花出去。"
+			var hint := "车钉这笔账须先去车棚向阎五核清实收工钱，也别忘了去东路货堆问问庄七到底发没发船，莫凭空猜。" if choice_id == "audit_step1_pins" else "粮袋押脚这笔须先去粮行找满斗对清绳结袋数，再去东路货堆问问庄七，核明哪笔压根没花出去再回来指。"
 			return [{"speaker": "代笔人 · 赵翁", "text": hint, "choices": [
 				{"id": "audit_review", "label": "再看一遍回单重指"},
 				{"id": "audit_leave", "label": "先去街上核实再回来"}
@@ -218,6 +230,14 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 		"audit_step1_boat":
 			if status() != "":
 				return []
+			if not has_clue("porter"):
+				var st_un := _mutable()
+				st_un.started = true
+				GameState.save_story_checkpoint()
+				return [{"speaker": "代笔人 · 赵翁", "text": "你疑心「过渡船钱 6 两」是虚账，可咱们还没去东路货堆找庄七当面核过这批药箱装没装船。口说无凭，货主断不会认这笔划账——先去东路问清庄七再回来画押吧。", "choices": [
+					{"id": "audit_leave", "label": "有道理，先去东路找庄七核实"},
+					{"id": "audit_review", "label": "再看看回单"}
+				]}]
 			var st := _mutable()
 			st.started = true
 			st.step = 1
@@ -229,13 +249,27 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			var st := _mutable()
 			st.mistakes = int(st.get("mistakes", 0)) + 1
 			GameState.save_story_checkpoint()
-			return [{"speaker": "代笔人 · 赵翁", "text": "两枚车钉四两银子合情合理，不像是串行大账。去车棚问问阎五究竟有没有换过整轴，或者再细想一遍。", "choices": [
+			return [{"speaker": "代笔人 · 赵翁", "text": "修车这两行一真一串，先去车棚问清阎五前日究竟补了什么、收了多少工钱，再来指认错账。", "choices": [
 				{"id": "audit_review", "label": "重指修车那笔错账"},
 				{"id": "audit_leave", "label": "先去问问阎五"}
 			]}]
 		"audit_step2_axle":
 			if status() != "" or int(_raw().get("step", 0)) < 1:
 				return []
+			if not has_clue("axle"):
+				return [{"speaker": "代笔人 · 赵翁", "text": "你疑心「换整根车轴 10 两」是串行错抄，可车棚阎五还没亲口对过前日究竟修的什么、实收几两。没车匠亲口作证，老朽不敢落笔划去这十两——先去车棚问清阎五吧。", "choices": [
+					{"id": "audit_leave", "label": "好，先去车棚找阎五核实"},
+					{"id": "audit_review", "label": "再看看回单"}
+				]}]
+			if not has_clue("mill"):
+				return [{"speaker": "代笔人 · 赵翁", "text": "船钱与换轴两处错账虽有庄七、阎五作证，可头一行「五袋粟黍押脚 2 两」还没向粮行满斗核对实发袋数。重抄清白回单得替三家作保，三处证词齐备才能结单领礼——问过满斗再来画押吧。", "choices": [
+					{"id": "audit_leave", "label": "好，去粮行找满斗核完袋数就回"},
+					{"id": "audit_review", "label": "再看看回单"}
+				]}]
+			if not has_clue("porter"):
+				return [{"speaker": "代笔人 · 赵翁", "text": "还缺东路脚夫庄七关于船钱的实证，核齐后再来结单。", "choices": [
+					{"id": "audit_leave", "label": "先去东路找庄七"}
+				]}]
 			if GameState.claimed_rewards.has(REWARD_ID):
 				return []
 			if not GameState.claim_reward_once(REWARD_ID, {"gold": PAYOUT}):
@@ -243,10 +277,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			var st := _mutable()
 			st.step = 2
 			st.status = "verified"
-			# Record truthful cross-city freight quotes into the player's Trade journal
-			TradeSystem.remember_quote(GameState, "huaiyin", "trade_runan_herbs", true)
-			TradeSystem.remember_quote(GameState, "chaisang", "trade_runan_herbs", false)
-			TradeSystem.remember_quote(GameState, "huaiyin", "trade_chaisang_saltfish", false)
+			_record_four_city_quotes()
 			Ledger.record({
 				"event_id": "huaiyin.ledger_audit.verified",
 				"quest_id": "ledger_audit",
@@ -256,17 +287,17 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 				"polarity": "positive",
 				"cost": "",
 				"witnesses": ["writer", "porter", "mill", "axle"],
-				"spread": ["huaiyin_west_alley", "huaiyin_east_road", "huaiyin_grain_depot", "huaiyin_cart_shed"],
+				"spread": ["huaiyin_east_road", "huaiyin_grain_depot", "huaiyin_cart_shed"],
 				"summary": "核清南路车脚回单：删去未发船的六两船钱与串行十两换轴账，替赵翁、庄七、满斗与阎五洗清错账。",
 				"feedback_ref": "journal:ledger_audit"
 			})
 			AudioManager.play_sfx("loot")
 			GameState.save_story_checkpoint()
 			if hud != null:
-				hud.show_toast("核清南路回单！得车脚谢礼 %d 两，四城商情已记入行商志。" % PAYOUT)
+				hud.show_toast("核清南路回单！得车脚谢礼 %d 两，槐荫/柴桑/许昌/南阳四城实价已记入行商志。" % PAYOUT)
 			return [
-				{"speaker": "代笔人 · 赵翁", "text": "好眼力！划去未发船的六两船钱与串行的十两换轴账，实付只余押脚二两、车钉四两，账面干干净净。"},
-				{"speaker": "代笔人 · 赵翁", "text": "货主与庄七、满斗凑了 %d 两脚程谢礼托我转交，还把南来北往的最新货价抄给了你（已记入「任务 → 行商志」）。回头路过东路货堆和粮行，他们定还惦记着致谢。" % PAYOUT}
+				{"speaker": "代笔人 · 赵翁", "text": "三处证词严丝合缝！划去未发船的六两船钱与串行的十两换轴账，实付只余押脚二两、车钉四两，账面干干净净。"},
+				{"speaker": "代笔人 · 赵翁", "text": "货主与庄七、满斗凑了 %d 两脚程谢礼托我转交，还把南北货栈的完整四城实价（槐荫茯苓、柴桑银鱼、许昌兵书、南阳毛尖）全抄给了你（已记入「任务 → 行商志」）。回头路过东路货堆和粮行，他们定还惦记着致谢。" % PAYOUT}
 			]
 		"audit_sloppy":
 			if status() != "":
@@ -283,7 +314,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 				"polarity": "negative",
 				"cost": "草率勾销虚账，令庄七与满斗背上六两错账埋怨",
 				"witnesses": ["writer", "porter", "mill"],
-				"spread": ["huaiyin_west_alley", "huaiyin_east_road", "huaiyin_grain_depot"],
+				"spread": ["huaiyin_east_road", "huaiyin_grain_depot"],
 				"summary": "未核清晕墨回单便草草按全额勾销，害得脚夫庄七与满斗被货主追问六两虚船钱。",
 				"feedback_ref": "journal:ledger_audit"
 			})
@@ -312,7 +343,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 				"polarity": "mixed",
 				"cost": "自出 6 两替庄七补平虚记船钱",
 				"witnesses": ["writer", "porter"],
-				"spread": ["huaiyin_west_alley", "huaiyin_east_road", "huaiyin_grain_depot"],
+				"spread": ["huaiyin_east_road", "huaiyin_grain_depot"],
 				"summary": "自出六两替脚夫庄七补平草率结单留下的船钱差额，平息货主误会。",
 				"feedback_ref": "journal:ledger_audit"
 			})
