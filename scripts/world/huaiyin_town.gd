@@ -4,6 +4,8 @@ const Stamp := preload("res://scripts/world/potter_stamp.gd")
 const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const PotterYard := preload("res://scripts/world/huaiyin_potter_yard.gd")
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const HerbMarket := preload("res://scripts/world/huaiyin_herb_market.gd")
+const LedgerAudit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
@@ -14,6 +16,7 @@ var _well_record: Dictionary
 var _heer: CharacterActor
 var _letter_prop: Sprite2D
 var _letter_record: Dictionary
+var _herb_spot_records: Dictionary = {}
 
 func _p(u: float, v: float) -> Vector2:
 	return Paving.point(u, v)
@@ -160,7 +163,7 @@ func _spot(id: String, title: String, at: Vector2, radius: float) -> void:
 
 func _build_yards() -> void:
 	# From the road the player sees the bowls before seeing the missing cart.
-	if GameState.quest_stage >= 3:
+	if GameState.quest_stage >= 3 and not GameState.world_flags.get("ford_rescue_pending", false):
 		_grain_cart_prop = _object("grain_cart", 150, 1015, 0.88, 52, 70)
 	_object("grain_sacks", 238, 977, 0.55, 42, 42)
 	# Keep the west lane clear. On the return trip the grain is being
@@ -201,6 +204,14 @@ func _build_yards() -> void:
 	var shrine_scroll_art := _object("shrine_niche", 1600, 1305, 0.87, 29, 39)
 	_spot("shrine_scroll", "古槐石龛", _p(1600, 1305), 59)
 	interactables.back().silhouette = shrine_scroll_art
+	for herb_def in [
+		["herb_spot_well", _p(1455, 1155)],
+		["herb_spot_south", _p(1530, 1610)],
+		["herb_spot_east", _p(2090, 1240)]
+	]:
+		var hid: String = herb_def[0]
+		_spot(hid, HerbMarket.spot_hint(hid), herb_def[1], 44)
+		_herb_spot_records[hid] = interactables.back()
 	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
 	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
 	_object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
@@ -254,7 +265,7 @@ func _build_yards() -> void:
 
 # Sparse, deterministic local ground overlays; these never affect navigation.
 func _ground_details() -> void:
-	for pt in [Vector2(600, 1540), Vector2(1530, 1610), Vector2(2090, 1240)]:
+	for pt in [Vector2(600, 1540), Vector2(1455, 1155), Vector2(1530, 1610), Vector2(2090, 1240)]:
 		_ground_detail("ground_weeds_leaves_muse", _p(pt.x, pt.y), 0.25, 0.62)
 	for pt in [Vector2(530, 1050), Vector2(1560, 657)]:
 		_ground_detail("ground_wet_puddle_muse", _p(pt.x, pt.y), 0.28, 0.52)
@@ -292,7 +303,8 @@ func _people() -> void:
 func _neighbors() -> void:
 	# Use the available idle poses at work stations. Keep the road and steps clear.
 	_worker("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"))
-	_resident("basket", "送菜的阿绫", "courier_ashun", _p(359, 491), "SE", Color("6e925e"),
+	var basket_at := _p(395, 448) if GameState.quest_stage >= 4 else _p(359, 491)
+	_resident("basket", "送菜的阿绫", "courier_ashun", basket_at, "SE", Color("6e925e"),
 		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。", "今早二娘要了双份，说赶车的五个把菜汤都喝光了。")
 	var marked := PotterYard.turned()
 	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(293, 1110), "SE", Color("9b633b"),
@@ -311,17 +323,21 @@ func _neighbors() -> void:
 	for beat in 4:
 		writing_paths.append(HUAIYIN_ART + "r57_gemini/zhao_writing_SE_%d_candidate.webp" % beat)
 	writer.node.visual.use_stationary_work(writing_paths, "SE", Vector2(80,215))
-	_resident("seeds", "卖种的荆嫂", "refugee_woman", _p(1084, 900), "SE", Color("86713a"),
+	var seeds_settled := GameState.claimed_rewards.has("huaiyin_perilla") or HerbMarket.status() != ""
+	var seeds_at := _p(1126, 1018) if GameState.quest_stage >= 4 and seeds_settled else _p(1084, 900)
+	_resident("seeds", "卖种的荆嫂", "refugee_woman", seeds_at, "SE", Color("86713a"),
 		"这小包是药种？", "紫苏。你捎去的那包已经卖完，剩下这些留着自家播种。")
 	_resident("apprentice", "采药人 · 陶青", "liu_erniang", _p(1600, 207), "SE", Color("337167"),
 		"手里怎么净是些碎叶？", "大的交铺里，小的带回去给我娘泡脚。她总说我把山里的春天捎回来了。")
-	_resident("weigher", "收药的罗婆婆", "refugee_woman", _p(1184, 553), "SW", Color("834c47"),
+	var weigher_at := _p(1215, 495) if GameState.quest_stage >= 3 else _p(1184, 553)
+	_resident("weigher", "收药的罗婆婆", "refugee_woman", weigher_at, "SW", Color("834c47"),
 		"这药袋上绣了几个小疙瘩？", "孙儿缝的。阴天眼神不好，摸一摸就知道是哪味药。")
 	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(2048, 675), "SE", Color("663b2f"),
 		"这铁铺可修兵刃？", "阎五要了五枚车钉。师傅在屋里守炉，沿石阶进去就成。", "五个赶车的在新辕上各划了一道，阎五嘱咐我们别磨掉。你带回的饰物，也能拿到铺里铁砧上比比。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
 		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。")
-	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", _p(2066, 1475), "NE", Color("525b7c"),
+	var porter_at := _p(2192, 1378) if GameState.quest_stage >= 4 else _p(2066, 1475)
+	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", porter_at, "NE", Color("525b7c"),
 		"这批货是往哪儿送？", "柴桑。药得先晾着，渡口不通，可别捂坏了。", "今儿就装船去柴桑。回来捎点银鱼，给守渡的老申下酒。")
 	_resident("wash", "浣衣人 · 杏儿", "liu_erniang", _p(1490, 1454), "SE", Color("418477"),
 		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
@@ -346,15 +362,18 @@ func _refresh_letter() -> void:
 func _refresh_world_visuals() -> void:
 	_refresh_letter()
 	_refresh_well()
-	var post_victory := GameState.quest_stage >= 3
-	var filled: bool = post_victory
+	for hid in _herb_spot_records:
+		_herb_spot_records[hid].hint = HerbMarket.spot_hint(hid)
+	var cart_home: bool = GameState.quest_stage >= 3 and not bool(GameState.world_flags.get("ford_rescue_pending", false))
+	# At stage 3 the cart has just returned and awaits Zhou's roll call; bowls fill at stage 4.
+	var filled := GameState.quest_stage >= 4
 	var bowls := preload("res://assets/art_han25d/props/zhou_empty.webp")
 	if filled:
 		bowls = preload("res://assets/art_han25d/props/zhou_millet.webp")
 	for bowl in _cart_bowls:
 		bowl.texture = bowls
 	if _grain_cart_prop:
-		_grain_cart_prop.visible = post_victory
+		_grain_cart_prop.visible = cart_home
 
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_to_overworld":
@@ -381,8 +400,29 @@ func _speaker_position(speaker: String) -> Vector2:
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
-	if GameState.quest_stage >= 3 and id in ["heer", "writer", "loom", "letters"]:
+	if id in ["herb_spot_well", "herb_spot_south", "herb_spot_east"]:
+		dialogue.start_dialogue(HerbMarket.examine_spot(id))
+		return
+	if id == "writer":
+		_talk_writer()
+		return
+	if GameState.quest_stage >= 3 and id in ["heer", "loom", "letters"]:
 		dialogue.start_dialogue(Letter.talk(id))
+		return
+	if id == "seeds":
+		dialogue.start_dialogue(HerbMarket.talk_seeds())
+		return
+	if id == "apprentice":
+		dialogue.start_dialogue(HerbMarket.talk_apprentice())
+		return
+	if id == "weigher":
+		dialogue.start_dialogue(HerbMarket.talk_weigher())
+		return
+	if id == "porter":
+		_talk_porter()
+		return
+	if id == "mill":
+		_talk_mill()
 		return
 	var follow_up := ""
 	match id:
@@ -391,8 +431,6 @@ func _trigger_interact(id: String) -> void:
 			if Stamp.state() != "":
 				dialogue.start_dialogue(Stamp.father(follow_up))
 				return
-		"porter":
-			follow_up = TradeSystem.get_city_rumor_text(GameState, "huaiyin")
 		"basket":
 			if GameState.quest_stage >= 3:
 				follow_up = "喜子总算把最后那碗汤端出去了。" if GameState.world_flags.get("huaiyin_tavern_knock", false) else "倒还有个送夜车的等汤。喜子在里头忙，连声招呼也听不清。"
@@ -416,32 +454,14 @@ func _trigger_interact(id: String) -> void:
 	if id == "wine_seal":
 		dialogue.start_dialogue([DialogueBox.player_line("封泥上印着一轮弯月。酒香从台阶上飘来，柳二娘的客房也该在这家。")])
 		return
-	if id in ["seeds", "apprentice", "weigher"] and not GameState.claimed_rewards.has("huaiyin_perilla"):
-		_perilla(id)
+	if id == "axle":
+		_talk_axle()
 		return
-	if id == "axle" and GameState.quest_stage >= 4:
-		var state: String = GameState.world_flags.get("axle_return","")
-		if state == "measured":
-			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"拓样带回来了？我拿它往新辕上一贴，五道刻痕就能原样留下。旧木头也舍不得扔……","choices":[
-				{"id":"axle_finish","label":"【支线完结】截成车楔，下回歇脚垫住轮子（留痕成楔 · 获全队基础 JP +25）"},{"id":"leave","label":"先收着"}]}])
-			return
-		if state == "home" or state == "asked":
-			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"现在每回停车，石生都拿旧辕做的楔子垫在轮下。" if state == "home" else "许褚能扛得动旧辕。你们一起去趟铁铺，请鲁师傅拓下刻痕吧。"}])
-			return
-		if GameState.is_in_battle_squad("xu_chu"):
-			dialogue.start_dialogue([{"speaker":"修车的阎五","text":"车辕裂了，得换。你看这五道痕，第一回赶这条路时，他们一人刻了一道。","choices":[
-				{"id":"axle_take","label":"【支线】请许褚扛去铁铺，留个拓样（成楔可得全队基础 JP +25）"},{"id":"leave","label":"改日再来"}]}])
-			return
 	if _talk_neighbor(id, follow_up):
 		return
 	match id:
 		"five_bowls":
-			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
-				dialogue.start_dialogue([{"speaker":"周伯","text":"这五只碗，碗底都有记号。领粮的木签也刻着同样的记号。听说木签还落在渡口木棚里，水一涨就冲走了。","choices":[
-					{"id":"tags_accept","label":"【支线】我先去木棚找找，替赶车人保住销账木签（影响粮行旧账与回访）"},{"id":"leave","label":"人要紧，木签随缘吧"}]}])
-				return
-			var meaning := "一只碗等一个赶车人。五只空碗，等的就是古渡失踪的五个人。" if GameState.quest_stage < 3 else "五只碗都盛上了热饭。石生、满仓、田七、阿禄、禾儿，一个不少。"
-			dialogue.start_dialogue([DialogueBox.player_line(meaning)])
+			_inspect_five_bowls()
 		"well_bowl":
 			var was_returned := GameState.claimed_rewards.has("bowl_return")
 			dialogue.start_dialogue(BorrowedBowl.well())
@@ -452,7 +472,7 @@ func _trigger_interact(id: String) -> void:
 			_talk_elder_zhou()
 		"drug_porter":
 			_talk_drug_porter()
-		"watch_west", "mill", "writer", "axle", "letters", "heer":
+		"watch_west", "letters", "heer":
 			var suffix := "_home" if GameState.quest_stage >= 3 else ""
 			dialogue.start_dialogue(DataRegistry.huaiyin_lines("street_" + id + suffix))
 		"refugee_woman":
@@ -464,38 +484,148 @@ func _trigger_interact(id: String) -> void:
 			dialogue.start_dialogue([DialogueBox.player_line("北往许昌，西南到宛城，东南通柴桑。" + notice)])
 		"shrine_scroll":
 			_inspect_shrine()
-		"smith", "weapon_shop_rack":
-			_inspect_weapon_shop()
 
-func _perilla(id: String) -> void:
-	var entry := {"speaker": _locals[id].record.node.display_name, "choices":[]}
-	var packet := GameState.has_item("perilla_seed")
-	match id:
-		"seeds":
-			entry.text = "这是罗婆婆要的那包苏子。她怕掺了陈货，拿去让东边路牌旁的陶青验验。" if packet else "最后一包紫苏子，六两。药肆门前罗婆婆正收，得先让东边路牌旁的陶青验一验。"
-			if not packet:
-				entry.choices.append({"id":"seed_buy","label":"【支线】买下这包苏子 · 6 两（验货交罗婆婆得 16 两）"})
-		"apprentice":
-			entry.text = "采苏子要趁穗子发褐，回来摊在阴凉处。指尖一捻，油润带香才是新货。"
-			if packet:
-				entry.choices.append({"id":"seed_test","label":"请帮忙验一验荆嫂的苏子"})
-		"weigher":
-			entry.text = "我只收一包新苏子，付十六两。街心荆嫂有种，东头路牌旁的陶青认得新陈。"
-			if packet and GameState.world_flags.get("seed_checked", false):
-				entry.text = "陶青验过了？那就考考你。两包苏子倒在案头，怎么挑出新货？"
-				entry.choices.append({"id":"seed_old","label":"挑颜色最深、捻开干涩的那包"})
-				entry.choices.append({"id":"seed_sell","label":"选捻开油润带香的，交货 · 得 16 两"})
-	entry.choices.append({"id":"seed_leave","label":"告辞"})
-	dialogue.start_dialogue([entry])
+func _talk_writer() -> void:
+	var lines: Array = Letter.talk("writer") if GameState.quest_stage >= 3 else DataRegistry.huaiyin_lines("street_writer")
+	if not lines.is_empty():
+		var head: Dictionary = lines[0]
+		if not head.has("choices"):
+			head["choices"] = [{"id": "neighbor_leave", "label": "告辞"}]
+		LedgerAudit.append_writer_choices(head["choices"])
+	dialogue.start_dialogue(lines)
 
-func _inspect_weapon_shop() -> void:
-	dialogue.start_dialogue([DialogueBox.player_line("师傅，可有趁手的兵器和护身衣？"), {
-		"speaker": "鲁师傅", "title": "槐荫兵器铺",
-		"text": "炉火正旺，少侠瞧瞧新打好的兵甲！购置后记得在「装备」页穿戴，临阵属性即刻生效！（当前银两：%d 两）" % GameState.gold,
+func _talk_porter() -> void:
+	var home := GameState.quest_stage >= 4
+	var base := "今儿就装船去柴桑。回来捎点银鱼，给守渡的老申下酒。" if home else "柴桑。药得先晾着，渡口不通，可别捂坏了。"
+	var fb := LedgerAudit.porter_feedback()
+	var text := base + (" " + fb if not fb.is_empty() else "")
+	var choices: Array = []
+	var audit_ch := LedgerAudit.testimony_choice("porter")
+	if not audit_ch.is_empty():
+		choices.append(audit_ch)
+	if not Ledger.npc_knows("porter", "huaiyin.ledger_audit.sloppy") or Ledger.npc_knows("porter", "huaiyin.ledger_audit.mended"):
+		choices.append({
+			"id": "porter_rumor",
+			"label": "打听南来北往的货价行情",
+			"ask": "这趟走柴桑，南北货色什么最俏？",
+			"reply": TradeSystem.get_city_rumor_text(GameState, "huaiyin")
+		})
+	choices.append({"id": "porter_leave", "label": "不耽搁你捆货，告辞"})
+	dialogue.start_dialogue([{"speaker": "脚夫 · 庄七", "text": text, "choices": choices}])
+
+func _talk_mill() -> void:
+	var suffix := "_home" if GameState.quest_stage >= 3 else ""
+	var lines := DataRegistry.huaiyin_lines("street_mill" + suffix)
+	var head: Dictionary = lines[0]
+	var fb := LedgerAudit.mill_feedback()
+	if not fb.is_empty():
+		head.text += " " + fb
+	if GameState.quest_stage >= 3:
+		var delegated := Ledger.npc_knows("mill", "huaiyin.ford_rescue.delegated")
+		if delegated:
+			for ch in head.choices:
+				if String(ch.get("id", "")) == "roll":
+					ch.reply = "石生一路搀着满仓进的镇，他脚踝肿得老高，歇在车头还惦记着数少没少袋呢。"
+		if Ledger.npc_knows("mill", "huaiyin.ford_tags.saved") and GameState.world_flags.get("bowl_tags", "") == "home":
+			head.text += " 五枚木签也对齐了，粮行账目干干净净。"
+		elif Ledger.npc_knows("mill", "huaiyin.ford_tags.lost"):
+			head.text += " 木签虽叫河水冲走了，有周伯替他们作证，粮行照样销账。"
+	var audit_ch := LedgerAudit.testimony_choice("mill")
+	if not audit_ch.is_empty():
+		head.choices.insert(maxi(0, head.choices.size() - 1), audit_ch)
+	dialogue.start_dialogue(lines)
+
+func _talk_axle() -> void:
+	var audit_ch := LedgerAudit.testimony_choice("axle")
+	if GameState.quest_stage >= 4:
+		var state: String = GameState.world_flags.get("axle_return", "")
+		if state == "measured":
+			var chs: Array = [{"id": "axle_finish", "label": "【支线完结】截成车楔，下回歇脚垫住轮子（留痕成楔 · 获全队基础 JP +25）"}]
+			if not audit_ch.is_empty():
+				chs.append(audit_ch)
+			chs.append({"id": "leave", "label": "先收着"})
+			dialogue.start_dialogue([{"speaker": "修车的阎五", "text": "拓样带回来了？我拿它往新辕上一贴，五道刻痕就能原样留下。旧木头也舍不得扔……", "choices": chs}])
+			return
+		if state == "home" or state == "asked":
+			var ax_text := "现在每回停车，石生都拿旧辕做的楔子垫在轮下。" if state == "home" else "许褚能扛得动旧辕。你们一起去趟铁铺，请鲁师傅拓下刻痕吧。"
+			var fb := LedgerAudit.axle_feedback()
+			if not fb.is_empty():
+				ax_text += " " + fb
+			if not audit_ch.is_empty():
+				dialogue.start_dialogue([{"speaker": "修车的阎五", "text": ax_text, "choices": [audit_ch, {"id": "leave", "label": "告辞"}]}])
+			else:
+				dialogue.start_dialogue([{"speaker": "修车的阎五", "text": ax_text}])
+			return
+		if GameState.is_in_battle_squad("xu_chu"):
+			var chs2: Array = [{"id": "axle_take", "label": "【支线】请许褚扛去铁铺，留个拓样（成楔可得全队基础 JP +25）"}]
+			if not audit_ch.is_empty():
+				chs2.append(audit_ch)
+			chs2.append({"id": "leave", "label": "改日再来"})
+			dialogue.start_dialogue([{"speaker": "修车的阎五", "text": "车辕裂了，得换。你看这五道痕，第一回赶这条路时，他们一人刻了一道。", "choices": chs2}])
+			return
+	var suffix := "_home" if GameState.quest_stage >= 3 else ""
+	var lines := DataRegistry.huaiyin_lines("street_axle" + suffix)
+	var head: Dictionary = lines[0]
+	var fb2 := LedgerAudit.axle_feedback()
+	if not fb2.is_empty():
+		head.text += " " + fb2
+	if not audit_ch.is_empty():
+		head.choices.insert(maxi(0, head.choices.size() - 1), audit_ch)
+	dialogue.start_dialogue(lines)
+
+func _inspect_five_bowls() -> void:
+	var f := GameState.world_flags
+	var stage := GameState.quest_stage
+	if stage < 3:
+		if not f.has("bowl_tags"):
+			dialogue.start_dialogue([{"speaker": "周伯", "text": "这五只碗，碗底都有记号。领粮的木签也刻着同样的记号。听说木签还落在渡口木棚里，水一涨就冲走了。", "choices": [
+				{"id": "tags_accept", "label": "【支线】我先去木棚找找，替赶车人保住销账木签（影响粮行旧账与回访）"},
+				{"id": "leave", "label": "人要紧，木签随缘吧"}
+			]}])
+			return
+		var pre_msg := "五只空碗朝天排在案上，等着古渡失踪的石生、满仓、田七、阿禄和禾儿。"
+		if f.get("bowl_tags", "") == "asked":
+			pre_msg += " 周伯托我趁河水没涨，先去渡口木棚收好五枚刻着对应记号的木签。"
+		elif f.get("bowl_tags", "") == "taken":
+			pre_msg += " 行囊里的五枚木签正与碗底刻痕一一吻合，只等五人平安归镇便能销账开饭。"
+		dialogue.start_dialogue([DialogueBox.player_line(pre_msg)])
+		return
+	if stage == 3:
+		dialogue.start_dialogue([DialogueBox.player_line("粮车已经驶回街口，五只粗碗刷洗干净排成一列，正等着同周伯一道点名盛饭。")])
+		return
+	# Stage >= 4: Roll call completed and bowls are filled — show grounded per-carter & town continuity!
+	var west_note := "满仓扭了脚，石生一路照看着把他扶上车头坐稳。" if f.get("ford_west", "") == "seat" else ("拿断桨和旧布替满仓绑了夹板，石生背着他平安回镇。" if f.get("ford_west", "") == "splint" else "急着离渡托付禾儿带人回来，满仓脚踝又肿了一圈，幸亏石生一路搀着。")
+	var east_note := "拿楔木稳住车轮后，阿禄扣牢车套、田七牵稳马匹一路平安进镇。" if f.get("ford_east", "") == "wedge" else ("许褚托起车辕帮阿禄扣紧车套，田七牵马稳稳驶回街口。" if f.get("ford_east", "") == "lift" else "虽未亲手照看东头车套，田七与阿禄还是齐心把粮车赶回了镇。")
+	var heer_note := "禾儿这回随车平安回来" + ("（药酒换得无伤脱险）。" if f.get("ford_peace", false) else "（渡口激战突围脱险）。")
+	var lstate: Dictionary = f.get("huaiyin_home_letter", {})
+	if lstate.has("delivered"):
+		heer_note += " 他托赵翁写的「归」字家书已送到阿婆手里，母子俩心里都踏实了。"
+	else:
+		heer_note += " 他正躲在车棚旁琢磨给娘送一封家书，赵翁书案和桑娘晾线处都还忙着。"
+	var tags_note := "五枚木签与碗底刻痕一一核销，粮行旧账已经两清。" if f.get("bowl_tags", "") == "home" else ("木签虽被涨水冲走，周伯已答应亲自去粮行替五人作证。" if f.get("bowl_tags", "") == "lost" else "五只碗盛满热粟饭，周伯把新粮袋都码在摊边。")
+	var town_note := "渡口通了，镇上的生计也跟着活络起来："
+	var alive_leads: Array[String] = []
+	if HerbMarket.status() == "":
+		alive_leads.append("药肆前罗婆婆仍在收镇上新采的净药")
+	if LedgerAudit.status() == "":
+		alive_leads.append("西巷赵翁案头还有页淋湿的南路车脚回单待核")
+	if not f.get("huaiyin_tavern_knock", false):
+		alive_leads.append("醉月酒肆喜子忙着给夜车夫报最后一碗热汤")
+	if f.get("axle_return", "") != "home":
+		alive_leads.append("车棚阎五正守着带五道刻痕的旧车辕")
+	if alive_leads.is_empty():
+		town_note += "药秤、账案、陶窑与酒肆各归常序，随时可回访旧识或出镇游历。"
+	else:
+		town_note += "、".join(alive_leads) + "。"
+	dialogue.start_dialogue([{
+		"speaker": "{player_name}",
+		"title": "五只热粟碗",
+		"portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
+		"text": "五只碗都盛上了热饭。石生、满仓、田七、阿禄、禾儿，一个不少。",
 		"choices": [
-			{"id": "buy_jinggang_sword", "label": "购「精钢游侠剑」（150两，兵器：攻+9、速+5，主角用）", "style": "crimson"},
-			{"id": "buy_cloth_robe", "label": "购「青布护身侠衣」（80两，护甲：防+5、气血+18，通用）", "style": "jade"},
-			{"id": "shop_leave", "label": "多谢师傅，我先看看"}
+			{"id": "bowl_detail_carters", "label": "细看五位赶车人的去向", "ask": "五人如今各自安顿得怎样？", "reply": west_note + "\n" + east_note + "\n" + heer_note},
+			{"id": "bowl_detail_tags", "label": "核对碗底刻痕与镇上近况", "ask": "粮行旧账与镇上各处如今如何？", "reply": tags_note + "\n" + town_note},
+			{"id": "bowls_leave", "label": "把碗边拂净，继续逛逛"}
 		]
 	}])
 
@@ -681,6 +811,18 @@ func _on_dialogue_choice(choice_id: String) -> void:
 	if choice_id.begins_with("bowl_"):
 		BorrowedBowl.choose(self, choice_id)
 		return
+	if choice_id.begins_with("herb_"):
+		var hreply := HerbMarket.choose(choice_id, hud)
+		_refresh_world_visuals()
+		if not hreply.is_empty():
+			dialogue.start_dialogue(hreply)
+		return
+	if choice_id.begins_with("audit_"):
+		var areply := LedgerAudit.choose(choice_id, hud)
+		_refresh_world_visuals()
+		if not areply.is_empty():
+			dialogue.start_dialogue(areply)
+		return
 	match choice_id:
 		"tags_accept":
 			if GameState.quest_stage < 3 and not GameState.world_flags.has("bowl_tags"):
@@ -719,13 +861,15 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"seed_buy":
 			if GameState.has_item("perilla_seed") or GameState.claimed_rewards.has("huaiyin_perilla"):
 				return
-			if GameState.gold < 6:
-				hud.show_toast("买种还差 %d 两。" % (6 - GameState.gold))
+			var sprice := HerbMarket.seed_price()
+			if GameState.gold < sprice:
+				hud.show_toast("买种还差 %d 两，未扣款。" % (sprice - GameState.gold))
 				return
-			GameState.gold -= 6
+			GameState.gold -= sprice
+			GameState.world_flags["perilla_cost"] = sprice
 			GameState.add_item("perilla_seed")
 			GameState.save_story_checkpoint()
-			hud.show_toast("买下紫苏子 · 去东头路牌旁找陶青验种。")
+			hud.show_toast("花 %d 两买下紫苏子 · 去东头路牌旁找陶青验种。" % sprice)
 		"seed_test":
 			if GameState.has_item("perilla_seed"):
 				GameState.world_flags["seed_checked"] = true
@@ -735,6 +879,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			dialogue.start_dialogue([{"speaker":"收药的罗婆婆","text":"放久了才干涩呢。先别急着交货，再问问陶青。"}])
 		"seed_sell":
 			if not GameState.claimed_rewards.has("huaiyin_perilla") and GameState.world_flags.get("seed_checked", false) and GameState.remove_item("perilla_seed"):
+				var paid := int(GameState.world_flags.get("perilla_cost", 6))
+				var net := 16 - paid
 				GameState.claim_reward_once("huaiyin_perilla", {"gold":16})
 				Ledger.record({
 					"event_id": "huaiyin.perilla_seed.verified",
@@ -743,10 +889,10 @@ func _on_dialogue_choice(choice_id: String) -> void:
 					"place": "huaiyin_town",
 					"outcome": "verified",
 					"polarity": "positive",
-					"cost": "垫付种钱 6 两",
+					"cost": "垫付种钱 %d 两" % paid,
 					"witnesses": ["seeds", "apprentice", "weigher"],
 					"spread": ["huaiyin_market"],
-					"summary": "向陶青验明新紫苏子后交与罗婆婆，实得十六两（净利十两）。",
+					"summary": "向陶青验明新紫苏子后交与罗婆婆，实得十六两（净利 %d 两）。" % net,
 					"feedback_ref": "journal:seed"
 				})
 				GameState.save_story_checkpoint()

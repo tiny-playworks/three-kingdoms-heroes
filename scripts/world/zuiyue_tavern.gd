@@ -54,7 +54,8 @@ func _build_scene() -> void:
 	_foreground(bg, 551, PackedVector2Array([Vector2(604, 566), Vector2(661, 509), Vector2(745, 549), Vector2(672, 599)]))
 	_worker("tea_runner", "跑堂 · 喜子", "courier_ashun", Vector2(687, 478), "SE", Color("8d5331"))
 	_resident("brewer", "酿酒人 · 顾翁", "elder_zhou", Vector2(586, 365), "SE", Color("515878"),
-		"坛口为什么封着两层泥？", "里头是酒，外头这一层是防我那馋嘴的小徒弟。你瞧，指头印还在。")
+		"坛口为什么封着两层泥？", "里头是酒，外头这一层是防我那馋嘴的小徒弟。你瞧，指头印还在。",
+		"五个人回来那晚，掌柜开了两坛陈酿。这会儿新曲刚压上，又得等上两个月。")
 
 	_street_exit("exit_to_town", bg)
 
@@ -97,6 +98,12 @@ func _trigger_interact(id: String) -> void:
 		elif GameState.has_hero("xu_chu"):
 			line = "许壮士把筷子摆成个八字就走了。谁要动这张桌，他说等五个人都回来再动。"
 		dialogue.start_dialogue([DialogueBox.player_line("怎么还留着这张桌？"), {"speaker": "跑堂 · 喜子", "text": line}])
+		return
+	if id == "brewer":
+		var b_extra := ""
+		if Ledger.npc_knows("brewer", "huaiyin.ford_resolution.peace"):
+			b_extra = "听说二娘那坛陈年药酒在渡口换回了五条人命，空坛里还捎回一把干菊花。好酒碰上正经事，比留在缸里体面。"
+		_talk_neighbor("brewer", b_extra)
 		return
 	if _talk_neighbor(id):
 		return

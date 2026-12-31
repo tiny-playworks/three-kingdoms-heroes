@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
+const HerbMarket := preload("res://scripts/world/huaiyin_herb_market.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 const ROAD_KIT := {"jinchuang_balm": 50, "huiqi_pill": 45}
 const MILL := Vector2(664, 529)
@@ -92,8 +93,9 @@ func _check_pouch() -> void:
 	var jar_discount := Ledger.npc_knows_any("herbalist", ["huaiyin.potter_stamp.shared_silver", "huaiyin.potter_stamp.shared_favor"])
 	if jar_discount:
 		line += " 听说你保住了小满的双月牙窑，她新烧的封药小罐送来铺里，省了油纸钱，补药每味少算五两。"
-	elif Ledger.npc_knows("herbalist", "huaiyin.perilla_seed.verified"):
-		line += " 听罗婆婆夸你认得新紫苏子，是个懂药的行家。"
+	var herb_note := HerbMarket.langu_note()
+	if not herb_note.is_empty():
+		line += " " + herb_note
 	var options: Array = []
 	if not missing.is_empty():
 		var names: Array[String] = []
@@ -104,6 +106,8 @@ func _check_pouch() -> void:
 		options.append({"id": "pouch_fill", "label": "补齐缺的%s，各一份 · 共 %d 两%s" % ["、".join(names), cost, "（小满瓷罐惠减）" if jar_discount else ""]})
 	else:
 		line += "两样都齐，不必多花钱。"
+	if HerbMarket.can_langu_brew():
+		options.append({"id": "herb_langu_brew", "label": "【药肆代煎】以净药信用 15 两煎一包云谷草药散（原价 35 两，限一次）", "style": "jade"})
 	options.append({"id": "pouch_mill", "label": "问她为何细拣药末"})
 	options.append({"id": "pouch_leave", "label": "收起药囊"})
 	line += "　金疮药 %d 包，回气丸 %d 颗。身上 %d 两。" % [
@@ -150,6 +154,7 @@ func _open_shop_dialogue() -> void:
 	var herbs := "这回你替乡亲留了药，草药散给你算二十五两。" if _herb_price() == 25 else "药碾边有些药末，别拂掉，乡亲们还等着煎药呢。"
 	if Ledger.npc_knows_any("merchant_chen", ["huaiyin.potter_stamp.shared_silver", "huaiyin.potter_stamp.shared_favor"]):
 		herbs += " 缪家新窑那批带双月牙印的封药罐也进了铺里，防潮极好，我让兰姑替你补药时少算五两。"
+	herbs += HerbMarket.chen_note()
 	var topics: Array = [
 		{"id": "wares", "label": "看看货单，买卖货物", "ask": "路上想备些药。你这儿也收外地货吗？",
 		 "reply": "收。大宗买卖看南北货栈，散药随你挑。你身上有 %d 两。" % GameState.gold, "options": choices},
@@ -189,6 +194,11 @@ func _inspect_curio_desk() -> void:
 func _on_dialogue_choice(choice_id: String) -> void:
 	if choice_id.begins_with("bowl_"):
 		BorrowedBowl.choose(self, choice_id)
+		return
+	if choice_id.begins_with("herb_"):
+		var reply := HerbMarket.choose(choice_id, hud)
+		if not reply.is_empty():
+			dialogue.start_dialogue(reply)
 		return
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	var p_chen := "res://assets/art_han25d/portraits/merchant_chen.webp"

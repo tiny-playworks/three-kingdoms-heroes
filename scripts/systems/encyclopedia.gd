@@ -65,6 +65,36 @@ static func known(on_road: bool) -> Dictionary:
 			elif ledger.has_event("huaiyin.ford_rescue.delegated"):
 				page.body += "\n旅途记载　古渡脱险后将清点伤员与套车托付给他，由他领着大伙回镇。"
 				page.version = int(page.get("version", 1)) + 1
+		if id == "person.weigher":
+			var ledger2 := preload("res://scripts/systems/behavior_ledger.gd")
+			if ledger2.has_event("huaiyin.herb_weigh.honest"):
+				page.body += "\n旅途记载　向她实秤交付了一批干爽净药，连药肆兰姑都称赞品相利索。"
+				page.version = int(page.get("version", 1)) + 1
+			elif ledger2.has_event("huaiyin.herb_weigh.atoned"):
+				page.body += "\n旅途记载　曾以潮杂草药蒙混过秤被药铺退回，后自掏十八两赔还致歉。"
+				page.version = int(page.get("version", 1)) + 1
+			elif ledger2.has_event("huaiyin.herb_weigh.cheated"):
+				page.body += "\n旅途记载　趁阴天将潮杂草药压底卖与她，百工药肆验出退货后便不再收药。"
+				page.version = int(page.get("version", 1)) + 1
+		if id == "person.writer":
+			var ledger3 := preload("res://scripts/systems/behavior_ledger.gd")
+			if ledger3.has_event("huaiyin.ledger_audit.verified"):
+				page.body += "\n旅途记载　替他核清了淋湿的南路车脚回单，删去未发船的六两船钱与串行换轴账。"
+				page.version = int(page.get("version", 1)) + 1
+			elif ledger3.has_event("huaiyin.ledger_audit.mended"):
+				page.body += "\n旅途记载　曾草率勾销淋湿回单令车脚背锅，后自出六两补平差额重抄清账。"
+				page.version = int(page.get("version", 1)) + 1
+			elif ledger3.has_event("huaiyin.ledger_audit.sloppy"):
+				page.body += "\n旅途记载　未核实车脚证词便草草勾销回单，令庄七与满斗蒙受错账埋怨。"
+				page.version = int(page.get("version", 1)) + 1
+		if id == "person.porter":
+			var ledger4 := preload("res://scripts/systems/behavior_ledger.gd")
+			if ledger4.has_event("huaiyin.ledger_audit.verified"):
+				page.body += "\n旅途记载　洗清了六两未发船的虚船钱后，他把南北四城的实价风闻全记给了你。"
+				page.version = int(page.get("version", 1)) + 1
+			elif ledger4.has_event("huaiyin.ledger_audit.sloppy") and not ledger4.has_event("huaiyin.ledger_audit.mended"):
+				page.body += "\n旅途记载　因南路回单被草率按全额勾销，他莫名背了六两船钱口舌。"
+				page.version = int(page.get("version", 1)) + 1
 		if id == "place.huaiyin_town" and seen.has("ford_memory"):
 			page.body += "\n旅途记载　车轮声重新进了镇，街口的五只碗都盛上了饭。"
 			page.links.append("ford_memory")

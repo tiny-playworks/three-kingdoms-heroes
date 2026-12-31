@@ -619,6 +619,7 @@ func _run_all() -> void:
 	_test_round29()
 	_test_round59()
 	await _test_round60_p2()
+	await _test_round61()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -1036,4 +1037,211 @@ func _test_round60_p2() -> void:
 	_check(int(lusu_u["mp"]) == 30 and int(fc_sp.actor_mp_after) == 30 - int(sp_sk.mp_cost) and int(fc_sp.actor_mp_gain) == 0, "R60 P2#2 standard spear skill forecast preserves exact mp_cost deduction")
 
 	bt.queue_free()
+	await get_tree().process_frame
+
+func _test_round61() -> void:
+	var herb := preload("res://scripts/world/huaiyin_herb_market.gd")
+	var audit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
+	var ledger := preload("res://scripts/systems/behavior_ledger.gd")
+	var jlog := preload("res://scripts/systems/journey_log.gd")
+	var enc := preload("res://scripts/systems/encyclopedia.gd")
+
+	# 1. Fresh & simulated old save default empty without fabricating R61 state
+	GameState.reset_new_game("沈清河", false)
+	_check(not herb.is_active() and not audit.is_visible_in_journal() and jlog.entries().is_empty(),
+		"R61 fresh save defaults empty for herb market, ledger audit, and journey log")
+	var old_save := GameState.to_save_dict()
+	old_save["world_flags"].erase("behavior_ledger")
+	old_save["world_flags"].erase("huaiyin_herb_market")
+	old_save["world_flags"].erase("huaiyin_ledger_audit")
+	old_save["world_flags"]["reading"] = {"reads": "bad_legacy"}
+	_check(GameState.from_save_dict(JSON.parse_string(JSON.stringify(old_save)))
+		and ledger.all_entries().is_empty() and not herb.is_active() and not audit.is_visible_in_journal(),
+		"R61 old save without new keys reads cleanly as empty")
+
+	# 2. Herb market: reverse-order gather, damp rejection, no-money guard, free self-sort, honest delivery, anti-repeat, anti-omniscience
+	var w0 := GameState.wisdom
+	var b0 := GameState.benevolence
+	var c0 := GameState.courage
+	herb.choose("herb_pick_damp_herb_spot_well")
+	herb.choose("herb_pick_clean_herb_spot_south")
+	herb.choose("herb_pick_clean_herb_spot_east")
+	_check(herb.is_active() and herb.counts().clean == 2 and herb.counts().damp == 1 and jlog.entries().has("herb_weigh"),
+		"R61 reverse-order herb picking populates bundle and non-spoiler journal entry")
+	var rej_lines: Array = herb.choose("herb_weigh_try")
+	_check(not rej_lines.is_empty() and herb.status() == "" and bool(GameState.world_flags["huaiyin_herb_market"]["rejected"])
+		and "暂缓重拣" in String(jlog.entries().herb_weigh.target),
+		"R61 damp herbs rejected with understandable feedback and retry state")
+	GameState.gold = 2
+	herb.choose("herb_sort_pay")
+	_check(GameState.gold == 2 and herb.counts().damp == 1, "R61 herb_sort_pay refuses and deducts 0 when silver < 4")
+	var bad_sort: Array = herb.choose("herb_sort_self_bad")
+	_check(not bad_sort.is_empty() and herb.counts().damp == 1, "R61 wrong self-drying answer retries without soft-lock")
+	herb.choose("herb_sort_self_ok")
+	_check(GameState.gold == 2 and herb.counts().clean == 3 and herb.counts().damp == 0,
+		"R61 0-silver safe self-drying turns damp herbs clean without dead end")
+	var herbs_before := GameState.get_item_count("cloud_valley_herbs")
+	herb.choose("herb_deliver_honest")
+	_check(herb.status() == "honest" and GameState.gold == 38
+		and GameState.get_item_count("cloud_valley_herbs") == herbs_before + 1
+		and GameState.wisdom == w0 and GameState.benevolence == b0 and GameState.courage == c0,
+		"R61 honest 3-herb delivery pays 36 silver + cloud_valley_herbs with zero virtue inflation")
+	herb.choose("herb_deliver_honest")
+	_check(GameState.gold == 38 and GameState.get_item_count("cloud_valley_herbs") == herbs_before + 1,
+		"R61 honest herb delivery cannot pay twice")
+	_check(herb.seed_price() == 4 and herb.can_langu_brew()
+		and ledger.npc_knows("weigher", "huaiyin.herb_weigh.honest")
+		and ledger.npc_knows("seeds", "huaiyin.herb_weigh.honest")
+		and ledger.npc_knows("herbalist", "huaiyin.herb_weigh.honest")
+		and ledger.npc_knows("merchant_chen", "huaiyin.herb_weigh.honest")
+		and not ledger.npc_knows("watch_east", "huaiyin.herb_weigh.honest")
+		and not ledger.npc_knows("forge_master", "huaiyin.herb_weigh.honest")
+		and not ledger.npc_knows("brewer", "huaiyin.herb_weigh.honest"),
+		"R61 honest herb delivery propagates only to market/shop NPCs (anti-omniscience)")
+	GameState.gold = 10
+	herb.choose("herb_langu_brew")
+	_check(GameState.gold == 10 and herb.can_langu_brew(), "R61 Langu brew refuses and deducts 0 when silver < 15")
+	GameState.gold = 20
+	herb.choose("herb_langu_brew")
+	_check(GameState.gold == 5 and not herb.can_langu_brew()
+		and GameState.get_item_count("cloud_valley_herbs") == herbs_before + 2,
+		"R61 Langu 15-silver brew succeeds once and prevents repeat")
+
+	# 3. Herb market negative cheat & atonement without erasing negative ledger record
+	GameState.reset_new_game("沈清河", false)
+	herb.choose("herb_pick_damp_herb_spot_well")
+	herb.choose("herb_pick_damp_herb_spot_south")
+	herb.choose("herb_weigh_try")
+	var g_pre := GameState.gold
+	herb.choose("herb_cheat")
+	_check(herb.status() == "cheated" and GameState.gold == g_pre + 18
+		and ledger.has_event("huaiyin.herb_weigh.cheated") and ledger.has_negative("herb_weigh")
+		and not herb.can_langu_brew() and herb.seed_price() == 6
+		and jlog.entries().herb_weigh.state == "failed",
+		"R61 cheated herbs pay 18, log negative ledger + failed journal, block brew & seed discount")
+	GameState.gold = 10
+	herb.choose("herb_atone")
+	_check(GameState.gold == 10 and herb.status() == "cheated", "R61 atonement refuses and deducts 0 when silver < 18")
+	GameState.gold = 30
+	herb.choose("herb_atone")
+	_check(GameState.gold == 12 and herb.status() == "atoned"
+		and ledger.has_event("huaiyin.herb_weigh.atoned") and ledger.has_event("huaiyin.herb_weigh.cheated")
+		and not herb.can_langu_brew(),
+		"R61 atonement deducts 18 and records mixed entry while preserving original cheated record")
+
+	# 4. Ledger audit: reverse-order testimony, wrong-guess retry, accurate completion, anti-repeat, anti-omniscience
+	GameState.reset_new_game("沈清河", false)
+	audit.choose("audit_ask_porter")
+	_check(audit.has_clue("porter") and not audit.is_visible_in_journal(),
+		"R61 reverse-order porter testimony saved silently without premature journal spoiler")
+	audit.choose("audit_open")
+	_check(audit.is_visible_in_journal() and audit.clue_count() == 1 and jlog.entries().ledger_audit.state == "current",
+		"R61 opening ledger audit recognizes prior testimony cleanly")
+	audit.choose("audit_step1_pins")
+	_check(int(GameState.world_flags["huaiyin_ledger_audit"]["mistakes"]) == 1 and audit.status() == "",
+		"R61 wrong audit guess increments mistakes and permits retry without failing")
+	audit.choose("audit_ask_mill")
+	audit.choose("audit_ask_axle")
+	var g_aud := GameState.gold
+	audit.choose("audit_step1_boat")
+	audit.choose("audit_step2_axle")
+	_check(audit.status() == "verified" and GameState.gold == g_aud + 20
+		and not Dictionary(GameState.world_flags.get("quotes", {})).is_empty()
+		and ledger.npc_knows("writer", "huaiyin.ledger_audit.verified")
+		and ledger.npc_knows("porter", "huaiyin.ledger_audit.verified")
+		and ledger.npc_knows("mill", "huaiyin.ledger_audit.verified")
+		and ledger.npc_knows("axle", "huaiyin.ledger_audit.verified")
+		and not ledger.npc_knows("weigher", "huaiyin.ledger_audit.verified")
+		and not ledger.npc_knows("herbalist", "huaiyin.ledger_audit.verified")
+		and not ledger.npc_knows("watch_east", "huaiyin.ledger_audit.verified"),
+		"R61 accurate ledger audit pays 20, logs quotes, propagates to freight workers only")
+	audit.choose("audit_step2_axle")
+	_check(GameState.gold == g_aud + 20, "R61 ledger audit payout cannot repeat")
+
+	# 5. Ledger audit negative sloppy path & 6-silver mending
+	GameState.reset_new_game("沈清河", false)
+	audit.choose("audit_open")
+	var g_slop := GameState.gold
+	audit.choose("audit_sloppy")
+	_check(audit.status() == "sloppy" and GameState.gold == g_slop
+		and ledger.has_event("huaiyin.ledger_audit.sloppy") and ledger.has_negative("ledger_audit")
+		and jlog.entries().ledger_audit.state == "failed"
+		and "六两" in audit.porter_feedback() and "不敢再托" in audit.mill_feedback(),
+		"R61 sloppy audit pays 0, logs negative ledger + failed journal + porter/mill fallout")
+	GameState.gold = 3
+	audit.choose("audit_mend")
+	_check(GameState.gold == 3 and audit.status() == "sloppy", "R61 audit_mend refuses and deducts 0 when silver < 6")
+	GameState.gold = 10
+	audit.choose("audit_mend")
+	_check(GameState.gold == 4 and audit.status() == "mended"
+		and ledger.has_event("huaiyin.ledger_audit.mended") and ledger.has_event("huaiyin.ledger_audit.sloppy"),
+		"R61 audit_mend deducts 6 and records mixed entry while preserving original sloppy record")
+
+	# 6. Encyclopedia 8-volume audit, base guides, anti-spoiler, Zhou Wen vs Chen Huolang isolation & CodexPanel robustness
+	GameState.reset_new_game("沈清河", false)
+	enc.library.clear()
+	var cat: Dictionary = enc.load_catalog()
+	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 163,
+		"R61 encyclopedia keeps authoritative 8 volumes and 163 verified entries without bloat")
+	var title_known: Dictionary = enc.known(false)
+	var base_guides := ["move", "talk", "find", "map", "menu", "settings", "friends", "quests", "equip", "shortcuts", "pack", "trade", "turn", "target", "states", "rest", "flee", "result", "order", "study", "chart", "jp"]
+	var all_base_ok := true
+	for bk in base_guides:
+		if not title_known.has(bk):
+			all_base_ok = false
+	_check(all_base_ok, "R61 all base operation/combat/martial guides always readable from fresh state")
+	var leak_ok := true
+	for hidden_id in ["person.xu_chu", "person.guojia", "person.xunyu", "person.guanyu", "person.zhaoyun", "person.ganning", "person.lusu", "person.lumeng", "person.bookseller_zhou", "person.merchant_chen"]:
+		if title_known.has(hidden_id):
+			leak_ok = false
+	_check(leak_ok, "R61 unvisited heroes and merchants never leak into encyclopedia")
+	var classify_ok := true
+	for eid in cat.entries:
+		var e: Dictionary = cat.entries[eid]
+		if e.has("item"):
+			var it := DataRegistry.get_item(String(e.item))
+			var want_vol := 6 if String(it.get("slot", "")) in ["weapon", "armor", "accessory"] else 7
+			if int(e.volume) != want_vol:
+				classify_ok = false
+		if eid in ["guandu", "chibi", "ford_memory"] and int(e.volume) != 3:
+			classify_ok = false
+		if eid in ["turn", "target", "states", "rest", "flee", "result", "order"] and int(e.volume) != 4:
+			classify_ok = false
+	_check(classify_ok, "R61 weapons/armor/accessories, combat rules, history, and items stay strictly in their volumes")
+
+	# Strict Zhou Wen vs Chen Huolang isolation + cold save/load round-trip
+	GameState.reset_new_game("沈清河", false)
+	GameState.met("bookseller_zhou")
+	var k_zhou: Dictionary = enc.known(true)
+	_check(k_zhou.has("person.bookseller_zhou") and not k_zhou.has("person.merchant_chen")
+		and not String(k_zhou["person.bookseller_zhou"].get("portrait", "")).ends_with("merchant_chen.webp"),
+		"R61 meeting Zhou Wen unlocks only bookseller_zhou and never borrows Chen identity/portrait")
+	var zhou_snap: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_save_dict()))
+	GameState.reset_new_game("临时", false)
+	GameState.met("merchant_chen")
+	var k_chen: Dictionary = enc.known(true)
+	_check(k_chen.has("person.merchant_chen") and not k_chen.has("person.bookseller_zhou"),
+		"R61 meeting Chen Huolang unlocks only merchant_chen and never leaks bookseller_zhou")
+	GameState.from_save_dict(zhou_snap)
+	var k_zhou_reload: Dictionary = enc.known(true)
+	_check(k_zhou_reload.has("person.bookseller_zhou") and not k_zhou_reload.has("person.merchant_chen"),
+		"R61 save/load preserves strict Zhou Wen vs Chen Huolang isolation")
+
+	# CodexPanel defensive old-save reading normalization + cross-link back-stack
+	GameState.world_flags["reading"] = {"reads": "malformed"}
+	GameState.discover("place.xuchang_bookshop_interior")
+	var codex := preload("res://scripts/ui/codex_panel.gd").new()
+	get_tree().root.add_child(codex)
+	codex.build("lin_qingyun", "person.bookseller_zhou")
+	await get_tree().process_frame
+	_check(codex.current == "person.bookseller_zhou" and typeof(codex.history.reads) == TYPE_DICTIONARY
+		and typeof(codex.history.recent) == TYPE_ARRAY and typeof(codex.history.stars) == TYPE_ARRAY,
+		"R61 CodexPanel normalizes malformed legacy reading dict cleanly")
+	codex._follow_link(2, "place.xuchang_bookshop_interior")
+	_check(codex.current == "place.xuchang_bookshop_interior" and not codex._back_btn.disabled,
+		"R61 CodexPanel cross-volume link navigates and enables back button")
+	codex._go_back()
+	_check(codex.current == "person.bookseller_zhou" and codex._back_btn.disabled,
+		"R61 CodexPanel back button returns cleanly to previous cross-linked article")
+	codex.queue_free()
 	await get_tree().process_frame
