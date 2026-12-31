@@ -365,6 +365,27 @@ func _start_from_title() -> void:
 	await _close_lines()
 	await _check(GameState.gold == 180 and GameState.claimed_rewards.has("cv_starter_kit"), "Title -> Cloud Valley starter kit granted")
 
+func _frame_scroll() -> Vector2:
+	var s = tree.current_scene
+	var p := _world_to_screen(_hit_point_for("scroll_table"))
+	if not Rect2(20,18,1240,688).has_point(p):
+		var approach := Vector2.ZERO
+		for x in range(583, 940, 12):
+			var at := Vector2(x,408)
+			if s._pointer_entity(at).is_empty() and not s._is_blocked(at) and not s._plan_route_to(at).is_empty():
+				approach = at
+				break
+		await _check(approach != Vector2.ZERO,"open terrace beside the armillary")
+		await _click(_world_to_screen(approach))
+		for i in 240:
+			if s.click_target.x < 0:
+				break
+			await _frames(1)
+		await _frames(64)
+		p = _world_to_screen(_hit_point_for("scroll_table"))
+	await _check(Rect2(20,18,1240,688).has_point(p) and s.cursor_at(p) == "treasure","scroll visible beyond pickup range")
+	return p
+
 func _run_main() -> void:
 	await _start_from_title()
 	var s = tree.current_scene
@@ -372,7 +393,7 @@ func _run_main() -> void:
 	await _check(s.markers_overlay._canvas._name_rects.has("nanhua"), "Cloud Valley overhead nameplate visible for Nanhua")
 
 	# 1. Cloud Valley hidden bamboo scroll: hover treasure -> far click -> WASD cancel -> right-click cancel -> auto-path pickup -> dedup
-	var scroll_scr := _world_to_screen(_hit_point_for("scroll_table"))
+	var scroll_scr := await _frame_scroll()
 	await _hover(scroll_scr)
 	await _check(s.cursor_at(scroll_scr) == "treasure", "Far hidden scroll_table shows treasure cursor")
 	await _click(scroll_scr)
@@ -577,6 +598,11 @@ func _run_main() -> void:
 	await _close_lines()
 	await _click_talk_or_use("cartman_alu", "grab_hand")
 	await _choose("wedge")
+	await _close_lines()
+	await _click_talk_or_use("loose_chock","inspect")
+	await _close_lines()
+	await _click_talk_or_use("cart","inspect")
+	await _choose("chock_down")
 	await _close_lines()
 	await _click_talk_or_use("heer", "grab_hand")
 	await _choose("send_home")

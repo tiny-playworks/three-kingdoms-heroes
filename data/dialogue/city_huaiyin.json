@@ -27,7 +27,7 @@
     "letter_carry": {
       "lines": [
         {"speaker": "赶车人 · 禾儿", "text": "好，劳你从案上取了交给娘。你递给娘时，红圈朝着她左手。"},
-        {"speaker": "{player_name}", "text": "从书案取回信，禾儿还缩在树旁，远远向我比了个圈。"}
+        {"speaker": "{player_name}", "text": "从书案取回信，回头一看，禾儿还躲在粮车旁，远远向我比了个圈。"}
       ]
     },
     "letter_own": {

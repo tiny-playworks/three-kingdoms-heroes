@@ -1,9 +1,10 @@
 extends Node
 
 # Lyria 4 background music approved by player on 2026-12-28.
-# Short material sounds are Kenney CC0 recordings, not electronic UI beeps.
+# Kenney CC0 effects plus two locally synthesized ceramic contacts.
 const SFX_DIR := "res://assets/audio/foley/"
 const SFX_KEYS := ["click", "page", "door_open", "door_close", "loot", "item", "blade", "draw", "hit", "hit_alt", "heavy", "step_dirt_1", "step_dirt_2", "step_dirt_3", "step_wood_1", "step_wood_2", "step_wood_3", "step_grass_1", "step_grass_2", "step_grass_3", "hero_voice_1", "hero_voice_2", "hero_voice_3", "heavy_voice_1", "heavy_voice_2", "heavy_voice_3", "bow_release", "arrow_impact", "sword_swish", "spear_thrust", "saber_impact"]
+signal effect_started(key: String, bus: String)
 var _bgm_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _streams: Dictionary = {}
@@ -30,7 +31,33 @@ func _ready() -> void:
 	for key in SFX_KEYS:
 		_load_stream(key, SFX_DIR + key + ".ogg", false)
 
+	_streams.bowl_tap = _bowl_contact(0.105)
+	_streams.bowl_ring = _bowl_contact(0.405)
+
+# One dry stick contact and the inharmonic decay of a ceramic rim.
+# Generated once, outside the gameplay RNG. Replace with recorded Foley when available.
+func _bowl_contact(duration: float) -> AudioStreamWAV:
+	var sound := AudioStreamWAV.new()
+	sound.mix_rate = 24000
+	sound.format = AudioStreamWAV.FORMAT_16_BITS
+	var samples := PackedByteArray()
+	samples.resize(roundi(duration * sound.mix_rate) * 2)
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 62
+	for i in samples.size() / 2:
+		var t := i / float(sound.mix_rate)
+		var click := noise.randf_range(-0.28,0.28) * exp(-t*460.0)
+		var rim := sin(TAU*1031.0*t)*0.34 + sin(TAU*2463.0*t)*0.22 + sin(TAU*3810.0*t)*0.11
+		var env := minf(t*1600.0,1.0)*exp(-6.0*t/duration)
+		samples.encode_s16(i*2,roundi(32767.0*(click + rim*env)))
+	sound.data = samples
+	return sound
+
 func quit_game() -> void:
+	await stop_playback()
+	get_tree().quit()
+
+func stop_playback() -> void:
 	# Let the audio server release the last Ogg playback before the tree exits.
 	_bgm_player.stop()
 	for channel in _sfx_pool:
@@ -38,7 +65,6 @@ func quit_game() -> void:
 	var end := Time.get_ticks_msec()+120
 	while Time.get_ticks_msec() < end:
 		await get_tree().process_frame
-	get_tree().quit()
 
 func _load_stream(key: String, path: String, loop: bool) -> void:
 	if ResourceLoader.exists(path):
@@ -77,7 +103,11 @@ func play_sfx(key: String) -> void:
 	if not _streams.has(key):
 		return
 	var voice: AudioStreamPlayer = null
-	for candidate in _sfx_pool:
+	# Reserve four channels for material cues, strikes and voices. Rapid
+	# footsteps and page turns must not swallow the next door or contact.
+	var ambient := key.begins_with("step_") or key in ["click","page"]
+	for i in (4 if ambient else _sfx_pool.size()):
+		var candidate := _sfx_pool[i]
 		if not candidate.playing:
 			voice = candidate
 			break
@@ -105,6 +135,7 @@ func play_sfx(key: String) -> void:
 	voice.volume_db = gain
 	voice.pitch_scale = randf_range(0.94, 1.06)
 	voice.play()
+	effect_started.emit(key,voice.bus)
 
 # Drive footsteps from real travelled distance, not animation alone.
 # No movement = no sound; after a pause do not carry an old step into a new scene.

@@ -1,5 +1,12 @@
 # 《三国群侠录：乱纪寻英》逐项美术与音视频素材状态表（Asset Tracker）
 
+## R62 · 古渡与槐荫，已接入并抽查本地 WebP，待喵总验收
+
+- 新作透明源图 `assets/art_han25d/props/zhou_supper_board.svg`（184×130）承托原五碗分区图。与碗共用排序，脚影、碰撞和点击归案。三处 `herb_spot_{well,south,east}.svg` 及各自 `_cut.svg` 共六图，半尺寸显示，露土留茬，沿用 R61 采集状态。均为可替换候选，保留导入描述。
+- 复用 `huaiyin_hd/letter_event` 禾儿 SW、阿婆 NE 各三张 240×232（脚点 120,226），按句切换。古渡沿用 seat、support、rein、buckle、lift、chock，校准车板、托辕、缰绳和楔木的相对位置。许褚 SW 行走四张 224×280（112,265）仅核实既有资源。其余方向不补镜像。
+- 复看 R57 芦苇、树冠、棚顶、客房楼梯、缪家碗组和满架候选。芦苇不能区分三处药材，整架固定碗会覆盖翻碗，其他图未解决当前接触问题，留在参考区。未替换合格地表、建筑、在用帧或原声。
+- 本地证据与遗留分列于 [R62](R62_HUAIYIN_PRESENTATION_ADVENTURE.md) 和[缺图表](../MISSING_ART_SPEC.md)。
+
 ## R58 晚间 · 已接入，待玩家视觉验收
 
 - assets/art_han25d/cursors/jade_*.svg 共七张原创透明矢量及 Godot 导入记录。黑褐轮廓、暖白手指、青玉袖口、朱色禁标。160 像素源图按 40 逻辑像素渲染。移动、门和禁用以箭尖 (2,2) 接触，交谈用指尖 (4,4)，远处发现用星芒 (9,9)，拈取或拖拽用手指 (9,9)，察看用镜心 (15,15)。旧 PNG 只留对比。沿用项目实况记录，[同期攻略](https://gl.ali213.net/html/2002/4328.html)与[《博德之门》手册](https://dosdays.co.uk/media/games/baldur/BG_Manual.pdf#page=9)用于辨认动作语义。原版指针尺寸和热点未核，无原版贴图。

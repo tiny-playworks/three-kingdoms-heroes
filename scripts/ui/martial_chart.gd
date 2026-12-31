@@ -99,7 +99,7 @@ func focus_node(id: String) -> void:
 	if focus != branches[id]:
 		focus = branches[id]
 		_layout_route()
-	elif not Rect2(Vector2.ZERO,size).grow_individual(-92,-32,-92,-32).has_point(position_of(id)):
+	elif size.x > 184 and size.y > 64 and not Rect2(Vector2.ZERO,size).grow_individual(-92,-32,-92,-32).has_point(position_of(id)):
 		offset = -Vector2(route[id])*_scale_xy()
 	queue_redraw()
 

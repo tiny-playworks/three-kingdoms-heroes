@@ -102,7 +102,10 @@ func _ready() -> void:
 		if is_instance_valid(it.node):
 			it.node.name_lbl.hide()
 			it.node.bubble_lbl.hide()
-	AudioManager.play_bgm("town_bgm")
+	AudioManager.play_bgm(_scene_music())
+
+func _scene_music() -> String:
+	return "town_bgm"
 
 func _build_scene() -> void:
 	pass
@@ -673,7 +676,7 @@ func _move_player(step: Vector2, forced_dir: String = "") -> void:
 	# Prevent moonwalking in place when fully blocked by a building/obstacle wall!
 	var moved_dist := prev_pos.distance_to(player.position)
 	player.set_moving(moved_dist > 0.25)
-	var surface := "wood" if GameState.current_scene == "zuiyue_tavern" else "dirt"
+	var surface := "wood" if GameState.current_scene in ["zuiyue_tavern", "zuiyue_guestroom"] else "dirt"
 	AudioManager.player_step(moved_dist, move_speed * 0.30, surface)
 
 func _is_blocked(pt: Vector2) -> bool:

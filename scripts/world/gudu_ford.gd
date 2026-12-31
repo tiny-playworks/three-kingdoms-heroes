@@ -17,6 +17,7 @@ const CARTMEN := [
 	["tianqi", "田七", Vector2(848, 340), "_v2"],
 	["alu", "阿禄", Vector2(870, 400), ""]
 ]
+var _loose_chock: Sprite2D
 var _trap: Sprite2D
 var _xu: CharacterActor
 var _cartmen: Array[CharacterActor] = []
@@ -102,12 +103,18 @@ func _build_scene() -> void:
 		_spot("cart","归镇粮车" if pending else "被扣的粮车", CART + Vector2(0, 14))
 		interactables.back().silhouette = _cart
 		interactables.back().aim = CART_FOOT+Vector2(70,-96)
+		if pending:
+			interactables.back().approach = Vector2(1542,850)
 	if GameState.quest_stage >= 3:
 		_spot("ropes", "解开的绳索", Vector2(827,415))
 		if pending:
 			for row in CARTMEN:
 				_cartman(row, true)
 			_worker("heer", "赶车人 · 禾儿", "courier_ashun", Vector2(1770,876), "SW", Color("a45338"))
+			if not GameState.world_flags.has("ford_east") and not GameState.world_flags.get("ford_chock_taken", false):
+				_loose_chock = add_iso_prop("ford_chock", Vector2(1812,790), 0.68)
+				_spot("loose_chock", "箱边的斜木", _loose_chock.position / 2)
+				interactables.back().silhouette = _loose_chock
 			for key in ["ford_west","ford_east"]:
 				if GameState.world_flags.has(key):
 					_stage_pair(GameState.world_flags[key])
@@ -115,8 +122,39 @@ func _build_scene() -> void:
 		for row in CARTMEN:
 			_cartman(row, false)
 		add_npc("tiezhua_xiong", "铁爪熊", "res://assets/art_han25d/chars/tiezhua_xiong/idle_SW.webp", Vector2(676,389)*2, "", "SW", 0.54)
-		if GameState.is_in_battle_squad("xu_chu"):
-			_xu = add_npc("xu_chu", "许褚", "res://assets/art_han25d/chars/xu_chu/idle_SE.webp", Vector2(625,417)*2, "", "SE", 0.51)
+	_sync_companion()
+
+# Formation changes are possible in this scene, including after loading a rescue.
+func _sync_companion() -> void:
+	var f := GameState.world_flags
+	var pending: bool = f.get("ford_rescue_pending", false)
+	var present := GameState.is_in_battle_squad("xu_chu") and (GameState.quest_stage < 3 or pending)
+	if not is_instance_valid(_xu) and present:
+		var foot := Vector2(1426,879) if pending else Vector2(1250,834)
+		_xu = add_npc("xu_chu","许褚","res://assets/art_han25d/chars/xu_chu/idle_SE.webp",foot,"","SE",0.50)
+		if pending:
+			interactables.back().approach = Vector2(1506,899)
+		_xu.name_lbl.hide()
+		_xu.bubble_lbl.hide()
+		_xu.visual.use_grounded_exploration()
+		if f.get("ford_east","") == "lift":
+			_pose("xu_chu","lift",foot)
+	elif not is_instance_valid(_xu) or _xu.visible == present:
+		return
+	_xu.visible = present
+	if is_instance_valid(player):
+		_refresh_footprints()
+		_clear_navigation()
+		_unstick()
+
+func _process(delta: float) -> void:
+	_sync_companion()
+	super._process(delta)
+
+func _unstick() -> void:
+	if _is_blocked(player.position):
+		player.position = _grid.get_point_position(_nearest_cell(player.position))
+		GameState.player_pos = player.position
 
 # Stage a real change of pose at the cart. Interaction, feet and sorting follow
 # the person. The seated driver's contact point is on the load bed.
@@ -135,6 +173,9 @@ func _pose(id: String, pose: String, feet: Vector2, offset := Vector2.ZERO) -> v
 		if pose != "seat":
 			var shade := _add_soft_contact_shadow(piece,make_iso_diamond(feet,34,25))
 			shade.position = feet
+			if id == "xu_chu":
+				shade.reparent(actor)
+				shade.z_index = -1
 			_shadows.append(shade)
 		return
 
@@ -143,12 +184,19 @@ func _stage_pair(choice: String) -> void:
 		_pose("cartman_mancang","seat", Vector2(1514,809), Vector2(0,-81))
 		_pose("cartman_shisheng","support", Vector2(1430,814))
 	else:
-		_pose("cartman_alu","buckle", Vector2(1666,808))
+		_pose("cartman_alu","buckle", Vector2(1668,813))
 		_pose("cartman_tianqi","rein", Vector2(1742,730))
+		# Continue the short rope painted in Tianqi's hands to the cart rail.
+		for width in [3.6, 1.8]:
+			var cord := Line2D.new()
+			cord.points = PackedVector2Array([Vector2(163,-140),Vector2(195,-130),Vector2(225,-137)])
+			cord.width = width
+			cord.antialiased = true
+			cord.default_color = Color("52341e") if width > 2 else Color("c49855")
+			_cart.add_child(cord)
 		if choice == "lift":
-			_xu = add_npc("xu_chu","许褚","",Vector2(1362,861),"","SE",0.50)
-			_xu.name_lbl.hide()
-			_pose("xu_chu","lift",_xu.position)
+			if is_instance_valid(_xu):
+				_pose("xu_chu","lift",_xu.position)
 		else:
 			add_iso_prop("ford_chock",Vector2(96,-36),0.64,PackedVector2Array(),_cart)
 
@@ -177,19 +225,29 @@ func _pair(id: String) -> void:
 	var line := {"speaker":"赶车人 · 石生" if west else "赶车人 · 田七",
 		"text":"满仓偏说自己能走。这脚踝都肿成馒头了，哪能走山路？" if west else "车往坡下滑，阿禄只顾拉缰绳，腾不出手来扣车套。"}
 	if west:
-		line.choices = [{"id":"seat","label":"腾出车板，扶满仓上车"},{"id":"splint","label":"拿断桨和旧布给满仓固定脚踝"}]
+		line.choices = [{"id":"seat","label":"腾出车板，扶满仓上车"},{"id":"splint","label":"拿断桨和旧布给满仓固定脚踝" if GameState.world_flags.has("ford_oar") else "找两片硬木给满仓绑个夹板"}]
 	else:
-		line.choices = [{"id":"rein","label":"拉紧缰绳，让马倒退"},{"id":"wedge","label":"拾根楔木，先垫稳车轮"}]
+		line.choices = [{"id":"rein","label":"拉紧缰绳，让马倒退"},{"id":"wedge","label":"看看车轮下的辙印"}]
 		if GameState.is_in_battle_squad("xu_chu"):
-			line.choices.append({"id":"lift","label":"请许褚撑住车辕"})
+			line.choices.append({"id":"lift","label":"请许褚到辕头搭把手"})
+	line.choices.append({"id":"rescue_leave","label":"先去别处看看"})
 	dialogue.start_dialogue([line])
 
-func _send_cart_home() -> void:
+func _remove_chock() -> void:
+	if is_instance_valid(_loose_chock):
+		_loose_chock.hide()
+		interactables = interactables.filter(func(it): return it.id != "loose_chock")
+
+func _send_cart_home(dispatch: String) -> void:
 	var f := GameState.world_flags
 	if not f.get("ford_rescue_pending",false):
 		return
-	f.ford_counted = f.has("ford_west") and f.has("ford_east")
+	# Both pairs account for four people. Only the roll call with He'er adds the fifth.
+	f.ford_counted = dispatch == "send_home"
 	f.erase("ford_rescue_pending")
+	_remove_chock()
+	for key in ["ford_chock_taken","ford_brace","ford_oar","ford_wheel_seen"]:
+		f.erase(key)
 	if f.ford_counted:
 		Ledger.record({
 			"event_id": "huaiyin.ford_rescue.all_counted",
@@ -199,9 +257,9 @@ func _send_cart_home() -> void:
 			"outcome": "all_counted",
 			"polarity": "positive",
 			"cost": "",
-			"witnesses": ["heer", "cartman_shisheng", "cartman_mancang", "cartman_tianqi", "cartman_alu"],
+			"witnesses": ["heer", "cartman_shisheng", "cartman_mancang", "cartman_tianqi", "cartman_alu"] + (["xu_chu"] if f.ford_east == "lift" and GameState.is_in_battle_squad("xu_chu") else []),
 			"spread": ["gudu_ford", "huaiyin_grain_depot"],
-			"summary": "亲手照看满仓伤脚并稳妥扣紧车套，清点五人后目送粮车发车回镇。",
+			"summary": ("为满仓绑好夹板，" if f.ford_west == "splint" else "扶满仓坐稳，") + ("与许褚合力托辕扣套。" if f.ford_east == "lift" else "用斜木抵轮扣套。") + "五人齐，粮车归镇。",
 			"feedback_ref": "journal:grain"
 		})
 	else:
@@ -212,10 +270,10 @@ func _send_cart_home() -> void:
 			"place": "gudu_ford",
 			"outcome": "delegated",
 			"polarity": "negative",
-			"cost": "未亲手照看伤员与车套便托付禾儿先行离渡",
+			"cost": "托付禾儿收尾，未亲自点齐五人",
 			"witnesses": ["heer"],
 			"spread": ["gudu_ford", "huaiyin_grain_depot"],
-			"summary": "脱险后急于离渡，将清点伤员与套车托付给禾儿自行照料。",
+			"summary": ("已照看满仓。" if f.has("ford_west") else "") + ("已扣好车套。" if f.has("ford_east") else "") + "未点齐五人便离渡，余事托付禾儿。",
 			"feedback_ref": "journal:grain"
 		})
 	_cart.hide()
@@ -249,8 +307,10 @@ func _spot(id: String, title: String, at: Vector2) -> void:
 
 func _on_portal_entered(id: String) -> void:
 	if GameState.world_flags.get("ford_rescue_pending",false):
-		dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":"这就走？我去喊艄公帮忙，五个人和粮车一起回镇。","choices":[
-			{"id":"stay","label":"留下来亲自清点"},{"id":"delegate_"+id,"label":"托付给禾儿，先离开"}]}])
+		var ready := GameState.world_flags.has("ford_west") and GameState.world_flags.has("ford_east")
+		var words := "伤脚和车套都照看好了。你留下来跟我一道点名，还是我点齐了就发车？" if ready else "这就走？我去喊艄公帮忙，五个人和粮车一起回镇。"
+		dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":words,"choices":[
+			{"id":"rescue_leave","label":"留下来亲自清点"},{"id":"delegate_"+id,"label":"托付给禾儿，先离开"}]}])
 		return
 	if id == "town":
 		if GameState.scene_return_stack.is_empty():
@@ -281,6 +341,30 @@ func _trigger_interact(id: String) -> void:
 		if not evidence.is_empty():
 			dialogue.start_dialogue(evidence)
 			return
+	var f := GameState.world_flags
+	if f.get("ford_rescue_pending",false):
+		if id == "loose_chock" and is_instance_valid(_loose_chock) and _loose_chock.visible:
+			f.ford_chock_taken = true
+			_remove_chock()
+			AudioManager.play_sfx("item")
+			GameState.save_story_checkpoint()
+			dialogue.start_dialogue([DialogueBox.player_line("斜木拾在手里，薄边磨出一道弧，沾着黑油。")])
+			return
+		if id == "pier" and not f.has("ford_west") and not f.has("ford_oar"):
+			dialogue.start_dialogue([{"speaker":"旧渡泊船","text":"船头搁着一截断桨，裹着几圈旧布，木头倒还结实。","choices":[
+				{"id":"take_oar","label":"抽出断桨，连布带收好"},{"id":"rescue_leave","label":"留在船上"}]}])
+			return
+		if id == "cart" and not f.has("ford_east") and f.get("ford_chock_taken",false):
+			dialogue.start_dialogue([{"speaker":"粮车","text":"辙印朝坡下越陷越深。轮子还在往下蹭。","choices":[
+				{"id":"chock_up","label":"把斜木塞在轮后，厚边朝坡上"},{"id":"chock_down","label":"把斜木塞在轮前，厚边朝坡下"},{"id":"rescue_leave","label":"再看看坡势"}]}])
+			return
+		if id == "xu_chu" and GameState.is_in_battle_squad("xu_chu") and not f.has("ford_east"):
+			if f.get("ford_brace",false):
+				dialogue.start_dialogue([{"speaker":"许褚","text":"我一托，车就要往下溜。你看田七的手。","choices":[
+					{"id":"brace_now","label":"趁他换手，立刻抬辕"},{"id":"brace_ready","label":"等他收住缰绳，再喊起"},{"id":"rescue_leave","label":"等等，先放下"}]}])
+			else:
+				dialogue.start_dialogue([{"speaker":"许褚","text":"我在辕头等着。你去问问东头那两个，别各使各的力。"}])
+			return
 	if safe and id.begins_with("cartman_"):
 		_pair(id)
 		return
@@ -293,7 +377,7 @@ func _trigger_interact(id: String) -> void:
 		"hut":
 			if not safe and GameState.world_flags.get("bowl_tags","") != "taken":
 				dialogue.start_dialogue([{"speaker":"{player_name}","text":"水漫到棚脚了。五枚领粮木签压在柱下，背面各有一道刻痕。","choices":[
-					{"id":"tags_pick","label":"收好木签，送还槐荫镇"},{"id":"stay","label":"先放在这里"}]}])
+					{"id":"tags_pick","label":"收好木签，送还槐荫镇"},{"id":"rescue_leave","label":"先放在这里"}]}])
 			else:
 				dialogue.start_dialogue([DialogueBox.player_line("只剩一道潮湿的水痕。")])
 		"pier", "ropes":
@@ -301,11 +385,11 @@ func _trigger_interact(id: String) -> void:
 		"heer":
 			if GameState.world_flags.has("ford_west") and GameState.world_flags.has("ford_east"):
 				dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":"石生，满仓，田七，阿禄……还有我。五个人，一个都没落下！","choices":[
-					{"id":"send_home","label":"一路当心，回去吃热饭吧"},{"id":"stay","label":"稍等片刻"}]}])
+					{"id":"send_home","label":"一路当心，回去吃热饭吧"},{"id":"rescue_leave","label":"稍等片刻"}]}])
 			else:
 				dialogue.start_dialogue([{"speaker":"赶车人 · 禾儿","text":GameState.grain_lead()}])
 		"xu_chu":
-			dialogue.start_dialogue([{"speaker":"许褚","text":"车辕我撑着。等禾儿一声招呼，我再慢慢放下。" if safe else "别惊了弓手。你上前跟铁爪熊说话，我盯着车辕。"}])
+			dialogue.start_dialogue([{"speaker":"许褚","text":("车辕我撑着。等禾儿一声招呼，我再慢慢放下。" if f.get("ford_east","") == "lift" else "轮下垫得稳，车不会溜了。") if safe else "别惊了弓手。你上前跟铁爪熊说话，我盯着车辕。"}])
 		"cart", "tiezhua_xiong":
 			if safe:
 				var flags := GameState.world_flags
@@ -317,7 +401,7 @@ func _trigger_interact(id: String) -> void:
 					dialogue.start_dialogue([DialogueBox.player_line("满仓已坐稳，车套也扣牢了。再请禾儿点一遍人。")])
 				return
 			var lines := [{"speaker":"铁爪熊","text":"站住！这五个赶车的要把粮送回槐荫？先交过路钱。不交，连人带车都留下！"}]
-			if _xu:
+			if GameState.is_in_battle_squad("xu_chu"):
 				lines.append({"speaker":"许褚","text":"车底能藏下五个人。我去扳车，你把树上的弓手引开。"})
 			elif GameState.has_hero("xu_chu"):
 				lines.append(DialogueBox.player_line("许褚还在待命。要他上阵，得先退开，在队伍里换人。"))
@@ -351,26 +435,58 @@ func _on_dialogue_choice(id: String) -> void:
 		return
 	var f := GameState.world_flags
 	if f.get("ford_rescue_pending",false):
-		if id == "send_home" and f.has("ford_west") and f.has("ford_east"):
-			_send_cart_home()
-		elif id in ["delegate_town","delegate_road"]:
-			_send_cart_home()
-			_on_portal_entered(id.trim_prefix("delegate_"))
+		if id in ["send_home","delegate_town","delegate_road"]:
+			if id == "send_home" and not (f.has("ford_west") and f.has("ford_east")):
+				return
+			_send_cart_home(id)
+			if id != "send_home":
+				_on_portal_entered(id.trim_prefix("delegate_"))
+		elif id == "take_oar" and not f.has("ford_west") and not f.has("ford_oar"):
+			f.ford_oar = true
+			AudioManager.play_sfx("item")
+			GameState.save_story_checkpoint()
+			dialogue.start_dialogue([DialogueBox.player_line("把断桨劈成两片，旧布撕成宽条，正好能裹住脚踝。")])
+		elif id == "splint" and not f.has("ford_oar"):
+			dialogue.start_dialogue([{"speaker":"赶车人 · 石生","text":"我只剩这身短褂了。北边泊船的地方，倒有根裹布的旧桨。"}])
+		elif id == "lift" and not f.has("ford_east") and GameState.is_in_battle_squad("xu_chu"):
+			f.ford_brace = true
+			GameState.save_story_checkpoint()
+			dialogue.start_dialogue([{"speaker":"赶车人 · 田七","text":"得叫他听着我的动静。劳你到辕头跟他对个号。"}])
+		elif id == "wedge" and not f.has("ford_east"):
+			f.ford_wheel_seen = true
+			GameState.save_story_checkpoint()
+			dialogue.start_dialogue([DialogueBox.player_line("手里这块斜木，倒像车轮下缺的那一角。去车边试试。" if f.has("ford_chock_taken") else "轮边留着一块三角浅印。几道拖痕斜斜划过去，一直延到东边木箱旁。")])
+		elif id == "brace_now" and GameState.is_in_battle_squad("xu_chu"):
+			dialogue.start_dialogue([{"speaker":"许褚","text":"缰绳还松着，马一惊，车就要侧翻！我先放下。"}])
+		elif id == "chock_up":
+			dialogue.start_dialogue([DialogueBox.player_line("轮子一转，斜木就松了。捡回来，拍去泥沙，还能用。")])
 		elif id == "rein":
 			dialogue.start_dialogue([DialogueBox.player_line("马受了惊，再拉就要翻车。得先把轮子稳住。")])
-		elif id in ["seat","splint","lift","wedge"]:
-			if id == "lift" and not GameState.is_in_battle_squad("xu_chu"):
-				return
+		elif id in ["seat","splint","brace_ready","chock_down"]:
+			if id == "brace_ready":
+				if not f.get("ford_brace",false) or not GameState.is_in_battle_squad("xu_chu"):
+					return
+				id = "lift"
+			elif id == "chock_down":
+				if not f.get("ford_chock_taken",false):
+					return
+				id = "wedge"
 			var key := "ford_west" if id in ["seat","splint"] else "ford_east"
 			if f.has(key):
 				return
 			f[key] = id
+			if key == "ford_east":
+				_remove_chock()
+				f.erase("ford_brace")
+				f.erase("ford_chock_taken")
+				f.erase("ford_wheel_seen")
+			else:
+				f.erase("ford_oar")
+			AudioManager.play_sfx("item")
 			_stage_pair(id)
 			pending_interact_id = ""
 			_refresh_footprints()
-			if _is_blocked(player.position):
-				player.position = _grid.get_point_position(_nearest_cell(player.position))
-				GameState.player_pos = player.position
+			_unstick()
 			for person in (["shisheng","mancang"] if key=="ford_west" else ["tianqi","alu"]):
 				GameState.met("cartman_"+person)
 			var lines := {"seat":"石生挪开两袋粟，扶着满仓在车头坐稳。","splint":"绑好断桨，石生把满仓背上了车。","lift":"许褚双手托住车辕，阿禄趁势把车套扣紧。","wedge":"楔木咬住了车轮。阿禄扣好车套，田七拉住缰绳。"}

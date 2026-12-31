@@ -21,7 +21,7 @@ static func journal() -> String:
 	if s.has("delivered"):
 		return "禾儿把「归」字亲手交给了娘。她也回了一个字。" if s.route == "own" else "替禾儿送了信。阿婆在纸背上给他回了一个字。"
 	if s.has("route"):
-		return "陪禾儿去见他娘，听他亲口念信。" if s.route == "own" else "禾儿托我把红线系的信送给他娘。她在车棚东边石栏尽头的屋檐下。"
+		return "禾儿已到车棚东边石栏尽头。去和他娘搭句话，陪他念信。" if s.route == "own" else "禾儿托我把红线系的信送给他娘。她在车棚东边石栏尽头的屋檐下。"
 	if s.has("folded"):
 		return "信已系好，回车棚下的粮车旁问禾儿打算怎么送。"
 	if not s.has("asked"):
@@ -83,10 +83,10 @@ static func talk(id: String) -> Array:
 			var lines := DataRegistry.huaiyin_lines("street_heer_home")
 			var line: Dictionary = lines[0]
 			if done:
-				line.text = "我还没念完，她就说听见了。一个字都不让我念完！" if own else "你把信递过去时，我在树旁直攥拳。她翻过纸来喊我磨墨，我才敢探头。"
+				line.text = "我还没念完，她就说听见了。一个字都不让我念完！" if own else "你把信递过去时，我在车旁直攥拳。她翻过纸来喊我磨墨，我才敢探头。"
 				line.choices[0] = {"id": "reply", "label": "娘的回信呢？", "ask": "那个字，舍得收起来么？", "reply": "折进车把的皮套里了。下回走到渡口，伸手就能摸着。"}
 			elif s.has("route"):
-				line.text = "你陪我过去。我自己念，念慢些。" if own else "替我交给娘吧。你先别告诉她是谁写的，看她认不认得。"
+				line.text = "娘就在跟前。你先开口，我自己念，念慢些。" if own else "替我交给娘吧。你先别告诉她是谁写的，看她认不认得。"
 			elif s.has("folded"):
 				line.text = "我娘就站在那儿。可走到跟前，我就只会喊一声娘。"
 				line.choices.back().label = "先让你想想，晚些再来"
