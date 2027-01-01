@@ -2,7 +2,7 @@
 
 浮生实验室的原创汉末历史幻想战棋 RPG（Godot 4.8 + GDScript，纯 2D 固定斜视）。以 2002 年《三国群侠传》的自由漫游、历史名将结缘、智仁勇抉择、技能装配与时序战棋为核心参照，约六七成怀旧体验、三四成原创拓展。不使用原作台词、剧本、美术、音乐或整套数据。
 
-> **R61 已双审合入 main（PR #29，`d3bc952`）。R62 槐荫候选待双审与玩家实机验收。** [古渡救援、家书与五碗试玩路线](docs/R62_HUAIYIN_PRESENTATION_ADVENTURE.md) · [阶段交付](docs/STAGE_DELIVERY_SUMMARY.md)。
+> **R62 已合入 main（PR #30，`14162de`）。R63 候选待双审和玩家实机验收。** [东巷开箱、回头船与寻英志试玩路线](docs/R63_HUAIYIN_LIVING_WORLD.md) · [阶段交付](docs/STAGE_DELIVERY_SUMMARY.md)。
 
 ## 当前可玩
 

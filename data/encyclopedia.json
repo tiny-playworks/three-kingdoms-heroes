@@ -9,6 +9,39 @@
     "装备武器",
     "物品与典籍"
   ],
+  "keywords": {
+    "equip": "换装 换武器 穿装备 更换装备 装配技能",
+    "turn": "怎么战斗 战斗入门 走位 移动",
+    "target": "怎么战斗 攻击 打人 放技能",
+    "friends": "招募 入队 编队 替补 上阵",
+    "menu": "保存 读档 存档 读取 进度",
+    "study": "升级 学技能 经验值",
+    "rest": "回血 回蓝 吃药",
+    "trade": "交易 经商 跑商 货价",
+    "quests": "任务日志 纪事 行为账 追踪",
+    "person.bookseller_zhou": "百工 书商 书店 掌柜",
+    "person.merchant_chen": "百工 药铺 药店 掌柜 行商",
+    "person.rope": "百工 结绳人 捆货",
+    "person.ferryman": "百工 船家 船户 渡船",
+    "person.porter": "百工 脚夫 行商",
+    "person.drug_porter": "百工 药行 脚夫",
+    "person.seeds": "百工 卖种 药种",
+    "person.apprentice": "百工 采药 验货",
+    "person.herbalist": "百工 药铺 拣药",
+    "person.weigher": "百工 药秤 收药",
+    "person.writer": "百工 代笔 书信",
+    "person.axle": "百工 修车 车匠",
+    "person.loom": "百工 织户 织布",
+    "person.potter": "百工 制陶 陶匠",
+    "person.potter_daughter": "百工 制陶 陶匠",
+    "person.forge_master": "百工 铁匠 打铁",
+    "person.forge_helper": "百工 磨刀",
+    "person.smith": "百工 铁铺 伙计",
+    "person.wash": "百工 洗衣 浣衣",
+    "person.brewer": "百工 酿酒",
+    "person.tea_runner": "百工 跑堂",
+    "person.liu_erniang": "百工 酒肆 掌柜 住宿"
+  },
   "entries": {
     "move": {
       "volume": 0,
@@ -463,6 +496,8 @@
       "body": "捆货的绳子要经得住雨，也得让卸货人解得开。阿榆打结特意留一头短些。",
       "links": [
         "place.huaiyin_town",
+        "person.porter",
+        "person.ferryman",
         "talk"
       ],
       "discovery": "person.rope"
@@ -547,6 +582,7 @@
         "person.writer",
         "person.mill",
         "person.ferryman",
+        "person.rope",
         "trade"
       ],
       "discovery": "person.porter"
@@ -567,6 +603,9 @@
       "body": "渡口老船户。河水有涨落，船家靠水吃饭，也要看岸上的人敢不敢走。",
       "links": [
         "place.huaiyin_town",
+        "person.rope",
+        "person.porter",
+        "trade",
         "talk"
       ],
       "discovery": "person.ferryman"

@@ -29,6 +29,7 @@ const ACTOR_NAMES := {
 	"axle": "阎五",
 	"basket": "阿绫",
 	"loom": "桑娘",
+	"rope": "阿榆",
 	"writer": "赵翁",
 	"seeds": "荆嫂",
 	"apprentice": "陶青",

@@ -1,5 +1,11 @@
 # 验收方式与历史验证记录
 
+## R63 · 槐荫东巷与寻英志
+
+[标题入口](../tests/e2e_r63_cargo.tscn) · [输入驱动](../tests/run_e2e_r63_cargo.gd) · [实测结果](R63_HUAIYIN_LIVING_WORLD.md)。每批建新目录 `.godot/r63/<批次>/r63-verify`，用绝对路径仅在测试进程设 APPDATA、LOCALAPPDATA、HOME、USERPROFILE、TEMP、TMP。目录外、非 Dummy、非图形或阶段参数不符时拒跑。不同进程不要同时占同一缓存和存档目录。
+
+Windows 4.8 console 隐藏运行（Start-Process -WindowStyle Hidden -Wait -PassThru），在项目根目录传 `--audio-driver Dummy --position -6600,0 --resolution 1280x720 --fixed-fps 60 --disable-vsync --max-fps 360 --quit-after 52000 res://tests/e2e_r63_cargo.tscn -- --r63-verify --start`。后续独立进程将末参数依次换为 `--air`、`--air-cold`、`--ship`、`--ship-cold`。两条路线读同一手动档，冷读用各自刚产生的自动档。核对退出 0、对应 R63 PASS、stderr 和引擎日志，不能只看检查数或退出码。全库另在隔离目录用 `--headless --audio-driver Dummy res://tests/unit_suite.tscn`。
+
 ## R62 · Windows Godot 4.8 静音图形路线
 
 [入口](../tests/e2e_r62_adventure.tscn) · [输入驱动](../tests/run_e2e_r62_adventure.gd) · [结果和边界](R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。每批新建项目内 `.godot/r62/<批次>/r62-verify`，仅在测试进程将 APPDATA、LOCALAPPDATA、HOME、USERPROFILE、TEMP、TMP 指向该绝对路径。驱动额外核对前三项、目录前后缀、Dummy、渲染器与参数，偏好和存档分组。勿用玩家目录。

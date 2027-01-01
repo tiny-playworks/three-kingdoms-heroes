@@ -1104,6 +1104,9 @@ func _test_round61() -> void:
 	herb.choose("herb_pick_clean_herb_spot_east")
 	_check(herb.is_active() and herb.counts().clean == 2 and herb.counts().damp == 1 and jlog.entries().has("herb_weigh"),
 		"R61 reverse-order herb picking populates bundle and non-spoiler journal entry")
+	var reverse_journal := str(jlog.entries().herb_weigh)
+	_check("罗婆婆" not in reverse_journal and "陶青" not in reverse_journal and "36 两" not in reverse_journal,
+		"R63 reverse harvest cannot reveal an unmet buyer, helper or price")
 	var rej_lines: Array = herb.choose("herb_weigh_try")
 	_check(not rej_lines.is_empty() and herb.status() == "" and bool(GameState.world_flags["huaiyin_herb_market"]["rejected"])
 		and "暂缓重拣" in String(jlog.entries().herb_weigh.target),
@@ -1221,6 +1224,8 @@ func _test_round61() -> void:
 	audit.choose("audit_open")
 	_check(audit.is_visible_in_journal() and audit.clue_count() == 1 and jlog.entries().ledger_audit.state == "current",
 		"R61 opening ledger audit recognizes prior testimony cleanly")
+	_check("停渡" in audit.journal().target and "四两" not in audit.journal().target and "四城" not in audit.journal().reward,
+		"R63 audit shows only testimony heard and no future payout details")
 	audit.choose("audit_step1_pins")
 	_check(int(GameState.world_flags["huaiyin_ledger_audit"]["mistakes"]) == 1 and audit.status() == "",
 		"R61 wrong audit guess increments mistakes and permits retry without failing")
@@ -1279,6 +1284,25 @@ func _test_round61() -> void:
 	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 163,
 		"R61 encyclopedia keeps authoritative 8 volumes and 163 verified entries without bloat")
 	var title_known: Dictionary = enc.known(false)
+	var counts := [0,0,0,0,0,0,0,0]
+	var links_ok := true
+	for id in cat.entries:
+		var page: Dictionary = cat.entries[id]
+		counts[int(page.volume)] += 1
+		var targets := {}
+		for target in page.links:
+			links_ok = links_ok and target != id and cat.entries.has(target) and not targets.has(target)
+			targets[target] = true
+		if id.begins_with("person."):
+			links_ok = links_ok and page.discovery == id and page.volume == 1
+	_check(counts == [12,47,15,3,10,3,41,32] and title_known.size() == 22, "R63 all 163 pages by volume and exactly 22 public guides")
+	_check(links_ok and cat.keywords.keys().all(func(id): return cat.entries.has(id)), "R63 stable person discovery, keyword keys and unique cross-references")
+	_check(enc.search(title_known, "换装").front() == "equip" and enc.search(title_known, "怎么战斗") == ["turn","target"], "R63 guide synonyms rank before incidental mentions")
+	_check(enc.search(title_known, " 武学　jp ").has("jp") and enc.search(title_known,"百工").is_empty(), "R63 multi-term case and full-width spaces, no hidden occupations")
+	_check(enc.search(title_known, "装备武器").is_empty() and enc.search(title_known, "陈寿").is_empty(), "R63 locked volume and historical source reveal no results")
+	GameState.met("xu_chu")
+	_check(enc.search(enc.known(true), "陈寿 卷18") == ["person.xu_chu"], "R63 visible source searchable only after meeting")
+	GameState.reset_new_game("沈清河", false)
 	var base_guides := ["move", "talk", "find", "map", "menu", "settings", "friends", "quests", "equip", "shortcuts", "pack", "trade", "turn", "target", "states", "rest", "flee", "result", "order", "study", "chart", "jp"]
 	var all_base_ok := true
 	for bk in base_guides:
@@ -1311,10 +1335,12 @@ func _test_round61() -> void:
 	_check(k_zhou.has("person.bookseller_zhou") and not k_zhou.has("person.merchant_chen")
 		and not String(k_zhou["person.bookseller_zhou"].get("portrait", "")).ends_with("merchant_chen.webp"),
 		"R61 meeting Zhou Wen unlocks only bookseller_zhou and never borrows Chen identity/portrait")
+	_check(enc.search(k_zhou,"书商 掌柜") == ["person.bookseller_zhou"] and enc.search(k_zhou,"药铺 掌柜").is_empty(), "R63 isolated bookseller by profession")
 	var zhou_snap: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_save_dict()))
 	GameState.reset_new_game("临时", false)
 	GameState.met("merchant_chen")
 	var k_chen: Dictionary = enc.known(true)
+	_check(enc.search(k_chen,"百工 药店") == ["person.merchant_chen"] and enc.search(k_chen,"书商").is_empty(), "R63 isolated merchant by profession")
 	_check(k_chen.has("person.merchant_chen") and not k_chen.has("person.bookseller_zhou"),
 		"R61 meeting Chen Huolang unlocks only merchant_chen and never leaks bookseller_zhou")
 	GameState.from_save_dict(zhou_snap)

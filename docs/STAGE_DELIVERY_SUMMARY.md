@@ -1,6 +1,6 @@
 # 《三国群侠录：乱纪寻英》阶段交付说明
 
-> **R61 已双审合入 main（PR #29，`d3bc952`）。R62 槐荫候选待双审和喵总亲测。** [R62 路线与证据](R62_HUAIYIN_PRESENTATION_ADVENTURE.md) · [R61 交付](R61_HUAIYIN_LIFE_KNOWLEDGE.md) · [行为账合同](BEHAVIOR_LEDGER_CONTRACT.md) · [百科规格](ENCYCLOPEDIA_DESIGN.md) · [验收方式](TEST_STRATEGY.md) · [R59 五轮复审](ORIGINAL_FIDELITY_PROGRESS.md#r59-全维复审)（保留 45/20/15，下一次 R64）。**未获玩家认可，暂不扩城。**
+> **R62 已合入 main（PR #30，`14162de`）。R63 槐荫候选待双审和喵总亲测。** [R63 东巷](R63_HUAIYIN_LIVING_WORLD.md) · [R62 路线与证据](R62_HUAIYIN_PRESENTATION_ADVENTURE.md) · [R61 交付](R61_HUAIYIN_LIFE_KNOWLEDGE.md) · [行为账合同](BEHAVIOR_LEDGER_CONTRACT.md) · [百科规格](ENCYCLOPEDIA_DESIGN.md) · [验收方式](TEST_STRATEGY.md) · [R59 五轮复审](ORIGINAL_FIDELITY_PROGRESS.md#r59-全维复审)（保留 45/20/15，下一次 R64）。**未获玩家认可，暂不扩城。**
 
 ## 一、当前已实装范围
 
@@ -18,9 +18,9 @@
 
 ## 二、最近阶段真实交付记录
 
-**R62 候选**　从古渡到槐荫，随行托辕、待命或未招时找物抵轮，回镇亲交或代送家书，周伯案上空碗变热饭。三处采后留茬，修地图叠字、武学右键和切场声音。Windows Godot 4.8 隔离图形已跑三条路线、两次冷读档及选定历史回归，三档画面抽查。R61 单测原 317/3 复现，按既有 SW 与音乐验收规范重验 336/0。未实听，未读玩家旧档。完整证据见[R62](R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。
+**R63 候选**　古渡复命后在东巷试绳，阿榆的手艺、庄七的旧账和申叔的船期影响现场买卖。八卷寻英志按已知职业、出处及经历检索。复核东坡采药与酒肆外粮棚遮挡。Windows 4.8 隔离验证和缺口见[R63](R63_HUAIYIN_LIVING_WORLD.md)。其它城市可作美术和文案储备，本轮没有新增可进城镇。
 
-**历史**　[R61](R61_HUAIYIN_LIFE_KNOWLEDGE.md) 街坊生活与寻英志 · [R60](R60_HUAIYIN_COMBAT_GROWTH.md) 战斗成长 · [R59](R59_HUAIYIN_PLAYABILITY.md) 交互与行为账 · [R58](R58_TALES_DELIVERY.md) 陶院和古渡。以下旧版结果只作历史对照。
+**历史**　[R62](R62_HUAIYIN_PRESENTATION_ADVENTURE.md) 古渡救援与家书 · [R61](R61_HUAIYIN_LIFE_KNOWLEDGE.md) 街坊生活与寻英志 · [R60](R60_HUAIYIN_COMBAT_GROWTH.md) 战斗成长 · [R59](R59_HUAIYIN_PLAYABILITY.md) 交互与行为账 · [R58](R58_TALES_DELIVERY.md) 陶院和古渡。以下旧版结果只作历史对照。
 
 | 轮次 | 结果 | 验证范围 |
 |---|---|---|

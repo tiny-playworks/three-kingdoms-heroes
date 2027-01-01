@@ -12,7 +12,7 @@ var article: VBoxContainer
 var _dir_scroll: ScrollContainer
 var _art_scroll: ScrollContainer
 var _back_btn: Button
-var _back_stack: Array[String] = []
+var _back_stack: Array[Dictionary] = []
 var search: LineEdit
 var page_num: Label
 var recent := false
@@ -37,7 +37,7 @@ func build(person: String, topic: String) -> void:
 	var head := frame("乱纪寻英志",Rect2(44,34,1192,652))
 	search = LineEdit.new()
 	search.custom_minimum_size = Vector2(269,36)
-	search.placeholder_text = "在已知条目中查找"
+	search.placeholder_text = "查已知篇目 · 空格分词"
 	search.add_theme_font_size_override("font_size",18)
 	search.add_theme_color_override("font_color",Color("372a1b"))
 	search.add_theme_color_override("font_placeholder_color",Color("735839"))
@@ -106,23 +106,19 @@ func _list(target := "") -> void:
 	listed_query = search.text
 	for i in volumes.size():
 		var b := volumes[i]
-		if i == volume and not (recent or starred or not search.text.is_empty()):
+		if i == volume and not (recent or starred or not search.text.strip_edges().is_empty()):
 			UITheme.style_crimson_button(b)
 		else:
 			for state in ["normal","hover","pressed"]:
 				b.remove_theme_stylebox_override(state)
 	results.clear()
 	var query := search.text.strip_edges()
-	var order: Array = index.keys() if query != "" else (history.recent if recent else (history.stars if starred else index.keys()))
+	var order: Array = Library.search(index, query) if query != "" else (history.recent if recent else (history.stars if starred else index.keys()))
 	for id in order:
 		if not index.has(id):
 			continue
 		var entry: Dictionary = index[id]
-		if query != "":
-			var words: String = entry.title+" "+entry.body+" "+entry.get("history","")
-			if words.findn(query) < 0:
-				continue
-		elif not recent and not starred and entry.volume != volume:
+		if query == "" and not recent and not starred and entry.volume != volume:
 			continue
 		results.append(id)
 	_select(target if target in results else ("" if results.is_empty() else results[0]))
@@ -136,23 +132,30 @@ func _star() -> void:
 		history.stars.erase(current)
 	else:
 		history.stars.append(current)
-	if starred:
+	if starred and search.text.strip_edges().is_empty():
 		_list(current)
 	else:
 		_select(current)
 
 func _follow_link(destination: int, other: String) -> void:
 	if not current.is_empty() and current != other:
-		_back_stack.append(current)
+		_back_stack.append({"id":current, "volume":volume, "recent":recent, "starred":starred,
+			"query":search.text, "scroll":_art_scroll.scroll_vertical, "directory":_dir_scroll.scroll_vertical})
 		if _back_stack.size() > 24:
 			_back_stack.pop_front()
 	_volume(destination, other)
 
 func _go_back() -> void:
 	while not _back_stack.is_empty():
-		var prev := String(_back_stack.pop_back())
-		if index.has(prev):
-			_volume(int(index[prev].volume), prev)
+		var prev: Dictionary = _back_stack.pop_back()
+		if index.has(prev.id):
+			volume = prev.volume
+			recent = prev.recent
+			starred = prev.starred
+			search.text = prev.query
+			_list(prev.id)
+			_art_scroll.set_deferred("scroll_vertical", prev.scroll)
+			_dir_scroll.set_deferred("scroll_vertical", prev.directory)
 			return
 	if is_instance_valid(_back_btn):
 		_back_btn.disabled = true
