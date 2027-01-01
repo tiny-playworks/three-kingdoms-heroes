@@ -1,5 +1,6 @@
 extends "res://scripts/world/xuchang_scene.gd"
 
+const Rations := preload("res://scripts/world/xuchang_rations.gd")
 const Origins := preload("res://scripts/world/hero_origins.gd")
 const Paving := preload("res://scripts/world/xuchang_paving.gd")
 const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
@@ -10,6 +11,7 @@ const ForgeQueue := preload("res://scripts/world/xuchang_forge_queue.gd")
 # Preserves all existing Guo Jia / Xun Yu recruitment quests, West Granary Yard, Wenyuan Bookshop,
 # XuchangLamp civilian investigation, Sima Yi lead, and #25 contracts untouched.
 
+const CLERK_APPROACH := Vector2(-42, 60)
 const EAST_LANTERN_UV := Vector2(1230, 695)
 
 var _npc_guojia: CharacterActor
@@ -25,6 +27,7 @@ var _npc_cheng: CharacterActor
 var _npc_aman: CharacterActor
 var _npc_hauler: CharacterActor
 
+var _tea_goods := {}
 var _relief_cart_1: Sprite2D
 var _relief_cart_2: Sprite2D
 var _charcoal_cart_art: Sprite2D
@@ -64,7 +67,7 @@ func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int
 		occlusion.register_building(facade)
 	return facade
 
-const TALL_XUCHANG_PROPS := ["xuchang_charcoal_cart", "grain_cart"]
+const TALL_XUCHANG_PROPS := ["xuchang_charcoal_cart", "grain_cart", "stone_railing"]
 
 func _prop(key: String, u: int, v: int, scale_v: float, a: int, b: int) -> Sprite2D:
 	var at := _p(u, v)
@@ -152,8 +155,12 @@ func _build_landmarks_and_props() -> void:
 
 	# Stone Railings framing Yamen outer terrace and South Gate inspection passage
 	# (Right South Gate rail offset clear of stone_lantern@(1145,1820) so posts never clip.)
-	_prop("stone_railing", 760, 175, 0.60, 62, 20)
-	_prop("stone_railing", 980, 175, 0.60, 62, 20)
+	# The railing sprite is anchored at the far post, not the middle.
+	# Keep the full length behind Cheng and align collision with its base.
+	for u in [690, 934]:
+		var post := _p(u, 65)
+		var rail := add_iso_prop("stone_railing", post, 0.60, make_iso_diamond(post - Vector2(62, 38), 75, 14))
+		occlusion.register_tall_prop(rail)
 	_prop("stone_railing", 720, 1845, 0.58, 58, 20)
 	_prop("stone_railing", 1375, 1845, 0.58, 58, 20)
 
@@ -240,11 +247,13 @@ func _build_npcs() -> void:
 	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/cui_steward/idle_SE.webp", _p(720, 610), "", "SE", 0.46)
 	_npc_clerk = add_npc("xuchang_clerk", "司仓吏王奎", "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp", _p(560, 345), "", "SW", 0.46)
 	_npc_refugee = add_npc("xuchang_refugee", "许昌灾民阿婶", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", _p(740, 1170), "", "SE", 0.46)
-	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SW.webp", _p(1165, 540), "", "SW", 0.46)
+	_npc_guard = _resident_actor("xuchang_courier", "许昌驿使", "courier_ashun", _p(1165, 540), "SE", Color.WHITE, 1.02)
+	interactables.back().approach = _npc_guard.position + Vector2(-62, 35)
 
 	# --- R65 Xuchang Imperial-Order & Forge-Queue Residents (independent person IDs, no same-screen duplicate base) ---
 	_npc_gate_guard = _resident_actor("xuchang_gate_guard", "南门军吏", "xuchang_gate_guard", _p(860, 1745), "SE", Color.WHITE, 1.04)
 	_npc_cheng = _resident_actor("xuchang_clerk_cheng", "书吏 · 程简", "xuchang_clerk_cheng", _p(620, 195), "SE", Color.WHITE, 0.98)
+	interactables.back().approach = _npc_cheng.position + CLERK_APPROACH
 	_npc_aman = _resident_actor("xuchang_farmer_aman", "屯田户 · 阿满", "xuchang_farmer_aman", _p(765, 1365), "NE", Color.WHITE, 0.94)
 	_npc_hauler = _resident_actor("xuchang_charcoal_hauler", "炭脚 · 赵三", "xuchang_charcoal_hauler", _p(1755, 1320), "SW", Color.WHITE, 0.98)
 
@@ -335,6 +344,9 @@ func _refresh_xuchang_visuals() -> void:
 	var recruited := GameState.has_hero("guojia")
 	var xy_resolved := bool(GameState.world_flags.get("xunyu_tuntian_resolved", false))
 	var xy_recruited := GameState.has_hero("xunyu")
+	for book in Rations.BOOKS:
+		if Rations.delivered(book) and not _tea_goods.has(book):
+			_place_tea_goods(book)
 	if _relief_cart_1: _relief_cart_1.visible = resolved or xy_resolved
 	if _relief_cart_2: _relief_cart_2.visible = resolved
 	if _npc_clerk: _npc_clerk.visible = not resolved
@@ -424,9 +436,23 @@ func _trigger_interact(id: String) -> void:
 		"xuchang_gate_guard":
 			if not GameState.is_in_battle_squad("xu_chu"):
 				_play_resident_action(_npc_gate_guard, "passcheck_SE", "SE", Vector2(80,245), [0.25, 0.25, 0.45, 0.30])
-			dialogue.start_dialogue(ForgeQueue.talk_gate_guard())
+			var lines := ForgeQueue.talk_gate_guard()
+			lines[0].choices = [
+				{"id": "walk_clerk", "label": "问路 · 沿街走到程简的配给案前"},
+				{"id": "walk_bookshop", "label": "问路 · 走到文渊书肆门前"},
+				{"id": "walk_armory", "label": "问路 · 走到百工甲兵铺门前"},
+				{"id": "xc_leave", "label": "我自己逛逛"}]
+			dialogue.start_dialogue(lines)
 		"xuchang_clerk_cheng":
-			dialogue.start_dialogue(ForgeQueue.talk_cheng())
+			var lines := ForgeQueue.talk_cheng()
+			lines[0].choices.push_front({"id": "check_register", "label": "请程简翻查口粮与籽种配给册"})
+			dialogue.start_dialogue(lines)
+		"tea_relief", "tea_seed":
+			var book := id.trim_prefix("tea_")
+			var action := "卸袋，留在茶亭分领" if Rations.loaded(book) else "装车，方便推到巷口"
+			dialogue.start_dialogue([{"speaker": "{player_name}", "title": "茶亭 · " + Rations.BOOKS[book].name,
+				"text": Rations.note(book) + " 这是乡亲们的份额。",
+				"choices": [{"id": "load_" + book, "label": action}, {"id": "xc_leave", "label": "先不动它"}]}])
 		"xuchang_farmer_aman":
 			if ForgeQueue.outcome() in ["charcoal_paid", "reordered", "tools_first"]:
 				_play_resident_action(_npc_aman, "plowcheck_NE", "NE", Vector2(80,226), [0.30, 0.25, 0.30, 0.35])
@@ -438,6 +464,85 @@ func _trigger_interact(id: String) -> void:
 		"charcoal_cart":
 			dialogue.start_dialogue(ForgeQueue.inspect_charcoal_cart())
 	_refresh_xuchang_visuals()
+
+# Keep both loading bays clear of the speaker and her approach ring. The
+# physical stock, contact shadow and E/mouse target only exist after receipt.
+func _place_tea_goods(book: String) -> void:
+	var at := _npc_refugee.position + (Vector2(155, -25) if book == "relief" else Vector2(-53, 151))
+	var foot := make_iso_diamond(at - Vector2(0, 10), 35, 28)
+	obstacle_polygons.append(foot)
+	var sacks := add_iso_prop("grain_sacks", at, 0.43)
+	var cart := add_iso_prop("grain_cart", at, 0.48, PackedVector2Array(), null, Vector2(-34, 0))
+	occlusion.register_tall_prop(cart)
+	add_spot_interactable("tea_" + book, at, 58.0)
+	var spot: Dictionary = interactables.back()
+	spot.hint = Rations.BOOKS[book].name + " · 装卸"
+	_tea_goods[book] = {
+		"cart": cart, "sacks": sacks, "spot": spot,
+		"cart_shadow": _add_soft_contact_shadow(cart, foot),
+		"sacks_shadow": _add_soft_contact_shadow(sacks, foot)
+	}
+	_show_load(book)
+
+func _show_load(book: String) -> void:
+	var bay: Dictionary = _tea_goods[book]
+	bay.cart.visible = Rations.loaded(book)
+	bay.sacks.visible = not bay.cart.visible
+	bay.cart_shadow.visible = bay.cart.visible
+	bay.sacks_shadow.visible = bay.sacks.visible
+	bay.spot.silhouette = bay.cart if bay.cart.visible else bay.sacks
+
+func _check_register() -> void:
+	_play_resident_action(_npc_cheng, "ledger_SE", "SE", Vector2(80,226), [0.30, 0.25, 0.30, 0.40])
+	dialogue.start_dialogue([{"speaker": _npc_cheng.display_name, "title": "屯田司 · 常例配给册", "portrait": ForgeQueue.P_CHENG,
+		"text": Rations.register_line("relief") + "\n" + Rations.register_line("seed"),
+		"choices": Rations.register_choices()}])
+
+func _transfer(book: String, handover: bool) -> void:
+	if not Rations.record(book, handover):
+		return
+	_refresh_xuchang_visuals()
+	GameState.save_story_checkpoint()
+	var goods: String = Rations.BOOKS[book].name
+	if handover:
+		var call := "领口粮的，照户号来！米车停在石灯旁，腿脚不便的先来。" if book == "relief" else "领籽种的，到阿满身边来！一户一包，留到下种，可别倒进米锅里。"
+		dialogue.start_dialogue([{"speaker": "许昌灾民阿婶", "title": "茶亭 · " + goods, "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp",
+			"text": call + " 回单捎给官署了。劳你搭把手，点旁边这批货就能装车、卸袋。"}])
+	else:
+		hud.show_toast("%s凭单已签。请送到茶亭，交给阿婶叫号。" % goods)
+
+func _direct_walk(destination: Vector2) -> void:
+	_clear_navigation()
+	var path := _plan_route_to(destination)
+	if path.is_empty():
+		hud.show_toast("前路不通，换个落脚处再走。")
+		return
+	_route = path
+	_next_corner()
+
+func _quote_load(city: String) -> void:
+	var lines := PackedStringArray()
+	var here := 0
+	var there := 0
+	for item in TradeSystem.GOODS:
+		var count := GameState.get_item_count(item)
+		if count <= 0:
+			continue
+		var local_price := TradeSystem.get_sell_price(GameState, "xuchang", item)
+		var away_price := TradeSystem.get_sell_price(GameState, city, item)
+		here += count * local_price
+		there += count * away_price
+		lines.append("%s ×%d" % [TradeSystem.GOODS[item].name, count])
+	var dest: String = TradeSystem.CITY_NAMES[city]
+	var text := ""
+	if lines.is_empty():
+		var price := TradeSystem.get_buy_price("xuchang")
+		var sale := TradeSystem.get_sell_price(GameState, city, TradeSystem.get_city_export_id("xuchang"))
+		var stock := TradeSystem.get_city_stock(GameState, "xuchang")
+		text = "没带商货？文渊书肆的兵书还余 %d 份。按一份算，买入 %d 两，运到%s可卖 %d 两，差价 %+d 两。" % [stock, price, dest, sale, sale - price]
+	else:
+		text = "%s。\n整担在许昌可卖 %d 两，运到%s可卖 %d 两，相差 %+d 两。" % ["、".join(lines), here, dest, there, there - here]
+	dialogue.start_dialogue([{"speaker": "许昌驿使", "title": "驿亭 · 两地比价", "portrait": "res://assets/art_han25d/portraits/courier_ashun.webp", "text": text}])
 
 func _inspect_notice_board() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -502,68 +607,47 @@ func _talk_clerk() -> void:
 	])
 
 func _talk_refugee() -> void:
-	var p_ref := "res://assets/art_han25d/portraits/refugee_woman.webp"
-	if bool(GameState.world_flags.get("xuchang_case_resolved", false)):
-		var r_str := String(GameState.world_flags.get("xuchang_route", "wisdom"))
-		var how_txt := "当街拿出铁证叫那奸吏无话可说" if r_str == "wisdom" else ("先安抚大伙儿、叫百姓齐心作证" if r_str == "benevolence" else "直捣城西暗仓把囤粮硬抢回来")
-		var lines: Array = [{
-			"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
-			"text": "谢天谢地！{player_name}少侠当日%s，救荒粮车已经开进朱雀大街，官府也换了清廉司仓！" % how_txt
-		}]
-		if GameState.has_hero("xunyu"):
-			lines.append({
-				"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
-				"text": "荀尚书真乃青天大老爷！连咱从汝南逃荒来的四十户老乡都分着了明明白白的官田鱼鳞契，再不怕崔家豪奴半夜拔界桩啦！"
-			})
-		elif GameState.has_hero("guanyu"):
-			lines.append({
-				"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
-				"text": "哎呀，少侠身旁这位红脸长须的大将军威风凛凛，瞧着就不像寻常官兵——有这样的义士护着百姓，咱许昌城真踏实！"
-			})
-		elif GameState.has_hero("xu_chu"):
-			lines.append({
-				"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
-				"text": "那位扛大锤的许大侠昨儿还帮粥棚抬了两口大锅，力气真大，心地也好着呢！"
-			})
-		if GameState.claimed_rewards.has("xuchang_lamp_thanks"):
-			var rline := XuchangLamp.auntie_revisit_line()
-			if rline != "":
-				lines.append({
-					"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
-					"text": rline
-				})
-		if XuchangLamp.can_tell_auntie():
-			lines[lines.size() - 1]["choices"] = [
-				{"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"},
-				{"id": "xc_leave", "label": "暂且告辞"}
-			]
-		dialogue.start_dialogue(lines)
-		return
-	if bool(GameState.world_flags.get("xuchang_people_calmed", false)):
-		var calmed_line: Dictionary = {
-			"speaker": "许昌灾民阿婶", "title": "许昌百姓", "portrait": p_ref,
-			"text": "多亏少侠赠钱施药稳住了大伙儿！我们已经把目击王奎深夜私运官粮的乡亲都叫齐了，少侠随时可以去找郭先生或王奎当众作证！"
-		}
-		if XuchangLamp.can_tell_auntie():
-			calmed_line["choices"] = [
-				{"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"},
-				{"id": "xc_leave", "label": "暂且告辞"}
-			]
-		dialogue.start_dialogue([calmed_line])
-		return
-
-	var ref_choices: Array = [
-		{"id": "xc_help_silver", "label": "【仁】赠 60 两银钱购粥稳住乡亲，请大伙儿联名作证（当前 %d 两）" % GameState.gold, "style": "jade"},
-		{"id": "xc_help_herbs", "label": "【仁】分赠 1 份草药散/金疮药救治病弱，凝聚民心作证", "style": "jade"}
-	]
+	var entry := {"speaker": "许昌灾民阿婶", "title": "茶亭边的乡亲", "portrait": "res://assets/art_han25d/portraits/refugee_woman.webp"}
+	var lines: Array = []
+	var choices := Rations.aunt_choices()
+	var body := ""
+	if Rations.available("relief"):
+		# The new notice is public. Do not turn hearsay into eyewitness testimony.
+		body = "安民榜贴出来，司仓也换人了。"
+		body += {"wisdom": "听说是从印信和账目里查出了假军令。", "benevolence": "那天乡亲们一道去作证，总算没白跑。", "courage": "听说城西私兵被打散，粮才追回来。"}.get(GameState.world_flags.get("xuchang_route", ""), "")
+	elif GameState.world_flags.get("xuchang_people_calmed", false):
+		body = "多亏少侠接济！目击王奎夜运官粮的乡亲都叫齐了，去找郭先生或王奎当众作证吧！"
+	else:
+		body = "王奎还扣着救荒口粮。我亲眼瞧见蒙面人把粮袋偷运进城西暗院！"
+		choices.append({"id": "xc_help_silver", "label": "【仁】赠 60 两购粥，请乡亲联名作证（有 %d 两）" % GameState.gold, "style": "jade"})
+		choices.append({"id": "xc_help_herbs", "label": "【仁】赠 1 份草药散或金疮药，请乡亲作证", "style": "jade"})
+	if Rations.delivered("relief"):
+		body += " 口粮已照号领到，米就在这儿。"
+	if Rations.delivered("seed"):
+		body += " 籽种已按七成田领到，秋后还得复核。" if GameState.world_flags.get("xunyu_route") == "compromise" else " 屯田的籽种也已领妥。"
+	for book in Rations.BOOKS:
+		if Rations.available(book) and not Rations.issued(book):
+			body += " 领粮领种得凭单，劳你到官署找程简核册。"
+			break
+	lines.append(entry.merged({"text": body}))
+	if Rations.available("relief") or Rations.available("seed"):
+		var aside := ""
+		if GameState.is_in_battle_squad("xunyu") and Rations.available("seed"):
+			aside = "荀先生也来了！我记着呢，留着下种的可不能当口粮。"
+		elif GameState.is_in_battle_squad("guanyu"):
+			aside = "你身旁这位红脸长须的将军好生威风！"
+		elif GameState.is_in_battle_squad("xu_chu"):
+			aside = "你身旁这位壮士，进茶亭时可得留神，别叫大锤碰了门楣。"
+		if aside != "":
+			lines.append(entry.merged({"text": aside}))
+	if GameState.claimed_rewards.has("xuchang_lamp_thanks") and XuchangLamp.auntie_revisit_line() != "":
+		lines.append(entry.merged({"text": XuchangLamp.auntie_revisit_line()}))
 	if XuchangLamp.can_tell_auntie():
-		ref_choices.append({"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"})
-	ref_choices.append({"id": "xc_leave", "label": "我先去查清假军令的来历"})
-	dialogue.start_dialogue([
-		{"speaker": "许昌灾民阿婶", "title": "受困灾民", "portrait": p_ref,
-		 "text": "少侠行行好吧……司仓吏王奎扣着救荒粮不放，好些乡亲饿得连去府衙喊冤的力气都没了……昨晚我还亲眼看见蒙面人把粮袋偷运进城西暗院！",
-		 "choices": ref_choices}
-	])
+		choices.append({"id": "lamp_tell_auntie", "label": "说起东石灯与西仓那捆红绳抄卷的事", "style": "jade"})
+	if not choices.is_empty():
+		choices.append({"id": "xc_leave", "label": "暂且告辞"})
+		lines.back().choices = choices
+	dialogue.start_dialogue(lines)
 
 func _talk_courier() -> void:
 	var p_cur := "res://assets/art_han25d/portraits/courier_ashun.webp"
@@ -581,12 +665,16 @@ func _talk_courier() -> void:
 			{"speaker": "许昌驿使", "title": "河内急件 · 司马氏密札", "portrait": p_cur,
 			 "text": "{player_name}少侠留步！方才有一位不留姓名的河内快马驿客递来这封黑漆火封的密札，指名交予「令许褚、郭嘉、荀彧三英并聚豫州的浑仪游侠」！"},
 			{"speaker": "河内司马懿（书札）", "title": "冢虎遥书 · 下一步线索", "portrait": p_cur,
-			 "text": "「{player_name}足下：豫州三英（虎痴、奉孝、文若）竟能同襄一客，足见君非寻常江湖侠士。洛阳旧脉陆衡谋逆非止一城之乱，司马懿现正暗察邺城与洛阳太史废墟之变。待北方驿道贯通、足下整备妥当，不妨北上邺城一叙——切记，乱世观势，莫轻信表象。河内司马仲达谨启。」"},
-			{"speaker": "荀彧", "title": "颍川王佐", "portrait": p_xy,
-			 "text": "……河内司马防次子司马仲达？此人深沉莫测、藏锋不露，能主动致书于你，可见你连平豫州两案已惊动北地名士。他日北赴邺城与他深谈，务须审慎观其志向。"},
-			{"speaker": "郭嘉", "title": "颍川奇佐", "portrait": p_gj,
-			 "text": "哈哈，文若兄何必这般紧绷？司马仲达既肯亮出洛阳废墟的暗脉线索，便说明他眼下与陆衡并非一路人！此事已记入「纪事」，待北道贯通再与他当面过招不迟！"}
+			 "text": "「{player_name}足下：豫州三英（虎痴、奉孝、文若）竟能同襄一客，足见君非寻常江湖侠士。洛阳旧脉陆衡谋逆非止一城之乱，司马懿现正暗察邺城与洛阳太史废墟之变。待北方驿道贯通、足下整备妥当，不妨北上邺城一叙——切记，乱世观势，莫轻信表象。河内司马仲达谨启。」"}
 		]
+		var xun_present := GameState.is_in_battle_squad("xunyu")
+		if xun_present:
+			s_lines.append({"speaker": "荀彧", "title": "颍川王佐", "portrait": p_xy,
+				"text": "……河内司马防次子司马仲达？此人深沉莫测、藏锋不露，能主动致书于你，可见你连平豫州两案已惊动北地名士。他日北赴邺城与他深谈，务须审慎观其志向。"})
+		if GameState.is_in_battle_squad("guojia"):
+			var reply := "哈哈，文若兄何必这般紧绷？" if xun_present else ""
+			s_lines.append({"speaker": "郭嘉", "title": "颍川奇佐", "portrait": p_gj,
+				"text": reply + "司马仲达既肯亮出洛阳废墟的暗脉线索，便说明他眼下与陆衡并非一路人！此事已记入「纪事」，待北道贯通再与他当面过招不迟！"})
 		dialogue.start_dialogue(s_lines)
 		return
 
@@ -601,7 +689,7 @@ func _talk_courier() -> void:
 	elif resolved:
 		txt += "假军令案破获后集市热闹不少，不过官署前那位崔家管事手里有张可疑的田契，先问问他吧。"
 	elif xy_done:
-		txt += "多亏少侠帮荀彧先生保住了四十户流民屯田！城中司仓囤粮案若尚未查清，也可随时找郭先生或去东北文渊书肆打听。"
+		txt += "听说屯田那桩案子有了定论。城中司仓囤粮案若尚未查清，也可随时找郭先生或去东北文渊书肆打听。"
 	else:
 		txt += "最近官署前风声紧得很——一边是司仓囤粮风波，另一边崔家管事拿了张田契催人交地，东北「文渊书肆」掌柜见多识广，东南「百工甲兵铺」门前排期牌也正闹得火热。"
 	if BehaviorLedger.npc_knows("xuchang_courier", ForgeQueue.EV_TOOLS_FIRST):
@@ -610,7 +698,12 @@ func _talk_courier() -> void:
 		txt += " 另闻西南荆北「南阳宛城」急传河东海捕风声，少侠可自由安排行程。"
 	dialogue.start_dialogue([{
 		"speaker": "许昌驿使", "title": "豫州驿亭", "portrait": p_cur,
-		"text": txt
+		"text": txt,
+		"choices": [
+			{"id": "quote_huaiyin", "label": "估一担货 · 比槐荫收价"},
+			{"id": "quote_nanyang", "label": "估一担货 · 比南阳收价"},
+			{"id": "quote_chaisang", "label": "估一担货 · 比柴桑收价"},
+			{"id": "xc_leave", "label": "不劳估价了"}]
 	}])
 
 func _talk_xunyu() -> void:
@@ -732,12 +825,12 @@ func _recruit_xunyu_sequence() -> void:
 		{"speaker": "荀彧", "title": "颍川王佐", "portrait": p_xy,
 		 "text": "%s {player_name}君，乱纪之下空坐官署难遏司天暗脉，荀彧愿携象牙朝笏与君同行——阵前我虽不擅冲锋，却能以「清议明心」「王佐策算」净除异常、稳固全军阵脚。" % praise}
 	]
-	if GameState.has_hero("guojia"):
+	if GameState.is_in_battle_squad("guojia"):
 		lines.append({
 			"speaker": "郭嘉", "title": "颍川奇佐", "portrait": p_gj,
 			"text": "哈哈，文若兄肯出官署同行真是大喜事！往后你在后阵撑起「清议明辨」护住全队不受敌军暗算，我在旁放离火调顺位，许昌双士合璧岂不妙哉？"
 		})
-	elif GameState.has_hero("xu_chu"):
+	elif GameState.is_in_battle_squad("xu_chu"):
 		lines.append({
 			"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
 			"text": "太好啦！荀先生懂法度又护着咱汝南乡亲，往后俺在前头砸敌，先生在后头给俺加防鼓舞，铁打的阵脚也撞不散！"
@@ -789,7 +882,7 @@ func _recruit_guojia_sequence() -> void:
 		{"speaker": "郭嘉", "title": "颍川奇佐", "portrait": p_gj,
 		 "text": "妙极！{player_name}兄处事进退有度，既替许昌百姓保住活命粮，又揪出了扰乱时序的洛阳旧脉尾巴。在下愿随兄台同行历练，以「离火奇策」与「兵贵神速」助阵！"}
 	]
-	if GameState.has_hero("xu_chu"):
+	if GameState.is_in_battle_squad("xu_chu"):
 		lines.append({
 			"speaker": "许褚", "title": "谯郡虎痴", "portrait": p_xu,
 			"text": "哈哈！太好了，终于来位动脑子的先生！往后{player_name}兄弟居中策应、郭先生在后头用「兵贵神速」催我抡锤抢先手，管他什么暗脉伏兵都不够砸的！"
@@ -822,6 +915,26 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		_refresh_xuchang_visuals()
 		return
 	match choice_id:
+		"walk_clerk":
+			_direct_walk(_npc_cheng.position + CLERK_APPROACH)
+		"walk_bookshop":
+			_direct_walk(Paving.bookshop_return())
+		"walk_armory":
+			_direct_walk(Paving.armory_return())
+		"quote_huaiyin", "quote_nanyang", "quote_chaisang":
+			_quote_load(choice_id.trim_prefix("quote_"))
+		"check_register":
+			_check_register()
+		"issue_relief", "issue_seed":
+			_transfer(choice_id.trim_prefix("issue_"), false)
+		"deliver_relief", "deliver_seed":
+			_transfer(choice_id.trim_prefix("deliver_"), true)
+		"load_relief", "load_seed":
+			var book := choice_id.trim_prefix("load_")
+			if _tea_goods.has(book) and Rations.delivered(book):
+				GameState.world_flags["xuchang_cart_" + book] = not Rations.loaded(book)
+				_show_load(book)
+				GameState.save_story_checkpoint()
 		"xc_solve_wisdom":
 			_complete_xuchang_case("wisdom")
 		"xc_solve_benevolence":

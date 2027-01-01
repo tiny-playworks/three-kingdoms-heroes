@@ -16,6 +16,7 @@
 | 生活与回访 | [R63](../tests/e2e_r63_cargo.tscn) `--r63-verify --start/--air/--air-cold/--ship/--ship-cold` |
 | 援护与编队 | [契约](../tests/r64_contract.tscn) `--r64-contract`；[图形](../tests/e2e_r64_aid.tscn) `--r64-verify --aid/--cold/--xuchang-art` |
 | 许昌完整街区 | [R65](../tests/e2e_r65_xuchang.tscn) `--r65-verify --reorder/--reorder-cold/--tools-first/--neutral`，见 [实际操作路径](R65_XUCHANG_FIRST_DISTRICT.md) |
+| 许昌配给与职业 | [图形回访](../tests/e2e_xuchang_revisit.tscn) `--xc-verify --browse/--guo/--cold/--xun`，使用项目 .godot 下的 xc-verify 隔离根。分别启动，--cold 接 --guo 的手动档。沿用 R65 出谷后定位许昌城门的 fixture，入城后用视口输入。 |
 | 槐荫居民 | [R66](../tests/e2e_r66_residents.tscn) `--r66-verify` |
 | R68 战斗资源 | [R68](../tests/r68_combat_art.tscn) `--r68-combat-art`，APPDATA目录名 r68-combat-verify，Dummy |
 | R68 槐荫职业 | [R68](../tests/e2e_r68_occupation.tscn) `--r68-occupation`，APPDATA 为项目 .godot 下 r68-occupation，图形；额外 `--r68-headless` 仅合同 fixture |

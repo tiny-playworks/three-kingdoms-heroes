@@ -101,6 +101,7 @@ func _run_reorder() -> void:
 	# 1. South Gate Guard & M district map
 	await _click_talk_or_use("xuchang_gate_guard", "grab_hand")
 	await _check(tree.current_scene.dialogue.is_open(), "South Gate Guard dialogue opened")
+	await _choose("xc_leave")
 	await _close_lines()
 	await _key(KEY_M)
 	await _frames(6)
@@ -140,6 +141,7 @@ func _run_reorder() -> void:
 
 	await _click_talk_or_use("xuchang_work_bench", "inspect")
 	await _choose("xfq_reorder_plan")
+	await _snap("04b_armory_work")
 	await _close_lines()
 	await _check(ForgeQ.plan_reordered() and Ledger.has_event(ForgeQ.EV_PLAN_REORDERED), "Workbench rearranged forging sequence")
 
@@ -244,6 +246,28 @@ func _run_tools_first() -> void:
 	await _close_lines()
 	await _check(ForgeQ.fine_settled() and GameState.gold == gold_pre - 30 and Ledger.has_event(ForgeQ.EV_FINE_BORNE) and Ledger.has_event(ForgeQ.EV_TOOLS_FIRST), "Fine paid to Cheng Jian with original tools_first preserved")
 	await _snap("02_fine_settled")
+	await _click_portal("exit_south_gate", "overworld_map")
+	await _overworld_gate(XC_STREET)
+	await _scene(XC_STREET)
+	await _ask_directions("walk_armory", XCPaving.armory_return())
+	await _click_portal("enter_armory", XC_ARMORY)
+	await _click_talk_or_use("xuchang_smith_xing", "grab_hand")
+	await _check("申饬虽记在册上" in str(tree.current_scene.dialogue._lines), "Smith recalls settled fine after re-entry")
+	await _snap("03_return_after_fine")
+	await _choose("xfq_leave")
+	await _check(GameState.gold == gold_pre - 30 and int(GameState.party.lin_qingyun.jp) == jp_before + 30
+		and ForgeQ.fine_settled() and Ledger.has_negative("xuchang_forge"), "No repeat charge, reward or erasure")
+
+func _ask_directions(choice: String, target: Vector2) -> void:
+	await _click_talk_or_use("xuchang_gate_guard")
+	await _choose(choice)
+	for i in 1500:
+		if tree.current_scene.click_target.x < 0:
+			break
+		await _frames(1)
+	var street = tree.current_scene
+	await _check(GameState.current_scene == XC_STREET and street.player.position.distance_to(target) < 10
+		and not street.dialogue.is_open(), "Guide stops outside without entering " + choice)
 
 func _run_neutral() -> void:
 	await _enter_xuchang_from_title()
@@ -258,6 +282,7 @@ func _run_neutral() -> void:
 	await _check(GameState.get_item_count("iron_guard_charm") == 1, "Armory equipment purchase works independently without doing quest")
 	await _click_portal("exit_armory", XC_STREET)
 	# Existing Bookshop forged seal & imperial ledger clues still work cleanly
+	await _ask_directions("walk_bookshop", XCPaving.bookshop_return())
 	await _click_portal("enter_bookshop", XC_BOOKSHOP)
 	await _click_talk_or_use("bookseller_zhou", "grab_hand")
 	await _choose("ask_forged_seal")

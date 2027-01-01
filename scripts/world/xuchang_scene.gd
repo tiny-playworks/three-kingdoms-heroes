@@ -147,6 +147,7 @@ func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> Pol
 	face.polygon = shape
 	face.texture = bg.texture
 	ysort_world.add_child(face)
+	occlusion.register_pointer_face(face)
 	return face
 
 # Spawn a Xuchang resident using an approved static sprite base while keeping

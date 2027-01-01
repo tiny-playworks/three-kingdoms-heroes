@@ -20,6 +20,9 @@ var _scene: ExplorationScene
 var _outdoors: bool = true
 
 var _occluders: Array[Dictionary] = []  # {node, kind, pivot_y_override, material}
+# Baked furniture is re-drawn over actors with a matching background polygon.
+# It needs pointer depth only. A cutaway shader would expose the same furniture.
+var _pointer_faces: Array[Polygon2D] = []
 var _building_mat: ShaderMaterial
 var _tree_mat: ShaderMaterial
 var _prop_mat: ShaderMaterial
@@ -604,6 +607,16 @@ func _effective_occluder_alpha(entry: Dictionary, world_pt: Vector2) -> float:
 		max_cut = maxf(max_cut, hole * strength)
 
 	return tex_a * clampf(1.0 - max_cut, 0.0, 1.0)
+
+func register_pointer_face(face: Polygon2D) -> void:
+	_pointer_faces.append(face)
+
+func hides_actor(world_pt: Vector2, feet_y: float) -> bool:
+	for face in _pointer_faces:
+		if is_instance_valid(face) and face.is_visible_in_tree() and face.global_position.y > feet_y:
+			if Geometry2D.is_point_in_polygon(face.to_local(world_pt), face.polygon):
+				return true
+	return is_point_occluded_by_solid(world_pt, feet_y)
 
 # Returns true when a solid (un-cutaway) building/shed/prop genuinely hides world_pt
 # in front of target_y — preventing click-through-walls on hidden NPC bodies or distant doorways.

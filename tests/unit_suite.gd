@@ -675,6 +675,7 @@ func _run_all() -> void:
 	await _test_round66()
 	await _test_round67()
 	_test_round68_motion()
+	_test_xuchang_rations()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -2354,3 +2355,38 @@ func _test_round68_motion() -> void:
 					"R68 explicit missing %s %s %s remains own idle" % [actor_id,d8,state])
 		sprite.free()
 	GameState.party[GameState.PROTAGONIST_ID].weapon = prior_weapon
+
+# State fixtures only. The viewport suite obtains real case outcomes and
+# receipts through the choices in town.
+func _test_xuchang_rations() -> void:
+	const Rations := preload("res://scripts/world/xuchang_rations.gd")
+	GameState.reset_new_game("青云", false)
+	_check(not Rations.record("seed", false) and not Rations.record("relief", true)
+		and BehaviorLedger.all_entries().is_empty(), "Unopened books cannot be signed or delivered")
+	for book in ["seed", "relief"]:
+		var other := "relief" if book == "seed" else "seed"
+		var row: Dictionary = Rations.BOOKS[book]
+		for route in row.notes:
+			GameState.reset_new_game("青云", false)
+			GameState.world_flags[row.route] = route
+			_check(not Rations.available(book), "Route alone never reopens " + route)
+			GameState.world_flags[row.flag] = true
+			_check(Rations.note(book) == row.notes[route] and not Rations.available(other)
+				and Rations.aunt_choices().is_empty() and not Rations.record(book, true), "One public register only " + route)
+			_check(Rations.record(book, false) and not Rations.record(book, false)
+				and Rations.aunt_choices().size() == 1 and not Rations.record(other, true), "One slip per book " + route)
+			_check(Rations.record(book, true) and not Rations.record(book, true)
+				and Rations.aunt_choices().is_empty() and BehaviorLedger.for_quest(Rations.QUEST).size() == 2, "Receipt once " + route)
+			var receipt := Rations.event(book, "delivered")
+			_check(BehaviorLedger.get_event(receipt).witnesses == [Rations.AUNT]
+				and BehaviorLedger.npc_knows(Rations.CLERK, receipt)
+				and not BehaviorLedger.npc_knows("bookseller_zhou", receipt)
+				and not BehaviorLedger.npc_knows("xuchang_courier", receipt), "Only the stub reaches the bureau " + route)
+	GameState.reset_new_game("青云", false)
+	GameState.world_flags.xuchang_case_resolved = true
+	GameState.world_flags.xunyu_tuntian_resolved = true
+	_check(Rations.register_choices().size() == 3 and Rations.note("seed") == "已开册，照册配给。"
+		and BehaviorLedger.all_entries().is_empty(), "Legacy resolved flags do not invent routes or witnesses")
+	_check(Rations.record("seed", false) and Rations.record("relief", false)
+		and Rations.aunt_choices().size() == 2 and Rations.record("relief", true)
+		and not Rations.delivered("seed") and Rations.record("seed", true), "Interleaved slips delivered independently")

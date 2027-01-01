@@ -49,6 +49,7 @@ const ACTOR_NAMES := {
 	"cartman_alu": "阿禄",
 	"xuchang_smith_xing": "老邢",
 	"xuchang_clerk_cheng": "程简",
+	"xuchang_refugee": "许昌灾民阿婶",
 	"xuchang_farmer_aman": "阿满",
 	"xuchang_charcoal_hauler": "炭脚赵三",
 	"xuchang_gate_guard": "南门军吏",

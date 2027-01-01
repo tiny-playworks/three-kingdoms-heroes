@@ -264,7 +264,9 @@ func _corridor_clear(a: Vector2, b: Vector2) -> bool:
 		var pt := a.lerp(b, t)
 		if _is_blocked(pt):
 			return false
-		if dist > 14.0 and t > 0.12 and t < 0.88:
+		# Keep corner clearance in world pixels. A percentage can skip an
+		# entire obstacle at the start of a long smoothed segment.
+		if dist > 14.0 and t * dist > 3.5 and (1.0 - t) * dist > 3.5:
 			if _is_blocked(pt + perp) or _is_blocked(pt - perp):
 				return false
 	return true
@@ -623,7 +625,10 @@ func _process(delta: float) -> void:
 					arrived_door = true
 					break
 		var diff := click_target - player.position
-		if arrived_door or diff.length() <= arrival_tolerance:
+		# A near corner with no clear line to the next leg must be reached
+		# exactly. Cutting it early wedges the player against the anvil.
+		var tolerance := arrival_tolerance if _route.is_empty() else 0.01
+		if arrived_door or diff.length() <= tolerance:
 			if not _route.is_empty():
 				_next_corner()
 			else:
@@ -762,7 +767,7 @@ func _pointer_entity(at: Vector2) -> Dictionary:
 		if it.id == name_id:
 			return it
 		var hit := _object_hit(it, at) if it.has("silhouette") else actor.visual.hit_body(world_point)
-		if hit and occlusion != null and occlusion.is_point_occluded_by_solid(world_point, actor.position.y, 1.5, false):
+		if hit and occlusion != null and occlusion.hides_actor(world_point, actor.position.y):
 			hit = false
 		if hit and (front.is_empty() or actor.position.y > front.node.position.y or (
 				actor.position.y == front.node.position.y and actor.get_index() > front.node.get_index())):
