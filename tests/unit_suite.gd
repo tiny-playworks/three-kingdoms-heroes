@@ -2099,6 +2099,16 @@ func _test_round66() -> void:
 	await get_tree().process_frame
 
 func _test_round67() -> void:
+	# GLSL smoothstep requires edge0 < edge1; reversed edges are undefined on some GPU drivers.
+	# Lock ascending edges and the equivalent complement in GPU and CPU selection math.
+	var gpu_occlusion_source := FileAccess.get_file_as_string("res://scripts/world/world_occlusion.gdshader")
+	var cpu_occlusion_source := FileAccess.get_file_as_string("res://scripts/world/scene_occlusion.gd")
+	var ordered_guard := true
+	for feather_width in [18, 16]:
+		ordered_guard = ordered_guard and (
+			("1.0 - smoothstep(foot.y + foot_pad, foot.y + foot_pad + %d.0, world_pos.y)" % feather_width) in gpu_occlusion_source
+			and ("1.0 - smoothstep(foot.y + foot_pad, foot.y + foot_pad + %d.0, world_pt.y)" % feather_width) in cpu_occlusion_source)
+	_check(ordered_guard, "R67 building/prop foot guard has portable ascending smoothstep edges in GPU and matching CPU math")
 	# 1. Huaiyin Town: Tao Qing eaves (far silhouette -> near cutaway -> recovery), Jing Sao tree canopy,
 	# solid front wall & tree trunk preservation, click-through guard, R66 sprite material untouched.
 	GameState.reset_new_game("沈清河", false)

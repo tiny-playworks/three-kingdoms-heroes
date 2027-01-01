@@ -589,7 +589,7 @@ func _effective_occluder_alpha(entry: Dictionary, world_pt: Vector2) -> float:
 
 		var protect := 1.0
 		if kind == KIND_BUILDING:
-			protect *= smoothstep(foot.y + foot_pad + 18.0, foot.y + foot_pad, world_pt.y)
+			protect *= (1.0 - smoothstep(foot.y + foot_pad, foot.y + foot_pad + 18.0, world_pt.y))
 			var plinth_guard := 1.0 - smoothstep(base_uv, minf(1.0, base_uv + 0.10), uv.y) * smoothstep(38.0, 95.0, depth_gap)
 			protect *= lerpf(0.25, 1.0, plinth_guard)
 		elif kind == KIND_TREE:
@@ -598,7 +598,7 @@ func _effective_occluder_alpha(entry: Dictionary, world_pt: Vector2) -> float:
 			var trunk_mask := in_trunk_x * in_trunk_y * smoothstep(28.0, 72.0, depth_gap)
 			protect *= (1.0 - trunk_mask)
 		else:
-			protect *= smoothstep(foot.y + foot_pad + 16.0, foot.y + foot_pad, world_pt.y)
+			protect *= (1.0 - smoothstep(foot.y + foot_pad, foot.y + foot_pad + 16.0, world_pt.y))
 
 		var hole := (1.0 - smoothstep(fin, fout, d)) * weight * depth_fade * protect
 		max_cut = maxf(max_cut, hole * strength)

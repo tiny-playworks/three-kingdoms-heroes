@@ -114,7 +114,7 @@ void fragment() {
 			// Protect grounded structure below actor foot plane & tree trunks/roots
 			float protect = 1.0;
 			if (occluder_kind == 0) {
-				float below_foot = smoothstep(foot.y + foot_pad + 18.0, foot.y + foot_pad, world_pos.y);
+				float below_foot = 1.0 - smoothstep(foot.y + foot_pad, foot.y + foot_pad + 18.0, world_pos.y);
 				protect *= below_foot;
 				float plinth_guard = 1.0 - smoothstep(base_protect_uv, min(1.0, base_protect_uv + 0.10), UV.y) * smoothstep(38.0, 95.0, depth_gap);
 				protect *= mix(0.25, 1.0, plinth_guard);
@@ -124,7 +124,7 @@ void fragment() {
 				float trunk_mask = in_trunk_x * in_trunk_y * smoothstep(28.0, 72.0, depth_gap);
 				protect *= (1.0 - trunk_mask);
 			} else if (occluder_kind == 2) {
-				float below_foot = smoothstep(foot.y + foot_pad + 16.0, foot.y + foot_pad, world_pos.y);
+				float below_foot = 1.0 - smoothstep(foot.y + foot_pad, foot.y + foot_pad + 16.0, world_pos.y);
 				protect *= below_foot;
 			}
 
