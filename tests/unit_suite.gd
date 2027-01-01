@@ -658,6 +658,7 @@ func _run_all() -> void:
 	await _test_round63()
 	await _test_round64()
 	await _test_round65()
+	await _test_round66()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -2068,3 +2069,30 @@ func _test_round65() -> void:
 		and ResourceLoader.exists(String(k65["person.xuchang_farmer_aman"].portrait))
 		and ResourceLoader.exists(String(k65["person.xuchang_gate_guard"].portrait)),
 		"R65 Xuchang encyclopedia entries unlock on encounter/topic with verified source and valid portraits")
+
+func _test_round66() -> void:
+	var Art := preload("res://scripts/world/huaiyin_resident_art.gd")
+	var Enc := preload("res://scripts/systems/encyclopedia.gd")
+	var DB := preload("res://scripts/ui/dialogue_box.gd")
+	var manifest := DirectionalSprite2D.load_manifest()
+	GameState.reset_new_game("申叔", false)
+	var used := {}
+	for id: String in Art.RESIDENTS:
+		var skin: String = Art.skin_id(id)
+		var dir: String = Art.native_direction(id)
+		var path: String = Art.portrait_for_actor(id)
+		var speaker: String = Art.RESIDENTS[id].speaker
+		var meta: Dictionary = manifest.characters[skin]
+		var frame: Dictionary = meta.idle[dir]
+		var pose := load(frame.path) as Texture2D
+		var portrait := load(path) as Texture2D
+		_check(not used.has(skin) and pose != null and portrait != null and pose.get_size() == Vector2(160,232) and portrait.get_size() == Vector2(200,200), "R66 independent sprite and portrait: " + id)
+		used[skin] = true
+		_check(meta.native_idle_directions == [dir] and meta.idle.size() == 1 and meta.missing_idle_directions.size() == 7 and not dir in meta.missing_idle_directions and meta.walk.is_empty() and "walk" in meta.missing_states and frame.foot_y == 226, "R66 honest single pose / footpoint: " + id)
+		_check(DB.portrait_for_entry({"speaker":speaker}) == path and DB.portrait_for_entry({"speaker":"旁白","text":speaker}) == "", "R66 exact speaker not mentioned identity: " + id)
+		_check(not Enc.known(true).has("person."+id), "R66 discovery gate stays closed: " + id)
+		GameState.met(id)
+		_check(Enc.known(true).get("person."+id, {}).get("portrait","") == path and not Enc.known(false).has("person."+id), "R66 discovered encyclopedia portrait matches: " + id)
+	_check(DB.portrait_for_entry({"speaker":"{player_name}"}) == "" and DB.portrait_for_entry({"speaker":"老船户 · 申叔","portrait":"explicit"}) == "explicit", "R66 player named like resident and authored portraits remain independent")
+	_check(Art.skin_id("elder_zhou") == "" and Art.skin_id("courier_ashun") == "" and Art.skin_id("liu_erniang") == "" and Art.skin_id("refugee_woman") == "", "R66 original borrowed source identities untouched")
+	await get_tree().process_frame

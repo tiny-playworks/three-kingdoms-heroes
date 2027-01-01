@@ -130,6 +130,435 @@
 		}
 	},
 	"characters": {
+		"huaiyin_apprentice": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_apprentice/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_basket": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 66,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_basket/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_brewer": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 81,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_brewer/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_ferryman": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 78,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_ferryman/idle_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_forge_helper": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 73,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_forge_helper/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_herbalist": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 76,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_herbalist/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_seeds": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_seeds/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_smith": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_smith/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_tea_runner": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 66,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_tea_runner/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_wash": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 84,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_wash/idle_SE.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"SW",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE"
+			],
+			"native_idle_directions": [
+				"SE"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"huaiyin_weigher": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SW": {
+					"foot_x": 79,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/huaiyin_weigher/idle_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SW"
+			],
+			"native_idle_directions": [
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"huaiyin_potter": {
 			"asset_tier": "real_han25d",
 			"idle": {

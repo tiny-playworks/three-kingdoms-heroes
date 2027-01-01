@@ -13,6 +13,7 @@ var _name_label: Label
 var _title_label: Label
 var _text_label: RichTextLabel
 const PAGE_SIZE := 5
+const HuaiyinResidentArt := preload("res://scripts/world/huaiyin_resident_art.gd")
 var _choices_box: VBoxContainer
 var _choices_scroll: ScrollContainer
 var _pager: HBoxContainer
@@ -249,6 +250,12 @@ func _place_bubble() -> void:
 static func player_line(words: String) -> Dictionary:
 	return {"speaker": "{player_name}", "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp", "text": words}
 
+# Resolve only the exact raw speaker, not arbitrary text or the formatted
+# protagonist name. Explicit authored portraits still take precedence.
+static func portrait_for_entry(entry: Dictionary) -> String:
+	var explicit := String(entry.get("portrait", ""))
+	return explicit if not explicit.is_empty() else HuaiyinResidentArt.portrait_for_speaker(String(entry.get("speaker", "")))
+
 func _show_current() -> void:
 	for c in _choices_box.get_children():
 		_choices_box.remove_child(c)
@@ -270,11 +277,12 @@ func _show_current() -> void:
 				GameState.met(id)
 	_title_label.text = GameState.format_text(String(entry.get("title", "")))
 	_text_label.text = GameState.format_text(String(entry.get("text", "")))
-	var port_path := String(entry.get("portrait", ""))
+	var port_path := portrait_for_entry(entry)
 	if port_path != "" and ResourceLoader.exists(port_path):
 		_portrait.texture = load(port_path)
 		_portrait.visible = true
 	else:
+		_portrait.texture = null
 		_portrait.visible = false
 
 	_portrait.get_parent().visible = _portrait.visible
