@@ -44,6 +44,54 @@ var _stationary_work_dir := ""
 var _stationary_work_anchor := Vector2.ZERO
 var _stationary_work_clock := 0.0
 
+signal stationary_event_finished(completed: bool)
+var _stationary_event_frames: Array[Texture2D] = []
+var _stationary_event_durations: Array[float] = []
+var _stationary_event_dir := ""
+var _stationary_event_anchor := Vector2.ZERO
+var _stationary_event_clock := 0.0
+var _stationary_event_index := 0
+
+# An authored one-shot gesture. The caller owns any navigation lock, task flags
+# and dialogue; this visual-only action never moves the actor or loops.
+func play_stationary_event(paths: Array[String], dir: String, foot: Vector2, frame_seconds: Array[float]) -> bool:
+	if _sprite == null or anim_state != "idle" or logical_dir != dir or not DIRS_8.has(dir):
+		return false
+	if is_stationary_event_playing() or paths.is_empty() or paths.size() != frame_seconds.size():
+		return false
+	var frames: Array[Texture2D] = []
+	for i in paths.size():
+		if frame_seconds[i] <= 0.0 or not ResourceLoader.exists(paths[i]):
+			return false
+		var tex := load(paths[i]) as Texture2D
+		if tex == null:
+			return false
+		frames.append(tex)
+	_stationary_event_frames = frames
+	_stationary_event_durations.assign(frame_seconds)
+	_stationary_event_dir = dir
+	_stationary_event_anchor = foot
+	_stationary_event_clock = 0.0
+	_stationary_event_index = 0
+	_apply_current_frame()
+	return true
+
+func is_stationary_event_playing() -> bool:
+	return not _stationary_event_frames.is_empty()
+
+func cancel_stationary_event() -> void:
+	if is_stationary_event_playing():
+		_finish_stationary_event(false)
+
+func _finish_stationary_event(completed: bool) -> void:
+	_stationary_event_frames.clear()
+	_stationary_event_durations.clear()
+	_stationary_event_dir = ""
+	_stationary_event_index = 0
+	_stationary_event_clock = 0.0
+	_apply_current_frame()
+	stationary_event_finished.emit(completed)
+
 # Optional dedicated stationary labor: no walking, mirroring, or combat fallback.
 func use_stationary_work(paths: Array[String], dir: String, foot: Vector2) -> void:
 	var frames: Array[Texture2D] = []
@@ -198,7 +246,7 @@ func setup_character(char_id: String, fallback_raster_path: String = "", scale_v
 		_missing_states = Array(meta.get("missing_states", [])).duplicate()
 		_known_art_notes = String(meta.get("known_art_notes", ""))
 		if combat and lookup_id == char_id and weapon_art != "fallback":
-			for state in ["attack", "hit"]:
+			for state in ["attack", "hit", "skill"]:
 				_load_combat_frames(state, meta.get(state, {}))
 		var idle_dict: Dictionary = meta.get("idle", {})
 		for d in idle_dict.keys():
@@ -290,6 +338,10 @@ func _pose_direction(state: String) -> String:
 	# For an axial target use the closest drawn weapon pose, never a sword beat.
 	if weapon_art in ["bow","saber","spear"] and not _combat_frames.get(state, {}).is_empty():
 		return resolve_available_direction(logical_dir, _combat_frames[state])
+	# Two-view enemies use the existing visible idle orientation on the board.
+	# Never select from the action-only dictionary: missing NE hit must not borrow SW hit.
+	if weapon_art == "" and _idle_frames.size() == 2 and _idle_frames.has("SW") and _idle_frames.has("NE"):
+		return resolve_available_direction(logical_dir, _idle_frames)
 	return logical_dir
 
 func pose_count(state: String) -> int:
@@ -297,7 +349,7 @@ func pose_count(state: String) -> int:
 
 # Combat beats are driven by the battle's impact clock, never the walk loop.
 func show_combat_frame(state: String, beat: int) -> void:
-	assert(state in ["attack", "hit"] and beat >= 0 and beat < maxi(3,pose_count(state)))
+	assert(state in ["attack", "hit", "skill"] and beat >= 0 and beat < maxi(3,pose_count(state)))
 	anim_state = state
 	_frame_idx = beat
 	_sprite.position = Vector2.ZERO
@@ -335,12 +387,16 @@ func set_direction(dir8: String) -> void:
 	elif dir8.contains("N"): _last_vert = "N"
 	if logical_dir != dir8:
 		logical_dir = dir8
+		if is_stationary_event_playing() and dir8 != _stationary_event_dir:
+			cancel_stationary_event()
 		# Keep stride phase (_frame_idx & _anim_timer) continuous across mid-walk turns!
 		_apply_current_frame()
 
 func set_anim_state(state: String) -> void:
 	if anim_state != state:
 		anim_state = state
+		if state != "idle":
+			cancel_stationary_event()
 		_frame_idx = 0
 		_anim_timer = 0.0
 		if _sprite != null and state == "idle":
@@ -426,7 +482,20 @@ func get_direction_audit() -> Dictionary:
 	}
 
 func _process(delta: float) -> void:
-	if _sprite == null or _audit_manual_mode or anim_state in ["attack", "hit"]:
+	if _sprite == null or _audit_manual_mode or anim_state in ["attack", "hit", "skill"]:
+		return
+	if is_stationary_event_playing():
+		if logical_dir != _stationary_event_dir or anim_state != "idle":
+			cancel_stationary_event()
+			return
+		_stationary_event_clock += delta
+		while _stationary_event_clock >= _stationary_event_durations[_stationary_event_index]:
+			_stationary_event_clock -= _stationary_event_durations[_stationary_event_index]
+			_stationary_event_index += 1
+			if _stationary_event_index >= _stationary_event_frames.size():
+				_finish_stationary_event(true)
+				return
+		_apply_current_frame()
 		return
 	if not _stationary_work_frames.is_empty() and anim_state == "idle":
 		_stationary_work_clock += delta
@@ -473,6 +542,15 @@ func hit_body(world_point: Vector2) -> bool:
 
 func _apply_current_frame() -> void:
 	if _sprite == null:
+		return
+	if is_stationary_event_playing() and anim_state == "idle" and logical_dir == _stationary_event_dir:
+		rendered_dir = _stationary_event_dir
+		_sprite.flip_h = false
+		_sprite.scale = Vector2.ONE * sprite_scale
+		_sprite.texture = _stationary_event_frames[_stationary_event_index]
+		_sprite.offset = -_stationary_event_anchor
+		_sprite.position = Vector2.ZERO
+		_update_shadow_size()
 		return
 	if not _stationary_work_frames.is_empty() and anim_state == "idle":
 		rendered_dir = _stationary_work_dir

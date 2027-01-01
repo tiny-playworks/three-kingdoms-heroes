@@ -2,6 +2,7 @@ extends "res://scripts/world/huaiyin_scene.gd"
 
 const KNOCK := "huaiyin_tavern_knock"
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+const OccupationArt := preload("res://scripts/world/huaiyin_occupation_art.gd")
 var _beats: Array[String] = []
 var _npc_liu: CharacterActor
 var _npc_xuchu: CharacterActor
@@ -52,7 +53,10 @@ func _build_scene() -> void:
 	_foreground(bg, 400, PackedVector2Array([Vector2(552, 390), Vector2(646, 348), Vector2(683, 373), Vector2(693, 406), Vector2(634, 448), Vector2(554, 410)]))
 	_foreground(bg, 490, PackedVector2Array([Vector2(714, 498), Vector2(785, 444), Vector2(855, 476), Vector2(775, 542)]))
 	_foreground(bg, 551, PackedVector2Array([Vector2(604, 566), Vector2(661, 509), Vector2(745, 549), Vector2(672, 599)]))
-	_worker("tea_runner", "跑堂 · 喜子", "courier_ashun", Vector2(687, 478), "SE", Color("8d5331"))
+	# Serving practice at the existing workstation: keep the tray in hand,
+	# do not imply a meal has been delivered or change the night-soup quest.
+	var runner := _worker("tea_runner", "跑堂 · 喜子", "courier_ashun", Vector2(687, 478), "SE", Color("8d5331"))
+	OccupationArt.apply_work(runner.node)
 	_resident("brewer", "酿酒人 · 顾翁", "elder_zhou", Vector2(586, 365), "SE", Color("515878"),
 		"坛口为什么封着两层泥？", "里头是酒，外头这一层是防我那馋嘴的小徒弟。你瞧，指头印还在。",
 		"五个人回来那晚，掌柜开了两坛陈酿。这会儿新曲刚压上，又得等上两个月。")

@@ -47,10 +47,10 @@ const COST_FINE_PETITION := 15
 const COST_PRIORITY_HONE := 25
 
 const P_XING := "res://assets/art_han25d/portraits/xuchang_smith_xing.webp"
-const P_CHENG := "res://assets/art_han25d/portraits/merchant_chen.webp"
-const P_AMAN := "res://assets/art_han25d/portraits/liu_erniang.webp"
+const P_CHENG := "res://assets/art_han25d/portraits/xuchang_clerk_cheng.webp"
+const P_AMAN := "res://assets/art_han25d/portraits/xuchang_farmer_aman.webp"
 const P_HAULER := "res://assets/art_han25d/portraits/xuchang_charcoal_hauler.webp"
-const P_GUARD := "res://assets/art_han25d/portraits/hedong_spearman.webp"
+const P_GUARD := "res://assets/art_han25d/portraits/xuchang_gate_guard.webp"
 const P_LIN := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 
 static func _state_ro() -> Dictionary:

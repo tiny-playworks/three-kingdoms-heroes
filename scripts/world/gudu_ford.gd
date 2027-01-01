@@ -5,12 +5,17 @@ extends "res://scripts/world/huaiyin_scene.gd"
 const Snare := preload("res://scripts/world/ford_snare.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+const OccupationArt := preload("res://scripts/world/huaiyin_occupation_art.gd")
 # Logical points are at half-resolution for a 2560x1440 exploration canvas.
 const TOWN := Vector2(246, 174)
 const ROAD := Vector2(194, 673)
 const CART := Vector2(760, 395)
 const RETURN := Vector2(725, 406)
 const FORD_ART := "res://assets/art_han25d/huaiyin_hd/r57_gemini/"
+# Authored NE grasp pose and loose oar share this original pier approach.
+# The separate object is placed at the exact hand contact from the source frame.
+const OAR_APPROACH := Vector2(1656,540)
+const OAR_AT := Vector2(1694.4,532.3)
 const CARTMEN := [
 	["shisheng", "石生", Vector2(648, 344), "_v2"],
 	["mancang", "满仓", Vector2(740, 354), ""],
@@ -18,6 +23,9 @@ const CARTMEN := [
 	["alu", "阿禄", Vector2(870, 400), ""]
 ]
 var _loose_chock: Sprite2D
+var _loose_oar: Sprite2D
+var _pier_record: Dictionary = {}
+var _oar_event_active := false
 var _trap: Sprite2D
 var _xu: CharacterActor
 var _cartmen: Array[CharacterActor] = []
@@ -92,7 +100,9 @@ func _build_scene() -> void:
 		ground_layer.add_child(_trap)
 		_show_snare()
 	_spot("pier", "旧渡泊船", Vector2(854,254))
-	interactables.back().approach = Vector2(1656,540)
+	_pier_record = interactables.back()
+	_pier_record.approach = OAR_APPROACH
+	_refresh_oar_art()
 	var pending: bool = GameState.world_flags.get("ford_rescue_pending", false)
 	if GameState.quest_stage < 3 or pending:
 		_cart_floor = PackedVector2Array([Vector2(1418,759),Vector2(1576,672),
@@ -150,8 +160,66 @@ func _sync_companion() -> void:
 		_unstick()
 
 func _process(delta: float) -> void:
+	# Still allow the child visual to advance authored event frames, but don't
+	# walk/portal/retarget the actor until the very short one-shot pose is over.
+	if _oar_event_active:
+		return
 	_sync_companion()
 	super._process(delta)
+
+func _input(_event: InputEvent) -> void:
+	if _oar_event_active:
+		get_viewport().set_input_as_handled()
+
+func _oar_available() -> bool:
+	var f := GameState.world_flags
+	return bool(f.get("ford_rescue_pending", false)) and not f.has("ford_west") and not f.has("ford_oar")
+
+func _refresh_oar_art() -> void:
+	if _pier_record.is_empty():
+		return
+	if _oar_available():
+		if not is_instance_valid(_loose_oar):
+			_loose_oar = add_iso_prop("ford_broken_oar_loose", OAR_AT, 0.48)
+		if is_instance_valid(_loose_oar):
+			_loose_oar.show()
+			_pier_record.silhouette = _loose_oar
+			_pier_record.aim = OAR_AT
+	else:
+		if is_instance_valid(_loose_oar):
+			_loose_oar.hide()
+		# Preserve the generic pier investigation after the unique object is gone.
+		_pier_record.erase("silhouette")
+		_pier_record.erase("aim")
+
+func _take_oar() -> void:
+	if _oar_event_active or not _oar_available():
+		return
+	# Preserve the existing choice, checkpoint and one-time consumption.
+	# Animation is purely a presentation of the already accepted action.
+	GameState.world_flags.ford_oar = true
+	_refresh_oar_art()
+	AudioManager.play_sfx("item")
+	GameState.save_story_checkpoint()
+	# Original mouse and keyboard reachability remains intact. Only the
+	# actually aligned workstation and equipped sword family can use these
+	# art frames (other gear or valid nearby stops keep the original feedback).
+	if player.position.distance_to(OAR_APPROACH) <= 6.0 and SkillTree.weapon_family(GameState.party.get(GameState.PROTAGONIST_ID, {})) == "sword":
+		_clear_navigation()
+		if OccupationArt.play_event(player, "gudu_take_oar_NE"):
+			_oar_event_active = true
+			hud.set_toolbar_visible(false)
+			player.visual.stationary_event_finished.connect(_finish_oar_event, CONNECT_ONE_SHOT)
+			return
+	_show_oar_reply()
+
+func _finish_oar_event(_completed: bool) -> void:
+	_oar_event_active = false
+	if is_inside_tree():
+		_show_oar_reply()
+
+func _show_oar_reply() -> void:
+	dialogue.start_dialogue([DialogueBox.player_line("把断桨劈成两片，旧布撕成宽条，正好能裹住脚踝。")])
 
 func _unstick() -> void:
 	if _is_blocked(player.position):
@@ -250,6 +318,7 @@ func _send_cart_home(dispatch: String) -> void:
 	_remove_chock()
 	for key in ["ford_chock_taken","ford_brace","ford_oar","ford_wheel_seen"]:
 		f.erase(key)
+	_refresh_oar_art()
 	if f.ford_counted:
 		Ledger.record({
 			"event_id": "huaiyin.ford_rescue.all_counted",
@@ -446,10 +515,7 @@ func _on_dialogue_choice(id: String) -> void:
 			if id != "send_home":
 				_on_portal_entered(id.trim_prefix("delegate_"))
 		elif id == "take_oar" and not f.has("ford_west") and not f.has("ford_oar"):
-			f.ford_oar = true
-			AudioManager.play_sfx("item")
-			GameState.save_story_checkpoint()
-			dialogue.start_dialogue([DialogueBox.player_line("把断桨劈成两片，旧布撕成宽条，正好能裹住脚踝。")])
+			_take_oar()
 		elif id == "splint" and not f.has("ford_oar"):
 			dialogue.start_dialogue([{"speaker":"赶车人 · 石生","text":"我只剩这身短褂了。北边泊船的地方，倒有根裹布的旧桨。"}])
 		elif id == "lift" and not f.has("ford_east") and GameState.is_in_battle_squad("xu_chu"):
@@ -486,6 +552,7 @@ func _on_dialogue_choice(id: String) -> void:
 				f.erase("ford_wheel_seen")
 			else:
 				f.erase("ford_oar")
+				_refresh_oar_art()
 			AudioManager.play_sfx("item")
 			_stage_pair(id)
 			pending_interact_id = ""

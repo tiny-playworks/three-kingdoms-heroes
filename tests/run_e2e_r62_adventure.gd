@@ -150,6 +150,14 @@ func _ui() -> void:
 func _act(id: String, choice: String, cursor := "grab_hand") -> void:
 	await _click_talk_or_use(id,cursor)
 	await _choose(choice)
+	if choice == "take_oar":
+		# R68 authored pickup briefly delays its reply; keep the original quest
+		# sequence after the actual stationary event completes.
+		for i in 240:
+			if not tree.current_scene._oar_event_active:
+				break
+			await _frames(1)
+		await _check(not tree.current_scene._oar_event_active, "R68 oar gesture completes before rescue continues")
 	await _close_lines()
 
 func _peace(bench: bool) -> void:

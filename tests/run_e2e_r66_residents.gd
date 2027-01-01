@@ -1,6 +1,7 @@
 extends "res://tests/run_e2e_r59_huaiyin.gd"
 
 const ART := preload("res://scripts/world/huaiyin_resident_art.gd")
+const OccupationArt := preload("res://scripts/world/huaiyin_occupation_art.gd")
 const ROOT66 := "res://.godot/r66-verify/"
 
 func _ready() -> void:
@@ -40,7 +41,13 @@ func _inspect_resident(id: String) -> void:
 	var audit := visual.get_direction_audit()
 	var meta: Dictionary = DirectionalSprite2D.load_manifest().characters[skin]
 	var frame: Dictionary = meta.idle[dir]
-	await _check(actor.actor_id == id and visual.character_id == skin and audit.native_idle_count == 1 and audit.rendered_dir == dir and not audit.flip_h and not audit.has_any_walk_frames and visual._sprite.material == null and visual._sprite.texture.resource_path == frame.path and visual._sprite.offset == -Vector2(frame.foot_x, frame.foot_y), "R66 real sprite, no dye/mirror, grounded: " + id)
+	var rendered_matches: bool = visual._sprite.texture.resource_path == frame.path and visual._sprite.offset == -Vector2(frame.foot_x, frame.foot_y)
+	if id in ["ferryman", "tea_runner", "forge_helper", "herbalist"]:
+		# R68 adds native occupational work, not a new direction or a gait.
+		var work := OccupationArt.work_metadata(actor)
+		var frame_paths: Array = work.get("frames", [])
+		rendered_matches = frame_paths.size() == 4 and work.get("direction", "") == dir and visual._stationary_work_frames.size() == 4 and visual._sprite.texture.resource_path in frame_paths and visual._sprite.offset == -Vector2(work.get("foot_x", 0), work.get("foot_y", 0))
+	await _check(actor.actor_id == id and visual.character_id == skin and audit.native_idle_count == 1 and audit.rendered_dir == dir and not audit.flip_h and not audit.has_any_walk_frames and visual._sprite.material == null and rendered_matches, "R66 real sprite, no dye/mirror, grounded: " + id)
 	await _bring_onscreen(id)
 	await _snap(id + "_scene")
 	await _click_talk_or_use(id, "grab_hand")

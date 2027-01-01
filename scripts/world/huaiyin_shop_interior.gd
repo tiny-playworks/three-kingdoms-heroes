@@ -3,6 +3,7 @@ extends "res://scripts/world/huaiyin_scene.gd"
 const BorrowedBowl := preload("res://scripts/world/borrowed_bowl.gd")
 const HerbMarket := preload("res://scripts/world/huaiyin_herb_market.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+const OccupationArt := preload("res://scripts/world/huaiyin_occupation_art.gd")
 const ROAD_KIT := {"jinchuang_balm": 50, "huiqi_pill": 45}
 const MILL := Vector2(664, 529)
 
@@ -43,6 +44,9 @@ func _build_scene() -> void:
 	_foreground(bg, 510, PackedVector2Array([Vector2(618, 511), Vector2(660, 473), Vector2(710, 474), Vector2(720, 492), Vector2(661, 554), Vector2(620, 528)]))
 	_resident("herbalist", "拣药人 · 兰姑", "liu_erniang", Vector2(536, 429), "SE", Color("58825a"),
 		"怎么把碎末单挑出来？", "碾过的茯苓，留一撮在牙缝里就能串了下一味药。你看碾座下头，年年都有人刻记号。")
+	# Sort the existing hand-held tray, not the shop's separate grinder.
+	# This changes no inventory, preparation flag or medicinal credit.
+	OccupationArt.apply_work(_locals["herbalist"].record.node)
 
 	# Real B2 Merchant Chen standing beside the apothecary counter!
 	_npc_shopkeeper = add_npc("merchant_chen", "百工掌柜陈货郎", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "买卖整备", "SW", 0.32)
