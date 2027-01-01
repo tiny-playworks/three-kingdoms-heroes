@@ -58,14 +58,18 @@ func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int
 	var offset := Vector2(meta.anchor_x, meta.anchor_y) - centre
 	var footprint := make_iso_diamond(origin, a, b)
 	var facade := add_iso_building(key, origin, scale_v, footprint, offset)
-	_facades.append(facade)
+	if occlusion != null and facade != null:
+		occlusion.register_building(facade)
 	return facade
+
+const TALL_XUCHANG_PROPS := ["xuchang_charcoal_cart", "grain_cart"]
 
 func _prop(key: String, u: int, v: int, scale_v: float, a: int, b: int) -> Sprite2D:
 	var at := _p(u, v)
 	var footprint := make_iso_diamond(at - Vector2(0, b * 0.42), a, b) if (a > 0 and b > 0) else PackedVector2Array()
 	var sp := add_iso_prop(key, at, scale_v, footprint)
-	_facades.append(sp)
+	if occlusion != null and sp != null and key in TALL_XUCHANG_PROPS:
+		occlusion.register_tall_prop(sp)
 	return sp
 
 func _door(id: String, title: String, caption: String, at: Vector2, extent: Vector2, hit_expand: Vector2, sign_off: Vector2) -> void:
@@ -124,7 +128,8 @@ func _build_architecture() -> void:
 		var at := _p(uv.x, uv.y)
 		var tree := add_iso_prop("ancient_locust_tree", at, 0.96, make_iso_diamond(at - Vector2(0, 22), 38, 40))
 		tree.modulate = Color(0.86, 0.90, 0.84)
-		_facades.append(tree)
+		if occlusion != null and tree != null:
+			occlusion.register_tree(tree)
 
 func _build_landmarks_and_props() -> void:
 	# --- Ordered Axial Stone Lanterns (Imperial Avenue Symmetry) ---
@@ -144,10 +149,11 @@ func _build_landmarks_and_props() -> void:
 	_lamp_glow = _make_lantern_glow(east_lantern_pos + Vector2(0, -56))
 
 	# Stone Railings framing Yamen outer terrace and South Gate inspection passage
+	# (Right South Gate rail offset clear of stone_lantern@(1145,1820) so posts never clip.)
 	_prop("stone_railing", 760, 175, 0.60, 62, 20)
 	_prop("stone_railing", 980, 175, 0.60, 62, 20)
 	_prop("stone_railing", 720, 1845, 0.58, 58, 20)
-	_prop("stone_railing", 1245, 1845, 0.58, 58, 20)
+	_prop("stone_railing", 1375, 1845, 0.58, 58, 20)
 
 	# --- Prefectural Notice Board (Existing Guo Jia clue + R65 tools_first Reprimand Notice) ---
 	var board_pos := _p(660, 490)
@@ -170,6 +176,11 @@ func _build_landmarks_and_props() -> void:
 	# --- Post-Resolution Relief Grain Carts (Guo Jia / Xun Yu cases — preserved!) ---
 	_relief_cart_1 = add_iso_prop("grain_cart", _p(905, 535), 0.68)
 	_relief_cart_2 = add_iso_prop("grain_cart", _p(1005, 465), 0.64)
+	if occlusion != null:
+		if _relief_cart_1 != null:
+			occlusion.register_tall_prop(_relief_cart_1)
+		if _relief_cart_2 != null:
+			occlusion.register_tall_prop(_relief_cart_2)
 
 	# --- R65 Prefectural Armory Street-Front Schedule Board (Visible Revisit Anchor) ---
 	var sched_pos := _p(1310, 1245)
@@ -185,6 +196,8 @@ func _build_landmarks_and_props() -> void:
 	_charcoal_cart_art = _prop("xuchang_charcoal_cart", 1860, 1245, 0.72, 54, 42)
 	# Empty dedicated cart with a separate charcoal crate loaded or removed.
 	_coal_crate_art = add_iso_prop("xuchang_charcoal_crate", Vector2(76, -120), 0.49, PackedVector2Array(), _charcoal_cart_art)
+	if occlusion != null and _coal_crate_art != null and _charcoal_cart_art != null:
+		occlusion.register_tall_prop(_coal_crate_art, _charcoal_cart_art.position.y)
 	_charcoal_sacks_art = _prop("xuchang_charcoal_full", 1910, 1175, 0.66, 44, 34)
 	_charcoal_empty_art = add_iso_prop("xuchang_charcoal_empty", _p(1910, 1175), 0.66)
 	_charcoal_empty_art.hide()
@@ -203,7 +216,6 @@ func _make_schedule_board_node(pos: Vector2) -> Node2D:
 	var board := add_iso_prop("xuchang_forge_queue_board", pos, 0.80, make_iso_diamond(pos - Vector2(0, 8), 24, 18))
 	if board:
 		board.modulate = Color(0.92, 0.90, 0.88)
-		_facades.append(board)
 	var army_tag := Polygon2D.new()
 	army_tag.name = "ArmyTag"
 	army_tag.polygon = PackedVector2Array([Vector2(33, -148), Vector2(43, -151), Vector2(43, -122), Vector2(33, -119)])

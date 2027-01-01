@@ -99,6 +99,8 @@ func _build_scene() -> void:
 			Vector2(1654,709),Vector2(1645,764),Vector2(1492,811)])
 		obstacle_polygons.append(_cart_floor)
 		_cart = add_iso_prop("grain_cart", CART_FOOT, 0.91)
+		if occlusion != null and _cart != null:
+			occlusion.register_tall_prop(_cart)
 		_shadows.append(_add_soft_contact_shadow(_cart,_cart_floor))
 		_spot("cart","归镇粮车" if pending else "被扣的粮车", CART + Vector2(0, 14))
 		interactables.back().silhouette = _cart
@@ -277,6 +279,8 @@ func _send_cart_home(dispatch: String) -> void:
 			"feedback_ref": "journal:grain"
 		})
 	_cart.hide()
+	if occlusion != null:
+		occlusion.unregister(_cart)
 	obstacle_polygons.erase(_cart_floor)
 	for shade in _shadows:
 		shade.hide()

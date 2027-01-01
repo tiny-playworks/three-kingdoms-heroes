@@ -12,7 +12,6 @@ const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
 var _cargo: Sprite2D
 var _bindings: Node2D
-var _shed_mask := ShaderMaterial.new()
 var _grain_cart_prop: Sprite2D
 var _cart_bowls: Array[Sprite2D] = []
 var _well_bowls: Array[Sprite2D] = []
@@ -64,7 +63,6 @@ func _spawn_player() -> void:
 				nearest = d
 				SceneRouter.pending_spawn = anchors[before]
 	super._spawn_player()
-	_shed_mask.set_shader_parameter("traveller", player.position)
 
 func _build_scene() -> void:
 	_street = true
@@ -113,7 +111,8 @@ func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int
 	var footprint := make_iso_diamond(origin, a, b)
 	var facade := add_iso_building(key, origin, scale_v, footprint, offset)
 	_use_hd(facade, key)
-	_facades.append(facade)
+	if occlusion != null and facade != null:
+		occlusion.register_building(facade)
 	return facade
 
 func _build_blocks() -> void:
@@ -157,7 +156,8 @@ func _tree(at: Vector2) -> void:
 	var tree := add_iso_prop("ancient_locust_tree", at, scale_v, make_iso_diamond(at - Vector2(0, 23), 42, 44))
 	tree.modulate = Color(0.92 + 0.07 * sin(at.y), 0.97, 0.89)
 	_use_hd(tree, "ancient_locust_tree")
-	_facades.append(tree)
+	if occlusion != null and tree != null:
+		occlusion.register_tree(tree)
 
 # Calibrate independent street props against the adult character (~106 world
 # pixels tall). Actual architecture, door landings, trees and camera stay fixed.
@@ -166,6 +166,7 @@ const PROP_SCALE_TUNING := {
 	"grain_sacks": 0.76, "dock_cargo": 0.78, "grain_cart": 0.70,
 	"training_dummy": 0.63
 }
+const TALL_OCCLUDER_PROPS := ["grain_cart", "dock_cargo", "shrine_niche"]
 
 func _object(key: String, u: int, v: int, factor: float, a: int, b: int) -> Sprite2D:
 	var at := _p(u, v)
@@ -173,7 +174,8 @@ func _object(key: String, u: int, v: int, factor: float, a: int, b: int) -> Spri
 	# Shrink the footprint with the object, rather than leaving invisible bulk.
 	var sp := add_iso_prop(key, at, factor * size_ratio,
 		make_iso_diamond(at - Vector2(0, b * 0.46 * size_ratio), a * size_ratio, b * size_ratio))
-	_facades.append(sp)
+	if occlusion != null and sp != null and key in TALL_OCCLUDER_PROPS:
+		occlusion.register_tall_prop(sp)
 	return sp
 
 func _spot(id: String, title: String, at: Vector2, radius: float) -> void:
@@ -252,11 +254,10 @@ func _build_yards() -> void:
 	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
 	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
 	# The wine-shop landing lies just behind the tall grain shed. Keep the
-	# posts and sacks legible while clearing the traveller's silhouette.
+	# posts and sacks solid while parting only the roof patch covering actors.
 	var shed := _object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
-	_facades.erase(shed)
-	_shed_mask.shader = preload("res://scripts/world/world_occlusion.gdshader")
-	shed.material = _shed_mask
+	if occlusion != null and shed != null:
+		occlusion.register_shed(shed)
 	_object("dock_cargo", 799, 550, 0.69, 41, 51)
 	_object("grain_cart", 652, 1430, 0.93, 58, 72)
 	_object("grain_sacks", 700, 1320, 0.55, 39, 41)
@@ -300,7 +301,7 @@ func _build_yards() -> void:
 	# A clothline backs the weaving station, rather than filling the roadway.
 	var line_at := _p(915, 1788)
 	_local_prop("sangniang_clothesline_muse", line_at, 0.33, Vector2(240, 290),
-		make_iso_diamond(line_at - Vector2(0, 7), 58, 10))
+		make_iso_diamond(line_at - Vector2(0, 7), 58, 10), SceneOcclusion.KIND_PROP)
 	_object("training_dummy", 2090, 450, 0.72, 27, 34)
 	_object("stone_lantern", 298, 520, 0.54, 22, 24)
 	_object("stone_lantern", 1324, 646, 0.52, 24, 22)
@@ -310,7 +311,6 @@ func _build_yards() -> void:
 	# The anchor is the near post, not the middle of a rail.
 	for u in [822, 961, 1100]:
 		var rail := add_iso_prop("stone_railing", _p(u, 1510), 0.55, make_iso_diamond(_p(u - 65, 1498), 70, 15))
-		_facades.append(rail)
 		if u == 961:
 			_drape_yarn(rail)
 
@@ -320,11 +320,6 @@ func _ground_details() -> void:
 		_ground_detail("ground_weeds_leaves_muse", _p(pt.x, pt.y), 0.25, 0.62)
 	for pt in [Vector2(530, 1050), Vector2(1560, 657)]:
 		_ground_detail("ground_wet_puddle_muse", _p(pt.x, pt.y), 0.28, 0.52)
-
-func _fade_foreground(delta: float) -> void:
-	super._fade_foreground(delta)
-	if is_instance_valid(player):
-		_shed_mask.set_shader_parameter("traveller", player.position)
 
 func _drape_yarn(rail: Sprite2D) -> void:
 	# Short loops of dyed yarn over the stone beam, behind the weaver.

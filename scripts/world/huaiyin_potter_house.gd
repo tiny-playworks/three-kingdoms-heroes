@@ -81,7 +81,7 @@ func _spot(id: String, at: Vector2, label_text: String, aim: Vector2, approach: 
 func _build_door() -> void:
 	var sill := _p(298, 205)
 	var at := _p(279, 205)
-	_local_prop("miao_house_door", sill, 0.28, Vector2(205, 510), PackedVector2Array())
+	_local_prop("miao_house_door", sill, 0.28, Vector2(205, 510), PackedVector2Array(), SceneOcclusion.KIND_PROP)
 	for v in [162, 248]:
 		obstacle_polygons.append(make_iso_diamond(_p(294, v), 11, 9))
 	add_portal("exit_to_yard", Rect2(at - Vector2(24, 17), Vector2(48, 34)), "返回陶院")

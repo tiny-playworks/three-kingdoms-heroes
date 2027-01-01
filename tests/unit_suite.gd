@@ -659,6 +659,7 @@ func _run_all() -> void:
 	await _test_round64()
 	await _test_round65()
 	await _test_round66()
+	await _test_round67()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -2095,4 +2096,144 @@ func _test_round66() -> void:
 		_check(Enc.known(true).get("person."+id, {}).get("portrait","") == path and not Enc.known(false).has("person."+id), "R66 discovered encyclopedia portrait matches: " + id)
 	_check(DB.portrait_for_entry({"speaker":"{player_name}"}) == "" and DB.portrait_for_entry({"speaker":"老船户 · 申叔","portrait":"explicit"}) == "explicit", "R66 player named like resident and authored portraits remain independent")
 	_check(Art.skin_id("elder_zhou") == "" and Art.skin_id("courier_ashun") == "" and Art.skin_id("liu_erniang") == "" and Art.skin_id("refugee_woman") == "", "R66 original borrowed source identities untouched")
+	await get_tree().process_frame
+
+func _test_round67() -> void:
+	# 1. Huaiyin Town: Tao Qing eaves (far silhouette -> near cutaway -> recovery), Jing Sao tree canopy,
+	# solid front wall & tree trunk preservation, click-through guard, R66 sprite material untouched.
+	GameState.reset_new_game("沈清河", false)
+	var ht_scn: PackedScene = load("res://scenes/huaiyin_town.tscn")
+	var ht = ht_scn.instantiate()
+	get_tree().root.add_child(ht)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(ht.occlusion != null and ht.occlusion.get_occluder_count() >= 25,
+		"R67 Huaiyin Town initializes SceneOcclusion with buildings/trees/props (%d)" % (ht.occlusion.get_occluder_count() if ht.occlusion != null else 0))
+
+	var tao_actor: CharacterActor = null
+	var jing_actor: CharacterActor = null
+	for it in ht.interactables:
+		if String(it.get("id", "")) == "apprentice":
+			tao_actor = it.get("node", null)
+		elif String(it.get("id", "")) == "seeds":
+			jing_actor = it.get("node", null)
+	_check(tao_actor != null and jing_actor != null, "R67 Huaiyin Town locates Tao Qing and Jing Sao actors")
+	_check(tao_actor.visual._sprite.material == null and jing_actor.visual._sprite.material == null,
+		"R67 R66 resident sprites keep clean null material (silhouette runs on overlay)")
+
+	# Far view of Tao Qing: building roof stays 100% solid, silhouette + grounding ring visible, body click blocked through roof
+	ht.player.global_position = tao_actor.global_position + Vector2(-260, -140)
+	ht.camera.reset_smoothing()
+	await get_tree().process_frame
+	ht.occlusion.force_refresh()
+	var tao_far: Dictionary = ht.occlusion.get_actor_occlusion_state("apprentice")
+	var far_body_hit: Dictionary = ht._pointer_entity(tao_actor.global_position + Vector2(0, -48))
+	_check(bool(tao_far.get("occluded", false)) and int(tao_far.get("occluder_kind", -1)) == SceneOcclusion.KIND_BUILDING
+		and float(tao_far.get("building_cutaway", 1.0)) <= 0.05 and bool(tao_far.get("silhouette_visible", false))
+		and float(tao_far.get("effective_alpha_chest", 0.0)) >= 0.95 and float(tao_far.get("foreground_base_alpha", 0.0)) >= 0.95,
+		"R67 Tao Qing far: solid roof (alpha>=0.95), front wall intact, pixel-exact silhouette visible")
+	_check(String(far_body_hit.get("id", "")) != "apprentice",
+		"R67 Tao Qing far: solid roof blocks click-through-wall on occluded body")
+
+	# Near view of Tao Qing: localized roof cutaway reveals both actors & ground, front wall/signboard stay 100% solid
+	ht.player.global_position = tao_actor.global_position + Vector2(-72, -10)
+	ht.camera.reset_smoothing()
+	await get_tree().process_frame
+	ht.occlusion.force_refresh()
+	var tao_near: Dictionary = ht.occlusion.get_actor_occlusion_state("apprentice")
+	var near_body_hit: Dictionary = ht._pointer_entity(tao_actor.global_position + Vector2(0, -48))
+	_check(bool(tao_near.get("occluded", false)) and float(tao_near.get("building_cutaway", 0.0)) >= 0.95
+		and not bool(tao_near.get("silhouette_visible", true))
+		and float(tao_near.get("effective_alpha_chest", 1.0)) <= 0.08
+		and float(tao_near.get("effective_alpha_feet", 1.0)) <= 0.08
+		and float(tao_near.get("foreground_base_alpha", 0.0)) >= 0.95,
+		"R67 Tao Qing near: local cutaway clears chest/feet (<=0.08) while front wall stays solid (>=0.95)")
+	_check(String(near_body_hit.get("id", "")) == "apprentice",
+		"R67 Tao Qing near: opened cutaway restores direct body click selection")
+
+	# Recovery after walking away from smithy eaves
+	ht.player.global_position = tao_actor.global_position + Vector2(-280, -160)
+	ht.camera.reset_smoothing()
+	await get_tree().process_frame
+	ht.occlusion.force_refresh()
+	var tao_rec: Dictionary = ht.occlusion.get_actor_occlusion_state("apprentice")
+	var lin_rec: Dictionary = ht.occlusion.get_actor_occlusion_state(ht.player.actor_id)
+	_check(float(tao_rec.get("building_cutaway", 1.0)) <= 0.05 and float(tao_rec.get("effective_alpha_chest", 0.0)) >= 0.95
+		and bool(tao_rec.get("silhouette_visible", false)) and not bool(lin_rec.get("occluded", true)),
+		"R67 Tao Qing recovery: stepping away restores 100% solid roof and clears player occlusion")
+
+	# Jing Sao under locust tree canopy: leaves cleanly part (no leaf mush), trunk/roots stay 100% solid
+	ht.player.global_position = jing_actor.global_position + Vector2(-130, -120)
+	ht.camera.reset_smoothing()
+	await get_tree().process_frame
+	ht.occlusion.force_refresh()
+	var jing_far: Dictionary = ht.occlusion.get_actor_occlusion_state("seeds")
+	_check(bool(jing_far.get("occluded", false)) and int(jing_far.get("occluder_kind", -1)) == SceneOcclusion.KIND_TREE
+		and float(jing_far.get("tree_cutaway", 0.0)) >= 0.90
+		and float(jing_far.get("effective_alpha_chest", 1.0)) <= 0.08
+		and float(jing_far.get("effective_alpha_feet", 1.0)) <= 0.08
+		and float(jing_far.get("foreground_base_alpha", 0.0)) >= 0.95,
+		"R67 Jing Sao under tree: canopy cleanly parts (<=0.08) while trunk/roots stay solid (>=0.95)")
+
+	# Player walks behind locust tree then recovers on open street
+	ht.player.global_position = jing_actor.global_position + Vector2(8, -14)
+	ht.camera.reset_smoothing()
+	await get_tree().process_frame
+	ht.occlusion.force_refresh()
+	var lin_tree: Dictionary = ht.occlusion.get_actor_occlusion_state(ht.player.actor_id)
+	ht.player.global_position = ht._get_default_spawn()
+	ht.camera.reset_smoothing()
+	await get_tree().process_frame
+	ht.occlusion.force_refresh()
+	var lin_tree_rec: Dictionary = ht.occlusion.get_actor_occlusion_state(ht.player.actor_id)
+	_check(bool(lin_tree.get("occluded", false)) and float(lin_tree.get("tree_cutaway", 0.0)) >= 0.95
+		and not bool(lin_tree_rec.get("occluded", true)) and float(lin_tree_rec.get("tree_cutaway", 1.0)) <= 0.05,
+		"R67 player tree canopy occlusion opens behind foliage and recovers cleanly on open street")
+
+	ht.queue_free()
+	await get_tree().process_frame
+
+	# 2. Xuchang Main Street & Armory Interior: shared occlusion & consistent interior foreground lighting
+	var xc_scn: PackedScene = load("res://scenes/xuchang_main_street.tscn")
+	var xc = xc_scn.instantiate()
+	get_tree().root.add_child(xc)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(xc.occlusion != null and xc.occlusion.get_occluder_count() >= 15,
+		"R67 Xuchang Street initializes shared SceneOcclusion (%d)" % (xc.occlusion.get_occluder_count() if xc.occlusion != null else 0))
+	# Stand behind Xuchang Armory roof, then recover on Zhuque Avenue
+	var armory_back: Vector2 = xc._p(1335, 960)
+	xc.player.global_position = armory_back
+	xc.camera.reset_smoothing()
+	await get_tree().process_frame
+	xc.occlusion.force_refresh()
+	var xc_behind: Dictionary = xc.occlusion.get_actor_occlusion_state(xc.player.actor_id)
+	xc.player.global_position = xc._get_default_spawn()
+	xc.camera.reset_smoothing()
+	await get_tree().process_frame
+	xc.occlusion.force_refresh()
+	var xc_open: Dictionary = xc.occlusion.get_actor_occlusion_state(xc.player.actor_id)
+	_check(bool(xc_behind.get("occluded", false)) and float(xc_behind.get("building_cutaway", 0.0)) >= 0.95
+		and float(xc_behind.get("effective_alpha_chest", 1.0)) <= 0.08
+		and float(xc_behind.get("foreground_base_alpha", 0.0)) >= 0.95
+		and not bool(xc_open.get("occluded", true)),
+		"R67 Xuchang Armory roof cutaway opens cleanly behind eaves, preserves front wall, and recovers on avenue")
+	xc.queue_free()
+	await get_tree().process_frame
+
+	# Xuchang Armory Interior: all bg-cloned foreground polygons receive unified imperial forge lighting
+	var xf_scn: PackedScene = load("res://scenes/xuchang_forge_interior.tscn")
+	var xf = xf_scn.instantiate()
+	get_tree().root.add_child(xf)
+	await get_tree().process_frame
+	var bg_polys := 0
+	var unlit_polys := 0
+	for ch in xf.ysort_world.get_children():
+		if ch is Polygon2D and ch.texture != null:
+			bg_polys += 1
+			if ch.material == null:
+				unlit_polys += 1
+	_check(bg_polys >= 4 and unlit_polys == 0,
+		"R67 Xuchang Armory interior applies unified lighting to all %d bg foreground polygons (unlit=%d)" % [bg_polys, unlit_polys])
+	xf.queue_free()
 	await get_tree().process_frame
