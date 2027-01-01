@@ -41,7 +41,7 @@ const ACCESSIBLE_NODES := [
 		"tag": "豫州核心大城",
 		"pos": Vector2(6630, 2465),
 		"gate_pos": Vector2(6630, 2540),
-		"spawn": Vector2(930, 835),
+		"spawn": Vector2(3835, 1922.5),
 		"collision_half": Vector2(188, 100),
 		"safe_radius": 220.0,
 		"color": Color(0.76, 0.34, 0.24)

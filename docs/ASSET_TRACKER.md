@@ -1,5 +1,22 @@
 # 《三国群侠录：乱纪寻英》逐项美术与音视频素材状态表（Asset Tracker）
 
+## R65 · 豆导审查补图（PR #36 同轮，已接入，待玩家验收）
+
+- Gemini 原图 2048×1152，分别转 WebP 为 `scenes/xuchang_forge_interior.webp`、`scenes/xuchang_bookshop_interior.webp`，两处按实际门槛、地面、家具、碰撞、前景遮挡、地图地标与隐藏底簿命中重新校准；不再复用槐荫铁铺/药肆背景。第三张斜路仅保留 `art_reference/r65_xuchang_avenue_material.webp` 供纹理参考，未拉伸覆盖官街路径着色器。
+- GPT 独立原生 SE/SW 立姿与头像，共 6 件：`xuchang_smith_xing`（老邢）、`xuchang_charcoal_hauler`（赵三）；160×232，脚点 y226，头像 200×200。无染色借脸、无镜像、无走帧；其余各 6 向和走帧仍缺。
+- GPT 7 件透明散件：满/空炭筐、炭箱、独立空炭车、炉火排期牌、军械半成品架、农具架。满/空与车上炭箱根据既有结局换态，动态色签留程序叠绘；两架与案几是可排序、带碰撞的独立对象。复用已合格建筑及粮车用于真实赈粮事件，不重复绘制。
+- 原初 Antigravity 候选下列“5 名借脸、室内/炭车/排期牌复用”属于初交历史；当前仍欠程简、阿满、南门军吏独立身份图，炭质细分与独立申饬纸张、其他方向和真实动作、玩家视觉及音频验收。
+
+## R65 · 许昌首个街区复用与明确缺口（未新增欺骗性复用图，待玩家验收与后续补绘）
+
+- **已复用合格资产（近景比例校准）**：
+  - 既有许昌建筑 `xuchang_yamen`（1.44）、`xuchang_bookshop`（1.36）、`xuchang_tea`（1.28）、`xuchang_weapons`（1.38）与外围坊墙建筑、石灯、石栏、布告栏、书简案、水井、粮车/粮袋，按 2:1 斜视官街坐标重建碰撞、脚点与前景淡化。
+  - 新增许昌专属青灰汉砖官道着色器（`scripts/world/xuchang_ground.gdshader`），复用 `gravel.webp`、`loess_dirt.webp`、`grass_dirt.webp` 纹理源；保留 R64 周文与崔氏家宰 6 件独立 SE/SW 静立与头像。
+  - 百工甲兵铺室内（`xuchang_forge_interior`）暂复用已审 `huaiyin_forge_interior.webp` 切面几何叠加冷灰青官坊灯光着色器；门前排期牌复用 `courier_signpost.webp` 叠加可动态变色的斜向甲/乙木签；炭车复用调暗 `grain_cart.webp` 与 `grain_sacks.webp`。
+- **明确记录的新增缺口（未冒充专属新图）**：
+  - 5 名许昌新居民——炉头·老邢（暂借 `sandbar_oarsman` 染色）、书吏·程简（暂借 `merchant_chen` 染色，尚带药箱轮廓）、屯田户·阿满（暂借 `liu_erniang` 染色）、炭脚·赵三（暂借 `courier_ashun` 染色）、南门军吏（暂借 `hedong_spearman` 染色）——全部使用独立 `person.<id>` 隔离百科与行为账，均缺独立三头身立姿与 200×200 头像（严禁镜像伪造八向）。
+  - 另缺许昌百工甲兵铺专属室内底图、黑漆官坊排期牌独立道具及山炭筐车独立道具，详见 [MISSING_ART_SPEC.md](../MISSING_ART_SPEC.md) 与 [R65 交付报告](R65_XUCHANG_FIRST_DISTRICT.md)。
+
 ## R64 · 许昌周文与崔氏家宰静态人物储备接入（已接入并抽查实图，待玩家验收）
 
 - 来源 `.godot/r63/director-art/` 导演 6 件独立透明 WebP 候选（原 PNG 保留在忽略目录未入库），经逐张目视核对三头身比例、人物辨识度（周文褐帽青衫持书简；崔氏家宰深靛布衣持田契，非拒收盔甲稿）、真实 SE/SW 非镜像重绘与干净透明通道后正式入库：

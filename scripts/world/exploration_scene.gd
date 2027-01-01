@@ -926,7 +926,7 @@ func _interact_nearest() -> void:
 		var portal_id := String(action.id)
 		if portal_id.begins_with("enter_"):
 			AudioManager.play_sfx("door_open")
-		elif portal_id in ["exit_shop", "exit_forge", "exit_to_town", "exit_to_yard", "exit_to_tavern"]:
+		elif portal_id in ["exit_shop", "exit_forge", "exit_armory", "exit_bookshop", "exit_to_town", "exit_to_yard", "exit_to_tavern"]:
 			AudioManager.play_sfx("door_close")
 		_on_portal_entered(action.id)
 	else:

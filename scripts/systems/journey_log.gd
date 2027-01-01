@@ -7,6 +7,7 @@ const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const HerbMarket := preload("res://scripts/world/huaiyin_herb_market.gd")
 const LedgerAudit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
 const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
+const XuchangForge := preload("res://scripts/world/xuchang_forge_queue.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 # Project actual journey state with explicit main/side classification and
@@ -95,6 +96,10 @@ static func entries() -> Dictionary:
 	var audit_j := LedgerAudit.journal()
 	if not audit_j.is_empty():
 		result.ledger_audit = audit_j
+
+	var xc_forge_j := XuchangForge.journal()
+	if not xc_forge_j.is_empty():
+		result.xuchang_forge = xc_forge_j
 
 	if Stamp.state() != "":
 		result.stamp = Stamp.journal()

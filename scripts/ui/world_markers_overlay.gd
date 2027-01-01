@@ -53,7 +53,7 @@ class _MarkerCanvas extends Control:
 	func _portal_kind(portal_id: String) -> String:
 		if portal_id.begins_with("enter_"):
 			return "enter"
-		if portal_id in ["exit_to_overworld", "go_gudu_battle", "road"]:
+		if portal_id in ["exit_to_overworld", "exit_south_gate", "exit_north_gate", "go_gudu_battle", "road"]:
 			return "road"
 		return "exit"
 

@@ -4127,6 +4127,100 @@
 			],
 			"native_walk_directions": [],
 			"walk": {}
+		},
+		"xuchang_charcoal_hauler": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xuchang_charcoal_hauler/idle_SE.webp",
+					"width": 160
+				},
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xuchang_charcoal_hauler/idle_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R65 director art: native SE/SW static idle and independent portrait only; no mirroring or walk.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"SE",
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"xuchang_smith_xing": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xuchang_smith_xing/idle_SE.webp",
+					"width": 160
+				},
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/xuchang_smith_xing/idle_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "R65 director art: native SE/SW static idle and independent portrait only; no mirroring or walk.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"SE",
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
 		}
 	},
 	"exteriors": {
@@ -4391,6 +4485,62 @@
 			"height": 195,
 			"path": "res://assets/art_han25d/props/village_well.webp",
 			"width": 178
+		},
+		"xuchang_charcoal_crate": {
+			"anchor_x": 100,
+			"anchor_y": 148,
+			"asset_tier": "real_han25d",
+			"height": 153,
+			"path": "res://assets/art_han25d/props/xuchang_charcoal_crate.webp",
+			"width": 200
+		},
+		"xuchang_charcoal_empty": {
+			"anchor_x": 71,
+			"anchor_y": 140,
+			"asset_tier": "real_han25d",
+			"height": 145,
+			"path": "res://assets/art_han25d/props/xuchang_charcoal_empty.webp",
+			"width": 143
+		},
+		"xuchang_charcoal_full": {
+			"anchor_x": 71,
+			"anchor_y": 140,
+			"asset_tier": "real_han25d",
+			"height": 145,
+			"path": "res://assets/art_han25d/props/xuchang_charcoal_full.webp",
+			"width": 143
+		},
+		"xuchang_farm_tools_rack": {
+			"anchor_x": 110,
+			"anchor_y": 189,
+			"asset_tier": "real_han25d",
+			"height": 194,
+			"path": "res://assets/art_han25d/props/xuchang_farm_tools_rack.webp",
+			"width": 220
+		},
+		"xuchang_forge_queue_board": {
+			"anchor_x": 81,
+			"anchor_y": 195,
+			"asset_tier": "real_han25d",
+			"height": 200,
+			"path": "res://assets/art_han25d/props/xuchang_forge_queue_board.webp",
+			"width": 162
+		},
+		"xuchang_military_blanks_rack": {
+			"anchor_x": 110,
+			"anchor_y": 187,
+			"asset_tier": "real_han25d",
+			"height": 192,
+			"path": "res://assets/art_han25d/props/xuchang_military_blanks_rack.webp",
+			"width": 220
+		},
+		"xuchang_charcoal_cart": {
+			"anchor_x": 88,
+			"anchor_y": 218,
+			"asset_tier": "real_han25d",
+			"height": 223,
+			"path": "res://assets/art_han25d/props/xuchang_charcoal_cart.webp",
+			"width": 270
 		}
 	},
 	"style": "@han_25d_town",

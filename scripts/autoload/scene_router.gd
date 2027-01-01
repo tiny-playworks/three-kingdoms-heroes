@@ -15,6 +15,7 @@ const SCENES := {
 	"xuchang_main_street": "res://scenes/xuchang_main_street.tscn",
 	"xuchang_bookshop_interior": "res://scenes/xuchang_bookshop_interior.tscn",
 	"xuchang_granary_yard": "res://scenes/xuchang_granary_yard.tscn",
+	"xuchang_forge_interior": "res://scenes/xuchang_forge_interior.tscn",
 	"nanyang_main_street": "res://scenes/nanyang_main_street.tscn",
 	"nanyang_west_post": "res://scenes/nanyang_west_post.tscn",
 	"chaisang_main_street": "res://scenes/chaisang_main_street.tscn",

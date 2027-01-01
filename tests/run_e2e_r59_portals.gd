@@ -2,6 +2,7 @@ extends "res://tests/run_e2e_r59_huaiyin.gd"
 
 # Guest -> return -> revisit and main -> resume share their own isolated slots.
 const PHASES := ["--guest", "--return", "--revisit", "--compat", "--mouse", "--controls", "--main", "--resume"]
+const XuchangPaving := preload("res://scripts/world/xuchang_paving.gd")
 const TOWN := "huaiyin_town"
 const TAVERN := "zuiyue_tavern"
 const ROOM := "zuiyue_guestroom"
@@ -181,10 +182,10 @@ func _compat() -> void:
 		await _scene(city)
 		match city:
 			"xuchang_main_street":
-				await _portal("enter_bookshop", "xuchang_bookshop_interior", Vector2(548, 502))
-				await _portal("exit_bookshop", city, Vector2(1240, 525), "SW")
+				await _portal("enter_bookshop", "xuchang_bookshop_interior", Vector2(585, 522))
+				await _portal("exit_bookshop", city, XuchangPaving.bookshop_return(), "SW")
 				await _portal("enter_granary_yard", "xuchang_granary_yard", Vector2(780, 620))
-				await _portal("exit_granary", city, Vector2(360, 415), "SE")
+				await _portal("exit_granary", city, XuchangPaving.granary_return(), "SE")
 			"nanyang_main_street":
 				var s = tree.current_scene
 				await _click(await _bring_onscreen("xieliang_elder"))

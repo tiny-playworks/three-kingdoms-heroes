@@ -1,5 +1,13 @@
 # 验收方式与历史验证记录
 
+## R65 · 许昌首个完整可玩街区与「炉火不等人」隔离验证
+
+[图形入口](../tests/e2e_r65_xuchang.tscn) · [图形驱动](../tests/run_e2e_r65_xuchang.gd) · [交付与试玩](R65_XUCHANG_FIRST_DISTRICT.md)。每批新建隔离目录 `.godot/r65/<批次>/r65-verify`，仅在子进程将 `APPDATA`、`LOCALAPPDATA`、`HOME`、`USERPROFILE`、`TEMP`、`TMP`（及 Linux `XDG_*`）指向该绝对路径；驱动强校验目录前后缀、`--r65-verify`、Dummy 音频与非 headless 真实图形渲染器，绝不触碰玩家存档。
+
+- 无头导入与单测/契约：隔离目录下跑 `--headless --import --quit`、`--headless --audio-driver Dummy --quit-after 2400 res://tests/unit_suite.tscn`（预期 `438 PASSED, 0 FAILED`，含 29 项 R65 新增断言与 169 条百科精确校验），并在 `.godot/r64/<批次>/r64-verify` 跑 `r64_contract.tscn` 确认 `failures=0`。
+- 真实图形 E2E（Linux VM 需以 `xvfb-run -a -s "-screen 0 1280x720x24"` 挂载虚拟显示，走 Mesa OpenGL `llvmpipe` 软件渲染与 `--audio-driver Dummy`）：依次以独立进程运行 `res://tests/e2e_r65_xuchang.tscn -- --r65-verify` 接 `--reorder` → `--reorder-cold`（同隔离根冷重启读手动 1 档）、`--tools-first`（新档先赶农具负账+布告栏申饬+代缴罚金）、`--neutral`（新档未参与中立+旧机制共存），全部要求退出 `0`、stderr `0` 字节、对应 `R65 PASS` 并逐张人工复查 1280×720 WebP。
+- 跨轮回归：在 `.godot/r64/<批次>/r64-verify` 复跑 R64 `--xuchang-art`（58 项通过，核查新许昌街区下崔氏家宰与文渊书肆周文独立立姿/头像及百科隔离），在 `.godot/r63/<批次>/r63-verify` 复跑 R63 槐荫 `--start`（217 项通过）。**边界声明**：Linux `xvfb-run` + Mesa `llvmpipe` + Dummy 静音结果不得冒充本机 GPU 帧率、高分 DPI 或实机音频听感，仍须玩家本机亲测。
+
 ## R64 · 战斗援护、同名队伍、闲谈与许昌素材隔离验证
 
 [契约入口](../tests/r64_contract.tscn) · [契约脚本](../tests/r64_contract.gd) · [图形入口](../tests/e2e_r64_aid.tscn) · [图形驱动](../tests/run_e2e_r64_aid.gd) · [交付与试玩](R64_COMBAT_PARTY_POLISH.md)。每批新建隔离目录 `.godot/r64/<批次>/r64-verify`，仅在子进程将 `APPDATA`、`LOCALAPPDATA`、`HOME`、`USERPROFILE`、`TEMP`、`TMP` 全部指向该绝对路径；目录外、非 Dummy、非图形或参数不符时驱动拒绝执行，绝不触碰玩家实际存档。

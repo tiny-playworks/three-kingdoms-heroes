@@ -40,7 +40,11 @@
     "person.wash": "百工 洗衣 浣衣",
     "person.brewer": "百工 酿酒",
     "person.tea_runner": "百工 跑堂",
-    "person.liu_erniang": "百工 酒肆 掌柜 住宿"
+    "person.liu_erniang": "百工 酒肆 掌柜 住宿",
+    "person.xuchang_smith_xing": "百工 铁匠 打铁 炉头 甲兵铺",
+    "person.xuchang_clerk_cheng": "官署 书吏 批文 核册",
+    "person.xuchang_farmer_aman": "屯田 农具 犁铧",
+    "person.xuchang_gate_guard": "城门 守门 军吏 过所"
   },
   "entries": {
     "move": {
@@ -833,11 +837,13 @@
     "place.xuchang_main_street": {
       "volume": 2,
       "title": "许昌街市",
-      "body": "本作中的街巷汇聚卖书人、官吏与等粮的百姓。",
+      "body": "本作中的官城正街宽直规整，南门验凭入城，汇聚司仓官署、文渊书肆与百工甲兵铺，事事按册而行。",
       "links": [
         "map",
         "place.huaiyin_town",
-        "place.xuchang_bookshop_interior"
+        "place.xuchang_bookshop_interior",
+        "place.xuchang_forge_interior",
+        "xuchang_capital"
       ],
       "discovery": "place.xuchang_main_street"
     },
@@ -989,9 +995,79 @@
       "links": [
         "place.xuchang_main_street",
         "person.bookseller_zhou",
-        "item.book_sunzi_scroll"
+        "item.book_sunzi_scroll",
+        "xuchang_capital"
       ],
       "discovery": "place.xuchang_bookshop_interior"
+    },
+    "place.xuchang_forge_interior": {
+      "volume": 2,
+      "title": "百工甲兵铺",
+      "body": "许昌朱雀大街东侧的官坊铁铺，外棚立着排期木牌，室内分设炉台、工序台与官坊炉册。既修官署军械，也承街坊屯田农具。",
+      "links": [
+        "place.xuchang_main_street",
+        "person.xuchang_smith_xing",
+        "person.xuchang_clerk_cheng",
+        "person.xuchang_farmer_aman"
+      ],
+      "discovery": "place.xuchang_forge_interior"
+    },
+    "person.xuchang_smith_xing": {
+      "volume": 1,
+      "title": "老邢",
+      "body": "许昌百工甲兵铺的炉头。一膛炉火同时压着官署军械与城南农具两张急单，他心里两边都放不下，却最怕炭料断档误了限期。\n官坊规矩明码实价，他从不乱打折，只肯把头号炉期留给信得过的人。",
+      "links": [
+        "place.xuchang_forge_interior",
+        "person.xuchang_clerk_cheng",
+        "person.xuchang_farmer_aman"
+      ],
+      "discovery": "person.xuchang_smith_xing"
+    },
+    "person.xuchang_clerk_cheng": {
+      "volume": 1,
+      "title": "程简",
+      "body": "司仓官署外院的核册书吏，专司官坊炭料批文与常例配给回执。在许昌这座官城里，他信奉有册有印方能放行，哪怕熟人说情也绝不抹去底档。",
+      "links": [
+        "place.xuchang_main_street",
+        "place.xuchang_forge_interior",
+        "xuchang_capital"
+      ],
+      "discovery": "person.xuchang_clerk_cheng"
+    },
+    "person.xuchang_farmer_aman": {
+      "volume": 1,
+      "title": "阿满",
+      "body": "城南屯田户妇人，丈夫在屯田营当差，她独自操持春耕与农具筹单。对她而言，官署批文慢上一旬，便是地里一整季的口粮。",
+      "links": [
+        "place.xuchang_main_street",
+        "place.xuchang_forge_interior",
+        "person.xuchang_smith_xing"
+      ],
+      "discovery": "person.xuchang_farmer_aman"
+    },
+    "person.xuchang_gate_guard": {
+      "volume": 1,
+      "title": "许昌南门军吏",
+      "body": "驻守许昌南门验凭口的军吏，凡外客入城皆须验过所、登名籍，以显官城法度。若见谯郡熟面孔随行作保，亦会按旧例通融放行。",
+      "links": [
+        "place.xuchang_main_street",
+        "xuchang_capital"
+      ],
+      "discovery": "person.xuchang_gate_guard"
+    },
+    "xuchang_capital": {
+      "volume": 3,
+      "title": "迁都许县",
+      "body": "乱纪之下的许昌尚显规整。城门过所、官署批文与百工排期织成一张细密的秩序网，也映照出大城与乡野集镇迥然不同的日常。",
+      "links": [
+        "place.xuchang_main_street",
+        "place.xuchang_bookshop_interior",
+        "person.xuchang_clerk_cheng",
+        "lands"
+      ],
+      "history": "建安元年，汉献帝自洛阳东迁许县，曹操遂于许下兴办屯田，以募民耕作、充实军国储粮。",
+      "source": "陈寿《三国志》卷1《武帝纪》",
+      "discovery": "xuchang_capital"
     }
   },
   "item_notes": {
