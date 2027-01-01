@@ -40,7 +40,14 @@ func _build_scene() -> void:
 	obstacle_polygons.append(make_iso_diamond(Vector2(483, 416), 43.0, 18.0))
 	obstacle_polygons.append(make_iso_diamond(Vector2(755, 346), 35.0, 20.0))
 	obstacle_polygons.append(make_iso_diamond(Vector2(874, 408), 33.0, 19.0))
-	_bookshop_foreground(bg, 503, PackedVector2Array([Vector2(722, 409), Vector2(760, 390), Vector2(875, 455), Vector2(875, 492), Vector2(830, 503), Vector2(728, 447)]))
+	# Follow the bevel and both legs. The slanted left edge previously
+	# exposed a narrow strip of the keeper through the stone lip.
+	_bookshop_foreground(bg, 503, PackedVector2Array([
+		Vector2(717, 411), Vector2(760, 390), Vector2(875, 449), Vector2(875, 464),
+		Vector2(867, 468), Vector2(867, 484), Vector2(831, 502), Vector2(815, 494),
+		Vector2(815, 478), Vector2(757, 446), Vector2(739, 454), Vector2(727, 448),
+		Vector2(727, 430), Vector2(717, 425)
+	]))
 	_bookshop_foreground(bg, 430, PackedVector2Array([Vector2(557, 371), Vector2(641, 339), Vector2(692, 368), Vector2(683, 396), Vector2(573, 427)]))
 	_bookshop_foreground(bg, 620, PackedVector2Array([
 		Vector2(462, 444), Vector2(552, 496), Vector2(552, 515),
@@ -77,6 +84,7 @@ func _bookshop_foreground(bg: Sprite2D, depth: float, corners: PackedVector2Arra
 	face.polygon = shape
 	face.texture = bg.texture
 	ysort_world.add_child(face)
+	occlusion.register_pointer_face(face)
 	return face
 
 func _object_hit(it: Dictionary, at: Vector2) -> bool:
@@ -268,7 +276,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			var t_choices: Array = [
 				{"id": "tianshu_ans_correct", "label": "【星历校勘】「天枢」居魁首定北极，以岁终置闰正四时！", "style": "jade"}
 			]
-			if GameState.has_hero("guojia"):
+			if GameState.is_in_battle_squad("guojia"):
 				t_choices.append({"id": "tianshu_ans_guojia", "label": "【郭嘉同行点破】请奉孝先生当场识破司天暗脉篡改的闰月刻痕！", "style": "crimson"})
 			t_choices.append({"id": "tianshu_ans_wrong", "label": "随手批注：「天权」居首、春分置闰"})
 			t_choices.append({"id": "leave", "label": "容我先再细看碑文"})
@@ -278,6 +286,8 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				 "choices": t_choices}
 			])
 		"tianshu_ans_correct", "tianshu_ans_guojia":
+			if choice_id == "tianshu_ans_guojia" and not GameState.is_in_battle_squad("guojia"):
+				return
 			var rubbing := "" if GameState.has_item("star_rubbing_1") else "【星碑拓片·天枢】、"
 			if GameState.complete_star_trial(1, {"wisdom": 3}):
 				AudioManager.play_sfx("fanfare")

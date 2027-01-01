@@ -27,6 +27,12 @@ var _ledger_tag: Node2D
 func _get_default_spawn() -> Vector2:
 	return Vector2(552, 524)
 
+func _spawn_player() -> void:
+	super._spawn_player()
+	# Keep the smith's face below his plate on entry, with the sill in view.
+	camera.offset.y = -36.0
+	camera.reset_smoothing()
+
 func _build_scene() -> void:
 	_street = false
 	map_bounds = Rect2(395, 305, 555, 315)
@@ -51,7 +57,15 @@ func _build_scene() -> void:
 	add_iso_prop("xuchang_farm_tools_rack", Vector2(876, 450), 0.34, make_iso_diamond(Vector2(876, 442), 24, 18))
 	add_iso_prop("scroll_table", Vector2(752, 505), 0.32, make_iso_diamond(Vector2(752, 501), 25, 18))
 	# Occlude the anvil and front wall/door edge using the same texture coordinates.
-	_foreground(bg, 464, PackedVector2Array([Vector2(590, 405), Vector2(651, 399), Vector2(655, 466), Vector2(595, 467)]))
+	# Trace the horn and stump rather than copying a rectangle of floor over
+	# the smith's apron, hammer and boots. Drawing and hit testing share it.
+	_foreground(bg, 464, PackedVector2Array([
+		Vector2(593,419), Vector2(605,412), Vector2(605,408), Vector2(622,398),
+		Vector2(644,394), Vector2(645,396), Vector2(632,414), Vector2(644,420),
+		Vector2(646,427), Vector2(647,440), Vector2(650,453), Vector2(632,465),
+		Vector2(613,466), Vector2(595,458), Vector2(598,428), Vector2(603,422),
+		Vector2(594,421)
+	]))
 	_foreground(bg, 617, PackedVector2Array([Vector2(550, 548), Vector2(641, 604), Vector2(641, 660), Vector2(550, 611)]))
 	_foreground(bg, 570, PackedVector2Array([Vector2(303, 373), Vector2(450, 465), Vector2(450, 569), Vector2(303, 479)]))
 	_foreground(bg, 620, PackedVector2Array([
@@ -62,7 +76,8 @@ func _build_scene() -> void:
 	_apply_imperial_forge_light(bg)
 
 	# Independent native SE/SW static portrait and sprite, no borrowed tint.
-	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "xuchang_smith_xing", Vector2(654, 437), "SW", Color.WHITE, 1.04)
+	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "xuchang_smith_xing", Vector2(660, 436), "SW", Color.WHITE, 1.04)
+	interactables.back().approach = Vector2(695, 474)
 
 	# Station 1: Sequence Reordering Workbench (Anvil / Tempering Bench)
 	add_spot_interactable("xuchang_work_bench", Vector2(623, 450), 50.0)
@@ -77,8 +92,8 @@ func _build_scene() -> void:
 	ledger_spot.approach = Vector2(704, 526)
 
 	# Subtle wooden tally tags on workbench table & rack edge
-	_bench_tag = _make_station_marker(Vector2(624, 414))
-	_ledger_tag = _make_station_marker(Vector2(752, 477))
+	_bench_tag = _make_station_marker(Vector2(621, 448), 464)
+	_ledger_tag = _make_station_marker(Vector2(741, 482), 505)
 
 	# Clean doorway portal returning to Zhuque Avenue Armory threshold
 	var exit_at := Vector2(508, 574)
@@ -112,28 +127,28 @@ void fragment() {
 		if node is Polygon2D and node.texture == bg.texture and node.material == null:
 			node.material = mat
 
-func _make_station_marker(pos: Vector2) -> Node2D:
+func _make_station_marker(pos: Vector2, depth: float) -> Node2D:
 	var n := Node2D.new()
-	n.position = pos
-	n.z_index = 2
+	n.position = Vector2(pos.x, depth)
 	ysort_world.add_child(n)
+	# Match the two orders on the street board. Keep the marks on the
+	# wood beneath passing characters, without a floating coloured panel.
+	for i in 2:
+		var mark := Label.new()
+		mark.text = "甲" if i == 0 else "乙"
+		mark.add_theme_font_override("font", UITheme.get_body_font())
+		mark.add_theme_font_size_override("font_size", 24)
+		mark.add_theme_constant_override("outline_size", 5)
+		mark.add_theme_color_override("font_outline_color", Color("2f201a"))
+		mark.scale = Vector2.ONE / 3.0
+		mark.position = Vector2(-9 + 9 * i, pos.y - depth - 6 + 2 * i)
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.add_child(mark)
 	return n
 
 func _draw_station_tally(root: Node2D, left_col: Color, right_col: Color) -> void:
-	for ch in root.get_children():
-		ch.queue_free()
-	var back := Polygon2D.new()
-	back.polygon = PackedVector2Array([Vector2(-9, -6), Vector2(9, 2), Vector2(9, 9), Vector2(-9, 1)])
-	back.color = Color("362b22e0")
-	root.add_child(back)
-	var left_chip := Polygon2D.new()
-	left_chip.polygon = PackedVector2Array([Vector2(-7, -4), Vector2(-1, -1), Vector2(-1, 4), Vector2(-7, 1)])
-	left_chip.color = left_col
-	root.add_child(left_chip)
-	var right_chip := Polygon2D.new()
-	right_chip.polygon = PackedVector2Array([Vector2(1, 0), Vector2(7, 3), Vector2(7, 8), Vector2(1, 5)])
-	right_chip.color = right_col
-	root.add_child(right_chip)
+	root.get_child(0).modulate = left_col
+	root.get_child(1).modulate = right_col
 
 func _refresh_armory_visuals() -> void:
 	var out := ForgeQueue.outcome()

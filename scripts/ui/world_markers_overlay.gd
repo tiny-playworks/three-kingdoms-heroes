@@ -176,11 +176,12 @@ class _MarkerCanvas extends Control:
 		for item in items:
 			var title: String = item.title
 			var badge: String = item.badge
-			var text_sz := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			var font_size := 16 if GameState.current_scene.begins_with("xuchang_") else 13
+			var text_sz := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 			var badge_w := 22.0 if not badge.is_empty() else 0.0
 			var pad_x := 7.0
 			var pill_w := pad_x * 2.0 + badge_w + text_sz.x
-			var pill_h := 21.0
+			var pill_h := font_size + 8.0
 			var min_y := 10.0 if scene.hud.quiet_street else 58.0
 			var rect := Rect2(Vector2(item.sp.x - pill_w * 0.5, item.sp.y - pill_h - 4.0), Vector2(pill_w, pill_h))
 			rect.position.x = clampf(rect.position.x, 8.0, vp.x - pill_w - 8.0)
@@ -202,7 +203,7 @@ class _MarkerCanvas extends Control:
 				if not bumped:
 					break
 
-			_draw_npc_plate(rect, title, badge, bool(item.hovered))
+			_draw_npc_plate(rect, title, badge, bool(item.hovered), font_size)
 			occupied.append(rect.grow(2.0))
 			_name_rects[String(item.id)] = rect
 
@@ -238,7 +239,7 @@ class _MarkerCanvas extends Control:
 		draw_string_outline(_font, text_pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0.07, 0.09, 0.11, 0.92))
 		draw_string(_font, text_pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("fff4d6") if active else Color("f2e3c2"))
 
-	func _draw_npc_plate(rect: Rect2, title: String, badge: String, hovered: bool) -> void:
+	func _draw_npc_plate(rect: Rect2, title: String, badge: String, hovered: bool, font_size: int) -> void:
 		var bg := Color("20343ef0") if hovered else Color("131f27d2")
 		var border := Color("f7d883") if hovered else Color("a68d64aa")
 		draw_rect(rect, bg, true)
@@ -250,8 +251,8 @@ class _MarkerCanvas extends Control:
 			draw_rect(b_rect, Color("8f291c") if is_main else Color("1f5d4e"), true)
 			draw_rect(b_rect, Color("f6d482") if is_main else Color("9de3ca"), false, 1.0)
 			var b_char := "主" if is_main else "支"
-			draw_string(_font, Vector2(b_rect.position.x + 2.5, rect.position.y + 14.5), b_char, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("fff2ca") if is_main else Color("e4fff4"))
+			draw_string(_font, Vector2(b_rect.position.x + 2.5, rect.position.y + rect.size.y * 0.5 + 4.0), b_char, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("fff2ca") if is_main else Color("e4fff4"))
 			text_x += 20.0
-		var text_pos := Vector2(text_x, rect.position.y + 15.0)
-		draw_string_outline(_font, text_pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0.06, 0.08, 0.10, 0.92))
-		draw_string(_font, text_pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("fff5d8") if hovered else Color("f0e2c4"))
+		var text_pos := Vector2(text_x, rect.position.y + font_size + 2.0)
+		draw_string_outline(_font, text_pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, Color(0.06, 0.08, 0.10, 0.92))
+		draw_string(_font, text_pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("fff5d8") if hovered else Color("f0e2c4"))
