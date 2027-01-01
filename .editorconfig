@@ -1,0 +1,11 @@
+# Keep editor writes aligned with Git checkout rules across platforms.
+root = true
+
+[*]
+end_of_line = lf
+
+[*.bat]
+end_of_line = crlf
+
+[*.cmd]
+end_of_line = crlf

@@ -1,0 +1,31 @@
+# Store text as LF and check it out consistently on Windows/macOS/Linux.
+* text=auto eol=lf
+
+# Native Windows batch scripts: LF in Git, CRLF in the working tree.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Godot/source/metadata stay text; never rewrite media or binary assets.
+*.godot text eol=lf
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.import text eol=lf
+*.uid text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.mp4 binary
+*.glb binary
+*.zip binary
+*.ttf binary
+*.otf binary
