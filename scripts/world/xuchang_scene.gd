@@ -6,7 +6,6 @@ extends ExplorationScene
 const XuchangMap := preload("res://scripts/world/xuchang_map.gd")
 const STREET_ZOOM := 1.48
 
-var _facades: Array[Sprite2D] = []
 var _street := false
 var _dye: Shader
 var _map: XuchangMap
@@ -20,6 +19,8 @@ func _path_pitch() -> int:
 
 func _spawn_player() -> void:
 	super._spawn_player()
+	if occlusion != null:
+		occlusion.set_outdoors(_street)
 	hud.quiet_street = true
 	hud.set_toolbar_visible(true)
 	player.name_lbl.hide()
@@ -112,28 +113,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if not is_inside_tree():
-		return
-	if not _facades.is_empty():
-		_fade_foreground(delta)
-
-func _fade_foreground(delta: float) -> void:
-	var targets: Array[Vector2] = [player.position]
-	for it in interactables:
-		if it.node != null and it.node.visible and player.position.distance_squared_to(it.pos) < interaction_range * interaction_range:
-			targets.append(it.pos)
-	for facade in _facades:
-		if not is_instance_valid(facade) or not facade.visible:
-			continue
-		var fade := false
-		for feet in targets:
-			if feet.y >= facade.position.y:
-				continue
-			var chest := facade.to_local(feet - Vector2(0, 52 if _street else 35))
-			if facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest):
-				fade = true
-				break
-		facade.modulate.a = move_toward(facade.modulate.a, 0.36 if fade else 1.0, delta * 4.0)
 
 func _shade(at: Vector2, size: Vector2, angle: float) -> void:
 	if _contact_shadow_texture == null:
@@ -155,7 +134,7 @@ func _shade(at: Vector2, size: Vector2, angle: float) -> void:
 	shade.modulate.a = 0.72
 	shadow_layer.add_child(shade)
 
-func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> void:
+func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> Polygon2D:
 	var face := Polygon2D.new()
 	face.position.y = depth
 	var uv_points := PackedVector2Array()
@@ -168,6 +147,7 @@ func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> voi
 	face.polygon = shape
 	face.texture = bg.texture
 	ysort_world.add_child(face)
+	return face
 
 # Spawn a Xuchang resident using an approved static sprite base while keeping
 # a strictly independent actor_id and dyed tunic (never borrowing another town's identity).

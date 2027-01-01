@@ -10,7 +10,6 @@ const LOCAL_IDLE := {
 	"rope": "SW", "porter": "NE", "forge_master": "SW",
 	"mill": "SW", "heer": "SW", "writer": "SW", "watch_west": "NE", "axle": "SW", "loom": "SW"
 }
-var _facades: Array[Sprite2D] = []
 var _locals: Dictionary = {}
 var _street := false
 var _dye: Shader
@@ -26,6 +25,8 @@ func _path_pitch() -> int:
 
 func _spawn_player() -> void:
 	super._spawn_player()
+	if occlusion != null:
+		occlusion.set_outdoors(_street)
 	hud.quiet_street = true
 	hud.set_toolbar_visible(true)
 	player.name_lbl.hide()
@@ -184,9 +185,14 @@ func _street_exit(id: String, bg: Sprite2D) -> void:
 	door.landing = at
 	door.hit = Rect2(434, 494, 118, 148)
 	_mark_threshold(door, "返回镇街", Vector2(-19, 37))
-	# Foreground jamb only, so the lintel never covers a face on the threshold.
+	# Keep the right wooden doorpost + top cap + diagonal lintel solid so boots near
+	# the threshold sit behind the wood rather than appearing on top of the painted bg post.
 	if id != "exit_to_town":
-		_foreground(bg, 622, PackedVector2Array([Vector2(532,508),Vector2(543,514),Vector2(543,615),Vector2(532,621)]))
+		_foreground(bg, 622, PackedVector2Array([
+			Vector2(462, 444), Vector2(552, 496), Vector2(552, 515),
+			Vector2(546, 517), Vector2(546, 616), Vector2(531, 622),
+			Vector2(531, 509), Vector2(462, 469)
+		]))
 	_light_room(bg)
 
 func _light_room(bg: Sprite2D) -> void:
@@ -206,7 +212,7 @@ void fragment() {
 	mat.shader = shader
 	bg.material = mat
 	for node in ysort_world.get_children():
-		if node is Polygon2D and node.texture == bg.texture:
+		if node is Polygon2D and node.texture == bg.texture and node.material == null:
 			node.material = mat
 
 # Lift only painted furniture faces in front of feet that actually pass
@@ -225,7 +231,7 @@ func _use_hd(sp: Sprite2D, asset_id: String) -> void:
 	sp.scale *= 0.5
 	sp.offset *= 2.0
 
-func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> void:
+func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> Polygon2D:
 	var face := Polygon2D.new()
 	face.position.y = depth
 	var uv_points := PackedVector2Array()
@@ -238,6 +244,7 @@ func _foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> voi
 	face.polygon = shape
 	face.texture = bg.texture
 	ysort_world.add_child(face)
+	return face
 
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue.is_open() or hud.is_modal_open():
@@ -259,29 +266,6 @@ func _process(delta: float) -> void:
 		if door.has("sign") and is_instance_valid(door.sign):
 			door.sign.visible = exploring
 
-	if not _facades.is_empty():
-		_fade_foreground(delta)
-
-func _fade_foreground(delta: float) -> void:
-	# Keep the near street legible behind the opposite eaves. Only the
-	# foreground painted area is involved, never its transparent padding.
-	var targets: Array[Vector2] = [player.position]
-	for it in interactables:
-		if it.node != null and player.position.distance_squared_to(it.pos) < interaction_range * interaction_range:
-			targets.append(it.pos)
-	for facade in _facades:
-		if not facade:
-			continue
-		var fade := false
-		for feet in targets:
-			if feet.y >= facade.position.y:
-				continue
-			var chest := facade.to_local(feet - Vector2(0, 52 if _street else 35))
-			if facade.get_rect().has_point(chest) and facade.is_pixel_opaque(chest):
-				fade = true
-				break
-		facade.modulate.a = move_toward(facade.modulate.a, 0.36 if fade else 1.0, delta * 4.0)
-
 # Broad, soft shade on the ground only. The occluding objects keep their
 # own sort pivots, contact shadows and collision footprints.
 func _shade(at: Vector2, size: Vector2, angle: float) -> void:
@@ -294,7 +278,7 @@ func _shade(at: Vector2, size: Vector2, angle: float) -> void:
 	shadow_layer.add_child(shade)
 
 # Standalone furniture with a real foot anchor and independent footprint.
-func _local_prop(asset: String, at: Vector2, factor: float, foot: Vector2, footprint: PackedVector2Array) -> Sprite2D:
+func _local_prop(asset: String, at: Vector2, factor: float, foot: Vector2, footprint: PackedVector2Array, occlude_kind: int = -1) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.texture = load(HUAIYIN_ART + asset + ".webp") as Texture2D
 	sp.centered = false
@@ -302,7 +286,13 @@ func _local_prop(asset: String, at: Vector2, factor: float, foot: Vector2, footp
 	sp.scale = Vector2.ONE * factor
 	sp.offset = -foot
 	ysort_world.add_child(sp)
-	_facades.append(sp)
+	if occlusion != null and occlude_kind >= 0:
+		if occlude_kind == SceneOcclusion.KIND_BUILDING:
+			occlusion.register_building(sp)
+		elif occlude_kind == SceneOcclusion.KIND_TREE:
+			occlusion.register_tree(sp)
+		else:
+			occlusion.register_tall_prop(sp)
 	if footprint.size() >= 3:
 		obstacle_polygons.append(footprint)
 		_add_soft_contact_shadow(sp, footprint)

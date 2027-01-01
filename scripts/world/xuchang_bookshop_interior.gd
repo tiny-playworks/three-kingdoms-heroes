@@ -40,10 +40,13 @@ func _build_scene() -> void:
 	obstacle_polygons.append(make_iso_diamond(Vector2(483, 416), 43.0, 18.0))
 	obstacle_polygons.append(make_iso_diamond(Vector2(755, 346), 35.0, 20.0))
 	obstacle_polygons.append(make_iso_diamond(Vector2(874, 408), 33.0, 19.0))
-	_bookshop_foreground(bg, 503, PackedVector2Array([Vector2(715, 403), Vector2(760, 390), Vector2(875, 455), Vector2(875, 492), Vector2(830, 503), Vector2(715, 440)]))
+	_bookshop_foreground(bg, 503, PackedVector2Array([Vector2(722, 409), Vector2(760, 390), Vector2(875, 455), Vector2(875, 492), Vector2(830, 503), Vector2(728, 447)]))
 	_bookshop_foreground(bg, 430, PackedVector2Array([Vector2(557, 371), Vector2(641, 339), Vector2(692, 368), Vector2(683, 396), Vector2(573, 427)]))
-	_bookshop_foreground(bg, 620, PackedVector2Array([Vector2(446, 450), Vector2(551, 507), Vector2(551, 517), Vector2(446, 461)]))
-	_bookshop_foreground(bg, 620, PackedVector2Array([Vector2(534, 502), Vector2(548, 507), Vector2(548, 616), Vector2(534, 622)]))
+	_bookshop_foreground(bg, 620, PackedVector2Array([
+		Vector2(462, 444), Vector2(552, 496), Vector2(552, 515),
+		Vector2(548, 517), Vector2(548, 616), Vector2(534, 622),
+		Vector2(534, 507), Vector2(462, 469)
+	]))
 	add_spot_interactable("lamp_inkstone", INKSTONE, 46.0)
 	interactables.back()["approach"] = Vector2(770, 510)
 	_ink_hint = add_plaque_label("", INKSTONE + Vector2(30, 53), 14)
@@ -62,7 +65,7 @@ func _build_scene() -> void:
 	door.hit = Rect2(455, 485, 98, 135)
 	_refresh_visuals()
 
-func _bookshop_foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> void:
+func _bookshop_foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> Polygon2D:
 	var face := Polygon2D.new()
 	face.position.y = depth
 	var tex_uv := PackedVector2Array()
@@ -74,6 +77,7 @@ func _bookshop_foreground(bg: Sprite2D, depth: float, corners: PackedVector2Arra
 	face.polygon = shape
 	face.texture = bg.texture
 	ysort_world.add_child(face)
+	return face
 
 func _object_hit(it: Dictionary, at: Vector2) -> bool:
 	if it.id == "imperial_ledger_desk":
@@ -91,6 +95,8 @@ func _process(delta: float) -> void:
 
 func _spawn_player() -> void:
 	super._spawn_player()
+	if occlusion != null:
+		occlusion.set_outdoors(false)
 	camera.zoom = Vector2.ONE * 1.68
 	camera.limit_left = 240
 	camera.limit_right = 1040
@@ -108,6 +114,9 @@ func _spawn_player() -> void:
 		player.sprite_scale = 0.38
 		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
 		player.visual.set_direction(GameState.player_dir)
+		player.visual.use_grounded_exploration()
+	if is_instance_valid(_npc_keeper) and _npc_keeper.visual:
+		_npc_keeper.visual.use_grounded_exploration()
 	_map = XuchangMap.new(self, false)
 	hud.add_child(_map)
 	hud.menu_modal.map_button.show()

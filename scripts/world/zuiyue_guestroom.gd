@@ -21,7 +21,7 @@ func _build_scene() -> void:
 	bg.centered = false
 	ground_layer.add_child(bg)
 	# Only front half-curtain, independently sorted, no duplicated mattress.
-	_local_prop("r57_gemini/guestroom_curtain_v2_candidate", Vector2(835,454), 0.34, Vector2(369,510), PackedVector2Array())
+	_local_prop("r57_gemini/guestroom_curtain_v2_candidate", Vector2(835,454), 0.34, Vector2(369,510), PackedVector2Array(), SceneOcclusion.KIND_PROP)
 	# Standalone stair is reserved: the current transparent image does not align to the painted sill.
 	obstacle_polygons.append(make_iso_diamond(Vector2(575,391), 40, 22))
 	obstacle_polygons.append(make_iso_diamond(Vector2(631,332), 35, 20))
@@ -42,7 +42,10 @@ func _build_scene() -> void:
 	_foreground(bg, 581, PackedVector2Array([
 		Vector2(457,442),Vector2(471,449),Vector2(474,579),Vector2(459,574)]))
 	_foreground(bg, 620, PackedVector2Array([
-		Vector2(539,479),Vector2(554,485),Vector2(554,619),Vector2(539,613)]))
+		Vector2(456, 427), Vector2(560, 480), Vector2(560, 496),
+		Vector2(554, 499), Vector2(554, 619), Vector2(539, 613),
+		Vector2(539, 493), Vector2(456, 447)
+	]))
 
 func _scene_music() -> String:
 	return "tavern_bgm"

@@ -35,6 +35,8 @@ func _build_scene() -> void:
 	var house := add_iso_building("residence", base, 0.9, make_iso_diamond(base, 103, 144), Vector2(-77, 132))
 	_use_hd(house, "residence")
 	house.texture = preload("res://assets/art_han25d/huaiyin_hd/residence_half_open_muse.webp")
+	if occlusion != null:
+		occlusion.register_building(house)
 	var steps := _p(24, 181)
 	add_portal("enter_potter_house", Rect2(steps - Vector2(23, 12), Vector2(46, 24)), "缪家正屋")
 	var entrance: Dictionary = portals.back()
@@ -52,9 +54,10 @@ func _build_scene() -> void:
 	var tree := add_iso_prop("ancient_locust_tree", shade, 0.77, make_iso_diamond(shade - Vector2(0, 12), 30, 28))
 	_use_hd(tree, "ancient_locust_tree")
 	_shade(shade + Vector2(-45, 0), Vector2(279, 141), -0.12)
-	_facades.append(tree)
+	if occlusion != null:
+		occlusion.register_tree(tree)
 	var lamp := _p(267, 57)
-	_facades.append(add_iso_prop("stone_lantern", lamp, 0.29, make_iso_diamond(lamp - Vector2(0, 6), 12, 12)))
+	add_iso_prop("stone_lantern", lamp, 0.29, make_iso_diamond(lamp - Vector2(0, 6), 12, 12))
 
 	# Leave the central bowl visible above the near rail, off the tiled walk.
 	var bench := _p(159, 237)
@@ -95,7 +98,6 @@ func _rail(at: Vector2, along_v: bool) -> void:
 	if along_v:
 		rail.scale.x *= -1
 	_shade(at + Vector2(36 if along_v else -36, -20), Vector2(142, 42), atan(-0.5 if along_v else 0.5))
-	_facades.append(rail)
 
 func _on_portal_entered(id: String) -> void:
 	if id == "enter_potter_house":

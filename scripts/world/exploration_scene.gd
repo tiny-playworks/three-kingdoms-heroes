@@ -20,6 +20,7 @@ const WorldMarkers := preload("res://scripts/ui/world_markers_overlay.gd")
 var hud: HudOverlay
 var dialogue: DialogueBox
 var markers_overlay: WorldMarkers
+var occlusion: SceneOcclusion
 
 var interaction_range := 140.0
 var approach_distance := 62.0
@@ -60,6 +61,9 @@ func _ready() -> void:
 	ysort_world.y_sort_enabled = true
 	ysort_world.z_index = 4
 	add_child(ysort_world)
+
+	occlusion = SceneOcclusion.new(self, true)
+	add_child(occlusion)
 
 	fg_layer = Node2D.new()
 	fg_layer.name = "ForegroundOverlay"
@@ -103,6 +107,8 @@ func _ready() -> void:
 		if is_instance_valid(it.node):
 			it.node.name_lbl.hide()
 			it.node.bubble_lbl.hide()
+	if occlusion != null:
+		occlusion.force_refresh()
 	AudioManager.play_bgm(_scene_music())
 
 func _scene_music() -> String:
@@ -756,6 +762,8 @@ func _pointer_entity(at: Vector2) -> Dictionary:
 		if it.id == name_id:
 			return it
 		var hit := _object_hit(it, at) if it.has("silhouette") else actor.visual.hit_body(world_point)
+		if hit and occlusion != null and occlusion.is_point_occluded_by_solid(world_point, actor.position.y, 1.5, false):
+			hit = false
 		if hit and (front.is_empty() or actor.position.y > front.node.position.y or (
 				actor.position.y == front.node.position.y and actor.get_index() > front.node.get_index())):
 			front = it
@@ -767,6 +775,9 @@ func _pointer_entity(at: Vector2) -> Dictionary:
 		# A painted facade may extend over walkable street. Only the actual
 		# threshold or the blocked part of that painting is a door target.
 		if Rect2(door.rect).has_point(at) or (door.has("hit") and Rect2(door.hit).has_point(at) and _is_blocked(at)):
+			var door_y := float(door.get("landing", Rect2(door.rect).get_center()).y)
+			if occlusion != null and occlusion.is_point_occluded_by_solid(world_point, door_y, 40.0, false):
+				continue
 			threshold = {"door": true, "id": door.id}
 	if not front.is_empty():
 		return front
@@ -778,6 +789,9 @@ func _pointer_entity(at: Vector2) -> Dictionary:
 	var prop := {}
 	for it in interactables:
 		if it.node != null:
+			continue
+		var spot_y := Vector2(it.pos).y
+		if occlusion != null and occlusion.is_point_occluded_by_solid(world_point, spot_y, 16.0, false):
 			continue
 		if it.has("silhouette") or it.id == "shrine_scroll" or HIDDEN_REWARDS.has(it.id):
 			if _object_hit(it, at):

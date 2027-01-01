@@ -19,6 +19,13 @@ func _get_default_spawn() -> Vector2:
 
 func _spawn_player() -> void:
 	super._spawn_player()
+	if occlusion != null:
+		occlusion.set_outdoors(true)
+	player.name_lbl.hide()
+	if player.visual:
+		player.visual.use_grounded_exploration()
+	if is_instance_valid(_npc_captain) and _npc_captain.visual:
+		_npc_captain.visual.use_grounded_exploration()
 	_map = XuchangMap.new(self, false)
 	hud.add_child(_map)
 	hud.menu_modal.map_button.show()
@@ -50,7 +57,9 @@ func _build_scene() -> void:
 	ground_layer.add_child(bg)
 
 	# Modular B1/B3 courtyard granary props (hoarded relief grain carts, railings, lanterns, crate table)
-	add_iso_prop("grain_cart", Vector2(610, 465), 0.72, make_iso_diamond(Vector2(610, 445), 68.0, 44.0))
+	var granary_cart := add_iso_prop("grain_cart", Vector2(610, 465), 0.72, make_iso_diamond(Vector2(610, 445), 68.0, 44.0))
+	if occlusion != null and granary_cart != null:
+		occlusion.register_tall_prop(granary_cart)
 	add_iso_prop("grain_sacks", Vector2(960, 470), 0.54, make_iso_diamond(Vector2(960, 450), 68.0, 44.0))
 	add_spot_interactable("lamp_sacks", SACKS, 62.0)
 	_sacks_hint = add_plaque_label("", SACKS + Vector2(8, 36), 14)

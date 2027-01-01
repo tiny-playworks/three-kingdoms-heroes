@@ -37,7 +37,6 @@ func _build_scene() -> void:
 	bg.centered = false
 	bg.scale = Vector2.ONE * 0.625
 	ground_layer.add_child(bg)
-	_apply_imperial_forge_light(bg)
 
 	walkable_polygons.append(PackedVector2Array(FLOOR))
 	walkable_polygons.append(PackedVector2Array([Vector2(499, 481), Vector2(557, 515), Vector2(534, 603), Vector2(467, 572)]))
@@ -54,8 +53,13 @@ func _build_scene() -> void:
 	# Occlude the anvil and front wall/door edge using the same texture coordinates.
 	_foreground(bg, 464, PackedVector2Array([Vector2(590, 405), Vector2(651, 399), Vector2(655, 466), Vector2(595, 467)]))
 	_foreground(bg, 617, PackedVector2Array([Vector2(550, 548), Vector2(641, 604), Vector2(641, 660), Vector2(550, 611)]))
-	_foreground(bg, 620, PackedVector2Array([Vector2(534, 502), Vector2(548, 507), Vector2(548, 616), Vector2(534, 622)]))
 	_foreground(bg, 570, PackedVector2Array([Vector2(303, 373), Vector2(450, 465), Vector2(450, 569), Vector2(303, 479)]))
+	_foreground(bg, 620, PackedVector2Array([
+		Vector2(462, 444), Vector2(552, 496), Vector2(552, 515),
+		Vector2(548, 517), Vector2(548, 616), Vector2(534, 622),
+		Vector2(534, 507), Vector2(462, 469)
+	]))
+	_apply_imperial_forge_light(bg)
 
 	# Independent native SE/SW static portrait and sprite, no borrowed tint.
 	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "xuchang_smith_xing", Vector2(714, 433), "SW", Color.WHITE, 1.04)
@@ -105,7 +109,7 @@ void fragment() {
 	mat.shader = shader
 	bg.material = mat
 	for node in ysort_world.get_children():
-		if node is Polygon2D and node.texture == bg.texture:
+		if node is Polygon2D and node.texture == bg.texture and node.material == null:
 			node.material = mat
 
 func _make_station_marker(pos: Vector2) -> Node2D:
