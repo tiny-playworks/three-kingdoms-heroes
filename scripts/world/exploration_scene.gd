@@ -89,6 +89,7 @@ func _ready() -> void:
 			_on_dialogue_choice(cid)
 	)
 	dialogue.dialogue_finished.connect(func():
+		_active_banter_id = ""
 		hud.set_toolbar_visible(true)
 		_on_dialogue_finished()
 	)
@@ -985,38 +986,21 @@ func trigger_party_banter() -> bool:
 		return false
 	var b: Dictionary = PartyBanter.pick_next_banter(GameState, GameState.current_scene)
 	if b.is_empty():
-		hud.show_toast("目前独自游历，结交名将同行后可随时开启【同行闲谈】。")
+		hud.show_toast("眼下无话可谈。可在队伍页调整出战人选。")
 		return false
-	_active_banter_id = String(b.get("id", ""))
-	PartyBanter.mark_banter_seen(GameState, _active_banter_id)
 	var lines: Array = PartyBanter.build_banter_lines(GameState, b)
 	if lines.is_empty():
 		return false
+	_active_banter_id = String(b.id)
+	PartyBanter.mark_banter_seen(GameState, _active_banter_id)
 	AudioManager.play_sfx("click")
 	dialogue.start_dialogue(lines)
 	return true
 
 func _handle_banter_choice(cid: String) -> bool:
-	if not cid.begins_with("banter_med_"):
-		return false
-	var reward_key := "banter_reward_" + (_active_banter_id if _active_banter_id != "" else cid)
-	var delta: Dictionary = {}
-	var msg := ""
-	if cid == "banter_med_wisdom":
-		delta = {"wisdom": 2}
-		msg = "同袍畅谈各有启发（智 +2，各阵营路线保持自由开放）"
-	elif cid == "banter_med_benevolence":
-		delta = {"benevolence": 2}
-		msg = "同袍以民心为念达成默契（仁 +2，各阵营路线保持自由开放）"
-	else:
-		delta = {"courage": 2}
-		msg = "同袍并肩破局意气风发（勇 +2，各阵营路线保持自由开放）"
-	if GameState.claim_reward_once(reward_key, delta):
-		AudioManager.play_sfx("fanfare")
-		hud.show_toast(msg)
-	else:
-		hud.show_toast("同袍再度论道，彼此心意愈发相通。")
-	return true
+	var bid := _active_banter_id
+	_active_banter_id = ""
+	return PartyBanter.finish_choice(GameState, GameState.current_scene, bid, cid, hud)
 
 func _on_dialogue_finished() -> void:
 	pass

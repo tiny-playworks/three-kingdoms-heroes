@@ -656,6 +656,7 @@ func _run_all() -> void:
 	await _test_round60_p2()
 	await _test_round61()
 	await _test_round63()
+	await _test_round64()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -1515,3 +1516,352 @@ func _test_round63() -> void:
 		"R63 known herb market restores weigher/apprentice side badges cleanly")
 	hs.free()
 	await get_tree().process_frame
+
+func _test_round64() -> void:
+	# 1. Support resolution & bounds parity
+	var actor := {"uid":"r64_u", "name":"甲", "team":"ally", "alive":true, "spd":100, "next_time":10.0,
+		"hp":97, "max_hp":100, "mp":80, "max_mp":80, "slow_turns":0, "atk_debuff":0}
+	var copy_u := actor.duplicate(true)
+	var heal_sk := DataRegistry.get_skill("huichun_heal")
+	var heal_res := TimelineEngine.resolve_support(copy_u, heal_sk)
+	_check(heal_res.hp == 3 and copy_u.hp == 100 and actor.hp == 97 and TimelineEngine.resolve_support(copy_u, heal_sk).hp == 0,
+		"R64 resolve_support caps healing to headroom and returns 0 at cap")
+	copy_u = actor.duplicate(true)
+	var pull_sk := DataRegistry.get_skill("binggui_shensu")
+	var pull_res := TimelineEngine.resolve_support(copy_u, pull_sk)
+	var pull_delay := TimelineEngine.skill_delay(pull_sk)
+	var pull_prev := TimelineEngine.preview_after_action([copy_u], "r64_u", 2, pull_delay)
+	TimelineEngine.advance_clock(copy_u, 2, pull_delay)
+	_check(is_equal_approx(pull_res.pull, 10.0) and is_equal_approx(copy_u.next_time, pull_prev.queue[0].time)
+		and is_equal_approx(copy_u.next_time - actor.next_time, float(pull_prev.delta_time) - 10.0),
+		"R64 self-pull clamps at 0 and aligns net clock with preview")
+	copy_u = actor.duplicate(true)
+	var cl_sk := DataRegistry.get_skill("qingyi_cleanse")
+	copy_u.mp -= int(cl_sk.mp_cost)
+	copy_u.slow_turns = 2
+	copy_u.atk_debuff = 6
+	copy_u.def_buff = 9
+	var cl_res := TimelineEngine.resolve_support(copy_u, cl_sk)
+	_check(cl_res.hp == 3 and cl_res.mp == 14 and copy_u.mp == 78 and cl_res.cleared_slow and cl_res.cleared_weak
+		and cl_res.defense == 9 and copy_u.def_buff_turns == 2,
+		"R64 cleanse_ward pays MP before self-recovery and preserves stronger def_buff")
+	copy_u = actor.duplicate(true)
+	copy_u.slow_turns = 2
+	copy_u.next_time = 100.0
+	var copy_u2 := copy_u.duplicate(true)
+	var wz_res := TimelineEngine.resolve_support(copy_u, DataRegistry.get_skill("wangzuo_ce"))
+	var jd_res := TimelineEngine.resolve_support(copy_u2, DataRegistry.get_skill("juding_qiankun"))
+	_check(is_equal_approx(wz_res.pull, 32.0 / 0.78) and is_equal_approx(jd_res.pull, 26.0),
+		"R64 wangzuo_ce pulls before cleanse while juding_qiankun cleanses before pull")
+
+	# 2. Live BattleScene: pure heal refusal, capped heal preview/settlement, ally_aoe net MP, learnable example guard
+	GameState.reset_new_game("沈清河", false)
+	GameState.recruit_hero("xu_chu")
+	GameState.recruit_hero("guojia")
+	GameState.recruit_hero("xunyu")
+	GameState.learn_skill_with_jp("xu_chu", "huichun_heal")
+	GameState.toggle_equip_skill("xu_chu", "huichun_heal")
+	var bt_scn: PackedScene = load("res://scenes/gudu_battle.tscn")
+	var bt = bt_scn.instantiate()
+	bt.battle_mode = "skirmish"
+	bt.return_scene = "huaiyin_town"
+	bt.return_pos = Vector2.ZERO
+	get_tree().root.add_child(bt)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if bt._dialogue.is_open():
+		bt._dialogue._close()
+		await get_tree().process_frame
+	var xu_u: Dictionary = {}
+	var lin_u: Dictionary = {}
+	var gj_u: Dictionary = {}
+	var xy_u: Dictionary = {}
+	for u in bt.units:
+		match String(u.get("uid", "")):
+			"xu_chu": xu_u = u
+			"lin_qingyun": lin_u = u
+			"guojia": gj_u = u
+			"xunyu": xy_u = u
+		if String(u.get("team", "")) == "enemy":
+			u.next_time = maxf(float(u.next_time), 20.0)
+	xu_u.cell = Vector2i(2, 2)
+	lin_u.cell = Vector2i(3, 2)
+	gj_u.cell = Vector2i(2, 3)
+	xy_u.cell = Vector2i(3, 3)
+	xu_u.next_time = 0.0
+	lin_u.next_time = 1.0
+	gj_u.next_time = 12.0
+	xy_u.next_time = 14.0
+	bt.current_unit = xu_u
+	bt.battle_phase = "player_input"
+	bt.input_mode = "target_select"
+	bt.selected_skill_id = "huichun_heal"
+	bt.moved_steps_this_turn = 0
+	lin_u.hp = lin_u.max_hp
+	xu_u.hp = xu_u.max_hp
+	var xu_mp0 := int(xu_u.mp)
+	var xu_t0 := float(xu_u.next_time)
+	var full_prev: Dictionary = bt._preview_skill(heal_sk, lin_u.cell)
+	bt._execute_player_action("huichun_heal", lin_u.cell)
+	_check(not bt._can_target(lin_u.cell) and bool(full_prev.get("blocked", false))
+		and int(xu_u.mp) == xu_mp0 and is_equal_approx(float(xu_u.next_time), xu_t0) and bt.battle_phase == "player_input",
+		"R64 full-HP ally excluded from huichun_heal targets and execution spends 0 MP/turn")
+	lin_u.hp = int(lin_u.max_hp) - 3
+	var w_prev: Dictionary = bt._preview_skill(heal_sk, lin_u.cell)
+	var expected_heal_dt := TimelineEngine.compute_time_delta(xu_u, 0, TimelineEngine.skill_delay(heal_sk))
+	_check(bt._can_target(lin_u.cell) and not bool(w_prev.get("blocked", false))
+		and int(w_prev.assists[lin_u.uid].hp) == 3
+		and int(w_prev.actor_mp_before) == xu_mp0 and int(w_prev.actor_mp_after) == xu_mp0 - 14
+		and float(w_prev.delta_time) > 0.0 and is_equal_approx(float(w_prev.net_time), expected_heal_dt)
+		and "气血已满" not in bt._preview_lbl.text and "预估【回春散】" in bt._preview_lbl.text
+		and int(lin_u.hp) == int(lin_u.max_hp) - 3 and int(xu_u.mp) == xu_mp0
+		and is_equal_approx(float(xu_u.next_time), xu_t0),
+		"R64 near-full wounded ally (missing 3 HP) preview stays unblocked with +3 HP, net -14 MP, non-zero net_time and pure board")
+	# Real mouse hover & click on near-full wounded ally in target_select must match preview & settle cleanly
+	bt.unit_nodes[String(xu_u.uid)].position = bt.cell_to_screen(xu_u.cell)
+	bt.unit_nodes[String(lin_u.uid)].position = bt.cell_to_screen(lin_u.cell)
+	var click_pt: Vector2 = bt.cell_to_screen(lin_u.cell) + Vector2(34, 0)
+	var mm := InputEventMouseMotion.new()
+	mm.position = click_pt
+	mm.global_position = click_pt
+	mm.relative = Vector2(2, 1)
+	bt._unhandled_input(mm)
+	_check(bt.hovered_cell == lin_u.cell and "气血已满" not in bt._preview_lbl.text
+		and "血+3" in bt._mode_hint_lbl.text and ("内力 %d→%d" % [xu_mp0, xu_mp0 - 14]) in bt._mode_hint_lbl.text
+		and int(lin_u.hp) == int(lin_u.max_hp) - 3 and int(xu_u.mp) == xu_mp0
+		and is_equal_approx(float(xu_u.next_time), xu_t0),
+		"R64 mouse hover on near-full wounded ally shows +3 heal & net MP without mutating live board")
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	mb.pressed = true
+	mb.position = click_pt
+	mb.global_position = click_pt
+	bt._unhandled_input(mb)
+	for _wait_f in 20:
+		if bt.battle_phase != "animating":
+			break
+		await get_tree().create_timer(0.05).timeout
+	_check(int(lin_u.hp) == int(lin_u.max_hp) and int(xu_u.mp) == xu_mp0 - 14
+		and is_equal_approx(float(xu_u.next_time), xu_t0 + float(w_prev.net_time))
+		and bt._history.size() >= 2 and "血+3" in String(bt._history[-2])
+		and String(bt.current_unit.get("uid", "")) == String(w_prev.queue[0].uid),
+		"R64 mouse click on near-full wounded ally settles +3 HP, -14 MP, exact net_time, log and predicted next actor")
+	bt.battle_phase = "player_input"
+	bt.input_mode = "target_select"
+	bt.current_unit = gj_u
+	bt.selected_skill_id = "binggui_shensu"
+	gj_u.next_time = 10.0
+	lin_u.hp = lin_u.max_hp
+	var bg_prev: Dictionary = bt._preview_skill(pull_sk, gj_u.cell)
+	_check(bt._can_target(lin_u.cell) and is_equal_approx(float(bg_prev.net_time), float(bg_prev.delta_time) - 10.0),
+		"R64 non-pure support binggui_shensu stays legal on full HP and computes clamped net_time")
+	bt.current_unit = xy_u
+	bt.selected_skill_id = "qingyi_cleanse"
+	xy_u.mp = int(xy_u.max_mp)
+	xy_u.def_buff = 0
+	xy_u.def_buff_turns = 0
+	bt._update_target_prompt(xy_u.cell, xy_u)
+	_check("含回补" in bt._mode_hint_lbl.text and ("%d→%d" % [int(xy_u.max_mp), int(xy_u.max_mp) - 2]) in bt._mode_hint_lbl.text
+		and "护阵 6" in bt._mode_hint_lbl.text and "护阵+" not in bt._mode_hint_lbl.text and "（续）" not in bt._mode_hint_lbl.text,
+		"R64 ally_aoe qingyi_cleanse prompt shows net MP with self-recovery and total state 护阵 6")
+	xy_u.def_buff = 9
+	xy_u.def_buff_turns = 1
+	bt._update_target_prompt(xy_u.cell, xy_u)
+	var strong_atk_u := lin_u.duplicate(true)
+	strong_atk_u.atk_buff = 10
+	strong_atk_u.atk_buff_turns = 1
+	var strong_atk_res := TimelineEngine.resolve_support(strong_atk_u, DataRegistry.get_skill("wangzuo_ce"))
+	var strong_atk_sum: String = bt._support_summary(strong_atk_res)
+	_check("护阵 9（续）" in bt._mode_hint_lbl.text and "护阵+" not in bt._mode_hint_lbl.text
+		and int(xy_u.def_buff) == 9 and int(xy_u.def_buff_turns) == 1
+		and int(strong_atk_res.attack) == 10 and bool(strong_atk_res.attack_kept)
+		and int(strong_atk_u.atk_buff) == 10 and int(strong_atk_u.atk_buff_turns) == 2
+		and "攻势 10（续）" in strong_atk_sum and "攻势+" not in strong_atk_sum,
+		"R64 stronger existing buff displays explicit total with refresh (护阵 9（续） / 攻势 10（续）) instead of misleading +N delta")
+	bt.selected_skill_id = "juding_qiankun"
+	bt._update_target_prompt(xy_u.cell, xy_u)
+	_check("含回补" not in bt._mode_hint_lbl.text,
+		"R64 ally_aoe juding_qiankun without mp_restore does not claim self-recovery")
+	var lin_m: Dictionary = GameState.party["lin_qingyun"].duplicate(true)
+	lin_m.jp = 100
+	lin_m.level = 1
+	lin_m.weapon = "qingfeng_blade"
+	lin_m.learned_skills = ["chuanyun_sword", "chuanyun_sword_2", "qimen_slow", "yunbu_step", "jifeng_combo",
+		"huichun_heal", "liejia_strike", "steady_breath", "strong_back", "passive_gangqi", "passive_jifeng", "passive_ironwall", "rooted", "read_forms"]
+	var ex_str: String = bt._learnable_example(lin_m)
+	_check("差 -" not in ex_str and "天枢" not in ex_str,
+		"R64 _learnable_example never shows negative JP shortfall or leaks secret qualification (%s)" % ex_str)
+	bt.queue_free()
+	await get_tree().process_frame
+
+	# 3. Banter 15/18 audit, truthful witnesses, cross-scene mediation & Uncle Zhou standby check
+	PartyBanter._cached_data.clear()
+	var bdata: Dictionary = PartyBanter.load_data()
+	var all_b: Array = bdata.get("banters", [])
+	var pres_cnt := 0
+	for brow in all_b:
+		if bool(brow.get("requires_presence", false)):
+			pres_cnt += 1
+	_check(all_b.size() == 33 and pres_cnt == 15, "R64 banter catalog maintains 33 entries with 15 field presence gates and 18 roster entries")
+	GameState.reset_new_game("许褚", false)
+	GameState.recruit_hero("xu_chu")
+	GameState.toggle_squad_member("xu_chu")
+	_check(PartyBanter.pick_next_banter(GameState, "huaiyin_town").is_empty(), "R64 benched Xu Chu cannot trigger road_xuchu_spirit")
+	GameState.toggle_squad_member("xu_chu")
+	_check(PartyBanter.pick_next_banter(GameState, "huaiyin_town").id == "road_xuchu_spirit", "R64 active Xu Chu triggers road_xuchu_spirit")
+	for hid in ["guojia", "guanyu", "xunyu"]:
+		GameState.recruit_hero(hid)
+	var wei_id := "wei_trio_sima_yi_letter"
+	_check(not GameState.is_in_battle_squad("xunyu")
+		and PartyBanter.get_available_banters(GameState, "overworld_map").any(func(r): return r.id == wei_id),
+		"R64 benched Xun Yu retains roster-level wei_trio_sima_yi_letter")
+	_check(PartyBanter.resolve_mediation(GameState, "overworld_map", wei_id, "banter_med_wisdom").is_empty()
+		and PartyBanter.resolve_mediation(GameState, "overworld_map", "", "banter_med_wisdom").is_empty(),
+		"R64 mediation rejects unseen or empty banter IDs")
+	PartyBanter.mark_banter_seen(GameState, wei_id)
+	_check(PartyBanter.resolve_mediation(GameState, "overworld_map", wei_id, "banter_med_fake").is_empty()
+		and PartyBanter.resolve_mediation(GameState, "nanyang_west_post", wei_id, "banter_med_wisdom").is_empty(),
+		"R64 mediation rejects fabricated choice and wrong scene")
+	GameState.wisdom = 98
+	var med_msg := PartyBanter.resolve_mediation(GameState, "overworld_map", wei_id, "banter_med_wisdom")
+	_check(med_msg == "同袍论道 · 智 +1" and GameState.wisdom == 99,
+		"R64 mediation caps virtue gain at 99 and reports actual +1")
+	var c_before := GameState.courage
+	var med_dup := PartyBanter.resolve_mediation(GameState, "huaiyin_town", wei_id, "banter_med_courage")
+	_check(med_dup == "旧话重提，彼此多懂了一分。" and GameState.courage == c_before,
+		"R64 cross-scene re-mediation grants no second stat reward")
+
+	# Witness fidelity: ford_rescue_pending, pair_xunyu_xuchu_register, trio_huaiyin_wine_oath
+	GameState.quest_stage = 3
+	GameState.world_flags["ford_peace"] = true
+	GameState.world_flags["ford_xu_witness"] = false
+	GameState.world_flags["ford_rescue_pending"] = true
+	var b_wine: Dictionary = all_b.filter(func(r): return r.id == "trio_huaiyin_wine_oath")[0]
+	var wine_lines := PartyBanter.build_banter_lines(GameState, b_wine)
+	var wine_txt := String(wine_lines[0].text) + String(wine_lines[1].text)
+	_check("并肩干架" not in wine_txt and "初见结伴" in wine_txt and "还得有人照应" in wine_txt,
+		"R64 trio_huaiyin_wine_oath avoids false combat claim on peace/late Xu and reflects ford_rescue_pending")
+	var b_reg: Dictionary = all_b.filter(func(r): return r.id == "pair_xunyu_xuchu_register")[0]
+	var reg_peace_no := String(PartyBanter.build_banter_lines(GameState, b_reg)[1].text)
+	GameState.world_flags["ford_xu_witness"] = true
+	var reg_peace_yes := String(PartyBanter.build_banter_lines(GameState, b_reg)[1].text)
+	GameState.world_flags["ford_east"] = "lift"
+	var reg_lift := String(PartyBanter.build_banter_lines(GameState, b_reg)[1].text)
+	_check("听说古渡那回" in reg_peace_no and "你在渡口也看见了" in reg_peace_yes and "托住车辕" in reg_lift,
+		"R64 pair_xunyu_xuchu_register adapts strictly to real witnessed Gudu history")
+
+	# 4. Same-name bag consumable popup, specific full-gauge & legacy save normalization
+	GameState.reset_new_game("许褚", false)
+	GameState.recruit_hero("xu_chu")
+	GameState.party["lin_qingyun"]["hp"] = int(GameState.get_effective_stats("lin_qingyun").max_hp)
+	GameState.party["lin_qingyun"]["mp"] = 10
+	var balm_n := GameState.get_item_count("jinchuang_balm")
+	var p_balm := GameState.consumable_preview("lin_qingyun", "jinchuang_balm")
+	_check(not p_balm.ok and p_balm.full == "气血" and not GameState.use_consumable_on_hero("lin_qingyun", "jinchuang_balm").ok
+		and GameState.get_item_count("jinchuang_balm") == balm_n,
+		"R64 full-HP low-MP hero reports specific 气血已满 for balm and spends 0 items")
+	GameState.party["lin_qingyun"]["hp"] = 50
+	GameState.party["xu_chu"]["hp"] = 50
+	GameState.party["lin_qingyun"]["mp"] = 20
+	GameState.party["xu_chu"]["mp"] = 20
+	var modal64 := GameMenuModal.new()
+	get_tree().root.add_child(modal64)
+	await get_tree().process_frame
+	modal64.open_menu("skills")
+	var bar_txt := _collect_control_texts(modal64)
+	_check("许褚·领" in bar_txt and "许褚·出" in bar_txt,
+		"R64 same-name protagonist and companion are disambiguated in character selector bar")
+	modal64.switch_tab("items")
+	modal64._goods_popup(Vector2(400, 300), "jinchuang_balm", "consumable", false)
+	var pop_txt := _collect_control_texts(modal64._popup)
+	_check("1 领队·许褚" in pop_txt and "2 出战·许褚" in pop_txt,
+		"R64 bag consumable popup keeps both same-name heroes distinct with capped preview")
+	modal64.close_menu()
+	modal64.queue_free()
+	await get_tree().process_frame
+
+	# Legacy damaged save normalization & Uncle Zhou standby vs active presence
+	for hid2 in ["guojia", "guanyu", "xunyu"]:
+		GameState.recruit_hero(hid2)
+	var dmg_save := GameState.to_save_dict()
+	dmg_save["active_squad"] = ["xu_chu", "guojia", "guanyu", "xunyu"]
+	dmg_save["party_order"] = ["xu_chu", "xu_chu", "ghost_hero", "guojia"]
+	_check(GameState.from_save_dict(dmg_save) and GameState.active_squad.size() == 4
+		and GameState.active_squad[0] == GameState.PROTAGONIST_ID and not GameState.is_in_battle_squad("xunyu")
+		and GameState.party_order.count("xu_chu") == 1 and not GameState.party_order.has("ghost_hero")
+		and GameState.party_order.has("xunyu") and GameState.party_order.has("lin_qingyun"),
+		"R64 from_save_dict enforces leader-first 4-seat cap and cleans duplicate/missing/invalid party_order")
+	var ht_scn: PackedScene = load("res://scenes/huaiyin_town.tscn")
+	var ht = ht_scn.instantiate()
+	GameState.quest_stage = 4
+	GameState.world_flags["xunyu_route"] = "lawful_audit"
+	GameState.active_squad = ["lin_qingyun", "xunyu", "guojia", "guanyu"]
+	get_tree().root.add_child(ht)
+	await get_tree().process_frame
+	ht._talk_elder_zhou()
+	var zhou_active := ""
+	for zl in ht.dialogue._lines:
+		zhou_active += String(zl.get("text", ""))
+	_check("这位气度清雅" in zhou_active and "这位青衫摇扇" in zhou_active and "这位红面长须" in zhou_active,
+		"R64 Uncle Zhou points out active Xun Yu, Guo Jia and Guan Yu in person")
+	ht.dialogue._close()
+	GameState.active_squad = ["lin_qingyun"]
+	ht._talk_elder_zhou()
+	var zhou_bench := ""
+	for zl2 in ht.dialogue._lines:
+		zhou_bench += String(zl2.get("text", ""))
+	_check("这位" not in zhou_bench and "荀尚书" in zhou_bench and "郭奉孝" in zhou_bench and "关云长" in zhou_bench,
+		"R64 Uncle Zhou avoids pointing at benched companions while preserving hearsay & roster recognition")
+	ht.queue_free()
+	await get_tree().process_frame
+
+	# 5. Xuchang static art integration (Zhou Wen & Cui Steward) without touching Chen Huolang
+	DirectionalSprite2D.clear_manifest_cache()
+	var m64: Dictionary = DirectionalSprite2D.load_manifest()
+	var chars64: Dictionary = m64.get("characters", {})
+	for cid64 in ["bookseller_zhou", "cui_steward"]:
+		var entry64: Dictionary = chars64.get(cid64, {})
+		var ds64 := DirectionalSprite2D.new()
+		ds64._ready()
+		ds64.setup_character(cid64, "", 0.47)
+		var aud64: Dictionary = ds64.get_direction_audit()
+		ds64.free()
+		_check(chars64.has(cid64) and not DirectionalSprite2D.CANDIDATE_SPRITE_ALIAS.has(cid64)
+			and Array(entry64.get("native_idle_directions", [])) == ["SE", "SW"]
+			and Array(entry64.get("missing_idle_directions", [])).size() == 6
+			and Array(entry64.get("missing_walk_directions", [])) == ["all"]
+			and Dictionary(entry64.get("walk", {})).is_empty()
+			and int(aud64.native_idle_count) == 2 and not bool(aud64.flip_h) and not bool(aud64.has_any_walk_frames)
+			and ResourceLoader.exists("res://assets/art_han25d/portraits/%s.webp" % cid64),
+			"R64 %s independent SE/SW static art, honest gaps, zero alias and portrait verified" % cid64)
+	var enc64 := preload("res://scripts/systems/encyclopedia.gd")
+	GameState.reset_new_game("沈清河", false)
+	GameState.discover("person.bookseller_zhou")
+	GameState.discover("person.merchant_chen")
+	var k64: Dictionary = enc64.known(true)
+	_check(k64["person.bookseller_zhou"].portrait == "res://assets/art_han25d/portraits/bookseller_zhou.webp"
+		and k64["person.merchant_chen"].portrait == "res://assets/art_han25d/portraits/merchant_chen.webp",
+		"R64 Encyclopedia maps Zhou Wen and Chen Huolang to their separate portraits")
+	var xc_dlg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue/city_xuchang.json"))
+	var ny_dlg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue/city_nanyang.json"))
+	var hy_dlg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue/city_huaiyin.json"))
+	var zhou_ok := 0
+	var zhou_old := 0
+	var ny_inn_chen := 0
+	var hy_chen := 0
+	for dlg_dict in [xc_dlg, ny_dlg]:
+		for ev in Dictionary(dlg_dict.get("events", {})).values():
+			for ln in Array(ev.get("lines", [])):
+				var spk := String(ln.get("speaker", ""))
+				var pt := String(ln.get("portrait", ""))
+				if spk == "书肆掌柜周文":
+					if pt == "res://assets/art_han25d/portraits/bookseller_zhou.webp": zhou_ok += 1
+					elif pt == "res://assets/art_han25d/portraits/merchant_chen.webp": zhou_old += 1
+				elif spk == "古驿老掌柜" and pt == "res://assets/art_han25d/portraits/merchant_chen.webp":
+					ny_inn_chen += 1
+	for evh in Dictionary(hy_dlg.get("events", {})).values():
+		for lnh in Array(evh.get("lines", [])):
+			if String(lnh.get("speaker", "")) == "陈货郎" and String(lnh.get("portrait", "")) == "res://assets/art_han25d/portraits/merchant_chen.webp":
+				hy_chen += 1
+	_check(zhou_ok == 21 and zhou_old == 0 and ny_inn_chen == 2 and hy_chen == 7,
+		"R64 dialogue portraits updated precisely (21 Zhou Wen -> bookseller_zhou, 2 Nanyang innkeeper & 7 Chen Huolang untouched)")

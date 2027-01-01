@@ -880,22 +880,39 @@ func _talk_elder_zhou() -> void:
 			"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
 			"text": "这回五个人都坐在桌前，碗里盛的是干饭了。乡亲们永铭大恩，今后往许昌、南阳或江东游历，记得常回槐荫镇歇脚！"
 		}]
-		if GameState.has_hero("xunyu"):
+		if GameState.is_in_battle_squad("xunyu"):
 			var xr := String(GameState.world_flags.get("xunyu_route", "lawful_audit"))
 			var x_how := "拿咱槐荫的鱼鳞原簿当堂驳得豪强哑口无言" if xr == "lawful_audit" else ("立下公私分明的契约替乡亲保住七成好田" if xr == "compromise" else "带着荀大人亲手赶跑了拔界桩的崔氏豪奴")
 			lines.append({
 				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
 				"text": "哈哈，这位气度清雅的先生便是许昌荀尚书罢！听北边捎信回来的老乡说，少侠%s，咱们汝南迁去的那四十户如今全都踏实种上冬麦啦！" % x_how
 			})
-		if GameState.has_hero("guojia"):
+		elif GameState.has_hero("xunyu"):
+			var xr := String(GameState.world_flags.get("xunyu_route", "lawful_audit"))
+			var x_how := "拿咱槐荫的鱼鳞原簿当堂驳得豪强哑口无言" if xr == "lawful_audit" else ("立下公私分明的契约替乡亲保住七成好田" if xr == "compromise" else "亲手赶跑了拔界桩的崔氏豪奴")
+			lines.append({
+				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+				"text": "听北边捎信回来的老乡说，少侠与许昌荀尚书%s，咱们汝南迁去的那四十户如今全都踏实种上冬麦啦！改日荀先生若同来槐荫，老朽定要当面奉茶致谢。" % x_how
+			})
+		if GameState.is_in_battle_squad("guojia"):
 			lines.append({
 				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
 				"text": "哎呀，这位青衫摇扇的先生莫非是颍川闻名的郭奉孝先生？听过往商旅说许昌假军令案破得极漂亮，连小老儿这槐荫镇都沾光安稳不少！"
 			})
-		if GameState.has_hero("guanyu"):
+		elif GameState.has_hero("guojia"):
+			lines.append({
+				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+				"text": "听过往商旅说，少侠与颍川郭奉孝先生在许昌破了假军令案，连小老儿这槐荫镇都沾光安稳不少！下回郭先生若一道过来，请务必来喝碗粗茶。"
+			})
+		if GameState.is_in_battle_squad("guanyu"):
 			lines.append({
 				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
 				"text": "这位红面长须、气度凛然的壮士，想必就是南阳传诵的河东关云长义士罢！老朽备了新炒的粗茶，请各位英杰随意歇脚！"
+			})
+		elif GameState.has_hero("guanyu"):
+			lines.append({
+				"speaker": "镇长周伯", "title": "槐荫里正", "portrait": p_zhou,
+				"text": "听说少侠在南阳结识了河东关云长义士，一路侠名传回槐荫啦！改日若携关壮士同来，老朽这儿新炒的粗茶管够。"
 			})
 		dialogue.start_dialogue(lines)
 

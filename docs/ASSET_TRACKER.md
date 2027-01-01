@@ -1,5 +1,13 @@
 # 《三国群侠录：乱纪寻英》逐项美术与音视频素材状态表（Asset Tracker）
 
+## R64 · 许昌周文与崔氏家宰静态人物储备接入（已接入并抽查实图，待玩家验收）
+
+- 来源 `.godot/r63/director-art/` 导演 6 件独立透明 WebP 候选（原 PNG 保留在忽略目录未入库），经逐张目视核对三头身比例、人物辨识度（周文褐帽青衫持书简；崔氏家宰深靛布衣持田契，非拒收盔甲稿）、真实 SE/SW 非镜像重绘与干净透明通道后正式入库：
+  - `assets/art_han25d/chars/bookseller_zhou/idle_{SW,SE}.webp`（160×232，脚点 `SW (74,226)` / `SE (83,226)`）与 `assets/art_han25d/portraits/bookseller_zhou.webp`（200×200）
+  - `assets/art_han25d/chars/cui_steward/idle_{SW,SE}.webp`（160×232，脚点 `SW (72,226)` / `SE (83,226)`）与 `assets/art_han25d/portraits/cui_steward.webp`（200×200）
+- `assets/art_han25d/manifest.json` 诚实登记 `native_idle_directions: ["SE","SW"]`、`missing_idle_directions` 6 向、`missing_walk_directions: ["all"]`、`walk: {}`，无镜像（`flip_h=false`）。移除 `directional_sprite_2d.gd` 中两条 `merchant_chen` 别名，精准替换 `xuchang_bookshop_interior.gd`、`xuchang_main_street.gd`（含 L636 识契分支）与两城 21 条周文对白头像；槐荫 `merchant_chen`（7 条对白及百工药肆）与南阳古驿老掌柜（2 条）未改动。
+- 已于 Windows Godot 4.8 隔离图形批次 `.godot/r64/run4/` 实拍并人工核查 `xuchang-art_cui_street.webp`、`xuchang-art_cui_talk.webp`、`xuchang-art_zhou_shop.webp`、`xuchang-art_zhou_talk.webp`、`zhouwen-only_01_codex_zhouwen_only.webp` 与 `zhouwen-reload_01_huaiyin_shop_interior.webp`。仅限静态储备接入，不代表许昌全城玩法验收或八向动画完整。
+
 ## R63 · 东巷与酒肆外，已接入，待玩家验收
 
 - 东巷保留 `props/dock_cargo.webp` 225×230，源图脚点 (112,226)。同一物件上区分箱面、桩脚绳盘，原图坐标叠绘紧绳、垫片、活扣和十字绳，跟随箱体排序。线条为可替换表现，箱盖未逐帧打开。阿榆 SW、庄七 NE 沿用专属定姿，申叔仍借周伯形象。

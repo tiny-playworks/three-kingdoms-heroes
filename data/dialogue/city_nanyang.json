@@ -84,7 +84,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "竟是关、赵二位义士亲临！韩老丈生前常说「但遇读义者，不必多问」——这后半卷《左氏》与旧驿铜印，原封奉上！"
         }
       ]
@@ -100,7 +100,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "原来是河东关云长当面！你一字不差背出了老丈原话，小店哪还敢多留——这后半卷《左氏》与义节铜印，请带回宛西古驿！"
         }
       ]
@@ -116,7 +116,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "常山北驿的信话竟一字不错！老丈若泉下有知，定为赵将军欣慰。这后半卷与旧印，烦请带回宛西古驿合卷罢！"
         }
       ]
@@ -126,7 +126,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆 · 合符考信",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "残符倒是对上了！只是韩老丈嘱咐过，若无河东或常山旧识同行，须问一句《左氏》城濮旧事：晋文公当年「退避三舍」究竟所为何故？",
           "choices": [
             {
@@ -155,7 +155,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "若真是胆怯溃逃，何以还留出九十里整阵迎敌？再想想晋文公流亡楚国时的那句承诺。"
         }
       ]
@@ -165,7 +165,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "城濮之战自有诱敌之策，可韩老丈最重的是退兵背后的「守信」二字。少侠不妨再答。"
         }
       ]
@@ -175,7 +175,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "说得透彻！「退避三舍」正是先践旧诺、后正师义！这后半卷《左氏》与旧驿铜印便交予少侠，请带回宛西古驿合卷安顿。"
         }
       ]

@@ -1,5 +1,13 @@
 # 验收方式与历史验证记录
 
+## R64 · 战斗援护、同名队伍、闲谈与许昌素材隔离验证
+
+[契约入口](../tests/r64_contract.tscn) · [契约脚本](../tests/r64_contract.gd) · [图形入口](../tests/e2e_r64_aid.tscn) · [图形驱动](../tests/run_e2e_r64_aid.gd) · [交付与试玩](R64_COMBAT_PARTY_POLISH.md)。每批新建隔离目录 `.godot/r64/<批次>/r64-verify`，仅在子进程将 `APPDATA`、`LOCALAPPDATA`、`HOME`、`USERPROFILE`、`TEMP`、`TMP` 全部指向该绝对路径；目录外、非 Dummy、非图形或参数不符时驱动拒绝执行，绝不触碰玩家实际存档。
+
+- 无头导入与单测/契约：在隔离目录下依次跑 `--headless --import --quit`、`--headless --audio-driver Dummy --quit-after 2400 res://tests/unit_suite.tscn`、`--headless --audio-driver Dummy --quit-after 1200 res://tests/r64_contract.tscn -- --r64-contract`，要求退出 0、无引擎/脚本错误、`UNIT TESTS SUMMARY: ... 0 FAILED` 与 `R64 CONTRACT END failures=0`。
+- 隐藏窗口真实图形：使用 Windows Godot 4.8 console 传 `--audio-driver Dummy --position -6600,0 --resolution 1280x720 --fixed-fps 60 --max-fps 240 --disable-vsync --quit-after 60000 res://tests/e2e_r64_aid.tscn -- --r64-verify --aid`，同隔离根续跑 `--cold`，另跑 `--xuchang-art` 核查崔氏家宰/周文实景、原生 SE/SW 转向、独立头像与寻英志隔离；确认日志 `capped_full_click=true`、`disabled_hover=true` 与人工复查 WebP。
+- 跨轮回归：在各自规定隔离根（`.godot/r64/.../r59-verify`、`r60-verify`、`r61-verify` 及 `.godot/r62/.../r62-verify`、`.godot/r63/.../r63-verify`）复跑 R59–R63 选定图形阶段；静音结果不得作实听结论。
+
 ## R63 · 槐荫东巷与寻英志
 
 [标题入口](../tests/e2e_r63_cargo.tscn) · [输入驱动](../tests/run_e2e_r63_cargo.gd) · [实测结果](R63_HUAIYIN_LIVING_WORLD.md)。每批建新目录 `.godot/r63/<批次>/r63-verify`，用绝对路径仅在测试进程设 APPDATA、LOCALAPPDATA、HOME、USERPROFILE、TEMP、TMP。目录外、非 Dummy、非图形或阶段参数不符时拒跑。不同进程不要同时占同一缓存和存档目录。

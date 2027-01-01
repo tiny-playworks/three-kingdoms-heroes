@@ -108,7 +108,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "裁坏的废简留着占地方，我便堆在石槽边随街坊拿去引火。怪的是，近来总挑最平的拿，连松烟墨也跟着少了一小截。"
         }
       ]
@@ -118,7 +118,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "少侠也在看这摞废简？我削平了毛刺，又多搁了半截松烟墨。你说，夜里悄悄来取的那个孩子，究竟图什么？",
           "choices": [
             {
@@ -147,7 +147,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "引火哪用挑最平整的简，还替我把石槽擦得一尘不染？再想想你在外头见过的字迹。"
         }
       ]
@@ -157,7 +157,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "简尾都烙着「文渊废简」，书贩一眼就认得，绝不肯收。再想想那捆红绳纸包里包的是什么。"
         }
       ]
@@ -167,7 +167,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "果然是城南阿婶家的娃！前月见他趴在门缝外听人念《急就篇》，我就故意把平简和松烟墨留在石槽边。只是这孩子脸皮薄，硬塞银钱他反而不肯再来了。"
         }
       ]
@@ -197,7 +197,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "少侠既替他拾回抄卷，也最懂他的心思。咱们怎么帮他，才既实在又不落他面子？",
           "choices": [
             {
@@ -232,7 +232,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "好主意！这四十两足够添一冬好油，我再顺手往灯座旁放一壶粗茶。不单大娃能借光读书，少侠夜里路过东石灯，也能随时歇脚回气。快去告诉城南阿婶罢！"
         }
       ]
@@ -242,7 +242,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "这法子妥帖！凭手艺挣工钱、抵笔墨，孩子腰杆挺得直。有他帮衬理货抄签，往后小店的回气丸只收三十五两、避敌烟雾弹二十五两。你去给城南阿婶捎个信罢！"
         }
       ]
@@ -258,7 +258,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "有荀大人出面立约，这桩事再体面不过！东石灯我照旧添油备茶，小店的回气丸往后也只收少侠三十五两。快去告知城南阿婶，叫她安心！"
         }
       ]
@@ -274,7 +274,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "许昌文渊书肆",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "郭先生好眼光！既如此，我按月给他算账房工钱。往后少侠运外地商货来许昌，托这活账房议价，每份我都多给六两！快去给城南阿婶报个喜罢！"
         }
       ]
@@ -410,7 +410,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "研墨石槽",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "每逢入夜，东石灯底下总围着两三个认字的娃娃。你那四十两油钱，照亮的可不止一卷《急就篇》。"
         }
       ]
@@ -420,7 +420,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "研墨石槽",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "瞧这摞新刮好的竹简，全是那孩子白日里理出来的，平顺得很！往后你需要回气丸或烟雾弹，随时来找我拿实价。"
         }
       ]
@@ -430,7 +430,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "研墨石槽",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "荀大人替义塾立了抄书抵纸的规矩，既不施舍也不叫穷孩子辍学。我这石槽边的松烟墨，头一回用得这般值当。"
         }
       ]
@@ -440,7 +440,7 @@
         {
           "speaker": "书肆掌柜周文",
           "title": "研墨石槽",
-          "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+          "portrait": "res://assets/art_han25d/portraits/bookseller_zhou.webp",
           "text": "郭先生果然没看走眼！那孩子把四城车马进出记成了一本清账，连老行商都服气。你有外地商货，尽管运来许昌卖好价！"
         }
       ]

@@ -2799,6 +2799,100 @@
 			"native_walk_directions": [],
 			"walk": {}
 		},
+		"bookseller_zhou": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 83,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/bookseller_zhou/idle_SE.webp",
+					"width": 160
+				},
+				"SW": {
+					"foot_x": 74,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/bookseller_zhou/idle_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Static SE/SW only. No walk, combat or mirroring.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"SE",
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"cui_steward": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 83,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/cui_steward/idle_SE.webp",
+					"width": 160
+				},
+				"SW": {
+					"foot_x": 72,
+					"foot_y": 226,
+					"height": 232,
+					"path": "res://assets/art_han25d/chars/cui_steward/idle_SW.webp",
+					"width": 160
+				}
+			},
+			"known_art_notes": "Static SE/SW only. No walk, combat or mirroring.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_directions": [
+				"SE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"SE",
+				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
 		"merchant_chen": {
 			"asset_tier": "real_han25d",
 			"idle": {

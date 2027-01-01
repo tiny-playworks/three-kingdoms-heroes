@@ -59,6 +59,69 @@ static func support_clock(ally: Dictionary, sk: Dictionary) -> void:
 	if effect == "wangzuo_tactic":
 		ally["slow_turns"] = 0
 
+# The caster has already paid MP. Use the same order on the preview copy and live target.
+static func resolve_support(unit: Dictionary, sk: Dictionary) -> Dictionary:
+	var hp := int(unit.hp)
+	var mp := int(unit.mp)
+	var clock := float(unit.next_time)
+	var slow := int(unit.get("slow_turns", 0))
+	var weak := int(unit.get("atk_debuff", 0))
+	var prev_atk := int(unit.get("atk_buff", 0))
+	var prev_def := int(unit.get("def_buff", 0))
+	var effect := String(sk.get("effect", "heal"))
+	var healing := 0
+	var mana := 0
+	var attack := 0
+	var defense := 0
+	support_clock(unit, sk)
+	if effect in ["cleanse_ward", "team_order", "wangzuo_tactic"]:
+		unit.atk_debuff = 0
+	match effect:
+		"haste_pull":
+			healing = int(sk.get("heal_value", 24 if sk.get("id") == "binggui_shensu" else 0))
+		"wangzuo_tactic":
+			attack = int(sk.get("atk_bonus", 7))
+			defense = int(sk.get("def_bonus", 0))
+		"cleanse_ward":
+			healing = int(sk.get("effect_value", 34))
+			mana = int(sk.get("mp_restore", 12))
+			defense = int(sk.get("def_bonus", 6))
+		"team_order":
+			defense = int(sk.get("def_bonus", 6))
+		"zhiqun_sustain":
+			healing = int(sk.get("effect_value", 42))
+			mana = int(sk.get("mp_restore", 22))
+		"logistics_overdrive":
+			healing = int(sk.get("effect_value", 55))
+			mana = int(sk.get("mp_restore", 35))
+			attack = int(sk.get("atk_bonus", 6))
+			defense = int(sk.get("def_bonus", 6))
+		"rest_recover":
+			healing = maxi(12, roundi(float(unit.max_hp) * 0.12))
+			mana = int(sk.get("effect_value", 18))
+		"heal":
+			healing = int(sk.get("effect_value", 50))
+	if healing > 0:
+		unit.hp = mini(int(unit.max_hp), hp + healing)
+	if mana > 0:
+		unit.mp = mini(int(unit.max_mp), mp + mana)
+	if attack > 0:
+		unit.atk_buff = maxi(prev_atk, attack)
+		unit.atk_buff_turns = 2
+	if defense > 0:
+		unit.def_buff = maxi(prev_def, defense)
+		unit.def_buff_turns = 2
+	return {
+		"hp": int(unit.hp) - hp, "mp": int(unit.mp) - mp,
+		"pull": clock - float(unit.next_time),
+		"cleared_slow": slow > 0 and int(unit.get("slow_turns", 0)) == 0,
+		"cleared_weak": weak > 0 and int(unit.get("atk_debuff", 0)) == 0,
+		"attack": int(unit.get("atk_buff", 0)) if attack > 0 else 0,
+		"defense": int(unit.get("def_buff", 0)) if defense > 0 else 0,
+		"attack_kept": attack > 0 and prev_atk >= attack,
+		"defense_kept": defense > 0 and prev_def >= defense,
+	}
+
 static func apply_hit(actor: Dictionary, target: Dictionary, sk: Dictionary, damage: int, immune: bool) -> int:
 	var effect := String(sk.get("effect", ""))
 	var push := 0

@@ -302,6 +302,14 @@ func _add_character_strip() -> void:
 		)
 		hb.add_child(prev_b)
 
+	var dup_name := false
+	if GameState.party.has(GameState.PROTAGONIST_ID):
+		var leader_name := String(GameState.party[GameState.PROTAGONIST_ID].get("name", ""))
+		for other_id in GameState.party_order:
+			if other_id != GameState.PROTAGONIST_ID and String(GameState.party[other_id].get("name", "")) == leader_name:
+				dup_name = true
+				break
+
 	var start_i := _char_page * per_page
 	var end_i := mini(total, start_i + per_page)
 	for i in range(start_i, end_i):
@@ -309,7 +317,8 @@ func _add_character_strip() -> void:
 		var m: Dictionary = GameState.party[cid]
 		var in_sq := GameState.is_in_battle_squad(cid)
 		var btn := Button.new()
-		btn.text = "%s%s" % [String(m["name"]), "·出" if in_sq else ""]
+		var badge := "·领" if (cid == GameState.PROTAGONIST_ID and dup_name) else ("·出" if in_sq else "")
+		btn.text = "%s%s" % [String(m["name"]), badge]
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(98, 28)
 		btn.clip_text = true
@@ -1002,7 +1011,18 @@ func _goods_popup(at: Vector2, iid: String, slot: String, worn: bool) -> void:
 	elif slot == "consumable" and (item.get("heal_hp", 0) > 0 or item.get("heal_mp", 0) > 0):
 		for cid in GameState.party_order:
 			var m: Dictionary = GameState.party[cid]
-			actions["给%s服用　血%d · 内%d" % [m.name, m.hp, m.mp]] = _take.bind(cid, iid)
+			var plan := GameState.consumable_preview(cid, iid)
+			var role := "领队" if cid == GameState.PROTAGONIST_ID else ("出战" if GameState.is_in_battle_squad(cid) else "待命")
+			var label := "%d %s·%s　" % [GameState.party_order.find(cid) + 1, role, m.name]
+			if not plan.ok:
+				actions[label + String(plan.get("full", "不可用")) + ("已满" if plan.has("full") else "")] = Callable()
+				continue
+			var gains: Array[String] = []
+			if plan.gained_hp > 0:
+				gains.append("血%d→%d" % [m.hp, int(m.hp) + int(plan.gained_hp)])
+			if plan.gained_mp > 0:
+				gains.append("内%d→%d" % [m.mp, int(m.mp) + int(plan.gained_mp)])
+			actions[label + "服用 " + " ".join(gains)] = _take.bind(cid, iid)
 	actions["查阅寻英志"] = func():
 		_dismiss_popup()
 		Preferences.open_panel("codex_panel",selected_char_id,"item."+iid)
@@ -1073,7 +1093,7 @@ func _build_party_page() -> void:
 	_body_host.add_child(top_hb)
 
 	var hdr := Label.new()
-	hdr.text = "出战四席 %d/%d   ·   同行 %d 人" % [sq.size(), GameState.MAX_BATTLE_SQUAD, GameState.party_order.size()]
+	hdr.text = "出战 %d/%d   ·   在册 %d 人" % [sq.size(), GameState.MAX_BATTLE_SQUAD, GameState.party_order.size()]
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_theme_font_override("font", UITheme.get_title_font())
 	hdr.add_theme_font_size_override("font_size", 17)
@@ -1081,10 +1101,11 @@ func _build_party_page() -> void:
 	top_hb.add_child(hdr)
 
 	var banter_b := Button.new()
-	var has_comp := GameState.party_order.size() > 1
-	var unseen := has_comp and PartyBanter.has_unseen_banter(GameState, GameState.current_scene)
-	banter_b.text = "同行闲谈 ● [T]" if unseen else "同行闲谈 [T]"
-	banter_b.disabled = not has_comp
+	var available := not PartyBanter.get_available_banters(GameState, GameState.current_scene).is_empty()
+	var unseen := available and PartyBanter.has_unseen_banter(GameState, GameState.current_scene)
+	banter_b.text = "同行闲谈%s [%s]" % [" ●" if unseen else "", Preferences.key_name("talk")]
+	banter_b.disabled = not available
+	banter_b.tooltip_text = "此处暂无可谈之事，可在队伍页调整出战人选。" if not available else "行路见闻须本人在场，队内议事可与待命同袍商量。"
 	banter_b.custom_minimum_size = Vector2(142, 30)
 	banter_b.add_theme_font_size_override("font_size", 13)
 	if unseen: UITheme.style_crimson_button(banter_b)

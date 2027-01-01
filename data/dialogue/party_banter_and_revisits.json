@@ -2,6 +2,7 @@
   "banters": [
     {
       "id": "trio_xuchang_order_vs_righteousness",
+      "requires_presence": true,
       "title": "许昌朱雀街 · 权变与春秋之辩",
       "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
       "required_heroes": ["xu_chu", "guojia", "guanyu"],
@@ -52,6 +53,7 @@
     },
     {
       "id": "trio_huaiyin_wine_oath",
+      "requires_presence": true,
       "title": "槐荫古槐下 · 乡野酒话",
       "scenes": ["huaiyin_town", "zuiyue_tavern", "huaiyin_shop_interior"],
       "required_heroes": ["xu_chu", "guojia", "guanyu"],
@@ -61,7 +63,7 @@
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "嘿，关二哥、郭先生，这儿就是俺和{player_name}兄弟头一回并肩干架的地方！别看槐荫镇不大，醉月酒肆的米酒香得很，俺请客！"
+          "text": "嘿，关二哥、郭先生，这儿就是{xu_huaiyin_intro}！别看槐荫镇不大，醉月酒肆的米酒香得很，俺请客！"
         },
         {
           "speaker": "关羽",
@@ -118,6 +120,7 @@
     },
     {
       "id": "pair_guojia_guanyu_xuchang",
+      "requires_presence": true,
       "title": "许昌官署前 · 暗脉与中原大局",
       "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
       "required_heroes": ["guojia", "guanyu"],
@@ -139,6 +142,7 @@
     },
     {
       "id": "pair_xuchu_guanyu_martial",
+      "requires_presence": true,
       "title": "双雄论武 · 虎痴敬云长",
       "scenes": ["nanyang_main_street", "nanyang_west_post", "huaiyin_town", "overworld_map"],
       "required_heroes": ["xu_chu", "guanyu"],
@@ -187,6 +191,7 @@
     },
     {
       "id": "solo_guanyu_xuchang",
+      "requires_presence": true,
       "title": "关羽观许昌 · 怀古思义",
       "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
       "required_heroes": ["guanyu"],
@@ -202,6 +207,7 @@
     },
     {
       "id": "solo_guanyu_huaiyin",
+      "requires_presence": true,
       "title": "关羽访槐荫 · 安民为本",
       "scenes": ["huaiyin_town", "zuiyue_tavern", "huaiyin_shop_interior"],
       "required_heroes": ["guanyu"],
@@ -217,6 +223,7 @@
     },
     {
       "id": "solo_guojia_nanyang",
+      "requires_presence": true,
       "title": "郭嘉察南阳 · 荆北门户",
       "scenes": ["nanyang_main_street", "nanyang_west_post"],
       "required_heroes": ["guojia"],
@@ -232,6 +239,7 @@
     },
     {
       "id": "solo_guojia_huaiyin",
+      "requires_presence": true,
       "title": "郭嘉访槐荫 · 市井察微",
       "scenes": ["huaiyin_town", "zuiyue_tavern", "huaiyin_shop_interior"],
       "required_heroes": ["guojia"],
@@ -247,6 +255,7 @@
     },
     {
       "id": "solo_xuchu_nanyang",
+      "requires_presence": true,
       "title": "许褚游南阳 · 怀乡话直肠",
       "scenes": ["nanyang_main_street", "nanyang_west_post"],
       "required_heroes": ["xu_chu"],
@@ -262,6 +271,7 @@
     },
     {
       "id": "solo_xuchu_xuchang",
+      "requires_presence": true,
       "title": "许褚入许昌 · 乡勇看大城",
       "scenes": ["xuchang_main_street", "xuchang_bookshop_interior", "xuchang_granary_yard"],
       "required_heroes": ["xu_chu"],
@@ -277,6 +287,7 @@
     },
     {
       "id": "road_guanyu_oath",
+      "requires_presence": true,
       "title": "驿道同行 · 云长话春秋",
       "scenes": ["any"],
       "required_heroes": ["guanyu"],
@@ -307,6 +318,7 @@
     },
     {
       "id": "trio_three_factions_chaisang",
+      "requires_presence": true,
       "title": "柴桑江口 · 魏蜀吴三方论势",
       "scenes": ["chaisang_main_street", "chaisang_dock_pier", "overworld_map"],
       "required_heroes": ["guojia", "guanyu", "ganning"],
@@ -399,6 +411,7 @@
     },
     {
       "id": "road_ganning_spirit",
+      "requires_presence": true,
       "title": "江口同行 · 兴霸听铃",
       "scenes": ["any"],
       "required_heroes": ["ganning"],
@@ -473,7 +486,7 @@
           "speaker": "郭嘉",
           "title": "颍川奇佐",
           "portrait": "res://assets/art_han25d/portraits/zuoci.webp",
-          "text": "文若兄啊，有时候我真佩服你这副稳如泰山的脾气——遇上崔家那种豪强，换作我早半夜设个反间计叫他们窝里反了，你倒非要跨城核鱼鳞簿、走官署正堂不可！"
+          "text": "文若兄，崔家的契纸递到面前，你先看纸上写着谁的名字，还是先看田里站着谁？"
         },
         {
           "speaker": "荀彧",
@@ -512,6 +525,7 @@
     },
     {
       "id": "pair_xunyu_xuchu_register",
+      "requires_presence": true,
       "title": "文武互补 · 鱼鳞册与熟铜锤",
       "scenes": ["huaiyin_town", "xuchang_main_street", "overworld_map"],
       "required_heroes": ["xunyu", "xu_chu"],
@@ -521,13 +535,13 @@
           "speaker": "许褚",
           "title": "谯郡虎痴",
           "portrait": "res://assets/art_han25d/portraits/xu_chu.webp",
-          "text": "荀先生，俺刚听槐荫镇周伯夸你保住了咱汝南老乡四十户田地！俺瞧那鱼鳞簿密密麻麻的小字就眼晕，多亏有先生坐镇官署，咱庄稼汉才不被奸人算计！"
+          "text": "荀先生，四十户人家的田，落到簿子上才这么几行。要是叫人挪了那条界线，明年春天，种子往哪儿撒？"
         },
         {
           "speaker": "荀彧",
           "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
-          "text": "哈哈，仲康兄何须自谦？若无你与{player_name}君在古渡口先替百姓杀退黑风悍匪，官署里写得再整齐的鱼鳞黄册也护不住一粒粟米。文武相济，方是安民之道。"
+          "text": "{ford_deed}田界也是这个道理。纸上挪一笔，地里便少一垄。仲康肯替人守着，我才放心。"
         }
       ]
     },
@@ -617,13 +631,13 @@
           "speaker": "荀彧",
           "title": "颍川王佐",
           "portrait": "res://assets/art_han25d/portraits/nanhua.webp",
-          "text": "闻听子敬兄在柴桑以联营平粜破奸商挤兑、全未动用刀兵，荀彧深感佩服。中原屯田重在耕战法度，江东水乡则善用舟楫通商，殊途而同归于安民。"
+          "text": "{lusu_memory}子敬，米船若误了农时，田契写得再好，人也得卖地买粮。"
         },
         {
           "speaker": "鲁肃",
           "title": "东吴名士",
           "portrait": "res://assets/art_han25d/portraits/yuji.webp",
-          "text": "文若先生过誉了！{xunyu_memory} 战阵之中先生以「清议明辨」护全队不受缓行暗算，鲁肃以「指囷济军」替同袍续满内力，有你我二人在后方坐镇，前锋诸将可谓高枕无忧！"
+          "text": "文若说得是。{xunyu_memory}下回运种粮，我先问一句，岸上还有几日能下种。"
         }
       ]
     },
@@ -644,6 +658,7 @@
     },
     {
       "id": "road_xuchu_spirit",
+      "requires_presence": true,
       "title": "驿道同行 · 仲康整行囊",
       "scenes": ["any"],
       "required_heroes": ["xu_chu"],

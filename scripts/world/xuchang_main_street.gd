@@ -78,7 +78,7 @@ func _build_scene() -> void:
 	# --- NPCs (Reused real @han_25d_town candidates, tracked transparently in ASSET_TRACKER.md) ---
 	_npc_guojia = add_npc("guojia", "颍川谋士·郭嘉", "res://assets/art_han25d/chars/guojia/idle_SE.webp", Vector2(825, 575), "", "SE", 0.48)
 	_npc_xunyu = add_npc("xunyu", "尚书郎·荀彧", "res://assets/art_han25d/chars/xunyu/idle_SE.webp", Vector2(985, 515), "", "SE", 0.48)
-	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/merchant_chen/idle_SE.webp", Vector2(805, 695), "", "SE", 0.47)
+	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/cui_steward/idle_SE.webp", Vector2(805, 695), "", "SE", 0.47)
 	_npc_clerk = add_npc("xuchang_clerk", "司仓吏王奎", "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp", Vector2(655, 515), "", "SW", 0.47)
 	_npc_refugee = add_npc("xuchang_refugee", "许昌灾民阿婶", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(620, 745), "", "SE", 0.47)
 	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1110, 650), "", "SW", 0.47)
@@ -443,7 +443,7 @@ func _talk_xunyu() -> void:
 	}])
 
 func _talk_cui_steward() -> void:
-	var p_cui := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	var p_cui := "res://assets/art_han25d/portraits/cui_steward.webp"
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if bool(GameState.world_flags.get("xuchang_tuntian_won", false)):
 		dialogue.start_dialogue([{
@@ -633,7 +633,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 				AudioManager.play_sfx("fanfare")
 				_refresh_xuchang_visuals()
 				dialogue.start_dialogue([
-					{"speaker": "崔氏家宰", "title": "许昌豪强家宰", "portrait": "res://assets/art_han25d/portraits/merchant_chen.webp",
+					{"speaker": "崔氏家宰", "title": "许昌豪强家宰", "portrait": "res://assets/art_han25d/portraits/cui_steward.webp",
 					 "text": "你、你休要胡言！那不过是抄契书吏顺手改了新地名……呃！"},
 					{"speaker": "{player_name}", "title": "私契勘伪入手", "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
 					 "text": "已记下铁证【崔氏私契勘伪笺】（智 +4）！再携槐荫镇长周伯封存的【汝南垦荒鱼鳞簿】，便可在荀彧面前彻底驳倒崔氏！"}
