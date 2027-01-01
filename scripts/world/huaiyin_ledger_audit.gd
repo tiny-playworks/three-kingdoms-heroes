@@ -78,7 +78,7 @@ static func append_writer_choices(choices: Array) -> void:
 	var cur := status()
 	if cur == "":
 		if not is_started():
-			choices.push_front({"id": "audit_open", "label": "【支线】看案头那页淋湿的南路车脚回单（核账得 20 两与商情）", "style": "jade"})
+			choices.push_front({"id": "audit_open", "label": "【支线】看案头那页淋湿的南路车脚回单", "style": "jade"})
 		else:
 			choices.push_front({"id": "audit_review", "label": "【对账勘误】对照核来的证词指认晕墨回单（已核 %d/3 处）" % clue_count(), "style": "jade"})
 	elif cur == "sloppy":
@@ -322,7 +322,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			GameState.save_story_checkpoint()
 			if hud != null:
 				hud.show_toast("草草勾销了回单，错账牵连了东路庄七与粮行满斗。")
-			return [{"speaker": "代笔人 · 赵翁", "text": "唉……照全额画押虽省事，可货主回头见着货箱还晾在东路，少不得怪庄七和满斗虚报船钱。老朽这支笔，今天算写愧了。"}]
+			return [{"speaker": "代笔人 · 赵翁", "text": "唉……照全额画押虽省事，可货主回头一查停渡那日的船期，少不得怪庄七和满斗虚报船钱。老朽这支笔，今天算写愧了。"}]
 		"audit_mend":
 			if status() != "sloppy":
 				return []

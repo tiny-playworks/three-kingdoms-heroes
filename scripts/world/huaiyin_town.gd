@@ -64,6 +64,7 @@ func _spawn_player() -> void:
 				nearest = d
 				SceneRouter.pending_spawn = anchors[before]
 	super._spawn_player()
+	_shed_mask.set_shader_parameter("traveller", player.position)
 
 func _build_scene() -> void:
 	_street = true
@@ -253,6 +254,7 @@ func _build_yards() -> void:
 	# The wine-shop landing lies just behind the tall grain shed. Keep the
 	# posts and sacks legible while clearing the traveller's silhouette.
 	var shed := _object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
+	_facades.erase(shed)
 	_shed_mask.shader = preload("res://scripts/world/world_occlusion.gdshader")
 	shed.material = _shed_mask
 	_object("dock_cargo", 799, 550, 0.69, 41, 51)
@@ -321,7 +323,8 @@ func _ground_details() -> void:
 
 func _fade_foreground(delta: float) -> void:
 	super._fade_foreground(delta)
-	_shed_mask.set_shader_parameter("traveller", player.position)
+	if is_instance_valid(player):
+		_shed_mask.set_shader_parameter("traveller", player.position)
 
 func _drape_yarn(rail: Sprite2D) -> void:
 	# Short loops of dyed yarn over the stone beam, behind the weaver.

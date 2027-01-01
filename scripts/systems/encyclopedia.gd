@@ -139,22 +139,29 @@ static func _append_work_notes(page: Dictionary, actor: String) -> void:
 		if Ledger.npc_knows(actor, Cargo.BRACE):
 			_note(page, "木片垫进去，桩脚的绳圈松了一截。" if boating else "箱沿垫稳，他才松开扶箱的手。")
 		if Ledger.npc_knows(actor, Cargo.AIR):
-			_note(page, "抽了短头留箱晾药，他只好等下一水，没空收货。" if boating else "留活扣给茯苓透气，旧账清楚时他能按药铺的价拆卖。")
+			var porter_air := "留活扣给茯苓透气，可按药铺存货拆卖。" if Cargo.trusted() else "留活扣给茯苓透气，等旧账补清后才肯按药铺的价拆卖。"
+			_note(page, "抽了短头留箱晾药，他只好等下一水，没空收货。" if boating else porter_air)
 		elif Ledger.npc_knows(actor, Cargo.SHIP):
 			_note(page, "十字绳扎牢，赶得上头水。他在东巷按镇价收随身商货。" if boating else "茯苓整箱候船，他不再拆卖，叫人到桩边问收价。")
-	if actor in ["mill", "porter", "axle"] and flags.get("huaiyin_ledger_audit", {}).get("clues", {}).get(actor, false):
+	var audit_raw = flags.get("huaiyin_ledger_audit", {})
+	var audit_clues = audit_raw.get("clues", {}) if typeof(audit_raw) == TYPE_DICTIONARY else {}
+	if actor in ["mill", "porter", "axle"] and typeof(audit_clues) == TYPE_DICTIONARY and bool(audit_clues.get(actor, false)):
 		_note(page, {"mill":"南路实发三袋粟、两袋黍。","porter":"停渡那天药箱没上船，没付船钱。","axle":"南路货车只补两枚车钉，实收四两。"}[actor])
-	var herbs: Dictionary = flags.get("huaiyin_herb_market", {})
-	if actor == "apprentice" and (herbs.get("inspected", false) or herbs.get("ever_inspected", false)):
+	var herbs_raw = flags.get("huaiyin_herb_market", {})
+	var herbs: Dictionary = herbs_raw if typeof(herbs_raw) == TYPE_DICTIONARY else {}
+	if actor == "apprentice" and (bool(herbs.get("inspected", false)) or bool(herbs.get("ever_inspected", false))):
 		_note(page, "他验过这袋草药，干湿要看断口，还得抖开查泥。")
 	if actor == "herbalist" and GameState.claimed_rewards.has("huaiyin_langu_brew"):
 		_note(page, "兰姑拿那批净药代煎过一包草药散，收了十五两药纸火钱。")
-	if actor == "loom" and flags.get("huaiyin_home_letter", {}).has("thread"):
+	var letter_raw = flags.get("huaiyin_home_letter", {})
+	if actor == "loom" and typeof(letter_raw) == TYPE_DICTIONARY and letter_raw.has("thread"):
 		_note(page, "她为车棚的家书留了一段红线，叮咛要系个好解的活扣。")
 
 # Search only the already filtered and rendered pages, never hidden targets.
 static func search(index: Dictionary, query: String) -> Array:
 	var words := query.strip_edges().replace("　"," ").replace("\t"," ").to_lower().split(" ",false)
+	if words.is_empty():
+		return []
 	var buckets := [[], [], [], []]
 	var volumes: Array = load_catalog().volumes
 	for id in index:

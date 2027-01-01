@@ -43,6 +43,7 @@ func build(person: String, topic: String) -> void:
 	search.add_theme_color_override("font_placeholder_color",Color("735839"))
 	search.add_theme_stylebox_override("normal",UITheme.make_parchment_folio())
 	search.clear_button_enabled = true
+	search.text_submitted.connect(func(_text: String): search.release_focus())
 	head.add_child(search)
 	head.move_child(search,1)
 	head.move_child(button(head,"最近",_special.bind(false),82),2)
@@ -84,10 +85,14 @@ func _column(parent: Node) -> VBoxContainer:
 	scroll.add_child(column)
 	return column
 
+func _normalized_query() -> String:
+	return search.text.replace("　", " ").replace("\t", " ").strip_edges()
+
 func _special(faves: bool) -> void:
 	recent = not faves
 	starred = faves
 	search.clear()
+	search.release_focus()
 	_list()
 
 func _volume(number: int, target := "") -> void:
@@ -95,6 +100,7 @@ func _volume(number: int, target := "") -> void:
 	starred = false
 	volume = number
 	search.clear()
+	search.release_focus()
 	_list(target)
 
 func _process(_delta: float) -> void:
@@ -104,15 +110,15 @@ func _process(_delta: float) -> void:
 
 func _list(target := "") -> void:
 	listed_query = search.text
+	var query := _normalized_query()
 	for i in volumes.size():
 		var b := volumes[i]
-		if i == volume and not (recent or starred or not search.text.strip_edges().is_empty()):
+		if i == volume and not (recent or starred or not query.is_empty()):
 			UITheme.style_crimson_button(b)
 		else:
 			for state in ["normal","hover","pressed"]:
 				b.remove_theme_stylebox_override(state)
 	results.clear()
-	var query := search.text.strip_edges()
 	var order: Array = Library.search(index, query) if query != "" else (history.recent if recent else (history.stars if starred else index.keys()))
 	for id in order:
 		if not index.has(id):
@@ -124,6 +130,7 @@ func _list(target := "") -> void:
 	_select(target if target in results else ("" if results.is_empty() else results[0]))
 
 func _turn(delta: int) -> void:
+	search.release_focus()
 	if not results.is_empty():
 		_select(results[posmod(results.find(current)+delta,results.size())])
 
@@ -132,7 +139,7 @@ func _star() -> void:
 		history.stars.erase(current)
 	else:
 		history.stars.append(current)
-	if starred and search.text.strip_edges().is_empty():
+	if starred and _normalized_query().is_empty():
 		_list(current)
 	else:
 		_select(current)
@@ -153,6 +160,7 @@ func _go_back() -> void:
 			recent = prev.recent
 			starred = prev.starred
 			search.text = prev.query
+			search.release_focus()
 			_list(prev.id)
 			_art_scroll.set_deferred("scroll_vertical", prev.scroll)
 			_dir_scroll.set_deferred("scroll_vertical", prev.directory)
@@ -171,7 +179,7 @@ func _select(id: String) -> void:
 		_back_btn.disabled = _back_stack.is_empty()
 	if id == "":
 		page_num.text = ""
-		_paragraph("已知条目中没有相符的记载。" if not listed_query.is_empty() else "卷中尚无记录。",22)
+		_paragraph("已知条目中没有相符的记载。" if not _normalized_query().is_empty() else "卷中尚无记录。",22)
 		return
 	var entry: Dictionary = index[id]
 	history.reads[id] = int(entry.get("version",1))

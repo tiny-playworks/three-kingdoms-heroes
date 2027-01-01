@@ -655,6 +655,7 @@ func _run_all() -> void:
 	_test_round59()
 	await _test_round60_p2()
 	await _test_round61()
+	await _test_round63()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -1365,4 +1366,152 @@ func _test_round61() -> void:
 	_check(codex.current == "person.bookseller_zhou" and codex._back_btn.disabled,
 		"R61 CodexPanel back button returns cleanly to previous cross-linked article")
 	codex.queue_free()
+	await get_tree().process_frame
+
+func _test_round63() -> void:
+	var cargo := preload("res://scripts/world/huaiyin_cargo.gd")
+	var audit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
+	var ledger := preload("res://scripts/systems/behavior_ledger.gd")
+	var enc := preload("res://scripts/systems/encyclopedia.gd")
+
+	# 1. Old/fresh save defaults empty and pre-stage-4 blocks cargo mutations
+	GameState.reset_new_game("沈清河", false)
+	_check(not cargo.finished() and cargo.trusted() and cargo.journal().is_empty(),
+		"R63 fresh save defaults clean for cargo state, trust and journal")
+	for stg in [0, 1, 2, 3]:
+		GameState.quest_stage = stg
+		var lid_pre: Array = cargo.inspect(false)
+		var coil_pre: Array = cargo.inspect(true)
+		_check(not lid_pre[0].has("choices") and not coil_pre[0].has("choices")
+			and cargo.choose("cargo_pull").is_empty() and cargo.choose("cargo_brace").is_empty()
+			and cargo.choose("cargo_air").is_empty() and cargo.choose("cargo_ship").is_empty()
+			and cargo.choose("cargo_buy").is_empty() and ledger.all_entries().is_empty(),
+			"R63 stage %d blocks cargo work and writes zero ledger entries" % stg)
+
+	# 2. Lesson with A Yu: rope-only witness, zero spread, no premature journal entry
+	GameState.quest_stage = 4
+	GameState.met("rope")
+	_check(not cargo.choose("cargo_lesson").is_empty() and ledger.has_event(cargo.LESSON)
+		and ledger.get_event(cargo.LESSON).witnesses == ["rope"]
+		and ledger.get_event(cargo.LESSON).spread.is_empty()
+		and not ledger.npc_knows("porter", cargo.LESSON) and not ledger.npc_knows("ferryman", cargo.LESSON)
+		and cargo.journal().is_empty(),
+		"R63 rope lesson records rope-only witness without creating premature cargo journal entry")
+
+	# 3. Jam -> Lesson recovery via cargo_palm, then AIR branch + sloppy-before-AIR trust gate + mend restore + low-gold / sold-out guards
+	GameState.reset_new_game("沈清河", false)
+	GameState.quest_stage = 4
+	cargo.choose("cargo_pull")
+	_check(ledger.has_event(cargo.JAM) and ledger.has_negative("cargo") and not cargo.finished(),
+		"R63 hard pull records negative JAM without locking quest")
+	GameState.met("rope")
+	cargo.choose("cargo_lesson")
+	cargo.choose("cargo_palm")
+	_check(ledger.has_event(cargo.BRACE) and "阿榆" in ledger.get_event(cargo.BRACE).summary,
+		"R63 learning rope lesson after JAM allows cargo_palm recovery")
+	audit.choose("audit_open")
+	audit.choose("audit_sloppy")
+	_check(not cargo.trusted() and "旧账" in String(cargo.inspect(true)[0].text),
+		"R63 sloppy ledger before AIR warns player and suspends porter trust")
+	cargo.choose("cargo_air")
+	_check(cargo.finished() and ledger.has_event(cargo.AIR) and not ledger.has_event(cargo.SHIP)
+		and cargo.choose("cargo_ship").is_empty() and cargo.choose("cargo_offer").is_empty()
+		and cargo.choose("cargo_buy").is_empty()
+		and ledger.get_event(cargo.AIR).witnesses == ["porter", "ferryman"]
+		and ledger.get_event(cargo.AIR).spread.is_empty()
+		and not ledger.npc_knows("rope", cargo.AIR) and not ledger.npc_knows("watch_east", cargo.AIR)
+		and not ledger.npc_knows("xu_chu", cargo.AIR),
+		"R63 AIR enforces mutual exclusion, blocks buy while sloppy, and restricts witnesses to porter/ferryman")
+	GameState.met("porter")
+	var p_untrusted: String = enc.known(true)["person.porter"].body
+	_check("等旧账补清" in p_untrusted, "R63 porter biography notes trust gate when sloppy ledger active")
+	GameState.gold = 20
+	audit.choose("audit_mend")
+	_check(cargo.trusted() and GameState.gold == 14, "R63 mending sloppy ledger restores porter trust for 6 silver")
+	var p_trusted: String = enc.known(true)["person.porter"].body
+	_check("可按药铺存货拆卖" in p_trusted and "旧账清楚时" not in p_trusted, "R63 porter biography uses non-spoiler phrasing once trusted")
+	var low_buy: Array = cargo.choose("cargo_buy")
+	_check(not low_buy.is_empty() and "银两不足" in String(low_buy[0].text)
+		and GameState.gold == 14 and TradeSystem.get_city_stock(GameState, "huaiyin") == 3
+		and GameState.get_item_count("trade_runan_herbs") == 0,
+		"R63 cargo_buy refuses when silver < 42 without deducting silver or stock")
+	GameState.gold = 200
+	for expect_stock in [2, 1, 0]:
+		cargo.choose("cargo_buy")
+		_check(TradeSystem.get_city_stock(GameState, "huaiyin") == expect_stock,
+			"R63 cargo_buy shares exact Huaiyin TradeSystem stock -> %d" % expect_stock)
+	var soldout_buy: Array = cargo.choose("cargo_buy")
+	_check("售罄" in String(soldout_buy[0].text) and GameState.gold == 200 - 126
+		and GameState.get_item_count("trade_runan_herbs") == 3,
+		"R63 cargo_buy at 0 stock refuses cleanly without charging")
+	var air_snap: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_save_dict()))
+	GameState.reset_new_game("临时", false)
+	_check(GameState.from_save_dict(air_snap) and ledger.has_event(cargo.AIR)
+		and not ledger.has_event(cargo.SHIP) and cargo.trusted()
+		and GameState.get_item_count("trade_runan_herbs") == 3
+		and TradeSystem.get_city_stock(GameState, "huaiyin") == 0,
+		"R63 cold save/load preserves AIR state, trust, inventory and shared stock")
+
+	# 4. SHIP branch: mutual exclusion, real TradeSystem sell prices & illegal-good rejection
+	GameState.reset_new_game("沈清河", false)
+	GameState.quest_stage = 4
+	cargo.choose("cargo_brace")
+	cargo.choose("cargo_ship")
+	_check(cargo.finished() and ledger.has_event(cargo.SHIP) and not ledger.has_event(cargo.AIR)
+		and cargo.choose("cargo_air").is_empty() and cargo.choose("cargo_buy").is_empty()
+		and not ledger.npc_knows("rope", cargo.SHIP) and not ledger.npc_knows("watch_east", cargo.SHIP),
+		"R63 SHIP enforces mutual exclusion and restricts witnesses to porter/ferryman")
+	var g_ship0 := GameState.gold
+	var bad_sell: Array = cargo.choose("cargo_sell_jinchuang_balm")
+	_check(not bad_sell.is_empty() and "非可交易商货" in String(bad_sell[0].text)
+		and GameState.gold == g_ship0 and GameState.get_item_count("jinchuang_balm") == 2,
+		"R63 cargo_sell rejects non-trade goods via TradeSystem without mutating bag or gold")
+	GameState.add_item("trade_runan_herbs", 1)
+	GameState.add_item("trade_chaisang_saltfish", 1)
+	cargo.choose("cargo_sell_trade_runan_herbs")
+	_check(GameState.gold == g_ship0 + 30 and GameState.get_item_count("trade_runan_herbs") == 0,
+		"R63 ferryman buys local herbs at exact anti-arbitrage local price 30")
+	var fish_price := TradeSystem.get_sell_price(GameState, "huaiyin", "trade_chaisang_saltfish")
+	cargo.choose("cargo_sell_trade_chaisang_saltfish")
+	_check(GameState.gold == g_ship0 + 30 + fish_price and GameState.get_item_count("trade_chaisang_saltfish") == 0,
+		"R63 ferryman buys imported saltfish at exact Huaiyin TradeSystem sell price (%d)" % fish_price)
+
+	# 5. Encyclopedia search whitespace/full-width-space guard, CodexPanel focus & full-width-space behavior, and audit/badge anti-spoiler
+	GameState.reset_new_game("沈清河", false)
+	var k_base: Dictionary = enc.known(false)
+	_check(enc.search(k_base, "").is_empty() and enc.search(k_base, "   ").is_empty()
+		and enc.search(k_base, "　").is_empty() and enc.search(k_base, "　 \t ").is_empty(),
+		"R63 encyclopedia search returns empty for blank or full-width-space queries")
+	var w_open: Array = [{"id": "neighbor_leave", "label": "告辞"}]
+	audit.append_writer_choices(w_open)
+	_check("20 两" not in String(w_open[0].label) and "商情" not in String(w_open[0].label),
+		"R63 audit_open choice label hides future payout and quote spoilers")
+	var sloppy_reply: Array = audit.choose("audit_sloppy")
+	_check("晾在东路" not in String(sloppy_reply[0].text) and "停渡" in String(sloppy_reply[0].text),
+		"R63 audit_sloppy text stays consistent with post-rescue shipping state")
+	var codex63 := preload("res://scripts/ui/codex_panel.gd").new()
+	get_tree().root.add_child(codex63)
+	codex63.build("lin_qingyun", "move")
+	await get_tree().process_frame
+	var vol0_count := codex63.results.size()
+	codex63.search.grab_focus()
+	codex63.search.text = "　"
+	codex63._list()
+	_check(codex63.results.size() == vol0_count and codex63.volume == 0,
+		"R63 CodexPanel treats full-width space as empty query instead of dumping all volumes")
+	codex63._volume(0, "talk")
+	_check(not codex63.search.has_focus(),
+		"R63 CodexPanel releases search focus after switching volume so arrow/page keys resume")
+	codex63.queue_free()
+	var herb63 := preload("res://scripts/world/huaiyin_herb_market.gd")
+	var hs := preload("res://scripts/world/huaiyin_scene.gd").new()
+	herb63.choose("herb_pick_damp_herb_spot_well")
+	herb63.choose("herb_pick_clean_herb_spot_south")
+	herb63.choose("herb_pick_clean_herb_spot_east")
+	_check(hs.npc_quest_badge("weigher") == "" and hs.npc_quest_badge("apprentice") == "",
+		"R63 reverse-order herb pick hides weigher/apprentice side badges until herb market is known")
+	GameState.world_flags["huaiyin_herb_market"]["known"] = true
+	_check(hs.npc_quest_badge("weigher") == "side" and hs.npc_quest_badge("apprentice") == "side",
+		"R63 known herb market restores weigher/apprentice side badges cleanly")
+	hs.free()
 	await get_tree().process_frame
