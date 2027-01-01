@@ -64,15 +64,15 @@ func _scene_landmarks() -> Array[Dictionary]:
 			]
 		"xuchang_forge_interior":
 			return [
-				{"name": "工序台", "pos": Vector2(612, 451), "off": Vector2(-46, 5)},
+				{"name": "工序台", "pos": Vector2(623, 450), "off": Vector2(-46, 5)},
 				{"name": "炉台·老邢", "pos": Vector2(714, 433), "off": Vector2(8, -6)},
 				{"name": "排期账案", "pos": Vector2(752, 505), "off": Vector2(8, 10)}
 			]
 		"xuchang_bookshop_interior":
 			return [
-				{"name": "官印底簿架", "pos": Vector2(665, 412), "off": Vector2(-62, -10)},
-				{"name": "研墨石槽", "pos": Vector2(664, 529), "off": Vector2(8, 6)},
-				{"name": "书肆柜台", "pos": Vector2(746, 444), "off": Vector2(8, -4)}
+				{"name": "官印底簿架", "pos": Vector2(616, 399), "off": Vector2(-62, -10)},
+				{"name": "研墨石槽", "pos": Vector2(803, 471), "off": Vector2(8, 6)},
+				{"name": "书肆柜台", "pos": Vector2(708, 435), "off": Vector2(8, -4)}
 			]
 		"xuchang_granary_yard":
 			return [

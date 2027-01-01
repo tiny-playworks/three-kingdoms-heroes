@@ -1,9 +1,8 @@
 extends "res://scripts/world/xuchang_scene.gd"
 
 # Xuchang Sub-Scene #4 (R65): Prefectural Armory & Forge (许昌 · 百工甲兵铺)
-# Reuses approved cutaway forge interior geometry with distinct cooler imperial lighting,
-# independent order-ledger and sequence-reordering workbench stations, and visible post-quest
-# state props. Dedicated Xuchang-exclusive armory interior art is tracked in ASSET_TRACKER / MISSING_ART_SPEC.
+# Dedicated Xuchang armory cutaway, independent order-ledger / workbench stations,
+# modular racks and visible post-quest state props.
 
 const Paving := preload("res://scripts/world/xuchang_paving.gd")
 const ForgeQueue := preload("res://scripts/world/xuchang_forge_queue.gd")
@@ -17,8 +16,8 @@ const GOODS := {
 }
 
 const FLOOR := [
-	Vector2(421, 445), Vector2(624, 326), Vector2(861, 428),
-	Vector2(670, 577), Vector2(547, 601), Vector2(478, 549), Vector2(446, 513)
+	Vector2(402, 430), Vector2(672, 306), Vector2(939, 423),
+	Vector2(918, 465), Vector2(640, 600), Vector2(548, 554), Vector2(493, 519)
 ]
 
 var _npc_xing: CharacterActor
@@ -30,33 +29,39 @@ func _get_default_spawn() -> Vector2:
 
 func _build_scene() -> void:
 	_street = false
-	map_bounds = Rect2(410, 325, 455, 277)
+	map_bounds = Rect2(395, 305, 555, 315)
 	hud.set_scene_title("许昌 · 百工甲兵铺")
 
 	var bg := Sprite2D.new()
-	bg.texture = preload("res://assets/art_han25d/scenes/huaiyin_forge_interior.webp")
+	bg.texture = preload("res://assets/art_han25d/scenes/xuchang_forge_interior.webp")
 	bg.centered = false
-	bg.scale = Vector2.ONE * 0.5
+	bg.scale = Vector2.ONE * 0.625
 	ground_layer.add_child(bg)
 	_apply_imperial_forge_light(bg)
 
 	walkable_polygons.append(PackedVector2Array(FLOOR))
-	walkable_polygons.append(PackedVector2Array([Vector2(499, 481), Vector2(567, 505), Vector2(526, 594), Vector2(485, 572)]))
+	walkable_polygons.append(PackedVector2Array([Vector2(499, 481), Vector2(557, 515), Vector2(534, 603), Vector2(467, 572)]))
 
-	obstacle_polygons.append(make_iso_diamond(Vector2(612, 451), 43, 30))
-	obstacle_polygons.append(make_iso_diamond(Vector2(689, 373), 101, 32))
-	obstacle_polygons.append(make_iso_diamond(Vector2(523, 384), 42, 31))
-	obstacle_polygons.append(make_iso_diamond(Vector2(768, 509), 51, 31))
+	# Solid footprints of the baked anvil, hearth, water barrel and bellows. Props stay modular.
+	obstacle_polygons.append(make_iso_diamond(Vector2(623, 450), 24, 22))
+	obstacle_polygons.append(make_iso_diamond(Vector2(535, 397), 43, 31))
+	obstacle_polygons.append(make_iso_diamond(Vector2(478, 420), 15, 14))
+	obstacle_polygons.append(make_iso_diamond(Vector2(637, 342), 43, 28))
+	# Both racks flank the work area, leaving a clear circulation aisle.
+	add_iso_prop("xuchang_military_blanks_rack", Vector2(811, 393), 0.34, make_iso_diamond(Vector2(811, 385), 24, 18))
+	add_iso_prop("xuchang_farm_tools_rack", Vector2(876, 450), 0.34, make_iso_diamond(Vector2(876, 442), 24, 18))
+	add_iso_prop("scroll_table", Vector2(752, 505), 0.32, make_iso_diamond(Vector2(752, 501), 25, 18))
+	# Occlude the anvil and front wall/door edge using the same texture coordinates.
+	_foreground(bg, 464, PackedVector2Array([Vector2(590, 405), Vector2(651, 399), Vector2(655, 466), Vector2(595, 467)]))
+	_foreground(bg, 617, PackedVector2Array([Vector2(550, 548), Vector2(641, 604), Vector2(641, 660), Vector2(550, 611)]))
+	_foreground(bg, 620, PackedVector2Array([Vector2(534, 502), Vector2(548, 507), Vector2(548, 616), Vector2(534, 622)]))
+	_foreground(bg, 570, PackedVector2Array([Vector2(303, 373), Vector2(450, 465), Vector2(450, 569), Vector2(303, 479)]))
 
-	_foreground(bg, 448, PackedVector2Array([Vector2(588, 405), Vector2(646, 423), Vector2(646, 463), Vector2(601, 471)]))
-	_foreground(bg, 560, PackedVector2Array([Vector2(560, 551), Vector2(630, 523), Vector2(688, 554), Vector2(630, 591)]))
-	_foreground(bg, 622, PackedVector2Array([Vector2(532, 508), Vector2(543, 514), Vector2(543, 615), Vector2(532, 621)]))
-
-	# Master Smith Lao Xing at furnace station (sturdy laborer silhouette; dedicated portrait/sprite gap tracked)
-	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "sandbar_oarsman", Vector2(714, 433), "SW", Color("4a5662"), 1.04)
+	# Independent native SE/SW static portrait and sprite, no borrowed tint.
+	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "xuchang_smith_xing", Vector2(714, 433), "SW", Color.WHITE, 1.04)
 
 	# Station 1: Sequence Reordering Workbench (Anvil / Tempering Bench)
-	add_spot_interactable("xuchang_work_bench", Vector2(612, 451), 50.0)
+	add_spot_interactable("xuchang_work_bench", Vector2(623, 450), 50.0)
 	var bench: Dictionary = interactables.back()
 	bench.hint = "工序台 · 排炉火"
 	bench.approach = Vector2(650, 492)
@@ -68,8 +73,8 @@ func _build_scene() -> void:
 	ledger_spot.approach = Vector2(704, 526)
 
 	# Subtle wooden tally tags on workbench table & rack edge
-	_bench_tag = _make_station_marker(Vector2(660, 396))
-	_ledger_tag = _make_station_marker(Vector2(768, 492))
+	_bench_tag = _make_station_marker(Vector2(624, 414))
+	_ledger_tag = _make_station_marker(Vector2(752, 477))
 
 	# Clean doorway portal returning to Zhuque Avenue Armory threshold
 	var exit_at := Vector2(508, 574)

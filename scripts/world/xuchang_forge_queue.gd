@@ -46,10 +46,10 @@ const COST_FINE_FULL := 30
 const COST_FINE_PETITION := 15
 const COST_PRIORITY_HONE := 25
 
-const P_XING := "res://assets/art_han25d/portraits/sandbar_oarsman.webp"
+const P_XING := "res://assets/art_han25d/portraits/xuchang_smith_xing.webp"
 const P_CHENG := "res://assets/art_han25d/portraits/merchant_chen.webp"
 const P_AMAN := "res://assets/art_han25d/portraits/liu_erniang.webp"
-const P_HAULER := "res://assets/art_han25d/portraits/courier_ashun.webp"
+const P_HAULER := "res://assets/art_han25d/portraits/xuchang_charcoal_hauler.webp"
 const P_GUARD := "res://assets/art_han25d/portraits/hedong_spearman.webp"
 const P_LIN := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 
@@ -298,8 +298,12 @@ static func talk_cheng() -> Array:
 	var resolved_case := bool(GameState.world_flags.get("xuchang_case_resolved", false))
 	var resolved_xy := bool(GameState.world_flags.get("xunyu_tuntian_resolved", false))
 	var post_case_note := ""
-	if resolved_case or resolved_xy:
+	if resolved_case and resolved_xy:
 		post_case_note = " 前些日子司仓与屯田两桩大案既已了结，本署如今一应常例配给皆按新册复核，凡有凭据便无积压。"
+	elif resolved_case:
+		post_case_note = " 前些日子司仓假军令案既已了结，调粮与常例配给账目正按案复核。"
+	elif resolved_xy:
+		post_case_note = " 前些日子屯田田契纠纷既已了结，屯田户名籍与常例配给账目正按案复核。"
 
 	var text := ""
 	if out == "charcoal_paid":
@@ -359,11 +363,13 @@ static func talk_gate_guard() -> Array:
 	var resolved_case := bool(GameState.world_flags.get("xuchang_case_resolved", false))
 	var resolved_xy := bool(GameState.world_flags.get("xunyu_tuntian_resolved", false))
 	var text := ""
-	if has_xu:
-		var lead := "哟，这不是谯郡许仲康壮士么！" if xu_active else "这位游侠随行名籍里有谯郡许仲康壮士作保！"
-		text = "%s 许昌南门凡外客入城照例须验过所、登名籍，既与虎痴壮士同行，便免去盘查直接进朱雀大街罢！城中事事讲册凭，莫在官署前喧哗。" % lead
+	if xu_active:
+		text = "哟，这不是谯郡许仲康壮士么！许昌南门凡外客入城照例须验过所、登名籍，既与虎痴壮士同行，便免去盘查直接进朱雀大街罢！城中事事讲册凭，莫在官署前喧哗。"
 	else:
-		text = "站住，入许昌南门先报来历、登过所名籍！……嗯，游侠{player_name}，文牒齐备，放行！往前笔直便是朱雀大街，西通官仓暗巷、东连文渊书肆与百工甲兵铺，城内诸事皆按册而行，切莫坏了官城秩序。"
+		text = "站住，入许昌南门先报来历、登过所名籍！"
+		if has_xu:
+			text += " 名籍里虽有许仲康壮士，今日却不见他同行，仍请照例验凭。"
+		text += "……嗯，游侠{player_name}，文牒齐备，放行！往前笔直便是朱雀大街，西通官仓暗巷、东连文渊书肆与百工甲兵铺，城内诸事皆按册而行，切莫坏了官城秩序。"
 	if Ledger.npc_knows("xuchang_gate_guard", EV_TOOLS_FIRST):
 		text += "\n对了，官府布告栏刚张了申饬条子，说东边百工甲兵铺军械延误了一日，军需司那边脸色可不好看。"
 	elif resolved_case and resolved_xy:
@@ -489,7 +495,7 @@ static func handle_choice(scene: Object, choice_id: String) -> bool:
 				"actor": "xuchang_smith_xing", "place": "xuchang_forge_interior",
 				"outcome": "charcoal_paid", "polarity": "mixed",
 				"cost": "实付纹银 %d 两现结炭车；绕过官署批文" % price,
-				"witnesses": ["xuchang_smith_xing", "xuchang_charcoal_hauler"],
+				"witnesses": ["xuchang_smith_xing"],
 				"spread": ["xuchang_smithy", "xuchang_yamen_outer"],
 				"summary": "自垫 %d 两现结炭车，令百工甲兵铺两炉并开，军械与春耕犁铧如期交付，获老邢留炉期；程简记下私垫绕批文一事。" % price,
 				"feedback_ref": "forge_schedule_board"
@@ -518,7 +524,7 @@ static func handle_choice(scene: Object, choice_id: String) -> bool:
 				"actor": "xuchang_smith_xing", "place": "xuchang_forge_interior",
 				"outcome": "reordered", "polarity": "positive",
 				"cost": "验炭改序并贴补 %d 两炭差夜工钱" % COST_REORDER_FUEL,
-				"witnesses": ["xuchang_smith_xing", "xuchang_charcoal_hauler", "xuchang_farmer_aman"],
+				"witnesses": ["xuchang_smith_xing"],
 				"spread": ["xuchang_smithy", "xuchang_yamen_outer", "xuchang_south_tea"],
 				"summary": "验实青冈硬炭并在工序台重排旺火锻刃、余火淬犁，仅补 %d 两炭差便令军械与农具双单按官规准期交付，获老邢留炉期与程简核验销号。" % COST_REORDER_FUEL,
 				"feedback_ref": "forge_schedule_board"
@@ -539,10 +545,10 @@ static func handle_choice(scene: Object, choice_id: String) -> bool:
 			st["outcome"] = "army_first"
 			Ledger.record({
 				"event_id": EV_ARMY_FIRST, "quest_id": "xuchang_forge",
-				"actor": "xuchang_clerk_cheng", "place": "xuchang_forge_interior",
+				"actor": "xuchang_smith_xing", "place": "xuchang_forge_interior",
 				"outcome": "army_first", "polarity": "mixed",
 				"cost": "城南春耕犁铧展期半月，误了头茬农时；老邢未留优先炉期",
-				"witnesses": ["xuchang_smith_xing", "xuchang_clerk_cheng"],
+				"witnesses": ["xuchang_smith_xing"],
 				"spread": ["xuchang_smithy", "xuchang_yamen_outer", "xuchang_south_tea"],
 				"summary": "持司仓官署拨付令先保屯田军械准期入库，获助办工钱 30 两；城南十二户春耕犁铧被迫展期半月。",
 				"feedback_ref": "forge_schedule_board"
@@ -566,7 +572,7 @@ static func handle_choice(scene: Object, choice_id: String) -> bool:
 				"actor": "xuchang_smith_xing", "place": "xuchang_forge_interior",
 				"outcome": "tools_first", "polarity": "negative",
 				"cost": "屯田军械迟交一日；司仓官署在布告栏张榜申饬并拟罚工银 30 两",
-				"witnesses": ["xuchang_smith_xing", "xuchang_farmer_aman"],
+				"witnesses": ["xuchang_smith_xing"],
 				"spread": ["xuchang_smithy", "xuchang_yamen_outer", "xuchang_south_tea", "xuchang_avenue"],
 				"summary": "不等官署批文先赶春耕犁铧保住农时；屯田军械晚交一日，司仓官署在朱雀街布告栏张贴申饬通报并拟罚老邢 30 两。",
 				"feedback_ref": "notice_board"
@@ -627,9 +633,14 @@ static func handle_choice(scene: Object, choice_id: String) -> bool:
 			AudioManager.play_sfx("item")
 			GameState.save_story_checkpoint()
 			scene.hud.show_toast("凭许昌定案实绩陈情获准，实缴 15 两罚金销符（原申饬留案）。")
+			var resolved_case := bool(GameState.world_flags.get("xuchang_case_resolved", false))
+			var resolved_xy := bool(GameState.world_flags.get("xunyu_tuntian_resolved", false))
+			var merit := "平息司仓假军令案、救回荒粮" if resolved_case else "平息屯田田契纠纷、保全乡亲耕地"
+			if resolved_case and resolved_xy:
+				merit = "平息司仓假军令案、救回荒粮，又平息屯田田契纠纷、保全乡亲耕地"
 			scene.dialogue.start_dialogue([
 				{"speaker": "书吏程简", "title": "屯田司外院 · 核册书吏", "portrait": P_CHENG,
-				 "text": "你此前平息许昌大案、保全屯田与救荒粮均有官署档册可查；此次确因春耕犁铧抢时，非故意怠工。依例酌减罚银一半——收你 15 两销符，原案仍留册备查。"}
+				 "text": "你此前%s，官署档册有据；此次确因春耕犁铧抢时，非故意怠工。依例酌减罚银一半——收你 15 两销符，原案仍留册备查。" % merit}
 			])
 			return true
 		"xfq_priority_hone":

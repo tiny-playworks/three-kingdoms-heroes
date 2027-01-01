@@ -1,56 +1,86 @@
 extends ExplorationScene
 
 # Xuchang Sub-Scene #2: Wenyuan Bookshop Interior (许昌 · 文渊书肆)
-# Reuses framed isometric cutaway shop_interior_han25d.webp with distinct warm scholar tint.
+# Dedicated Wenyuan Bookshop isometric cutaway; existing trade and story logic preserved.
 # Offers strategist equipment/supply shopping + Clue #1 (forged seal ink) + Clue #2 (imperial grain ledger)!
 
 const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
 const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
 const Paving := preload("res://scripts/world/xuchang_paving.gd")
 const XuchangMap := preload("res://scripts/world/xuchang_map.gd")
-const INKSTONE := Vector2(664, 529)
+const INKSTONE := Vector2(803, 471)
+const LEDGER_DESK := Vector2(616, 399)
 
 var _npc_keeper: CharacterActor
 var _ledger_label: Label
 var _ink_hint: Label
 var _map: XuchangMap
 var _room_floor_poly := PackedVector2Array([
-	Vector2(616, 336),
-	Vector2(820, 446),
-	Vector2(624, 566),
-	Vector2(448, 466)
+	Vector2(399, 429), Vector2(668, 312), Vector2(938, 436),
+	Vector2(639, 600), Vector2(546, 553), Vector2(534, 601), Vector2(474, 576), Vector2(491, 515)
 ])
 
 func _get_default_spawn() -> Vector2:
-	return Vector2(548, 502)
+	return Vector2(585, 522)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(440, 325, 395, 255)
+	map_bounds = Rect2(395, 308, 550, 305)
 	hud.set_scene_title("许昌 · 文渊书肆（室内）")
 
 	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/art_han25d/scenes/shop_interior_han25d.webp")
+	bg.texture = preload("res://assets/art_han25d/scenes/xuchang_bookshop_interior.webp")
 	bg.centered = false
-	bg.modulate = Color(0.96, 0.94, 0.89)
+	bg.scale = Vector2.ONE * 0.625
 	ground_layer.add_child(bg)
 
-	add_plaque_label("↙ 离开文渊书肆 · 返回朱雀大街", Vector2(476, 586), 16, Color(0.98, 0.90, 0.64), ground_layer)
 
-	obstacle_polygons.append(make_iso_diamond(Vector2(656, 508), 44.0, 26.0))
-	obstacle_polygons.append(make_iso_diamond(Vector2(692, 386), 78.0, 24.0))
+	walkable_polygons.append(_room_floor_poly)
+	obstacle_polygons.append(make_iso_diamond(INKSTONE, 52.0, 24.0))
+	obstacle_polygons.append(make_iso_diamond(LEDGER_DESK, 35.0, 26.0))
+	obstacle_polygons.append(make_iso_diamond(Vector2(483, 416), 43.0, 18.0))
+	obstacle_polygons.append(make_iso_diamond(Vector2(755, 346), 35.0, 20.0))
+	obstacle_polygons.append(make_iso_diamond(Vector2(874, 408), 33.0, 19.0))
+	_bookshop_foreground(bg, 503, PackedVector2Array([Vector2(715, 403), Vector2(760, 390), Vector2(875, 455), Vector2(875, 492), Vector2(830, 503), Vector2(715, 440)]))
+	_bookshop_foreground(bg, 430, PackedVector2Array([Vector2(557, 371), Vector2(641, 339), Vector2(692, 368), Vector2(683, 396), Vector2(573, 427)]))
+	_bookshop_foreground(bg, 620, PackedVector2Array([Vector2(446, 450), Vector2(551, 507), Vector2(551, 517), Vector2(446, 461)]))
+	_bookshop_foreground(bg, 620, PackedVector2Array([Vector2(534, 502), Vector2(548, 507), Vector2(548, 616), Vector2(534, 622)]))
 	add_spot_interactable("lamp_inkstone", INKSTONE, 46.0)
+	interactables.back()["approach"] = Vector2(770, 510)
 	_ink_hint = add_plaque_label("", INKSTONE + Vector2(30, 53), 14)
 	_ink_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_ledger_label = add_plaque_label("✦ 官印底簿架（查账）", Vector2(672, 330), 14, Color(1.0, 0.90, 0.44))
+	_ledger_label = add_plaque_label("✦ 官印底簿架（查账）", Vector2(616, 355), 14, Color(1.0, 0.90, 0.44))
 	_ledger_label.hide()
-	add_spot_interactable("imperial_ledger_desk", Vector2(665, 412), 88.0)
+	add_spot_interactable("imperial_ledger_desk", LEDGER_DESK, 68.0)
+	interactables.back()["approach"] = Vector2(654, 445)
+	interactables.back()["aim"] = Vector2(616, 369)
 
-	_npc_keeper = add_npc("bookseller_zhou", "书肆掌柜周文", "res://assets/art_han25d/chars/bookseller_zhou/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
-	add_portal("exit_bookshop", Rect2(472, 492, 68, 56), "许昌朱雀大街")
+	_npc_keeper = add_npc("bookseller_zhou", "书肆掌柜周文", "res://assets/art_han25d/chars/bookseller_zhou/idle_SW.webp", Vector2(708, 435), "购书查印", "SW", 0.38)
+	add_portal("exit_bookshop", Rect2(472, 544, 66, 60), "许昌朱雀大街")
 	var door: Dictionary = portals.back()
-	door.landing = Vector2(506, 520)
+	door.landing = Vector2(505, 574)
+	door.hit = Rect2(455, 485, 98, 135)
 	_refresh_visuals()
+
+func _bookshop_foreground(bg: Sprite2D, depth: float, corners: PackedVector2Array) -> void:
+	var face := Polygon2D.new()
+	face.position.y = depth
+	var tex_uv := PackedVector2Array()
+	var shape := PackedVector2Array()
+	for pt in corners:
+		tex_uv.append(pt / bg.scale)
+		shape.append(pt - face.position)
+	face.uv = tex_uv
+	face.polygon = shape
+	face.texture = bg.texture
+	ysort_world.add_child(face)
+
+func _object_hit(it: Dictionary, at: Vector2) -> bool:
+	if it.id == "imperial_ledger_desk":
+		return Geometry2D.is_point_in_polygon(at, PackedVector2Array([
+			Vector2(558, 371), Vector2(640, 341), Vector2(682, 363), Vector2(602, 397)
+		]))
+	return super._object_hit(it, at)
 
 func _process(delta: float) -> void:
 	super._process(delta)
@@ -61,8 +91,19 @@ func _process(delta: float) -> void:
 
 func _spawn_player() -> void:
 	super._spawn_player()
-	camera.limit_right = 1280
-	camera.limit_bottom = 720
+	camera.zoom = Vector2.ONE * 1.68
+	camera.limit_left = 240
+	camera.limit_right = 1040
+	camera.limit_top = 110
+	camera.limit_bottom = 690
+	player.name_lbl.hide()
+	if player.position.distance_to(Vector2(548, 502)) < 15.0:
+		player.position = _get_default_spawn()
+		GameState.player_pos = player.position
+	if _is_blocked(player.position):
+		player.position = _grid.get_point_position(_nearest_cell(player.position))
+		GameState.player_pos = player.position
+		camera.reset_smoothing()
 	if player and player.visual:
 		player.sprite_scale = 0.38
 		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)

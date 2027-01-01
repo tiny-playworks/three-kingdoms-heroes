@@ -1908,6 +1908,12 @@ func _test_round65() -> void:
 	GameState.recruit_hero("xu_chu")
 	var guard_xu: String = String(ForgeQ.talk_gate_guard()[0].text)
 	_check("免去盘查" in guard_xu and GameState.get_faction_hero_count("wei") == 1, "R65 Xu Chu companion triggers South Gate exemption without altering Wei 3/3 count")
+	GameState.toggle_squad_member("xu_chu")
+	var guard_bench: String = String(ForgeQ.talk_gate_guard()[0].text)
+	_check(GameState.has_hero("xu_chu") and not GameState.is_in_battle_squad("xu_chu")
+		and "今日却不见他同行" in guard_bench and "过所" in guard_bench and "免去盘查" not in guard_bench
+		and GameState.get_faction_hero_count("wei") == 1,
+		"R65 benched Xu Chu retains roster count and recognition but cannot waive South Gate registration")
 
 	# 3. Route A: Charcoal inspection (60 -> 45) + Workbench sequence reorder (15 silver) + Priority slot (no universal discount)
 	GameState.reset_new_game("沈清河", false)
@@ -1939,6 +1945,13 @@ func _test_round65() -> void:
 		and not Ledger.npc_knows("bookseller_zhou", ForgeQ.EV_REORDERED)
 		and not Ledger.npc_knows("xuchang_gate_guard", ForgeQ.EV_REORDERED),
 		"R65 non-omniscient channels isolate bookshop & south gate from private forge reordering")
+	var reordered_entry: Dictionary = Ledger.get_event(ForgeQ.EV_REORDERED)
+	_check(Array(reordered_entry.witnesses) == ["xuchang_smith_xing"]
+		and String(reordered_entry.actor) == "xuchang_smith_xing"
+		and Ledger.npc_knows("xuchang_charcoal_hauler", ForgeQ.EV_REORDERED)
+		and Ledger.npc_knows("xuchang_farmer_aman", ForgeQ.EV_REORDERED)
+		and Ledger.npc_knows("xuchang_clerk_cheng", ForgeQ.EV_REORDERED),
+		"R65 reordered route records only present smith as witness; hauler, farmer and clerk learn through local channels")
 	# Priority furnace slot charges full 25 silver (NOT discount) and refuses double charge when honed
 	ForgeQ.handle_choice(sc_host, "xfq_priority_hone")
 	_check(GameState.gold == 80 and int(GameState.world_flags.get("forge_honed_charges", 0)) == 1,
@@ -1964,6 +1977,11 @@ func _test_round65() -> void:
 		and not Ledger.npc_knows("bookseller_zhou", ForgeQ.EV_PAID)
 		and "绕过" in String(ForgeQ.talk_cheng()[0].text),
 		"R65 unchecked charcoal advance costs 60 silver, grants priority slot, and Cheng notes bypassing voucher")
+	var paid_entry: Dictionary = Ledger.get_event(ForgeQ.EV_PAID)
+	_check(Array(paid_entry.witnesses) == ["xuchang_smith_xing"]
+		and String(paid_entry.actor) == "xuchang_smith_xing"
+		and Ledger.npc_knows("xuchang_charcoal_hauler", ForgeQ.EV_PAID),
+		"R65 prepaid charcoal route records smith, not the absent hauler, as direct witness")
 
 	# 5. Route C: Official voucher -> Army first (0 cost, +30 silver fee, Aman delayed, no priority slot)
 	GameState.reset_new_game("沈清河", false)
@@ -1976,6 +1994,12 @@ func _test_round65() -> void:
 	_check(ForgeQ.outcome() == "army_first" and GameState.gold == 80 and not ForgeQ.has_priority_slot()
 		and "展了半个月" in String(ForgeQ.talk_aman()[0].text) and "展期" in String(ForgeQ.schedule_board_badge().title),
 		"R65 army_first pays +30 fee with zero priority slot and delays Aman spring plowshares")
+	var army_entry: Dictionary = Ledger.get_event(ForgeQ.EV_ARMY_FIRST)
+	_check(Array(army_entry.witnesses) == ["xuchang_smith_xing"]
+		and String(army_entry.actor) == "xuchang_smith_xing"
+		and Ledger.npc_knows("xuchang_clerk_cheng", ForgeQ.EV_ARMY_FIRST)
+		and Ledger.npc_knows("xuchang_farmer_aman", ForgeQ.EV_ARMY_FIRST),
+		"R65 army-first records smith as actor and sole witness; absent clerk and farmer learn via channels")
 
 	# 6. Route D: Tools first (negative ledger + public notice reprimand + avenue propagation + evidence-based half fine)
 	GameState.reset_new_game("沈清河", false)
@@ -1987,6 +2011,12 @@ func _test_round65() -> void:
 		and Ledger.npc_knows("xuchang_gate_guard", ForgeQ.EV_TOOLS_FIRST)
 		and not Ledger.npc_knows("bookseller_zhou", ForgeQ.EV_TOOLS_FIRST),
 		"R65 tools_first logs negative ledger, posts notice-board reprimand visible to South Gate, keeps Bookshop isolated")
+	var tools_entry: Dictionary = Ledger.get_event(ForgeQ.EV_TOOLS_FIRST)
+	_check(Array(tools_entry.witnesses) == ["xuchang_smith_xing"]
+		and String(tools_entry.actor) == "xuchang_smith_xing"
+		and Ledger.npc_knows("xuchang_farmer_aman", ForgeQ.EV_TOOLS_FIRST)
+		and Ledger.npc_knows("xuchang_clerk_cheng", ForgeQ.EV_TOOLS_FIRST),
+		"R65 tools-first records only present smith as witness; farmer and clerk learn via channels")
 	# Petition half-fine strictly requires real Xuchang civic case resolution (not raw benevolence!)
 	GameState.benevolence = 95
 	ForgeQ.handle_choice(sc_host, "xfq_petition_fine")
@@ -1997,6 +2027,25 @@ func _test_round65() -> void:
 	_check(ForgeQ.fine_settled() and GameState.gold == 35
 		and Ledger.has_event(ForgeQ.EV_FINE_BORNE) and Ledger.has_event(ForgeQ.EV_TOOLS_FIRST),
 		"R65 real Xuchang resolution evidence halves fine to 15 silver and preserves original tools_first record")
+	var guojia_note := String(ForgeQ.talk_cheng()[0].text)
+	var guojia_petition := String(sc_host.dialogue.last_lines[0].text)
+	_check("司仓假军令案既已了结" in guojia_note and "两桩大案" not in guojia_note
+		and "司仓假军令案" in guojia_petition and "屯田田契纠纷" not in guojia_petition,
+		"R65 Guo Jia-only evidence permits half fine without inventing a resolved Xun Yu case")
+	for both_cases in [false, true]:
+		GameState.reset_new_game("沈清河", false)
+		GameState.gold = 50
+		GameState.world_flags["xunyu_tuntian_resolved"] = true
+		GameState.world_flags["xuchang_case_resolved"] = both_cases
+		ForgeQ.handle_choice(sc_host, "xfq_exec_tools_first")
+		var cheng_note := String(ForgeQ.talk_cheng()[0].text)
+		ForgeQ.handle_choice(sc_host, "xfq_petition_fine")
+		var petition_text := String(sc_host.dialogue.last_lines[0].text)
+		_check(ForgeQ.fine_settled() and GameState.gold == 35 and Ledger.has_event(ForgeQ.EV_FINE_BORNE)
+			and ("两桩大案" in cheng_note) == both_cases
+			and ("屯田田契纠纷" in cheng_note or both_cases)
+			and "屯田田契纠纷" in petition_text and ("司仓假军令案" in petition_text) == both_cases,
+			"R65 half-fine petition and clerk report only resolved cases (both=%s)" % str(both_cases))
 
 	# 7. Encyclopedia discovery-gated Xuchang entries, historical source, and dynamic ledger journey notes
 	GameState.reset_new_game("沈清河", false)

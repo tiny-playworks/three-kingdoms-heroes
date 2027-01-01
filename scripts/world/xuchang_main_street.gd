@@ -28,7 +28,9 @@ var _npc_hauler: CharacterActor
 var _relief_cart_1: Sprite2D
 var _relief_cart_2: Sprite2D
 var _charcoal_cart_art: Sprite2D
+var _coal_crate_art: Sprite2D
 var _charcoal_sacks_art: Sprite2D
+var _charcoal_empty_art: Sprite2D
 var _aman_revisit_sacks: Sprite2D
 var _reprimand_slip: Polygon2D
 var _schedule_board: Node2D
@@ -180,12 +182,12 @@ func _build_landmarks_and_props() -> void:
 
 	# --- R65 Side-Lane Charcoal Cart Station (Physical Charcoal Inspection) ---
 	var cart_pos := _p(1860, 1245)
-	_charcoal_cart_art = _prop("grain_cart", 1860, 1245, 0.72, 54, 42)
-	if _charcoal_cart_art:
-		_charcoal_cart_art.modulate = Color(0.76, 0.74, 0.72)
-	_charcoal_sacks_art = _prop("grain_sacks", 1910, 1175, 0.54, 44, 34)
-	if _charcoal_sacks_art:
-		_charcoal_sacks_art.modulate = Color(0.55, 0.53, 0.52)
+	_charcoal_cart_art = _prop("xuchang_charcoal_cart", 1860, 1245, 0.72, 54, 42)
+	# Empty dedicated cart with a separate charcoal crate loaded or removed.
+	_coal_crate_art = add_iso_prop("xuchang_charcoal_crate", Vector2(76, -120), 0.49, PackedVector2Array(), _charcoal_cart_art)
+	_charcoal_sacks_art = _prop("xuchang_charcoal_full", 1910, 1175, 0.66, 44, 34)
+	_charcoal_empty_art = add_iso_prop("xuchang_charcoal_empty", _p(1910, 1175), 0.66)
+	_charcoal_empty_art.hide()
 	add_spot_interactable("charcoal_cart", cart_pos, 72.0)
 	interactables.back()["hint"] = "后巷炭车"
 	interactables.back()["approach"] = _p(1805, 1315)
@@ -198,18 +200,18 @@ func _build_landmarks_and_props() -> void:
 func _make_schedule_board_node(pos: Vector2) -> Node2D:
 	# Reuse real hand-painted Han wooden board sprite and attach two crisp oblique tally slips
 	# representing 甲字军械单 (left) and 乙字春耕农具单 (right).
-	var board := add_iso_prop("courier_signpost", pos, 0.80, make_iso_diamond(pos - Vector2(0, 8), 24, 18))
+	var board := add_iso_prop("xuchang_forge_queue_board", pos, 0.80, make_iso_diamond(pos - Vector2(0, 8), 24, 18))
 	if board:
 		board.modulate = Color(0.92, 0.90, 0.88)
 		_facades.append(board)
 	var army_tag := Polygon2D.new()
 	army_tag.name = "ArmyTag"
-	army_tag.polygon = PackedVector2Array([Vector2(-24, -142), Vector2(-4, -133), Vector2(-4, -92), Vector2(-24, -101)])
+	army_tag.polygon = PackedVector2Array([Vector2(33, -148), Vector2(43, -151), Vector2(43, -122), Vector2(33, -119)])
 	army_tag.color = Color("c95742")
 	board.add_child(army_tag)
 	var tools_tag := Polygon2D.new()
 	tools_tag.name = "ToolsTag"
-	tools_tag.polygon = PackedVector2Array([Vector2(2, -130), Vector2(22, -121), Vector2(22, -80), Vector2(2, -89)])
+	tools_tag.polygon = PackedVector2Array([Vector2(34, -111), Vector2(44, -114), Vector2(44, -85), Vector2(34, -82)])
 	tools_tag.color = Color("d8a956")
 	board.add_child(tools_tag)
 	return board
@@ -227,7 +229,7 @@ func _build_npcs() -> void:
 	_npc_gate_guard = _resident_actor("xuchang_gate_guard", "南门军吏", "hedong_spearman", _p(860, 1745), "SE", Color("3f5364"), 1.04)
 	_npc_cheng = _resident_actor("xuchang_clerk_cheng", "书吏 · 程简", "merchant_chen", _p(620, 195), "SE", Color("3b525c"), 0.98)
 	_npc_aman = _resident_actor("xuchang_farmer_aman", "屯田户 · 阿满", "liu_erniang", _p(765, 1365), "NE", Color("5b7365"), 0.94)
-	_npc_hauler = _resident_actor("xuchang_charcoal_hauler", "炭脚 · 赵三", "courier_ashun", _p(1755, 1320), "SW", Color("6e5d4a"), 0.98)
+	_npc_hauler = _resident_actor("xuchang_charcoal_hauler", "炭脚 · 赵三", "xuchang_charcoal_hauler", _p(1755, 1320), "SW", Color.WHITE, 0.98)
 
 	for it in interactables:
 		if it.node != null:
@@ -354,8 +356,13 @@ func _refresh_xuchang_visuals() -> void:
 	if _reprimand_slip:
 		_reprimand_slip.visible = ForgeQueue.has_public_reprimand()
 		_reprimand_slip.color = Color("a67c52") if ForgeQueue.fine_settled() else Color("b73322")
+	var coal_used := ForgeQueue.outcome() in ["charcoal_paid", "reordered"]
 	if _charcoal_sacks_art:
-		_charcoal_sacks_art.visible = ForgeQueue.outcome() not in ["charcoal_paid", "reordered"]
+		_charcoal_sacks_art.visible = not coal_used
+	if _charcoal_empty_art:
+		_charcoal_empty_art.visible = coal_used
+	if _coal_crate_art:
+		_coal_crate_art.visible = not coal_used
 	if _aman_revisit_sacks:
 		_aman_revisit_sacks.visible = ForgeQueue.outcome() in ["charcoal_paid", "reordered", "tools_first"]
 	if is_inside_tree() and _grid_ready:
@@ -365,7 +372,7 @@ func _on_portal_entered(portal_id: String) -> void:
 	AudioManager.play_sfx("click")
 	match portal_id:
 		"enter_bookshop":
-			SceneRouter.enter_subscene("xuchang_bookshop_interior", Vector2(548, 502), "xuchang_main_street", Paving.bookshop_return(), "SW", "xuchang_bookshop_door")
+			SceneRouter.enter_subscene("xuchang_bookshop_interior", Vector2(585, 522), "xuchang_main_street", Paving.bookshop_return(), "SW", "xuchang_bookshop_door")
 		"enter_armory":
 			SceneRouter.enter_subscene("xuchang_forge_interior", Vector2(552, 524), "xuchang_main_street", Paving.armory_return(), "SW", "xuchang_armory_door")
 		"enter_granary_yard":

@@ -118,6 +118,8 @@ func _run_reorder() -> void:
 
 	# Physical charcoal inspection (wrong attempt then correct check: 60 -> 45 silver)
 	await _click_talk_or_use("charcoal_cart", "inspect")
+	await _check(tree.current_scene._charcoal_sacks_art.visible and not tree.current_scene._charcoal_empty_art.visible and tree.current_scene._coal_crate_art.visible, "R65 coal delivery starts with full basket and crate")
+	await _snap("03b_charcoal_delivery")
 	await _choose("xfq_check_wrong")
 	await _close_lines()
 	await _check(not ForgeQ.charcoal_checked() and ForgeQ.charcoal_price() == 60, "Wrong charcoal check keeps 60 silver price")
@@ -129,7 +131,10 @@ func _run_reorder() -> void:
 	# 3. Enter Prefectural Armory subscene -> Lao Xing -> Workbench reorder -> Execute reorder
 	await _click_portal("enter_armory", XC_ARMORY)
 	await _snap("04_armory_interior")
+	var xing_art: Dictionary = tree.current_scene._npc_xing.visual.get_direction_audit()
+	await _check(int(xing_art.native_idle_count) == 2 and not bool(xing_art.flip_h) and not bool(xing_art.has_any_walk_frames), "R65 Lao Xing has independent native static art, no fake walk")
 	await _click_talk_or_use("xuchang_smith_xing", "grab_hand")
+	await _check(tree.current_scene.dialogue._portrait.texture.resource_path.ends_with("xuchang_smith_xing.webp"), "R65 Lao Xing dialogue uses independent portrait")
 	await _choose("xfq_leave")
 	await _close_lines()
 
@@ -159,6 +164,13 @@ func _run_reorder() -> void:
 	await _click_portal("exit_armory", XC_STREET)
 	await _check(tree.current_scene.player.position.distance_to(XCPaving.armory_return()) < 26.0, "Armory exit landed on Zhuque Avenue threshold")
 	await _snap("05_armory_revisit_street")
+	await _check(not tree.current_scene._charcoal_sacks_art.visible and tree.current_scene._charcoal_empty_art.visible and not tree.current_scene._coal_crate_art.visible, "R65 after coal delivery empty basket replaces full supply")
+	var hauler_art: Dictionary = tree.current_scene._npc_hauler.visual.get_direction_audit()
+	await _check(int(hauler_art.native_idle_count) == 2 and not bool(hauler_art.flip_h) and not bool(hauler_art.has_any_walk_frames), "R65 Zhao San has own SE/SW static art")
+	await _click_talk_or_use("xuchang_charcoal_hauler", "grab_hand")
+	await _check(tree.current_scene.dialogue._portrait.texture.resource_path.ends_with("xuchang_charcoal_hauler.webp"), "R65 Zhao San dialogue uses independent portrait")
+	await _close_lines()
+	await _snap("05b_charcoal_revisit")
 	await _click_talk_or_use("forge_schedule_board", "inspect")
 	await _close_lines()
 	await _click_talk_or_use("xuchang_farmer_aman", "grab_hand")
@@ -173,6 +185,7 @@ func _run_reorder() -> void:
 
 	# 5. Wenyuan Bookshop -> TradeSystem buy 1 scroll + non-omniscience check + return
 	await _click_portal("enter_bookshop", XC_BOOKSHOP)
+	await _snap("07_bookshop")
 	var gold_pre_trade := GameState.gold
 	await _click_talk_or_use("bookseller_zhou", "grab_hand")
 	await _choose("open_trade_xuchang")
@@ -250,6 +263,12 @@ func _run_neutral() -> void:
 	await _choose("ask_forged_seal")
 	await _close_lines()
 	await _check(GameState.has_item("xuchang_clue_seal"), "Existing Guo Jia forged seal clue works untouched")
+	await _click_talk_or_use("imperial_ledger_desk")
+	await _close_lines()
+	await _check(GameState.has_item("xuchang_clue_ledger"), "New bookshop desk hitbox obtains original Guo Jia ledger clue by mouse")
+	await _click_talk_or_use("lamp_inkstone", "inspect")
+	await _close_lines()
+	await _snap("00_bookshop_clues")
 	await _click_portal("exit_bookshop", XC_STREET)
 	# Exit South Gate to overworld and verify return stack popped cleanly
 	await _click_portal("exit_south_gate", "overworld_map")
