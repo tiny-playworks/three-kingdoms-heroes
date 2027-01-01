@@ -130,6 +130,14 @@ class _MarkerCanvas extends Control:
 		var items: Array[Dictionary] = []
 		for it in scene.interactables:
 			var actor = it.get("node", null)
+			# A plate clamped to the viewport edge can otherwise steal clicks
+			# on an exposed work surface while its owner is still off screen.
+			if GameState.current_scene == "huaiyin_town" and actor == null and it.has("silhouette"):
+				var prop: Sprite2D = it.silhouette
+				if prop.is_visible_in_tree():
+					var area := (prop.get_global_transform_with_canvas() * prop.get_rect()).grow(3.0)
+					if not occupied.has(area):
+						occupied.append(area)
 			if not is_instance_valid(actor) or not actor.is_visible_in_tree():
 				continue
 			var head_world: Vector2 = actor.position - Vector2(0.0, _npc_head_offset(actor))
@@ -137,6 +145,8 @@ class _MarkerCanvas extends Control:
 				var pose: Sprite2D = it.silhouette
 				head_world.y = pose.global_position.y + pose.get_rect().position.y * pose.global_scale.y - 7.0
 			var sp := xform * head_world
+			if GameState.current_scene == "huaiyin_town" and (sp.x < -24 or sp.x > vp.x + 24):
+				continue
 			if sp.x < -90 or sp.x > vp.x + 90 or sp.y < -40 or sp.y > vp.y + 40:
 				continue
 			# On the ford the foreground driver can otherwise label the face of

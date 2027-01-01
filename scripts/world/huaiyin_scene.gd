@@ -154,14 +154,14 @@ func npc_quest_badge(id: String) -> String:
 	if id == "liu_erniang" and stage < 3 and f.has("ford_terms") and not GameState.has_item("aged_herbal_wine") and not GameState.collected_spots.has("liu_herbal_wine"):
 		return "side"
 	var hm: Dictionary = f.get("huaiyin_herb_market", {}) if typeof(f.get("huaiyin_herb_market", null)) == TYPE_DICTIONARY else {}
-	if not hm.is_empty() and String(hm.get("status", "")) == "":
+	if not hm.is_empty() and bool(hm.get("known", false)) and String(hm.get("status", "")) == "":
 		var spots: Dictionary = hm.get("spots", {}) if typeof(hm.get("spots", null)) == TYPE_DICTIONARY else {}
 		var clean_n := 0
 		var damp_n := 0
 		for q in spots.values():
 			if String(q) == "clean": clean_n += 1
 			elif String(q) == "damp": damp_n += 1
-		if id == "weigher" and (clean_n >= 2 or (bool(hm.get("known", false)) and clean_n + damp_n == 0)):
+		if id == "weigher" and (clean_n >= 2 or clean_n + damp_n == 0):
 			return "side"
 		if id == "apprentice" and damp_n > 0:
 			return "side"

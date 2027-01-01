@@ -78,7 +78,7 @@ static func append_writer_choices(choices: Array) -> void:
 	var cur := status()
 	if cur == "":
 		if not is_started():
-			choices.push_front({"id": "audit_open", "label": "【支线】看案头那页淋湿的南路车脚回单（核账得 20 两与商情）", "style": "jade"})
+			choices.push_front({"id": "audit_open", "label": "【支线】看案头那页淋湿的南路车脚回单", "style": "jade"})
 		else:
 			choices.push_front({"id": "audit_review", "label": "【对账勘误】对照核来的证词指认晕墨回单（已核 %d/3 处）" % clue_count(), "style": "jade"})
 	elif cur == "sloppy":
@@ -121,7 +121,7 @@ static func _bill_overview() -> String:
 	else:
 		lines.append("· 满斗（粮行）：尚未核对袋数。")
 	if has_clue("porter"):
-		lines.append("· 庄七（东路）：药箱还在路边晾着，根本未装船过河。")
+		lines.append("· 庄七（东路）：回单那天停渡，药箱未装船过河。")
 	else:
 		lines.append("· 庄七（东路货堆）：尚未核对装船与船钱。")
 	if has_clue("axle"):
@@ -183,7 +183,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			note_testimony("porter")
 			return [
 				DialogueBox.player_line("庄七，你东路那批往柴桑的药箱，账上可付过过渡船钱？"),
-				{"speaker": "脚夫 · 庄七", "text": "付什么船钱呀！你看那堆货箱还敞在东路晾着防潮呢，连船板都没沾过。谁要是往回单里写六两过渡钱，那纯属没发船先瞎抄上去的！"}
+				{"speaker": "脚夫 · 庄七", "text": "你问回单上那天？那天还停着渡，药箱在东路晾了一整天，连船板都没沾过。谁写六两过渡钱，那就是没发船先瞎抄！"}
 			]
 		"audit_ask_axle":
 			note_testimony("axle")
@@ -322,7 +322,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			GameState.save_story_checkpoint()
 			if hud != null:
 				hud.show_toast("草草勾销了回单，错账牵连了东路庄七与粮行满斗。")
-			return [{"speaker": "代笔人 · 赵翁", "text": "唉……照全额画押虽省事，可货主回头见着货箱还晾在东路，少不得怪庄七和满斗虚报船钱。老朽这支笔，今天算写愧了。"}]
+			return [{"speaker": "代笔人 · 赵翁", "text": "唉……照全额画押虽省事，可货主回头一查停渡那日的船期，少不得怪庄七和满斗虚报船钱。老朽这支笔，今天算写愧了。"}]
 		"audit_mend":
 			if status() != "sloppy":
 				return []
@@ -366,7 +366,7 @@ static func journal() -> Dictionary:
 	var cur := status()
 	var reason := "赵翁案头一页南路车脚回单被雨洇花，须向粮行满斗、东路庄七、车棚阎五核清实数。"
 	var target := ""
-	var reward := "核清两处错账得谢礼 20 两并同步四城实价进「行商志」，影响赵翁、庄七、满斗与阎五回访。"
+	var reward := "查清车脚垫款的实数，给货主一个交代。"
 	var jstate := "current"
 	match cur:
 		"verified":
@@ -388,11 +388,14 @@ static func journal() -> Dictionary:
 			if not has_clue("axle"): missing.append("车棚阎五")
 			var retry_note := "（此前指错 %d 次，可继续核查重指）" % int(st.get("mistakes", 0)) if int(st.get("mistakes", 0)) > 0 else ""
 			if int(st.get("step", 0)) >= 1:
-				target = "已划去六两虚船钱；回赵翁书案指认修车串行错账。%s" % retry_note
+				target = "已划去六两虚船钱，余下修车两笔待核。%s" % retry_note
 			elif missing.is_empty():
 				target = "三处车脚证词俱全，回西巷书案找赵翁对账指疑。%s" % retry_note
 			else:
 				target = "已核 %d/3 处（尚可去问：%s），随时可回赵翁书案核单或暂缓。%s" % [clue_count(), "、".join(missing), retry_note]
+			if has_clue("mill"): target += " 满斗说三粟两黍。"
+			if has_clue("porter"): target += " 庄七说当日停渡。"
+			if has_clue("axle"): target += " 阎五说只补车钉，收四两。"
 	return {
 		"title": "残账对单",
 		"category": "side",

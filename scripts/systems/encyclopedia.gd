@@ -1,6 +1,8 @@
 extends RefCounted
 
 const PATH := "res://data/encyclopedia.json"
+const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
+const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 static var library: Dictionary = {}
 
 static func load_catalog() -> Dictionary:
@@ -40,6 +42,7 @@ static func known(on_road: bool) -> Dictionary:
 		if entry.has("discovery") and not seen.has(entry.discovery):
 			continue
 		var page := entry.duplicate(true)
+		page.keywords = library.keywords.get(id, "")
 		if id == "person.lin_qingyun":
 			page.title = GameState.get_protagonist_name()
 		if id.begins_with("person."):
@@ -57,6 +60,7 @@ static func known(on_road: bool) -> Dictionary:
 				if not memory.is_empty():
 					page.body += "\n旅途记载　" + memory
 					page.version = int(page.get("version",1)) + 1
+			_append_work_notes(page, actor)
 		if id == "person.heer":
 			var ledger := preload("res://scripts/systems/behavior_ledger.gd")
 			if ledger.has_event("huaiyin.ford_rescue.all_counted"):
@@ -80,7 +84,7 @@ static func known(on_road: bool) -> Dictionary:
 				page.version = int(page.get("version", 1)) + 1
 			elif ledger2.has_event("huaiyin.herb_weigh.atoned"):
 				page.body += "\n旅途记载　曾以潮杂草药蒙混过秤被药铺退回，后自掏十八两赔还致歉。"
-				page.version = int(page.get("version", 1)) + 1
+				page.version = int(page.get("version", 1)) + 2
 			elif ledger2.has_event("huaiyin.herb_weigh.cheated"):
 				page.body += "\n旅途记载　趁阴天将潮杂草药压底卖与她，百工药肆验出退货后便不再收药。"
 				page.version = int(page.get("version", 1)) + 1
@@ -91,7 +95,7 @@ static func known(on_road: bool) -> Dictionary:
 				page.version = int(page.get("version", 1)) + 1
 			elif ledger3.has_event("huaiyin.ledger_audit.mended"):
 				page.body += "\n旅途记载　曾草率勾销淋湿回单令车脚背锅，后自出六两补平差额重抄清账。"
-				page.version = int(page.get("version", 1)) + 1
+				page.version = int(page.get("version", 1)) + 2
 			elif ledger3.has_event("huaiyin.ledger_audit.sloppy"):
 				page.body += "\n旅途记载　未核实车脚证词便草草勾销回单，令庄七与满斗蒙受错账埋怨。"
 				page.version = int(page.get("version", 1)) + 1
@@ -100,7 +104,10 @@ static func known(on_road: bool) -> Dictionary:
 			if ledger4.has_event("huaiyin.ledger_audit.verified"):
 				page.body += "\n旅途记载　洗清了六两未发船的虚船钱后，他把南北四城的实价风闻全记给了你。"
 				page.version = int(page.get("version", 1)) + 1
-			elif ledger4.has_event("huaiyin.ledger_audit.sloppy") and not ledger4.has_event("huaiyin.ledger_audit.mended"):
+			elif ledger4.has_event("huaiyin.ledger_audit.mended"):
+				page.body += "\n旅途记载　错勾的六两船钱已经补平，他又肯谈南路行情了。"
+				page.version = int(page.get("version", 1)) + 2
+			elif ledger4.has_event("huaiyin.ledger_audit.sloppy"):
 				page.body += "\n旅途记载　因南路回单被草率按全额勾销，他莫名背了六两船钱口舌。"
 				page.version = int(page.get("version", 1)) + 1
 		if id == "place.huaiyin_town" and seen.has("ford_memory"):
@@ -115,3 +122,59 @@ static func known(on_road: bool) -> Dictionary:
 	for entry in result.values():
 		entry.links = entry.links.filter(func(id): return result.has(id))
 	return result
+
+static func _note(page: Dictionary, words: String) -> void:
+	page.body += "\n旅途记载　" + words
+	page.version = int(page.get("version", 1)) + 1
+
+# Called only for a met person. Nothing here grants discovery or a service.
+static func _append_work_notes(page: Dictionary, actor: String) -> void:
+	var flags := GameState.world_flags
+	if actor == "rope" and Ledger.npc_knows(actor, Cargo.LESSON):
+		_note(page, "在粮棚跟他练过卸劲。掌根托回半寸，垫片隔开绳和木头，短头能抽，长头能捆。")
+	if actor in ["porter", "ferryman"]:
+		var boating := actor == "ferryman"
+		if Ledger.npc_knows(actor, Cargo.JAM):
+			_note(page, "绳头一紧，他先让我当心手。" if boating else "湿结咬死，麻绳勒进了他的药箱。")
+		if Ledger.npc_knows(actor, Cargo.BRACE):
+			_note(page, "木片垫进去，桩脚的绳圈松了一截。" if boating else "箱沿垫稳，他才松开扶箱的手。")
+		if Ledger.npc_knows(actor, Cargo.AIR):
+			var porter_air := "留活扣给茯苓透气，可按药铺存货拆卖。" if Cargo.trusted() else "留活扣给茯苓透气，等旧账补清后才肯按药铺的价拆卖。"
+			_note(page, "抽了短头留箱晾药，他只好等下一水，没空收货。" if boating else porter_air)
+		elif Ledger.npc_knows(actor, Cargo.SHIP):
+			_note(page, "十字绳扎牢，赶得上头水。他在东巷按镇价收随身商货。" if boating else "茯苓整箱候船，他不再拆卖，叫人到桩边问收价。")
+	var audit_raw = flags.get("huaiyin_ledger_audit", {})
+	var audit_clues = audit_raw.get("clues", {}) if typeof(audit_raw) == TYPE_DICTIONARY else {}
+	if actor in ["mill", "porter", "axle"] and typeof(audit_clues) == TYPE_DICTIONARY and bool(audit_clues.get(actor, false)):
+		_note(page, {"mill":"南路实发三袋粟、两袋黍。","porter":"停渡那天药箱没上船，没付船钱。","axle":"南路货车只补两枚车钉，实收四两。"}[actor])
+	var herbs_raw = flags.get("huaiyin_herb_market", {})
+	var herbs: Dictionary = herbs_raw if typeof(herbs_raw) == TYPE_DICTIONARY else {}
+	if actor == "apprentice" and (bool(herbs.get("inspected", false)) or bool(herbs.get("ever_inspected", false))):
+		_note(page, "他验过这袋草药，干湿要看断口，还得抖开查泥。")
+	if actor == "herbalist" and GameState.claimed_rewards.has("huaiyin_langu_brew"):
+		_note(page, "兰姑拿那批净药代煎过一包草药散，收了十五两药纸火钱。")
+	var letter_raw = flags.get("huaiyin_home_letter", {})
+	if actor == "loom" and typeof(letter_raw) == TYPE_DICTIONARY and letter_raw.has("thread"):
+		_note(page, "她为车棚的家书留了一段红线，叮咛要系个好解的活扣。")
+
+# Search only the already filtered and rendered pages, never hidden targets.
+static func search(index: Dictionary, query: String) -> Array:
+	var words := query.strip_edges().replace("　"," ").replace("\t"," ").to_lower().split(" ",false)
+	if words.is_empty():
+		return []
+	var buckets := [[], [], [], []]
+	var volumes: Array = load_catalog().volumes
+	for id in index:
+		var page: Dictionary = index[id]
+		var title := String(page.title).to_lower()
+		var tags := String(page.get("keywords","")).to_lower().split(" ",false)
+		var text := "\n".join([title, volumes[int(page.volume)], page.body, page.get("history",""), page.get("source",""), page.get("keywords","")]).to_lower()
+		var rank := 0
+		for word in words:
+			if not text.contains(word):
+				rank = -1
+				break
+			rank = maxi(rank, 0 if word == title else (1 if title.contains(word) else (2 if word in tags else 3)))
+		if rank >= 0:
+			buckets[rank].append(id)
+	return buckets[0] + buckets[1] + buckets[2] + buckets[3]

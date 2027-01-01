@@ -172,12 +172,12 @@ static func talk_apprentice() -> Array:
 	var c := counts()
 	var st_val := status()
 	var text := "采苏子要趁穗子发褐，回来摊在阴凉处。指尖一捻，油润带香才是新货。"
-	if st_val == "honest":
+	if Ledger.npc_knows("apprentice", "huaiyin.herb_weigh.honest"):
 		text = "罗婆婆直夸你这批净药品相稳当。大的交铺里，小的我留着给我娘泡脚，这日子就踏实。"
-	elif st_val == "cheated":
-		text = "那批潮药被药肆退给罗婆婆了……唉，你要是早拿来我这儿摊一摊，哪至于让老人家白挨一顿委屈。"
-	elif st_val == "atoned":
+	elif Ledger.npc_knows("apprentice", "huaiyin.herb_weigh.atoned"):
 		text = "听说你把药钱退给罗婆婆了。山里采药急不得，露水重的时候先晾再装袋，下回记牢。"
+	elif Ledger.npc_knows("apprentice", "huaiyin.herb_weigh.cheated"):
+		text = "那批潮药被药肆退给罗婆婆了……唉，你要是早拿来我这儿摊一摊，哪至于让老人家白挨一顿委屈。"
 	elif c.total > 0:
 		text = "你袋里装着药草吧（%s）？拿过来我替你看看成色，免得白跑一趟药秤。" % bundle_summary()
 
@@ -287,6 +287,8 @@ static func langu_note() -> String:
 	return ""
 
 static func chen_note() -> String:
+	if Ledger.npc_knows("merchant_chen", "huaiyin.herb_weigh.atoned"):
+		return " 罗婆婆捎来话，退货的药钱已经还清。下回装袋之前，记得摊开再看一遍。"
 	if Ledger.npc_knows("merchant_chen", "huaiyin.herb_weigh.cheated"):
 		return " 前日罗婆婆收进一包压底的潮草，铺里收不得只好退了，老人家白忙半日。"
 	if Ledger.npc_knows("merchant_chen", "huaiyin.herb_weigh.honest"):
@@ -303,6 +305,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 			return []
 		var st := _mutable()
 		st.spots[spot_id] = "clean" if is_clean else "damp"
+		st.ever_inspected = st.get("ever_inspected", false) or st.get("inspected", false)
 		st.inspected = false
 		AudioManager.play_sfx("item")
 		GameState.save_story_checkpoint()
@@ -320,6 +323,7 @@ static func choose(choice_id: String, hud: Node = null) -> Array:
 				return []
 			var st := _mutable()
 			st.inspected = true
+			st.ever_inspected = true
 			GameState.save_story_checkpoint()
 			if c.damp > 0:
 				if c.clean >= 2:
@@ -573,7 +577,7 @@ static func journal() -> Dictionary:
 	var st := _raw()
 	var cur := status()
 	var c := counts()
-	var reason := "罗婆婆在药肆前收镇上新采的干爽净药（井畔艾叶、南墙茯苓、东坡苏穗）。" if bool(st.get("known", false)) else "在槐荫街巷草丛里采到些药草，可去问问药肆门前的罗婆婆或东头陶青。"
+	var reason := "罗婆婆在药肆前收镇上新采的干爽净药（井畔艾叶、南墙茯苓、东坡苏穗）。"
 	var target := ""
 	var reward := "交付 2 份净药得 24 两，3 份满秤得 36 两与云谷草药散 ×1，并影响集市与药肆回访。"
 	var jstate := "current"
@@ -582,7 +586,9 @@ static func journal() -> Dictionary:
 			jstate = "done"
 			var n := int(st.get("delivered_clean", 2))
 			target = "已向罗婆婆交付 %d 份净药，荆嫂与百工药肆兰姑均记下这份实在。" % n
-			reward = "已得：%d 两%s；荆嫂熟客减价、兰姑开放一次 15 两代煎云谷草药散。" % [36 if n >= 3 else 24, "与云谷草药散 ×1" if n >= 3 else ""]
+			reward = "已得：%d 两%s；集市与药肆记得这批净药。" % [36 if n >= 3 else 24, "与云谷草药散 ×1" if n >= 3 else ""]
+			if GameState.claimed_rewards.has(BREW_REWARD_ID):
+				reward += " 兰姑已代煎一包，实付 15 两。"
 		"cheated":
 			jstate = "failed"
 			target = "以潮杂草药蒙混过秤，被百工药肆退回。罗婆婆不再收药，仍可携 18 两前去赔款致歉。"
@@ -592,7 +598,11 @@ static func journal() -> Dictionary:
 			target = "已向罗婆婆赔还十八两致歉，此事了结，但集市与药肆仍留有前事之鉴。"
 			reward = "已赔还 18 两挽回基本往来，无净药代煎优惠。"
 		_:
-			if bool(st.get("rejected", false)) and c.damp > 0:
+			if not st.get("known", false):
+				reason = "在槐荫街巷采了些草药。"
+				target = "袋中现有%s。打听镇上哪儿收药。" % bundle_summary()
+				reward = "还没问到收价。"
+			elif bool(st.get("rejected", false)) and c.damp > 0:
 				if c.clean >= 2:
 					target = "暂缓重拣：袋中含 %d 份潮杂草药被罗婆婆退回，可直接挑净交付 %d 份净药（24 两），或请东头陶青晾拣凑齐 3 份满秤（36 两）。" % [c.damp, c.clean]
 				else:

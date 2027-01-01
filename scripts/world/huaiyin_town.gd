@@ -9,6 +9,10 @@ const LedgerAudit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
 const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
+const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
+var _cargo: Sprite2D
+var _bindings: Node2D
+var _shed_mask := ShaderMaterial.new()
 var _grain_cart_prop: Sprite2D
 var _cart_bowls: Array[Sprite2D] = []
 var _well_bowls: Array[Sprite2D] = []
@@ -60,6 +64,7 @@ func _spawn_player() -> void:
 				nearest = d
 				SceneRouter.pending_spawn = anchors[before]
 	super._spawn_player()
+	_shed_mask.set_shader_parameter("traveller", player.position)
 
 func _build_scene() -> void:
 	_street = true
@@ -129,7 +134,9 @@ func _build_blocks() -> void:
 	_house("residence", 645, 1878, 1.17, Vector2(279, 394), 158, 188)
 	_house("chaisang_residence", -237, 1585, 1.1, Vector2(196, 406), 125, 122)
 	_house("nanyang_residence", 1610, 1930, 1.2, Vector2(280, 301), 173, 162)
-	_house("residence", 2395, 1430, 1.26, Vector2(279, 394), 170, 197)
+	# The outer row sits beyond the east work area. Keep its contact shadow,
+	# wall and roof together, clear of the tree, ground herbs and cargo.
+	_house("residence", 2780, 1815, 1.26, Vector2(279, 394), 170, 197)
 	_house("nanyang_residence", -95, -208, 1.16, Vector2(280, 301), 168, 168)
 	# Roofs on the far side of the lanes continue past the camera limits.
 	for u in [402, 1020, 1510, 2240]:
@@ -137,7 +144,7 @@ func _build_blocks() -> void:
 	for v in [194, 723, 1240, 1860]:
 		_house("nanyang_residence", -645, v, 1.24, Vector2(280, 301), 180, 174)
 	for pt in [Vector2(610, 75), Vector2(2150, 1100), Vector2(1308, 1038), Vector2(149, 1668),
-			Vector2(280, 1885), Vector2(2130, 1910), Vector2(1760, 1580), Vector2(-180, 486),
+			Vector2(280, 1885), Vector2(2100, 1940), Vector2(1760, 1580), Vector2(-180, 486),
 			Vector2(-230, 1035), Vector2(735, -243), Vector2(2210, 581), Vector2(1200, 1770)]:
 		_tree(_p(pt.x, pt.y))
 	for u in range(-324, 3000, 284):
@@ -244,11 +251,25 @@ func _build_yards() -> void:
 		interactables.back().approach = patch.position + Vector2(-72,12)
 	_object("courier_signpost", 1550, 62, 0.75, 19, 22)
 	_spot("east_signpost", "读路牌", _p(1550, 62), 42)
-	_object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
+	# The wine-shop landing lies just behind the tall grain shed. Keep the
+	# posts and sacks legible while clearing the traveller's silhouette.
+	var shed := _object("chaisang_grain_shed", 666, 494, 1.04, 107, 123)
+	_facades.erase(shed)
+	_shed_mask.shader = preload("res://scripts/world/world_occlusion.gdshader")
+	shed.material = _shed_mask
 	_object("dock_cargo", 799, 550, 0.69, 41, 51)
 	_object("grain_cart", 652, 1430, 0.93, 58, 72)
 	_object("grain_sacks", 700, 1320, 0.55, 39, 41)
-	_object("dock_cargo", 1972, 1497, 0.65, 46, 54)
+	_cargo = _object("dock_cargo", 1972, 1497, 0.65, 46, 54)
+	_bindings = Node2D.new()
+	_bindings.position = _cargo.offset
+	_cargo.add_child(_bindings)
+	for side in [-1, 1]:
+		var lid: bool = side < 0
+		_spot("cargo_lid" if lid else "cargo_coil", "茯苓箱盖" if lid else "桩脚的绳盘",
+			_cargo.position + Vector2(side * 26, 0), 38)
+		interactables.back().silhouette = _cargo
+		interactables.back().approach = _cargo.position + Vector2(-32 if lid else 74, 62)
 	var desk_at := _p(645, 982)
 	var desk := _local_prop("zhao_writing_desk_muse", desk_at, 0.38, Vector2(180, 191),
 		make_iso_diamond(desk_at - Vector2(0, 40 * 0.38), 48, 33))
@@ -300,6 +321,11 @@ func _ground_details() -> void:
 	for pt in [Vector2(530, 1050), Vector2(1560, 657)]:
 		_ground_detail("ground_wet_puddle_muse", _p(pt.x, pt.y), 0.28, 0.52)
 
+func _fade_foreground(delta: float) -> void:
+	super._fade_foreground(delta)
+	if is_instance_valid(player):
+		_shed_mask.set_shader_parameter("traveller", player.position)
+
 func _drape_yarn(rail: Sprite2D) -> void:
 	# Short loops of dyed yarn over the stone beam, behind the weaver.
 	for i in 3:
@@ -339,19 +365,18 @@ func _neighbors() -> void:
 	_worker("watch_west", "守更人 · 杜衡", "hedong_spearman", _p(-90, 885), "NE", Color("526b77"))
 	var basket_at := _p(395, 448) if GameState.quest_stage >= 4 else _p(359, 491)
 	_resident("basket", "送菜的阿绫", "courier_ashun", basket_at, "SE", Color("6e925e"),
-		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。", "今早二娘要了双份，说赶车的五个把菜汤都喝光了。")
+		"菜篮里盖着湿布，怕晒吗？", "井水洒过的菘菜，送进酒肆才脆。劳驾，给我让一让。", "二娘要了双份菜，说今儿灶上得给赶车的五个多留一锅汤。")
 	var marked := PotterYard.turned()
 	_resident("potter", "陶匠 · 缪伯", "elder_zhou", _p(293, 1110), "SE", Color("9b633b"),
 		"缪伯，您家的月牙怎么有大有小？" if marked else "那五只碗，是你烧的？",
 		"小的那弯是我闺女按的。井边那只豁口碗可没这印子，比我这窑还老呢。" if marked else "我家碗底都有个歪月牙。进院瞧瞧？井边那只缺口的，可比我这窑还老。",
-		"小的那弯是我闺女按的。那五个孩子见了，一个个都要来学！" if marked else "五只碗都盛上饭了！这回该我添几只大的。进院瞧瞧，小满在晾碗呢。")
+		"小的那弯是我闺女按的。那五个孩子见了，一个个都要来学！" if marked else "粮车一回来，我就想添几只大碗。进院瞧瞧，小满在晾碗呢。")
 	_resident("loom", "织户 · 桑娘", "liu_erniang", _p(975, 1748), "SW", Color("465d91"),
 		"怎么把线挂得这样低？", "昨夜风大，满街追我的线团。借车棚边这道矮栏搭一搭，吹干了就收。", "给写家书的裁了四段线，禾儿那段还得再搓粗些。")
 	_worker("axle", "修车的阎五", "sandbar_oarsman", _p(785, 1397), "SW", Color("a55b36"))
 	var unloading := GameState.quest_stage >= 3
 	_worker("mill", "粮行伙计 · 满斗", "courier_ashun", _p(254, 904) if unloading else _p(567, 647), "SE", Color("ba8a30"))
-	_resident("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"),
-		"这种结，打湿了松得开么？", "扯短的那头。替人捆货，最忌把两头留得一般长。", "禾儿拿他爹那条旧绳来，让我补个头。说是还要走古渡呢。")
+	_worker("rope", "结绳人 · 阿榆", "sandbar_oarsman", _p(883, 543), "SW", Color("446659"))
 	var writer := _worker("writer", "代笔人 · 赵翁", "elder_zhou", _p(645, 982) - Vector2(62,42), "SE", Color("364d63"))
 	var writing_paths: Array[String] = []
 	for beat in 4:
@@ -367,15 +392,14 @@ func _neighbors() -> void:
 	_resident("weigher", "收药的罗婆婆", "refugee_woman", weigher_at, "SW", Color("834c47"),
 		"这药袋上绣了几个小疙瘩？", "孙儿缝的。阴天眼神不好，摸一摸就知道是哪味药。")
 	_resident("smith", "铁铺伙计 · 小石", "courier_ashun", _p(2048, 675), "SE", Color("663b2f"),
-		"这铁铺可修兵刃？", "阎五要了五枚车钉。师傅在屋里守炉，沿石阶进去就成。", "五个赶车的在新辕上各划了一道，阎五嘱咐我们别磨掉。你带回的饰物，也能拿到铺里铁砧上比比。")
+		"这铁铺可修兵刃？", "阎五要了五枚车钉。师傅在屋里守炉，沿石阶进去就成。", "阎五惦记着旧车辕上的五道痕，嘱咐我们别磨掉。你带回的饰物，也能拿到铺里铁砧上比比。")
 	_resident("watch_east", "巡卒 · 何定", "hedong_spearman", _p(2136, 918), "NE", Color("843c30"),
 		"前头那条路通哪里？", "过了石灯就是南郊。古渡那群人手里有弓，别在空地上久站。", "渡口的烟散尽了，晚间总算听得见摇橹声。")
-	var porter_at := _p(2192, 1378) if GameState.quest_stage >= 4 else _p(2066, 1475)
-	_resident("porter", "脚夫 · 庄七", "sandbar_oarsman", porter_at, "NE", Color("525b7c"),
-		"这批货是往哪儿送？", "柴桑。药得先晾着，渡口不通，可别捂坏了。", "今儿就装船去柴桑。回来捎点银鱼，给守渡的老申下酒。")
+	var porter_at := _p(1962, 1596) if unloading else _p(2066, 1475)
+	_worker("porter", "脚夫 · 庄七", "sandbar_oarsman", porter_at, "NE", Color("525b7c"))
 	_resident("wash", "浣衣人 · 杏儿", "liu_erniang", _p(1490, 1454), "SE", Color("418477"),
 		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
-	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2295, 1154), "SW", Color("6f5248"),
+	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2087, 1445) if unloading else _p(2295, 1154), "SW", Color("6f5248"),
 		"今日还有船吗？", "船在，人不敢去。想听渡上的动静，问那边守石灯的。", "赶得巧，傍晚我就去撑第一班。")
 
 func _refresh_well() -> void:
@@ -440,7 +464,42 @@ func _refresh_letter() -> void:
 		_letter_record.hint = "案上旧账" if not _letter_prop.visible else ("系好红线的信" if folded else "案头的家书")
 		_letter_record.aim = _letter_prop.global_position
 
+# Paths are in the source pixels of dock_cargo, parented to its sort pivot.
+func _strand(points: PackedVector2Array, width: float, color: Color) -> void:
+	var line := Line2D.new()
+	line.points = points
+	line.width = width
+	line.default_color = color
+	line.antialiased = true
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	_bindings.add_child(line)
+
+func _cord(points: PackedVector2Array) -> void:
+	_strand(points, 8, Color("462c1c"))
+	_strand(points, 4, Color("d5a361"))
+
+func _refresh_cargo() -> void:
+	for child in _bindings.get_children():
+		child.queue_free()
+	if GameState.quest_stage < 4:
+		return
+	var cross := PackedVector2Array([Vector2(36,176),Vector2(36,95),Vector2(112,60)])
+	if Ledger.has_event(Cargo.SHIP):
+		_cord(cross)
+		_cord(PackedVector2Array([Vector2(38,62),Vector2(111,94),Vector2(111,176)]))
+	elif Ledger.has_event(Cargo.AIR):
+		_cord(PackedVector2Array([Vector2(110,175),Vector2(108,188),Vector2(120,198),Vector2(135,198)]))
+	else:
+		if Ledger.has_event(Cargo.BRACE):
+			_strand(PackedVector2Array([Vector2(16,94),Vector2(57,73)]), 14, Color("49271b"))
+			_strand(PackedVector2Array([Vector2(16,92),Vector2(57,71)]), 9, Color("edbb74"))
+			cross[1] = Vector2(33, 83)
+			_cord(PackedVector2Array([Vector2(136,177),Vector2(118,153),Vector2(121,134),Vector2(137,139),Vector2(144,166)]))
+		_cord(cross)
+
 func _refresh_world_visuals() -> void:
+	_refresh_cargo()
 	_refresh_letter()
 	_refresh_well()
 	for hid in _herb_spot_records:
@@ -459,6 +518,12 @@ func _refresh_world_visuals() -> void:
 		_grain_cart_prop.visible = cart_home
 
 func _object_hit(it: Dictionary, at: Vector2) -> bool:
+	if it.id in ["cargo_lid", "cargo_coil"]:
+		if not super._object_hit(it, at):
+			return false
+		var pixel := _cargo.to_local(to_global(at)) - _cargo.offset
+		var coil := pixel.x > 145 or (pixel.y > 150 and pixel.x > 118) or pixel.y > 205
+		return coil == (it.id == "cargo_coil")
 	if it.id == "five_bowls":
 		for bowl in _cart_bowls:
 			if bowl.is_visible_in_tree() and bowl.is_pixel_opaque(bowl.to_local(to_global(at))):
@@ -492,6 +557,12 @@ func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
 	if id in ["herb_spot_well", "herb_spot_south", "herb_spot_east"]:
 		dialogue.start_dialogue(HerbMarket.examine_spot(id))
+		return
+	if id in ["cargo_lid", "cargo_coil"]:
+		dialogue.start_dialogue(Cargo.inspect(id == "cargo_coil"))
+		return
+	if id == "rope":
+		dialogue.start_dialogue(Cargo.teach())
 		return
 	if id == "writer":
 		_talk_writer()
@@ -532,12 +603,15 @@ func _trigger_interact(id: String) -> void:
 			if Ledger.npc_knows("watch_east", "huaiyin.ford_resolution.peace"):
 				follow_up = "听周伯说渡口没动刀兵便换回了五人。铁爪熊走山路溜了，我夜里还得替东头多留一双眼睛。"
 			elif Ledger.npc_knows("watch_east", "huaiyin.ford_resolution.battle"):
-				follow_up = "听周伯说你们在古渡正面打散了黑风寨，这回南郊官道才算真正清净。"
+				follow_up = "听回来的车夫说你们在古渡正面打散了黑风寨，这回南郊官道才算真正清净。"
 		"ferryman":
 			if Ledger.npc_knows("ferryman", "huaiyin.ford_resolution.peace"):
 				follow_up = "旧渡的船锁断了，匪首倒肯弃船步行。这河面总算没沾血腥气。"
 			elif Ledger.npc_knows("ferryman", "huaiyin.ford_resolution.battle"):
-				follow_up = "听说渡口那一仗打得干脆，船帮明日就能重开南渡。"
+				follow_up = "听说渡口那一仗打得干脆，船帮总算能重开南渡。"
+			if GameState.quest_stage >= 4:
+				dialogue.start_dialogue(Cargo.boatman(follow_up))
+				return
 		"smith":
 			if Ledger.npc_knows("smith", "huaiyin.axle_wedge.crafted"):
 				follow_up = "阎五把旧辕截成的车楔擦得油亮，师傅还夸你们没把老赶车人的五道痕磨掉。"
@@ -586,14 +660,21 @@ func _talk_writer() -> void:
 
 func _talk_porter() -> void:
 	var home := GameState.quest_stage >= 4
-	var base := "今儿就装船去柴桑。回来捎点银鱼，给守渡的老申下酒。" if home else "柴桑。药得先晾着，渡口不通，可别捂坏了。"
+	var base := "往柴桑去的药。渡口不通，先晾着，可别捂坏了。"
+	if home:
+		base = Cargo.porter_line()
+	elif GameState.quest_stage == 3:
+		base = "粮车回来了，等周伯点完名再动这批货。"
 	var fb := LedgerAudit.porter_feedback()
 	var text := base + (" " + fb if not fb.is_empty() else "")
 	var choices: Array = []
 	var audit_ch := LedgerAudit.testimony_choice("porter")
 	if not audit_ch.is_empty():
 		choices.append(audit_ch)
-	if not Ledger.npc_knows("porter", "huaiyin.ledger_audit.sloppy") or Ledger.npc_knows("porter", "huaiyin.ledger_audit.mended"):
+	if Cargo.trusted():
+		if home and Ledger.npc_knows("porter", Cargo.AIR):
+			var stock := TradeSystem.get_city_stock(GameState, "huaiyin")
+			choices.append({"id":"cargo_buy","label":"买一份汝南茯苓 · %d 两（药铺共余 %d 份）" % [TradeSystem.get_buy_price("huaiyin"),stock] if stock > 0 else "问问何时补货（茯苓售罄）"})
 		choices.append({
 			"id": "porter_rumor",
 			"label": "打听南路槐荫与柴桑的货价行情"
@@ -697,6 +778,8 @@ func _inspect_five_bowls() -> void:
 	var tags_note := "五枚木签与碗底刻痕一一核销，粮行旧账已经两清。" if f.get("bowl_tags", "") == "home" else ("木签虽被涨水冲走，周伯已答应亲自去粮行替五人作证。" if f.get("bowl_tags", "") == "lost" else "五只碗盛满热粟饭，周伯把新粮袋都码在摊边。")
 	var town_note := "渡口通了，镇上的生计也跟着活络起来："
 	var alive_leads: Array[String] = []
+	if not Cargo.finished():
+		alive_leads.append("东巷桩脚堆着待装船的药箱，庄七和申叔各有主意")
 	if HerbMarket.status() == "":
 		alive_leads.append("药肆前罗婆婆仍在收镇上新采的净药")
 	if LedgerAudit.status() == "":
@@ -889,6 +972,12 @@ func _inspect_shrine() -> void:
 	}])
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if choice_id.begins_with("cargo_"):
+		var response := Cargo.choose(choice_id)
+		if not response.is_empty():
+			_refresh_cargo()
+			dialogue.start_dialogue(response)
+		return
 	if choice_id.begins_with("stamp_"):
 		var answer := Stamp.choose(choice_id)
 		if not answer.is_empty():

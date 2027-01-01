@@ -6,6 +6,7 @@ const Bowl := preload("res://scripts/world/borrowed_bowl.gd")
 const Letter := preload("res://scripts/world/huaiyin_letter.gd")
 const HerbMarket := preload("res://scripts/world/huaiyin_herb_market.gd")
 const LedgerAudit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
+const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 # Project actual journey state with explicit main/side classification and
@@ -82,6 +83,10 @@ static func entries() -> Dictionary:
 		var hint := "带这包种子，请东头路牌边的陶青验验。" if not f.has("seed_checked") else "陶青验过了，带给药肆门前的罗婆婆。"
 		var seed_rw := "已得：纹银 16 两（本金 %d 两，净利 %d 两），百工药肆兰姑认可辨药眼力。" % [paid, net] if done else "验货交罗婆婆实付纹银 16 两（本金 %d 两，净利 %d 两）。" % [paid, net]
 		_add(result, "seed", "一包紫苏子", "side", "罗婆婆怕混进陈种，收货前要认清新旧。", "罗婆婆收下新种，付了十六两。" if done else hint, seed_rw, done)
+
+	var cargo := Cargo.journal()
+	if not cargo.is_empty():
+		result.cargo = cargo
 
 	var herb_j := HerbMarket.journal()
 	if not herb_j.is_empty():
