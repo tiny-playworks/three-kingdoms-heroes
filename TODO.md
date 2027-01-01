@@ -149,3 +149,6 @@ R59 [PR #27](https://github.com/tiny-playworks/three-kingdoms-heroes/pull/27) �
 
 ### 2027-01-01 · 叙事口径校准（纯文档 PR，不计 R 轮次）
 R63 已合入 main `b79fefa`，玩家验收仍待完成。后续开发先读已逐行校准的 [世界舆图](docs/narrative/WORLD_ATLAS_AND_ENCOUNTERS.md)、[角色名册](docs/narrative/CHARACTER_ROSTER.md)、[人物地点](docs/narrative/HERO_ORIGINS_R58.md)；十案未实装的部分仍待单独立项，许昌/南阳储备案未开工。R64仍按玩法任务推进。
+
+### 2027-01-01 · 跨平台换行治理（配置 PR，独立于 R64）
+Mac/Windows 使用仓库统一 `.gitattributes` 与 `.editorconfig`：普通文本 LF，Windows `.cmd/.bat` 工作树 CRLF（Git 存 LF），二进制资源不转码；合入后从最新 main 开发，不在脏工作树强制批量刷新。现有索引无 CRLF/mixed，避免全仓无意义 renormalize。

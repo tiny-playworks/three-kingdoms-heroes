@@ -132,3 +132,6 @@ Godot 4.8 图形隔离档 verify1、fight1、favor1、origins2 分别走通议�
 
 ### 2027-01-01 · 叙事口径校准（纯文档，不计 R 轮次）
 基于 R63 合入点 `b79fefa` 与 Gemini 文档审计，逐行更新世界舆图、角色名册、R58 人物地点表中与 #25 冲突的正文；保留原作地点参考、历史实测及未拍板草案，不把策划写作已实装。仅 Markdown 更动，未改游戏代码、资源或存档，未新跑游戏测试，未提高完成率。
+
+### 2027-01-01 · 跨平台换行规范（配置 PR，未计新 R）
+增加 `.gitattributes` / `.editorconfig`。独立 Windows Git 夹具在 `core.autocrlf=true` 下验证普通源码及 `.import` 检出 LF、`.cmd` 检出 CRLF 且索引 LF、模拟二进制字节无改动。当前跟踪索引无 CRLF 或 mixed，未重写现有资源/代码。本轮无玩法变化，不需实机测试。
