@@ -46,10 +46,17 @@ const ACTOR_NAMES := {
 	"cartman_shisheng": "石生",
 	"cartman_mancang": "满仓",
 	"cartman_tianqi": "田七",
-	"cartman_alu": "阿禄"
+	"cartman_alu": "阿禄",
+	"xuchang_smith_xing": "老邢",
+	"xuchang_clerk_cheng": "程简",
+	"xuchang_farmer_aman": "阿满",
+	"xuchang_charcoal_hauler": "炭脚赵三",
+	"xuchang_gate_guard": "南门军吏",
+	"bookseller_zhou": "周文",
+	"xuchang_courier": "许昌驿使"
 }
 
-# Plausible local gossip / channel memberships for Huaiyin NPCs.
+# Plausible local gossip / channel memberships for Huaiyin & Xuchang NPCs.
 # Unrelated districts intentionally do NOT share private channels.
 const NPC_CHANNELS := {
 	"elder_zhou": ["huaiyin_grain_depot", "huaiyin_town_square"],
@@ -80,7 +87,14 @@ const NPC_CHANNELS := {
 	"ferryman": ["huaiyin_east_gate"],
 	"watch_west": ["huaiyin_west_gate"],
 	"porter": ["huaiyin_east_road"],
-	"courier_ashun": ["huaiyin_east_road"]
+	"courier_ashun": ["huaiyin_east_road"],
+	"xuchang_smith_xing": ["xuchang_smithy"],
+	"xuchang_charcoal_hauler": ["xuchang_smithy"],
+	"xuchang_clerk_cheng": ["xuchang_yamen_outer"],
+	"xuchang_farmer_aman": ["xuchang_south_tea", "xuchang_smithy"],
+	"xuchang_gate_guard": ["xuchang_south_gate", "xuchang_avenue"],
+	"xuchang_courier": ["xuchang_avenue"],
+	"bookseller_zhou": ["xuchang_bookshop"]
 }
 
 static func _store_readonly() -> Dictionary:

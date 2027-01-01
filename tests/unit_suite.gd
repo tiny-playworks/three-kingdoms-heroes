@@ -657,6 +657,7 @@ func _run_all() -> void:
 	await _test_round61()
 	await _test_round63()
 	await _test_round64()
+	await _test_round65()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -751,7 +752,7 @@ func _test_round59() -> void:
 	# 5. Encyclopedia 8-volume audit & updated #26/#1 control guides
 	enc.library.clear()
 	var cat: Dictionary = enc.load_catalog()
-	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 163, "R59 encyclopedia retains 8 volumes and 163 verified entries")
+	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 169, "R59 encyclopedia retains 8 volumes and 169 verified entries (incl. R65 Xuchang)")
 	_check("直接" in String(cat.entries.talk.body) and "自动绕障" in String(cat.entries.find.body), "R59 encyclopedia talk/find entries match new click-to-talk & auto-pickup behavior")
 
 func _test_round29() -> void:
@@ -1283,8 +1284,8 @@ func _test_round61() -> void:
 	GameState.reset_new_game("沈清河", false)
 	enc.library.clear()
 	var cat: Dictionary = enc.load_catalog()
-	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 163,
-		"R61 encyclopedia keeps authoritative 8 volumes and 163 verified entries without bloat")
+	_check(Array(cat.volumes).size() == 8 and Dictionary(cat.entries).size() == 169,
+		"R61 encyclopedia keeps authoritative 8 volumes and 169 verified entries without bloat")
 	var title_known: Dictionary = enc.known(false)
 	var counts := [0,0,0,0,0,0,0,0]
 	var links_ok := true
@@ -1297,7 +1298,7 @@ func _test_round61() -> void:
 			targets[target] = true
 		if id.begins_with("person."):
 			links_ok = links_ok and page.discovery == id and page.volume == 1
-	_check(counts == [12,47,15,3,10,3,41,32] and title_known.size() == 22, "R63 all 163 pages by volume and exactly 22 public guides")
+	_check(counts == [12,51,16,4,10,3,41,32] and title_known.size() == 22, "R63/R65 all 169 pages by volume and exactly 22 public guides")
 	_check(links_ok and cat.keywords.keys().all(func(id): return cat.entries.has(id)), "R63 stable person discovery, keyword keys and unique cross-references")
 	_check(enc.search(title_known, "换装").front() == "equip" and enc.search(title_known, "怎么战斗") == ["turn","target"], "R63 guide synonyms rank before incidental mentions")
 	_check(enc.search(title_known, " 武学　jp ").has("jp") and enc.search(title_known,"百工").is_empty(), "R63 multi-term case and full-width spaces, no hidden occupations")
@@ -1865,3 +1866,156 @@ func _test_round64() -> void:
 				hy_chen += 1
 	_check(zhou_ok == 21 and zhou_old == 0 and ny_inn_chen == 2 and hy_chen == 7,
 		"R64 dialogue portraits updated precisely (21 Zhou Wen -> bookseller_zhou, 2 Nanyang innkeeper & 7 Chen Huolang untouched)")
+
+class _DummyDialogue65 extends RefCounted:
+	var last_lines: Array = []
+	func start_dialogue(lines: Array) -> void:
+		last_lines = lines
+
+class _DummyHud65 extends RefCounted:
+	var last_toast := ""
+	func show_toast(msg: String) -> void:
+		last_toast = msg
+
+class _DummyScene65 extends RefCounted:
+	var dialogue := _DummyDialogue65.new()
+	var hud := _DummyHud65.new()
+
+func _test_round65() -> void:
+	var ForgeQ := preload("res://scripts/world/xuchang_forge_queue.gd")
+	var Paving := preload("res://scripts/world/xuchang_paving.gd")
+	var Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+	var JLog := preload("res://scripts/systems/journey_log.gd")
+	var Enc := preload("res://scripts/systems/encyclopedia.gd")
+	var sc_host := _DummyScene65.new()
+
+	# 1. Neutral non-participation & legacy save compatibility
+	GameState.reset_new_game("沈清河", false)
+	_check(not ForgeQ.is_known() and not ForgeQ.is_finished() and ForgeQ.outcome() == ""
+		and Ledger.for_quest("xuchang_forge").is_empty() and not JLog.entries().has("xuchang_forge"),
+		"R65 fresh/legacy save starts neutral with zero forge ledger entries and no premature journal")
+	_check(ForgeQ.schedule_board_badge().title.contains("撞期") and not ForgeQ.has_public_reprimand(),
+		"R65 neutral schedule board shows conflict without reprimand")
+	_check(Paving.migrate_legacy_pos(Vector2(930, 835)) == Paving.south_gate_spawn()
+		and Paving.migrate_legacy_pos(Vector2(1240, 525)) == Paving.bookshop_return()
+		and Paving.migrate_legacy_pos(Vector2(360, 415)) == Paving.granary_return()
+		and Paving.migrate_legacy_pos(Paving.armory_return()) == Paving.armory_return(),
+		"R65 legacy 1920x1080 Xuchang positions migrate cleanly while new R65 coordinates stay untouched")
+
+	# 2. Party reactivity (Xu Chu gate exemption vs unescorted registration, Guo Jia / Xun Yu preserved)
+	var guard_solo: String = String(ForgeQ.talk_gate_guard()[0].text)
+	_check("过所" in guard_solo and "免去盘查" not in guard_solo, "R65 solo protagonist receives Xuchang South Gate registration check")
+	GameState.recruit_hero("xu_chu")
+	var guard_xu: String = String(ForgeQ.talk_gate_guard()[0].text)
+	_check("免去盘查" in guard_xu and GameState.get_faction_hero_count("wei") == 1, "R65 Xu Chu companion triggers South Gate exemption without altering Wei 3/3 count")
+
+	# 3. Route A: Charcoal inspection (60 -> 45) + Workbench sequence reorder (15 silver) + Priority slot (no universal discount)
+	GameState.reset_new_game("沈清河", false)
+	GameState.gold = 120
+	var jp_before: int = int(GameState.party.lin_qingyun.jp)
+	var wis_before: int = int(GameState.wisdom)
+	ForgeQ.handle_choice(sc_host, "xfq_check_wrong")
+	_check(not ForgeQ.charcoal_checked() and ForgeQ.charcoal_price() == 60, "R65 wrong charcoal check does not lower price or write ledger")
+	ForgeQ.handle_choice(sc_host, "xfq_check_good")
+	_check(ForgeQ.charcoal_checked() and ForgeQ.charcoal_price() == 45 and Ledger.has_event(ForgeQ.EV_CHARCOAL_VERIFIED),
+		"R65 charcoal verification lowers price 60->45 and records witness hauler")
+	ForgeQ.handle_choice(sc_host, "xfq_reorder_plan")
+	_check(ForgeQ.plan_reordered() and Ledger.has_event(ForgeQ.EV_PLAN_REORDERED), "R65 workbench reordering unlocks residual-heat plan")
+	ForgeQ.handle_choice(sc_host, "xfq_exec_reorder")
+	_check(ForgeQ.outcome() == "reordered" and GameState.gold == 105
+		and int(GameState.party.lin_qingyun.jp) == jp_before + 45 and int(GameState.wisdom) == wis_before + 5
+		and ForgeQ.has_priority_slot() and not ForgeQ.has_public_reprimand(),
+		"R65 reordered route spends 15 silver, grants one-time +45 JP / +5 wisdom and priority slot")
+	# Anti-repeat & mutual exclusion after completion
+	ForgeQ.handle_choice(sc_host, "xfq_pay_charcoal")
+	ForgeQ.handle_choice(sc_host, "xfq_exec_army_first")
+	ForgeQ.handle_choice(sc_host, "xfq_exec_tools_first")
+	_check(ForgeQ.outcome() == "reordered" and GameState.gold == 105 and int(GameState.party.lin_qingyun.jp) == jp_before + 45,
+		"R65 completed forge queue blocks alternative outcomes and duplicate rewards")
+	# Non-omniscience: Zhou Wen and South Gate Guard do not know private workbench/charcoal affair
+	_check(Ledger.npc_knows("xuchang_smith_xing", ForgeQ.EV_REORDERED)
+		and Ledger.npc_knows("xuchang_clerk_cheng", ForgeQ.EV_REORDERED)
+		and Ledger.npc_knows("xuchang_farmer_aman", ForgeQ.EV_REORDERED)
+		and not Ledger.npc_knows("bookseller_zhou", ForgeQ.EV_REORDERED)
+		and not Ledger.npc_knows("xuchang_gate_guard", ForgeQ.EV_REORDERED),
+		"R65 non-omniscient channels isolate bookshop & south gate from private forge reordering")
+	# Priority furnace slot charges full 25 silver (NOT discount) and refuses double charge when honed
+	ForgeQ.handle_choice(sc_host, "xfq_priority_hone")
+	_check(GameState.gold == 80 and int(GameState.world_flags.get("forge_honed_charges", 0)) == 1,
+		"R65 priority furnace slot charges full 25 silver and grants honed charge")
+	ForgeQ.handle_choice(sc_host, "xfq_priority_hone")
+	_check(GameState.gold == 80, "R65 already-honed blade refuses second 25 silver charge")
+	# Cold save/load persistence
+	var saved65: Dictionary = GameState.to_save_dict()
+	GameState.reset_new_game("临时", false)
+	_check(GameState.from_save_dict(saved65) and ForgeQ.outcome() == "reordered" and ForgeQ.has_priority_slot()
+		and Ledger.has_event(ForgeQ.EV_REORDERED) and GameState.claimed_rewards.has(ForgeQ.REWARD_ID),
+		"R65 save/load preserves forge queue outcome, priority slot, ledger, and reward receipt")
+
+	# 4. Route B: Advance charcoal silver (charcoal_paid) — insufficient funds blocked, then 60 unchecked
+	GameState.reset_new_game("沈清河", false)
+	GameState.gold = 40
+	ForgeQ.handle_choice(sc_host, "xfq_pay_charcoal")
+	_check(not ForgeQ.is_finished() and GameState.gold == 40, "R65 insufficient silver refuses charcoal advance cleanly")
+	GameState.gold = 80
+	ForgeQ.handle_choice(sc_host, "xfq_pay_charcoal")
+	_check(ForgeQ.outcome() == "charcoal_paid" and GameState.gold == 20 and ForgeQ.has_priority_slot()
+		and Ledger.npc_knows("xuchang_clerk_cheng", ForgeQ.EV_PAID)
+		and not Ledger.npc_knows("bookseller_zhou", ForgeQ.EV_PAID)
+		and "绕过" in String(ForgeQ.talk_cheng()[0].text),
+		"R65 unchecked charcoal advance costs 60 silver, grants priority slot, and Cheng notes bypassing voucher")
+
+	# 5. Route C: Official voucher -> Army first (0 cost, +30 silver fee, Aman delayed, no priority slot)
+	GameState.reset_new_game("沈清河", false)
+	GameState.gold = 50
+	ForgeQ.handle_choice(sc_host, "xfq_exec_army_first")
+	_check(not ForgeQ.is_finished(), "R65 army_first requires stamped voucher from Cheng Jian")
+	ForgeQ.handle_choice(sc_host, "xfq_take_tally")
+	ForgeQ.handle_choice(sc_host, "xfq_submit_tally")
+	ForgeQ.handle_choice(sc_host, "xfq_exec_army_first")
+	_check(ForgeQ.outcome() == "army_first" and GameState.gold == 80 and not ForgeQ.has_priority_slot()
+		and "展了半个月" in String(ForgeQ.talk_aman()[0].text) and "展期" in String(ForgeQ.schedule_board_badge().title),
+		"R65 army_first pays +30 fee with zero priority slot and delays Aman spring plowshares")
+
+	# 6. Route D: Tools first (negative ledger + public notice reprimand + avenue propagation + evidence-based half fine)
+	GameState.reset_new_game("沈清河", false)
+	GameState.gold = 50
+	ForgeQ.handle_choice(sc_host, "xfq_exec_tools_first")
+	_check(ForgeQ.outcome() == "tools_first" and ForgeQ.has_public_reprimand()
+		and Ledger.has_negative("xuchang_forge")
+		and "申饬通报" in ForgeQ.notice_board_extra_line()
+		and Ledger.npc_knows("xuchang_gate_guard", ForgeQ.EV_TOOLS_FIRST)
+		and not Ledger.npc_knows("bookseller_zhou", ForgeQ.EV_TOOLS_FIRST),
+		"R65 tools_first logs negative ledger, posts notice-board reprimand visible to South Gate, keeps Bookshop isolated")
+	# Petition half-fine strictly requires real Xuchang civic case resolution (not raw benevolence!)
+	GameState.benevolence = 95
+	ForgeQ.handle_choice(sc_host, "xfq_petition_fine")
+	_check(not ForgeQ.fine_settled() and GameState.gold == 50,
+		"R65 raw benevolence cannot bypass real evidence for fine petition")
+	GameState.world_flags["xuchang_case_resolved"] = true
+	ForgeQ.handle_choice(sc_host, "xfq_petition_fine")
+	_check(ForgeQ.fine_settled() and GameState.gold == 35
+		and Ledger.has_event(ForgeQ.EV_FINE_BORNE) and Ledger.has_event(ForgeQ.EV_TOOLS_FIRST),
+		"R65 real Xuchang resolution evidence halves fine to 15 silver and preserves original tools_first record")
+
+	# 7. Encyclopedia discovery-gated Xuchang entries, historical source, and dynamic ledger journey notes
+	GameState.reset_new_game("沈清河", false)
+	Enc.library.clear()
+	var fresh_known: Dictionary = Enc.known(true)
+	for hidden65 in ["place.xuchang_forge_interior", "person.xuchang_smith_xing", "person.xuchang_clerk_cheng", "person.xuchang_farmer_aman", "person.xuchang_gate_guard", "xuchang_capital"]:
+		_check(not fresh_known.has(hidden65), "R65 encyclopedia keeps %s hidden before discovery" % hidden65)
+	GameState.discover("place.xuchang_main_street")
+	GameState.discover("place.xuchang_forge_interior")
+	GameState.met("xuchang_smith_xing")
+	GameState.met("xuchang_clerk_cheng")
+	GameState.met("xuchang_farmer_aman")
+	GameState.met("xuchang_gate_guard")
+	_check(not Enc.known(true).has("xuchang_capital"), "R65 xuchang_capital stays hidden until chronicle conversation")
+	ForgeQ.handle_choice(sc_host, "xfq_cheng_order")
+	var k65: Dictionary = Enc.known(true)
+	_check(k65.has("xuchang_capital") and "三国志" in String(k65["xuchang_capital"].source)
+		and ResourceLoader.exists(String(k65["person.xuchang_smith_xing"].portrait))
+		and ResourceLoader.exists(String(k65["person.xuchang_clerk_cheng"].portrait))
+		and ResourceLoader.exists(String(k65["person.xuchang_farmer_aman"].portrait))
+		and ResourceLoader.exists(String(k65["person.xuchang_gate_guard"].portrait)),
+		"R65 Xuchang encyclopedia entries unlock on encounter/topic with verified source and valid portraits")

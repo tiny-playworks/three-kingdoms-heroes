@@ -1,0 +1,207 @@
+extends "res://scripts/world/xuchang_scene.gd"
+
+# Xuchang Sub-Scene #4 (R65): Prefectural Armory & Forge (许昌 · 百工甲兵铺)
+# Reuses approved cutaway forge interior geometry with distinct cooler imperial lighting,
+# independent order-ledger and sequence-reordering workbench stations, and visible post-quest
+# state props. Dedicated Xuchang-exclusive armory interior art is tracked in ASSET_TRACKER / MISSING_ART_SPEC.
+
+const Paving := preload("res://scripts/world/xuchang_paving.gd")
+const ForgeQueue := preload("res://scripts/world/xuchang_forge_queue.gd")
+
+const GOODS := {
+	"armory_buy_saber": "forge_saber",
+	"armory_buy_spear": "forge_spear",
+	"armory_buy_bow": "forge_bow",
+	"armory_buy_hammer": "forge_hammer",
+	"armory_buy_charm": "iron_guard_charm"
+}
+
+const FLOOR := [
+	Vector2(421, 445), Vector2(624, 326), Vector2(861, 428),
+	Vector2(670, 577), Vector2(547, 601), Vector2(478, 549), Vector2(446, 513)
+]
+
+var _npc_xing: CharacterActor
+var _bench_tag: Node2D
+var _ledger_tag: Node2D
+
+func _get_default_spawn() -> Vector2:
+	return Vector2(552, 524)
+
+func _build_scene() -> void:
+	_street = false
+	map_bounds = Rect2(410, 325, 455, 277)
+	hud.set_scene_title("许昌 · 百工甲兵铺")
+
+	var bg := Sprite2D.new()
+	bg.texture = preload("res://assets/art_han25d/scenes/huaiyin_forge_interior.webp")
+	bg.centered = false
+	bg.scale = Vector2.ONE * 0.5
+	ground_layer.add_child(bg)
+	_apply_imperial_forge_light(bg)
+
+	walkable_polygons.append(PackedVector2Array(FLOOR))
+	walkable_polygons.append(PackedVector2Array([Vector2(499, 481), Vector2(567, 505), Vector2(526, 594), Vector2(485, 572)]))
+
+	obstacle_polygons.append(make_iso_diamond(Vector2(612, 451), 43, 30))
+	obstacle_polygons.append(make_iso_diamond(Vector2(689, 373), 101, 32))
+	obstacle_polygons.append(make_iso_diamond(Vector2(523, 384), 42, 31))
+	obstacle_polygons.append(make_iso_diamond(Vector2(768, 509), 51, 31))
+
+	_foreground(bg, 448, PackedVector2Array([Vector2(588, 405), Vector2(646, 423), Vector2(646, 463), Vector2(601, 471)]))
+	_foreground(bg, 560, PackedVector2Array([Vector2(560, 551), Vector2(630, 523), Vector2(688, 554), Vector2(630, 591)]))
+	_foreground(bg, 622, PackedVector2Array([Vector2(532, 508), Vector2(543, 514), Vector2(543, 615), Vector2(532, 621)]))
+
+	# Master Smith Lao Xing at furnace station (sturdy laborer silhouette; dedicated portrait/sprite gap tracked)
+	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "sandbar_oarsman", Vector2(714, 433), "SW", Color("4a5662"), 1.04)
+
+	# Station 1: Sequence Reordering Workbench (Anvil / Tempering Bench)
+	add_spot_interactable("xuchang_work_bench", Vector2(612, 451), 50.0)
+	var bench: Dictionary = interactables.back()
+	bench.hint = "工序台 · 排炉火"
+	bench.approach = Vector2(650, 492)
+
+	# Station 2: Official Order Ledger Desk (East Bench)
+	add_spot_interactable("xuchang_order_ledger", Vector2(752, 505), 50.0)
+	var ledger_spot: Dictionary = interactables.back()
+	ledger_spot.hint = "官坊炉册"
+	ledger_spot.approach = Vector2(704, 526)
+
+	# Subtle wooden tally tags on workbench table & rack edge
+	_bench_tag = _make_station_marker(Vector2(660, 396))
+	_ledger_tag = _make_station_marker(Vector2(768, 492))
+
+	# Clean doorway portal returning to Zhuque Avenue Armory threshold
+	var exit_at := Vector2(508, 574)
+	add_portal("exit_armory", Rect2(exit_at - Vector2(33, 30), Vector2(66, 60)), "返回朱雀大街")
+	var door: Dictionary = portals.back()
+	door.landing = exit_at
+	door.hit = Rect2(434, 494, 118, 148)
+	_mark_threshold(door, "返回朱雀大街", Vector2(-14, 34))
+
+	_refresh_armory_visuals()
+
+func _apply_imperial_forge_light(bg: Sprite2D) -> void:
+	# Distinct cooler slate-blue imperial armory lighting contrasted with warm hearth glow.
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec2 p = UV * vec2(1280.0, 720.0);
+	float edge = smoothstep(0.48, 1.0, length((p - vec2(638.0, 414.0)) / vec2(298.0, 280.0)));
+	float door_light = 1.0 - smoothstep(0.0, 1.0, length((p - vec2(518.0, 549.0)) / vec2(138.0, 126.0)));
+	float hearth = 1.0 - smoothstep(0.0, 1.0, length((p - vec2(548.0, 382.0)) / vec2(148.0, 118.0)));
+	vec3 tint = vec3(0.93, 0.96, 1.01) - edge * vec3(0.32, 0.30, 0.27);
+	tint += door_light * vec3(0.14, 0.15, 0.16) + hearth * vec3(0.24, 0.11, 0.03);
+	COLOR.rgb *= tint;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	bg.material = mat
+	for node in ysort_world.get_children():
+		if node is Polygon2D and node.texture == bg.texture:
+			node.material = mat
+
+func _make_station_marker(pos: Vector2) -> Node2D:
+	var n := Node2D.new()
+	n.position = pos
+	n.z_index = 2
+	ysort_world.add_child(n)
+	return n
+
+func _draw_station_tally(root: Node2D, left_col: Color, right_col: Color) -> void:
+	for ch in root.get_children():
+		ch.queue_free()
+	var back := Polygon2D.new()
+	back.polygon = PackedVector2Array([Vector2(-9, -6), Vector2(9, 2), Vector2(9, 9), Vector2(-9, 1)])
+	back.color = Color("362b22e0")
+	root.add_child(back)
+	var left_chip := Polygon2D.new()
+	left_chip.polygon = PackedVector2Array([Vector2(-7, -4), Vector2(-1, -1), Vector2(-1, 4), Vector2(-7, 1)])
+	left_chip.color = left_col
+	root.add_child(left_chip)
+	var right_chip := Polygon2D.new()
+	right_chip.polygon = PackedVector2Array([Vector2(1, 0), Vector2(7, 3), Vector2(7, 8), Vector2(1, 5)])
+	right_chip.color = right_col
+	root.add_child(right_chip)
+
+func _refresh_armory_visuals() -> void:
+	var out := ForgeQueue.outcome()
+	match out:
+		"charcoal_paid", "reordered":
+			_draw_station_tally(_bench_tag, Color("6cc28e"), Color("6cc28e"))
+			_draw_station_tally(_ledger_tag, Color("6cc28e"), Color("d8b464"))
+		"army_first":
+			_draw_station_tally(_bench_tag, Color("6cc28e"), Color("8d8376"))
+			_draw_station_tally(_ledger_tag, Color("6cc28e"), Color("b89254"))
+		"tools_first":
+			var army_c := Color("c9845b") if ForgeQueue.fine_settled() else Color("c94f3d")
+			_draw_station_tally(_bench_tag, army_c, Color("6cc28e"))
+			_draw_station_tally(_ledger_tag, army_c, Color("6cc28e"))
+		_:
+			var left_c := Color("d69d46") if ForgeQueue.voucher_stamped() else Color("c95742")
+			var right_c := Color("76b88e") if ForgeQueue.plan_reordered() else Color("d6a44b")
+			_draw_station_tally(_bench_tag, left_c, right_c)
+			_draw_station_tally(_ledger_tag, Color("cbb382"), Color("cbb382"))
+
+func npc_quest_badge(id: String) -> String:
+	if id == "xuchang_smith_xing":
+		if not ForgeQueue.is_finished():
+			return "side"
+		if ForgeQueue.outcome() == "tools_first" and not ForgeQueue.fine_settled():
+			return "side"
+	return ""
+
+func _on_portal_entered(portal_id: String) -> void:
+	if portal_id == "exit_armory":
+		SceneRouter.leave_subscene("xuchang_main_street", Paving.armory_return(), "SW")
+
+func _trigger_interact(id: String) -> void:
+	AudioManager.play_sfx("click")
+	match id:
+		"xuchang_smith_xing":
+			dialogue.start_dialogue(ForgeQueue.talk_xing())
+		"xuchang_work_bench":
+			dialogue.start_dialogue(ForgeQueue.inspect_workbench())
+		"xuchang_order_ledger":
+			dialogue.start_dialogue(ForgeQueue.inspect_order_ledger())
+	_refresh_armory_visuals()
+
+func _on_dialogue_choice(choice_id: String) -> void:
+	if ForgeQueue.handle_choice(self, choice_id):
+		_refresh_armory_visuals()
+		return
+	match choice_id:
+		"armory_goods":
+			var stock: Array = []
+			for action in GOODS:
+				var iid: String = GOODS[action]
+				var item := DataRegistry.get_item(iid)
+				var owner_tag := "主角专用" if item.get("owner") == "lin_qingyun" else "通用饰品"
+				stock.append({"id": action, "label": "%s · %d 两 · %s" % [item.name, int(item.price), owner_tag]})
+			stock.append({"id": "armory_back", "label": "再聊聊炉期"})
+			stock.append({"id": "xfq_leave", "label": "暂不购置"})
+			var slot_note := "（已留优先炉期，但官坊兵甲照正价明码标价。）" if ForgeQueue.has_priority_slot() else "（官坊制式兵甲，明码实价。）"
+			dialogue.start_dialogue([{
+				"speaker": "炉头老邢", "title": "许昌百工甲兵铺 · 制式兵甲", "portrait": ForgeQueue.P_XING,
+				"text": "手头有 %d 两。%s" % [GameState.gold, slot_note],
+				"choices": stock
+			}])
+		"armory_back":
+			dialogue.start_dialogue(ForgeQueue.talk_xing())
+		_:
+			if GOODS.has(choice_id):
+				_buy_armory_item(GOODS[choice_id])
+
+func _buy_armory_item(iid: String) -> void:
+	var item := DataRegistry.get_item(iid)
+	var price := int(item.price)
+	if GameState.gold < price:
+		hud.show_toast("银两不足，购置【%s】还差 %d 两。" % [item.name, price - GameState.gold])
+		return
+	GameState.gold -= price
+	GameState.add_item(iid, 1)
+	AudioManager.play_sfx("loot")
+	GameState.save_story_checkpoint()
+	hud.show_toast("购得【%s】×1（-%d 两，余 %d 两）。可在「装备」页穿戴。" % [item.name, price, GameState.gold])

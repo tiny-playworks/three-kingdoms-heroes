@@ -1,15 +1,16 @@
-extends ExplorationScene
+extends "res://scripts/world/xuchang_scene.gd"
 
 const Origins := preload("res://scripts/world/hero_origins.gd")
-
-# First Core City: Xuchang (许昌 / 许县) — Zhuque Avenue (朱雀大街)
-# Open-world accessible immediately (NO prerequisite lock!).
-# Features 3-scene city network (Zhuque Avenue <-> Wenyuan Bookshop Interior <-> West Granary Courtyard),
-# 3-route historical crisis ("许昌假军令囤粮案": Wisdom Investigation / Benevolence Relief / Courage Granary Raid),
-# and recruitment of tactical strategist Guo Jia (郭嘉 · 颍川奇佐) WITHOUT prematurely triggering senior chief-strategist stage!
-
+const Paving := preload("res://scripts/world/xuchang_paving.gd")
 const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
-const EAST_LANTERN := Vector2(1075, 485)
+const ForgeQueue := preload("res://scripts/world/xuchang_forge_queue.gd")
+
+# Core City (R65 First Playable Imperial District):
+# Xuchang (许昌 / 许县) — South Gate -> Zhuque Avenue -> Prefectural Armory & Sub-Stations -> Wenyuan Bookshop -> Revisit
+# Preserves all existing Guo Jia / Xun Yu recruitment quests, West Granary Yard, Wenyuan Bookshop,
+# XuchangLamp civilian investigation, Sima Yi lead, and #25 contracts untouched.
+
+const EAST_LANTERN_UV := Vector2(1230, 695)
 
 var _npc_guojia: CharacterActor
 var _npc_xunyu: CharacterActor
@@ -17,78 +18,230 @@ var _npc_cui: CharacterActor
 var _npc_clerk: CharacterActor
 var _npc_refugee: CharacterActor
 var _npc_guard: CharacterActor
+
+# R65 Xuchang district life & imperial-order actors (independent person IDs)
+var _npc_gate_guard: CharacterActor
+var _npc_cheng: CharacterActor
+var _npc_aman: CharacterActor
+var _npc_hauler: CharacterActor
+
 var _relief_cart_1: Sprite2D
 var _relief_cart_2: Sprite2D
+var _charcoal_cart_art: Sprite2D
+var _charcoal_sacks_art: Sprite2D
+var _aman_revisit_sacks: Sprite2D
+var _reprimand_slip: Polygon2D
+var _schedule_board: Node2D
+var _schedule_lbl: Label
 var _lamp_hint: Label
 var _lamp_glow: Sprite2D
 
+func _p(u: float, v: float) -> Vector2:
+	return Paving.point(u, v)
+
 func _get_default_spawn() -> Vector2:
-	return Vector2(930, 835)
+	return Paving.south_gate_spawn()
+
+func _spawn_player() -> void:
+	# Migrate legacy pre-R65 1920x1080 saves and return-stack entries cleanly.
+	if SceneRouter.pending_spawn.x >= 0.0 and SceneRouter.pending_spawn.x < 2000.0:
+		SceneRouter.pending_spawn = Paving.migrate_legacy_pos(SceneRouter.pending_spawn)
+		if GameState.player_dir == "":
+			GameState.player_dir = "NE"
+	super._spawn_player()
+
+func _house(key: String, u: int, v: int, scale_v: float, centre: Vector2, a: int, b: int) -> Sprite2D:
+	var origin := _p(u, v)
+	var meta: Dictionary = DirectionalSprite2D.load_manifest().buildings[key]
+	var offset := Vector2(meta.anchor_x, meta.anchor_y) - centre
+	var footprint := make_iso_diamond(origin, a, b)
+	var facade := add_iso_building(key, origin, scale_v, footprint, offset)
+	_facades.append(facade)
+	return facade
+
+func _prop(key: String, u: int, v: int, scale_v: float, a: int, b: int) -> Sprite2D:
+	var at := _p(u, v)
+	var footprint := make_iso_diamond(at - Vector2(0, b * 0.42), a, b) if (a > 0 and b > 0) else PackedVector2Array()
+	var sp := add_iso_prop(key, at, scale_v, footprint)
+	_facades.append(sp)
+	return sp
+
+func _door(id: String, title: String, caption: String, at: Vector2, extent: Vector2, hit_expand: Vector2, sign_off: Vector2) -> void:
+	add_portal(id, Rect2(at - extent * 0.5, extent), title)
+	var door: Dictionary = portals.back()
+	door.landing = at
+	door.hit = Rect2(door.rect).expand(at + hit_expand)
+	_mark_threshold(door, caption, sign_off)
 
 func _build_scene() -> void:
-	map_bounds = Rect2(140, 220, 1640, 860)
+	_street = true
+	map_bounds = Rect2(2260, 340, 4880, 2440)
+	walkable_polygons.append(make_iso_diamond(_p(1050, 960), 1240, 1180))
 	hud.set_scene_title("豫州 · 许昌朱雀大街")
 
-	# Dry Han urban stone-plaza ground (fixes misplaced river canal from Round 9 audit!)
-	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/art_han25d/scenes/xuchang_urban_ground.webp")
-	bg.centered = false
-	ground_layer.add_child(bg)
-
-	# --- 4 Real @han_25d_town Modular Buildings Arranged in Grand Prefectural Avenue Layout ---
-	# 1. NW Prefectural Yamen / Granary Bureau (司仓官署)
-	var yamen := add_iso_building("xuchang_yamen", Vector2(615, 455), 0.80, make_iso_diamond(Vector2(645, 375), 124.0, 146.0), Vector2(0, 16))
-	if yamen: yamen.modulate = Color(0.94, 0.91, 0.86)
-	add_plaque_label("许昌司仓官署", Vector2(635, 290), 16, Color(0.99, 0.90, 0.56))
-
-	# 2. NE Wenyuan Bookshop (文渊书肆 -> Enterable Sub-Scene #2! Round 24: portal & plaque aligned directly to front stairs!)
-	var bookshop := add_iso_building("xuchang_bookshop", Vector2(1245, 390), 0.78, make_iso_diamond(Vector2(1245, 315), 118.0, 138.0), Vector2(-115, 14))
-	if bookshop: bookshop.modulate = Color(0.96, 0.94, 0.88)
-	add_plaque_label("▲ 进文渊书肆", Vector2(1265, 442), 16, Color(1.0, 0.92, 0.62), fg_layer)
-
-	# 3. SW Tea & Notice Pavilion (茶亭与布告栏)
-	add_iso_building("xuchang_tea", Vector2(455, 735), 0.74, make_iso_diamond(Vector2(485, 658), 112.0, 134.0), Vector2(0, 16))
-
-	# 4. SE Prefectural Armory / Market Hall (百工甲兵铺)
-	add_iso_building("xuchang_weapons", Vector2(1385, 735), 0.76, make_iso_diamond(Vector2(1402, 655), 122.0, 120.0), Vector2(0, 14))
-
-	# --- Real B1/B3 Modular Urban Props (ZERO cartoon SVGs!) ---
-	add_iso_prop("stone_lantern", Vector2(785, 485), 0.62, make_iso_diamond(Vector2(785, 476), 26.0, 26.0))
-	add_iso_prop("stone_lantern", EAST_LANTERN, 0.62, make_iso_diamond(Vector2(1075, 476), 26.0, 26.0))
-	add_spot_interactable("lamp_lantern", EAST_LANTERN, 54.0)
-	_lamp_hint = add_plaque_label("", EAST_LANTERN + Vector2(0, 38), 14)
-	_lamp_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lamp_glow = _make_lantern_glow(EAST_LANTERN + Vector2(0, -54))
-	add_iso_prop("stone_railing", Vector2(880, 405), 0.60, make_iso_diamond(Vector2(845, 385), 62.0, 24.0))
-	add_iso_prop("courier_signpost", Vector2(735, 650), 0.72, make_iso_diamond(Vector2(735, 640), 22.0, 18.0))
-	add_plaque_label("✦ 官府布告栏（查案）", Vector2(735, 518), 14, Color(1.0, 0.90, 0.48))
-	add_spot_interactable("notice_board", Vector2(735, 650), 86.0)
-
-	# Round 24: moved village_well clear of xuchang_weapons porch/spear-rack & moved xuchang_courier clear of roof clipping!
-	add_iso_prop("village_well", Vector2(1010, 760), 0.62, make_iso_diamond(Vector2(1010, 743), 40.0, 30.0))
-
-	# Post-Resolution Relief Grain Carts (visible once Xuchang grain crisis is resolved!)
-	_relief_cart_1 = add_iso_prop("grain_cart", Vector2(930, 620), 0.68)
-	_relief_cart_2 = add_iso_prop("grain_cart", Vector2(1035, 650), 0.64)
-
-	# Clear Exit Plaques
-	add_plaque_label("↖ 城西暗巷 · 官仓暗院", Vector2(275, 375), 16, Color(0.99, 0.88, 0.56), ground_layer)
-	add_plaque_label("▼ 出许昌南门 · 返回中原大地图", Vector2(930, 935), 18, Color(1.0, 0.94, 0.70), ground_layer)
-
-	# --- NPCs (Reused real @han_25d_town candidates, tracked transparently in ASSET_TRACKER.md) ---
-	_npc_guojia = add_npc("guojia", "颍川谋士·郭嘉", "res://assets/art_han25d/chars/guojia/idle_SE.webp", Vector2(825, 575), "", "SE", 0.48)
-	_npc_xunyu = add_npc("xunyu", "尚书郎·荀彧", "res://assets/art_han25d/chars/xunyu/idle_SE.webp", Vector2(985, 515), "", "SE", 0.48)
-	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/cui_steward/idle_SE.webp", Vector2(805, 695), "", "SE", 0.47)
-	_npc_clerk = add_npc("xuchang_clerk", "司仓吏王奎", "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp", Vector2(655, 515), "", "SW", 0.47)
-	_npc_refugee = add_npc("xuchang_refugee", "许昌灾民阿婶", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", Vector2(620, 745), "", "SE", 0.47)
-	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SE.webp", Vector2(1110, 650), "", "SW", 0.47)
-
-	# --- Multi-Scene City Portals (Wired to SceneRouter Return Stack!) ---
-	add_portal("enter_bookshop", Rect2(1215, 405, 118, 72), "文渊书肆")
-	add_portal("enter_granary_yard", Rect2(160, 325, 165, 92), "城西官仓暗院")
-	add_portal("exit_south_gate", Rect2(835, 895, 190, 80), "中原大地图")
-
+	ground_layer.add_child(Paving.new())
+	_build_architecture()
+	_build_landmarks_and_props()
+	_build_npcs()
+	_build_portals()
 	_refresh_xuchang_visuals()
+
+func _build_architecture() -> void:
+	# --- 4 Signature Xuchang Imperial Buildings at Near-Camera Scale (7-8x character feel) ---
+	# 1. NW Prefectural Yamen / Granary Bureau (司仓官署 — steps face SE / +u onto plaza)
+	var yamen := _house("xuchang_yamen", 280, 290, 1.44, Vector2(290, 265), 175, 245)
+	if yamen: yamen.modulate = Color(0.95, 0.93, 0.89)
+	add_plaque_label("许昌司仓官署", _p(295, 290) + Vector2(0, -245), 17, Color(0.99, 0.91, 0.58))
+
+	# 2. NE Wenyuan Bookshop (文渊书肆 — steps face SE / +u onto bookshop forecourt)
+	var bookshop := _house("xuchang_bookshop", 1390, 340, 1.36, Vector2(295, 388), 178, 215)
+	if bookshop: bookshop.modulate = Color(0.96, 0.94, 0.90)
+
+	# 3. SW Tea Pavilion (官街茶亭 — steps face SE / +u onto Zhuque Avenue)
+	var tea := _house("xuchang_tea", 490, 1140, 1.28, Vector2(268, 375), 148, 156)
+	if tea: tea.modulate = Color(0.95, 0.93, 0.89)
+
+	# 4. SE Prefectural Armory & Forge (百工甲兵铺 — steps face SW / +v onto armory apron; outdoor forge shed on east)
+	var armory := _house("xuchang_weapons", 1560, 1040, 1.38, Vector2(280, 260), 238, 145)
+	if armory: armory.modulate = Color(0.94, 0.93, 0.91)
+
+	# --- Ordered Perimeter Ward Houses Framing the Imperial Avenue (no bare map void) ---
+	var ward_tint := Color(0.88, 0.87, 0.85)
+	for spec in [
+		["residence", 300, 1740, 1.22, Vector2(279, 394), 162, 195],
+		["nanyang_residence", 1560, 1780, 1.24, Vector2(280, 301), 178, 165],
+		["nanyang_residence", 2090, 740, 1.18, Vector2(280, 301), 170, 160],
+		["residence", 930, -170, 1.20, Vector2(279, 394), 160, 190],
+		["nanyang_residence", -260, 1020, 1.18, Vector2(280, 301), 168, 162]
+	]:
+		var w := _house(String(spec[0]), int(spec[1]), int(spec[2]), float(spec[3]), Vector2(spec[4]), int(spec[5]), int(spec[6]))
+		if w: w.modulate = ward_tint
+
+	# Sparse trimmed imperial locust trees outside formal stone plazas (clear of NPCs & railings)
+	for uv in [Vector2(760, 80), Vector2(1890, 260), Vector2(140, 1440), Vector2(2180, 1740), Vector2(540, 2030), Vector2(1440, 2030)]:
+		var at := _p(uv.x, uv.y)
+		var tree := add_iso_prop("ancient_locust_tree", at, 0.96, make_iso_diamond(at - Vector2(0, 22), 38, 40))
+		tree.modulate = Color(0.86, 0.90, 0.84)
+		_facades.append(tree)
+
+func _build_landmarks_and_props() -> void:
+	# --- Ordered Axial Stone Lanterns (Imperial Avenue Symmetry) ---
+	_prop("stone_lantern", 815, 1820, 0.62, 22, 22)
+	_prop("stone_lantern", 1145, 1820, 0.62, 22, 22)
+	_prop("stone_lantern", 815, 960, 0.58, 22, 22)
+	_prop("stone_lantern", 1145, 960, 0.58, 22, 22)
+	_prop("stone_lantern", 785, 360, 0.58, 22, 22)
+
+	# East Lantern (Existing XuchangLamp civilian investigation spot — preserved intact!)
+	var east_lantern_pos := _p(EAST_LANTERN_UV.x, EAST_LANTERN_UV.y)
+	_prop("stone_lantern", int(EAST_LANTERN_UV.x), int(EAST_LANTERN_UV.y), 0.60, 22, 22)
+	add_spot_interactable("lamp_lantern", east_lantern_pos, 58.0)
+	interactables.back()["hint"] = "朱雀街东石灯"
+	_lamp_hint = add_plaque_label("", east_lantern_pos + Vector2(0, 38), 14)
+	_lamp_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lamp_glow = _make_lantern_glow(east_lantern_pos + Vector2(0, -56))
+
+	# Stone Railings framing Yamen outer terrace and South Gate inspection passage
+	_prop("stone_railing", 760, 175, 0.60, 62, 20)
+	_prop("stone_railing", 980, 175, 0.60, 62, 20)
+	_prop("stone_railing", 720, 1845, 0.58, 58, 20)
+	_prop("stone_railing", 1245, 1845, 0.58, 58, 20)
+
+	# --- Prefectural Notice Board (Existing Guo Jia clue + R65 tools_first Reprimand Notice) ---
+	var board_pos := _p(660, 490)
+	var board_art := _prop("courier_signpost", 660, 490, 0.80, 22, 18)
+	_reprimand_slip = Polygon2D.new()
+	_reprimand_slip.polygon = PackedVector2Array([Vector2(-6, -124), Vector2(16, -114), Vector2(16, -82), Vector2(-6, -92)])
+	_reprimand_slip.color = Color("b73322")
+	_reprimand_slip.visible = false
+	board_art.add_child(_reprimand_slip)
+	add_spot_interactable("notice_board", board_pos, 72.0)
+	interactables.back()["hint"] = "官府布告栏"
+
+	# --- Yamen Outer Desk for Clerk Cheng Jian ---
+	_prop("scroll_table", 560, 175, 0.64, 46, 38)
+
+	# --- South Gate Signpost & Courier Post ---
+	_prop("courier_signpost", 1140, 1685, 0.72, 20, 18)
+	_prop("village_well", 1170, 1410, 0.62, 38, 30)
+
+	# --- Post-Resolution Relief Grain Carts (Guo Jia / Xun Yu cases — preserved!) ---
+	_relief_cart_1 = add_iso_prop("grain_cart", _p(905, 535), 0.68)
+	_relief_cart_2 = add_iso_prop("grain_cart", _p(1005, 465), 0.64)
+
+	# --- R65 Prefectural Armory Street-Front Schedule Board (Visible Revisit Anchor) ---
+	var sched_pos := _p(1310, 1245)
+	_schedule_board = _make_schedule_board_node(sched_pos)
+	add_spot_interactable("forge_schedule_board", sched_pos, 66.0)
+	interactables.back()["hint"] = "炉火排期牌"
+	interactables.back()["approach"] = _p(1305, 1300)
+	_schedule_lbl = add_plaque_label("", sched_pos + Vector2(0, -138), 13, Color("ebd29b"))
+	_schedule_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# --- R65 Side-Lane Charcoal Cart Station (Physical Charcoal Inspection) ---
+	var cart_pos := _p(1860, 1245)
+	_charcoal_cart_art = _prop("grain_cart", 1860, 1245, 0.72, 54, 42)
+	if _charcoal_cart_art:
+		_charcoal_cart_art.modulate = Color(0.76, 0.74, 0.72)
+	_charcoal_sacks_art = _prop("grain_sacks", 1910, 1175, 0.54, 44, 34)
+	if _charcoal_sacks_art:
+		_charcoal_sacks_art.modulate = Color(0.55, 0.53, 0.52)
+	add_spot_interactable("charcoal_cart", cart_pos, 72.0)
+	interactables.back()["hint"] = "后巷炭车"
+	interactables.back()["approach"] = _p(1805, 1315)
+
+	# --- R65 Aman's Spring-Plowing Revisit Bundles (Visible only when plowshares delivered on time) ---
+	_aman_revisit_sacks = add_iso_prop("grain_sacks", _p(700, 1410), 0.48)
+	if _aman_revisit_sacks:
+		_aman_revisit_sacks.visible = false
+
+func _make_schedule_board_node(pos: Vector2) -> Node2D:
+	# Reuse real hand-painted Han wooden board sprite and attach two crisp oblique tally slips
+	# representing 甲字军械单 (left) and 乙字春耕农具单 (right).
+	var board := add_iso_prop("courier_signpost", pos, 0.80, make_iso_diamond(pos - Vector2(0, 8), 24, 18))
+	if board:
+		board.modulate = Color(0.92, 0.90, 0.88)
+		_facades.append(board)
+	var army_tag := Polygon2D.new()
+	army_tag.name = "ArmyTag"
+	army_tag.polygon = PackedVector2Array([Vector2(-24, -142), Vector2(-4, -133), Vector2(-4, -92), Vector2(-24, -101)])
+	army_tag.color = Color("c95742")
+	board.add_child(army_tag)
+	var tools_tag := Polygon2D.new()
+	tools_tag.name = "ToolsTag"
+	tools_tag.polygon = PackedVector2Array([Vector2(2, -130), Vector2(22, -121), Vector2(22, -80), Vector2(2, -89)])
+	tools_tag.color = Color("d8a956")
+	board.add_child(tools_tag)
+	return board
+
+func _build_npcs() -> void:
+	# --- Existing Xuchang Story & Service NPCs (variable names & IDs preserved verbatim!) ---
+	_npc_guojia = add_npc("guojia", "颍川谋士·郭嘉", "res://assets/art_han25d/chars/guojia/idle_SE.webp", _p(795, 435), "", "SE", 0.47)
+	_npc_xunyu = add_npc("xunyu", "尚书郎·荀彧", "res://assets/art_han25d/chars/xunyu/idle_SE.webp", _p(850, 235), "", "SE", 0.47)
+	_npc_cui = add_npc("cui_steward", "崔氏家宰", "res://assets/art_han25d/chars/cui_steward/idle_SE.webp", _p(720, 610), "", "SE", 0.46)
+	_npc_clerk = add_npc("xuchang_clerk", "司仓吏王奎", "res://assets/art_han25d/chars/elder_zhou/idle_SW.webp", _p(560, 345), "", "SW", 0.46)
+	_npc_refugee = add_npc("xuchang_refugee", "许昌灾民阿婶", "res://assets/art_han25d/chars/refugee_woman/idle_SE.webp", _p(740, 1170), "", "SE", 0.46)
+	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SW.webp", _p(1165, 540), "", "SW", 0.46)
+
+	# --- R65 Xuchang Imperial-Order & Forge-Queue Residents (independent person IDs, no same-screen duplicate base) ---
+	_npc_gate_guard = _resident_actor("xuchang_gate_guard", "南门军吏", "hedong_spearman", _p(860, 1745), "SE", Color("3f5364"), 1.04)
+	_npc_cheng = _resident_actor("xuchang_clerk_cheng", "书吏 · 程简", "merchant_chen", _p(620, 195), "SE", Color("3b525c"), 0.98)
+	_npc_aman = _resident_actor("xuchang_farmer_aman", "屯田户 · 阿满", "liu_erniang", _p(765, 1365), "NE", Color("5b7365"), 0.94)
+	_npc_hauler = _resident_actor("xuchang_charcoal_hauler", "炭脚 · 赵三", "courier_ashun", _p(1755, 1320), "SW", Color("6e5d4a"), 0.98)
+
+	for it in interactables:
+		if it.node != null:
+			it.radius = 64.0
+
+func _build_portals() -> void:
+	# 1. Wenyuan Bookshop (NE, steps face SE / +u)
+	_door("enter_bookshop", "文渊书肆", "文渊书肆", _p(1605, 400), Vector2(142, 82), Vector2(-110, -140), Vector2(12, 34))
+	# 2. Prefectural Armory (SE, steps face SW / +v)
+	_door("enter_armory", "百工甲兵铺", "百工甲兵铺", _p(1510, 1225), Vector2(148, 84), Vector2(10, -130), Vector2(0, 34))
+	# 3. West Granary Courtyard (West alley off Yamen plaza)
+	_door("enter_granary_yard", "城西官仓暗院", "官仓暗院", _p(115, 650), Vector2(148, 92), Vector2(-70, -110), Vector2(0, 36))
+	# 4. South Gate Exit to Central Plains Overworld
+	_door("exit_south_gate", "出许昌南门 · 中原大地图", "出南门 · 官道", _p(980, 1920), Vector2(180, 96), Vector2(0, -90), Vector2(0, 36))
 
 func _make_lantern_glow(pos: Vector2) -> Sprite2D:
 	var g := Gradient.new()
@@ -112,8 +265,44 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if not is_inside_tree():
 		return
+	var exploring := not dialogue.is_open() and not hud.is_modal_open()
 	if _lamp_hint and player:
-		_lamp_hint.visible = player.position.distance_to(EAST_LANTERN) < 135.0 and not dialogue.is_open() and not hud.is_modal_open()
+		_lamp_hint.visible = player.position.distance_to(_p(EAST_LANTERN_UV.x, EAST_LANTERN_UV.y)) < 145.0 and exploring
+	if _schedule_lbl and player:
+		_schedule_lbl.visible = player.position.distance_to(_p(1310, 1245)) < 250.0 and exploring
+
+func npc_quest_badge(id: String) -> String:
+	var f := GameState.world_flags
+	var resolved := bool(f.get("xuchang_case_resolved", false))
+	var xy_resolved := bool(f.get("xunyu_tuntian_resolved", false))
+	var xy_started := bool(f.get("xunyu_tuntian_started", false))
+	if id == "guojia" and not GameState.has_hero("guojia"):
+		return "main"
+	if id == "xunyu" and not GameState.has_hero("xunyu") and Origins.shown("xunyu"):
+		return "main"
+	if id == "cui_steward" and xy_started and not xy_resolved:
+		return "main"
+	if id == "xuchang_clerk" and not resolved and (_count_clues() >= 2 or bool(f.get("xuchang_people_calmed", false))):
+		return "main"
+	if id == "xuchang_courier":
+		var sima_ready := GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD or bool(f.get("sima_yi_lead_unlocked", false))
+		if sima_ready and not bool(f.get("sima_yi_note_received", false)):
+			return "main"
+	if id == "xuchang_refugee":
+		if XuchangLamp.can_tell_auntie():
+			return "side"
+		if not resolved and not bool(f.get("xuchang_people_calmed", false)):
+			return "main"
+	if id == "xuchang_clerk_cheng":
+		if ForgeQueue.has_xing_tally() and not ForgeQueue.voucher_stamped() and not ForgeQueue.is_finished():
+			return "side"
+		if ForgeQueue.outcome() == "tools_first" and not ForgeQueue.fine_settled():
+			return "side"
+	if id == "xuchang_charcoal_hauler" and ForgeQueue.is_known() and not ForgeQueue.charcoal_checked() and not ForgeQueue.is_finished():
+		return "side"
+	if id == "xuchang_farmer_aman" and not ForgeQueue.is_finished():
+		return "side"
+	return ""
 
 func _count_clues() -> int:
 	var c := 0
@@ -127,76 +316,60 @@ func _refresh_xuchang_visuals() -> void:
 	var recruited := GameState.has_hero("guojia")
 	var xy_resolved := bool(GameState.world_flags.get("xunyu_tuntian_resolved", false))
 	var xy_recruited := GameState.has_hero("xunyu")
-	var xy_started := bool(GameState.world_flags.get("xunyu_tuntian_started", false))
-	var xy_won := bool(GameState.world_flags.get("xuchang_tuntian_won", false))
 	if _relief_cart_1: _relief_cart_1.visible = resolved or xy_resolved
 	if _relief_cart_2: _relief_cart_2.visible = resolved
 	if _npc_clerk: _npc_clerk.visible = not resolved
-
-	if _npc_guojia:
-		_npc_guojia.visible = not recruited
-		if not recruited:
-			if resolved or bool(GameState.world_flags.get("xuchang_granary_cleared", false)):
-				_npc_guojia.set_bubble("！破案结缘")
-			else:
-				_npc_guojia.set_bubble("？假军令案")
-
-	if _npc_xunyu:
-		_npc_xunyu.visible = not xy_recruited and Origins.shown("xunyu")
-		if not xy_recruited:
-			if xy_resolved or xy_won or (GameState.has_item("runan_land_counterfoil") and GameState.has_item("cui_forged_deed_note")):
-				_npc_xunyu.set_bubble("！屯田定策")
-			elif xy_started:
-				_npc_xunyu.set_bubble("？核册查契")
-			else:
-				_npc_xunyu.set_bubble("！屯田错籍")
-
-	if _npc_cui:
-		_npc_cui.visible = not xy_resolved
-		if _npc_cui.visible:
-			if xy_won:
-				_npc_cui.set_bubble("豪奴溃散")
-			elif xy_started:
-				_npc_cui.set_bubble("？查验私契")
-			else:
-				_npc_cui.set_bubble("田契疑云")
-
-	if _npc_clerk and _npc_clerk.visible:
-		_npc_clerk.set_bubble("？对质" if _count_clues() >= 2 else "斥民封仓")
-
-	if _npc_refugee:
-		if XuchangLamp.can_tell_auntie():
-			_npc_refugee.set_bubble("！灯签喜讯")
-		elif resolved and xy_resolved:
-			_npc_refugee.set_bubble("粮足田安")
-		elif resolved:
-			_npc_refugee.set_bubble("开仓放粮啦")
-		elif xy_resolved:
-			_npc_refugee.set_bubble("屯田保住啦")
-		elif bool(GameState.world_flags.get("xuchang_people_calmed", false)):
-			_npc_refugee.set_bubble("愿出面作证")
-		else:
-			_npc_refugee.set_bubble("！断粮求助")
+	if _npc_guojia: _npc_guojia.visible = not recruited
+	if _npc_xunyu: _npc_xunyu.visible = not xy_recruited and Origins.shown("xunyu")
+	if _npc_cui: _npc_cui.visible = not xy_resolved
 
 	if _lamp_hint:
 		_lamp_hint.text = XuchangLamp.lantern_hint()
 	if _lamp_glow:
 		_lamp_glow.visible = XuchangLamp.route() != ""
 
-	if _npc_guard:
-		var sima_ready := GameState.get_faction_hero_count("wei") >= GameState.STRATEGIST_THRESHOLD or bool(GameState.world_flags.get("sima_yi_lead_unlocked", false))
-		if sima_ready and not bool(GameState.world_flags.get("sima_yi_note_received", false)):
-			_npc_guard.set_bubble("！河内密札")
-		else:
-			_npc_guard.set_bubble("许昌风闻")
+	# R65 Visible Revisit Updates (Schedule Board, Charcoal Cart, Notice Board Reprimand, Aman's Bundles)
+	var badge := ForgeQueue.schedule_board_badge()
+	if _schedule_lbl:
+		_schedule_lbl.text = String(badge.title)
+		_schedule_lbl.add_theme_color_override("font_color", Color(badge.col))
+	if _schedule_board:
+		var army_tag := _schedule_board.get_node_or_null("ArmyTag") as Polygon2D
+		var tools_tag := _schedule_board.get_node_or_null("ToolsTag") as Polygon2D
+		var out := ForgeQueue.outcome()
+		if army_tag and tools_tag:
+			match out:
+				"charcoal_paid", "reordered":
+					army_tag.color = Color("6cc28e")
+					tools_tag.color = Color("6cc28e")
+				"army_first":
+					army_tag.color = Color("6cc28e")
+					tools_tag.color = Color("80786c")
+				"tools_first":
+					army_tag.color = Color("c9845b") if ForgeQueue.fine_settled() else Color("c94332")
+					tools_tag.color = Color("6cc28e")
+				_:
+					army_tag.color = Color("d8a956") if ForgeQueue.voucher_stamped() else Color("c95742")
+					tools_tag.color = Color("76b88e") if ForgeQueue.plan_reordered() else Color("d8a956")
+	if _reprimand_slip:
+		_reprimand_slip.visible = ForgeQueue.has_public_reprimand()
+		_reprimand_slip.color = Color("a67c52") if ForgeQueue.fine_settled() else Color("b73322")
+	if _charcoal_sacks_art:
+		_charcoal_sacks_art.visible = ForgeQueue.outcome() not in ["charcoal_paid", "reordered"]
+	if _aman_revisit_sacks:
+		_aman_revisit_sacks.visible = ForgeQueue.outcome() in ["charcoal_paid", "reordered", "tools_first"]
+	if is_inside_tree() and _grid_ready:
+		_refresh_footprints()
 
 func _on_portal_entered(portal_id: String) -> void:
 	AudioManager.play_sfx("click")
 	match portal_id:
 		"enter_bookshop":
-			SceneRouter.enter_subscene("xuchang_bookshop_interior", Vector2(548, 502), "xuchang_main_street", Vector2(1240, 525), "SW", "xuchang_bookshop_door")
+			SceneRouter.enter_subscene("xuchang_bookshop_interior", Vector2(548, 502), "xuchang_main_street", Paving.bookshop_return(), "SW", "xuchang_bookshop_door")
+		"enter_armory":
+			SceneRouter.enter_subscene("xuchang_forge_interior", Vector2(552, 524), "xuchang_main_street", Paving.armory_return(), "SW", "xuchang_armory_door")
 		"enter_granary_yard":
-			SceneRouter.enter_subscene("xuchang_granary_yard", Vector2(780, 620), "xuchang_main_street", Vector2(360, 415), "SE", "xuchang_west_alley")
+			SceneRouter.enter_subscene("xuchang_granary_yard", Vector2(780, 620), "xuchang_main_street", Paving.granary_return(), "SE", "xuchang_west_alley")
 		"exit_south_gate":
 			SceneRouter.leave_subscene("overworld_map", WorldRegistry.gate_return("xuchang_main_street"), "S")
 
@@ -208,7 +381,7 @@ func _trigger_interact(id: String) -> void:
 		"xunyu":
 			_talk_xunyu()
 		"cui_steward":
-			if not Origins.recall(dialogue,"xunyu",_refresh_xuchang_visuals):
+			if not Origins.recall(dialogue, "xunyu", _refresh_xuchang_visuals):
 				_talk_cui_steward()
 		"xuchang_clerk":
 			_talk_clerk()
@@ -220,12 +393,29 @@ func _trigger_interact(id: String) -> void:
 			_inspect_notice_board()
 		"lamp_lantern":
 			dialogue.start_dialogue(XuchangLamp.lantern())
+		"xuchang_gate_guard":
+			dialogue.start_dialogue(ForgeQueue.talk_gate_guard())
+		"xuchang_clerk_cheng":
+			dialogue.start_dialogue(ForgeQueue.talk_cheng())
+		"xuchang_farmer_aman":
+			dialogue.start_dialogue(ForgeQueue.talk_aman())
+		"xuchang_charcoal_hauler":
+			dialogue.start_dialogue(ForgeQueue.talk_hauler())
+		"forge_schedule_board":
+			dialogue.start_dialogue(ForgeQueue.inspect_schedule_board())
+		"charcoal_cart":
+			dialogue.start_dialogue(ForgeQueue.inspect_charcoal_cart())
+	_refresh_xuchang_visuals()
 
 func _inspect_notice_board() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	var body := "告示贴着一份盖有朱印的《征调军粮令》，竟将拨给豫州灾民的三百石救荒粮改调城西偏仓。印泥色暗、刻边毛糙——东北「文渊书肆」的周掌柜熟谙印信文墨，城西暗巷则直通官仓暗院。"
+	if bool(GameState.world_flags.get("xuchang_case_resolved", false)):
+		body = "旧日伪造的《征调军粮令》已被撤下，换作新贴的《豫州救荒开仓安民榜》。"
+	body += ForgeQueue.notice_board_extra_line()
 	dialogue.start_dialogue([{
 		"speaker": "{player_name}", "title": "许昌官府布告栏", "portrait": p_lin,
-		"text": "告示贴着一份盖有朱印的《征调军粮令》，竟将拨给豫州灾民的三百石救荒粮改调城西偏仓。印泥色暗、刻边毛糙——东北「文渊书肆」的周掌柜熟谙印信文墨，城西暗巷则直通官仓暗院。"
+		"text": body
 	}])
 
 func _talk_guojia() -> void:
@@ -258,7 +448,7 @@ func _talk_guojia() -> void:
 		{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
 		 "text": "原来是郭奉孝先生！在下{player_name}。这起囤粮案背后恐怕牵连着扰乱时序的暗脉，不知先生打算如何破局？"},
 		{"speaker": "郭嘉", "title": "颍川奇佐", "portrait": p_gj,
-		 "text": "破局何必拘泥一格？【智】可去东北「文渊书肆」查验印泥底簿，凑齐两证当街戳穿王奎；【仁】可先济助城南乡亲、聚众作证；【勇】则可直入西北「官仓暗院」击破私兵夺回真账！",
+		 "text": "破局何必拘泥一格？【智】可去东北「文渊书肆」查验印泥底簿，凑齐两证当街戳穿王奎；【仁】可先济助城南乡亲、聚众作证；【勇】则可直入城西「官仓暗院」击破私兵夺回真账！",
 		 "choices": choices}
 	])
 
@@ -381,7 +571,9 @@ func _talk_courier() -> void:
 	elif xy_done:
 		txt += "多亏少侠帮荀彧先生保住了四十户流民屯田！城中司仓囤粮案若尚未查清，也可随时找郭先生或去东北文渊书肆打听。"
 	else:
-		txt += "最近官署前风声紧得很——一边是司仓囤粮风波，另一边崔家管事拿了张田契催人交地，东北「文渊书肆」掌柜见多识广，少侠不妨多方走访。"
+		txt += "最近官署前风声紧得很——一边是司仓囤粮风波，另一边崔家管事拿了张田契催人交地，东北「文渊书肆」掌柜见多识广，东南「百工甲兵铺」门前排期牌也正闹得火热。"
+	if BehaviorLedger.npc_knows("xuchang_courier", ForgeQueue.EV_TOOLS_FIRST):
+		txt += " 方才布告栏还新贴了百工甲兵铺军械延误的申饬通报，官城里果真是样样卡着限期。"
 	if not ny_done and not bool(GameState.world_flags.get("sima_yi_note_received", false)):
 		txt += " 另闻西南荆北「南阳宛城」急传河东海捕风声，少侠可自由安排行程。"
 	dialogue.start_dialogue([{
@@ -444,7 +636,6 @@ func _talk_xunyu() -> void:
 
 func _talk_cui_steward() -> void:
 	var p_cui := "res://assets/art_han25d/portraits/cui_steward.webp"
-	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
 	if bool(GameState.world_flags.get("xuchang_tuntian_won", false)):
 		dialogue.start_dialogue([{
 			"speaker": "崔氏家宰", "title": "失势家宰", "portrait": p_cui,
@@ -585,6 +776,9 @@ func _recruit_guojia_sequence() -> void:
 	dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	if ForgeQueue.handle_choice(self, choice_id):
+		_refresh_xuchang_visuals()
+		return
 	if choice_id.begins_with("lamp_"):
 		XuchangLamp.choose(self, choice_id)
 		_refresh_xuchang_visuals()
@@ -595,7 +789,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"xc_solve_benevolence":
 			_complete_xuchang_case("benevolence")
 		"xc_ask_hint":
-			hud.show_toast("提示：东北「文渊书肆」查伪印底簿，城南助灾民，或西北入「城西官仓暗院」强突。")
+			hud.show_toast("提示：东北「文渊书肆」查伪印底簿，城南助灾民，或城西暗巷入「城西官仓暗院」强突。")
 		"xc_help_silver":
 			if GameState.gold >= 60:
 				GameState.gold -= 60
@@ -665,14 +859,14 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		"xy_comp_fail":
 			hud.show_toast("荀彧微微蹙眉：「一味姑息豪强，屯田不出三年必成空文。还请君再思长治久安之道。」")
 		"cui_start_tuntian_battle":
-			EncounterSystem.snapshot_return_point("xuchang_main_street", Vector2(960, 560), "SE")
+			EncounterSystem.snapshot_return_point("xuchang_main_street", Paving.yamen_return(), "SE")
 			SceneRouter.start_battle({
 				"mode": "xuchang_tuntian",
 				"is_story_battle": false,
 				"guest_allies": ["xunyu"],
 				"enemies": ["cui_retainer_cap", "cui_shield_guard", "cui_bow_guard"],
 				"return_scene": "xuchang_main_street",
-				"return_pos": Vector2(960, 560),
+				"return_pos": Paving.yamen_return(),
 				"title": "许昌城郊屯田 · 驱逐崔氏豪奴战",
 				"subtitle": "荀彧助阵 · 护阵净除异常（允许撤退）"
 			})

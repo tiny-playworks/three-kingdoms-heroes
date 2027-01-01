@@ -6,11 +6,14 @@ extends ExplorationScene
 
 const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
 const NanyangScroll := preload("res://scripts/world/nanyang_scroll.gd")
+const Paving := preload("res://scripts/world/xuchang_paving.gd")
+const XuchangMap := preload("res://scripts/world/xuchang_map.gd")
 const INKSTONE := Vector2(664, 529)
 
 var _npc_keeper: CharacterActor
 var _ledger_label: Label
 var _ink_hint: Label
+var _map: XuchangMap
 var _room_floor_poly := PackedVector2Array([
 	Vector2(616, 336),
 	Vector2(820, 446),
@@ -45,6 +48,8 @@ func _build_scene() -> void:
 
 	_npc_keeper = add_npc("bookseller_zhou", "书肆掌柜周文", "res://assets/art_han25d/chars/bookseller_zhou/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
 	add_portal("exit_bookshop", Rect2(472, 492, 68, 56), "许昌朱雀大街")
+	var door: Dictionary = portals.back()
+	door.landing = Vector2(506, 520)
 	_refresh_visuals()
 
 func _process(delta: float) -> void:
@@ -62,6 +67,25 @@ func _spawn_player() -> void:
 		player.sprite_scale = 0.38
 		player.visual.setup_character(player.actor_id, player.sprite_path, 0.38)
 		player.visual.set_direction(GameState.player_dir)
+	_map = XuchangMap.new(self, false)
+	hud.add_child(_map)
+	hud.menu_modal.map_button.show()
+	hud.menu_modal.map_button.pressed.connect(func():
+		hud.close_modals()
+		_map.enabled = true
+	)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if dialogue.is_open() or hud.is_modal_open():
+		return
+	var back: bool = _map != null and _map.enabled and ((event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT) or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE))
+	if back or (event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.map):
+		if _map != null:
+			_clear_navigation()
+			_map.enabled = not _map.enabled
+			get_viewport().set_input_as_handled()
+			return
+	super._unhandled_input(event)
 
 func _is_blocked(pt: Vector2) -> bool:
 	if not Geometry2D.is_point_in_polygon(pt, _room_floor_poly):
@@ -77,7 +101,7 @@ func _refresh_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_bookshop":
 		AudioManager.play_sfx("click")
-		SceneRouter.leave_subscene("xuchang_main_street", Vector2(1240, 525), "SW")
+		SceneRouter.leave_subscene("xuchang_main_street", Paving.bookshop_return(), "SW")
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")
@@ -111,6 +135,7 @@ func _talk_keeper() -> void:
 	choices.append({"id": "buy_balm", "label": "购「金疮药」（50两，回65气血）", "style": "jade"})
 	if NanyangScroll.can_ask_zhouwen():
 		choices.append({"id": "ny_scroll_ask_zhou", "label": "【宛西托付】出示宛西古驿残符，寻访韩老丈寄存的半卷《左氏》", "style": "jade"})
+	choices.append({"id": "ask_xuchang_chronicle", "label": "【官城掌故】请教天子迁都许县与许下屯田旧闻"})
 	choices.append({"id": "leave", "label": "多谢掌柜，我再看看"})
 
 	dialogue.start_dialogue([
@@ -163,6 +188,13 @@ func _on_dialogue_choice(choice_id: String) -> void:
 			hud.show_toast(String(tres.get("toast", "")))
 		return
 	match choice_id:
+		"ask_xuchang_chronicle":
+			GameState.discover("xuchang_capital")
+			GameState.save_story_checkpoint()
+			dialogue.start_dialogue([{
+				"speaker": "书肆掌柜周文", "title": "许昌文渊书肆 · 官城掌故", "portrait": p_k,
+				"text": "建安元年天子自洛阳残垣东迁许县，朝廷随即兴办许下屯田、立司仓与百工坊以安流民、供军需。自那时起，许昌城凡进出关防、调粮支炭皆须登记入册——书肆案头也因此多了不少官文底簿与印谱。"
+			}])
 		"ask_xuxian_history":
 			dialogue.start_dialogue([{
 				"speaker": "书肆掌柜周文", "title": "许昌文渊书肆 · 舆图考证", "portrait": p_k,

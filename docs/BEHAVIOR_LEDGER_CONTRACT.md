@@ -81,6 +81,21 @@
 | `huaiyin.ledger_audit.sloppy` | `ledger_audit` | `negative` | `writer`, `porter`, `mill` | `huaiyin_east_road`, `huaiyin_grain_depot` | 草率勾销令庄七与满斗背上错账埋怨，庄七拒透商情行情，满斗不再轻信代核；可自出 6 两补平致歉 |
 | `huaiyin.ledger_audit.mended` | `ledger_audit` | `mixed` | `writer`, `porter` | `huaiyin_east_road`, `huaiyin_grain_depot` | 自出 6 两补平错账恢复庄七商情问答，原 `sloppy` 记录保留于行迹账 |
 
+## 4.2 许昌首个街区事件表（R65 · 「炉火不等人」）
+
+许昌新增事件严格沿用 `BehaviorLedger` v1 合同与防全知频道约束，不另开平行声望条；未参与时零记录、零惩罚。新增许昌频道：`xuchang_smithy`（老邢、炭脚赵三、阿满）、`xuchang_yamen_outer`（程简）、`xuchang_south_tea`（阿满）、`xuchang_south_gate`（南门军吏）、`xuchang_avenue`（南门军吏、许昌驿使）、`xuchang_bookshop`（周文，始终隔离于炉火纠纷）。
+
+| 事件 ID | 关联任务 | 极性 | 见证者 | 传播范围 | 实际回访／职业后果 |
+|---|---|---|---|---|---|
+| `xuchang.forge_queue.charcoal_checked` | `xuchang_forge` | `positive` | `xuchang_charcoal_hauler` | `xuchang_smithy` | 侧巷实地敲辨揪出半筐潮碎末，炭车实价由 60 降至 45 两并解锁工序台调序 |
+| `xuchang.forge_queue.voucher_stamped` | `xuchang_forge` | `neutral` | `xuchang_clerk_cheng` | `xuchang_yamen_outer` | 呈交用炭明细由程简核印《军械炭料拨付令》（仅保军械单） |
+| `xuchang.forge_queue.plan_reordered` | `xuchang_forge` | `positive` | `xuchang_smith_xing` | `xuchang_smithy` | 在百工甲兵铺工序台排定「旺火锻刃、余火淬犁」火候工序 |
+| `xuchang.forge_queue.charcoal_paid` | `xuchang_forge` | `mixed` | `xuchang_smith_xing`, `xuchang_charcoal_hauler` | `xuchang_smithy`, `xuchang_yamen_outer` | 实付 45/60 两现结炭车，双单准期交付并获老邢留炉期（正价 25 两优先官炉精淬，非折扣）；程简记私垫绕批文；周文与南门不知情 |
+| `xuchang.forge_queue.reordered` | `xuchang_forge` | `positive` | `xuchang_smith_xing`, `xuchang_charcoal_hauler`, `xuchang_farmer_aman` | `xuchang_smithy`, `xuchang_yamen_outer`, `xuchang_south_tea` | 验炭改序贴补 15 两炭差夜工，双单合规销号并获留炉期，排期牌双绿、阿满准期领犁；周文与南门不知情 |
+| `xuchang.forge_queue.army_first` | `xuchang_forge` | `mixed` | `xuchang_smith_xing`, `xuchang_clerk_cheng` | `xuchang_smithy`, `xuchang_yamen_outer`, `xuchang_south_tea` | 凭批文先交军械，领助办工钱 30 两，无优先炉期；阿满犁铧展期半月误农时 |
+| `xuchang.forge_queue.tools_first` | `xuchang_forge` | `negative` | `xuchang_smith_xing`, `xuchang_farmer_aman` | `xuchang_smithy`, `xuchang_yamen_outer`, `xuchang_south_tea`, `xuchang_avenue` | 先赶春耕犁铧保农时，军械晚交一日致朱雀大街布告栏张贴《申饬通报》并拟罚 30 两；南门军吏与驿使见榜知情，文渊书肆周文仍不知情 |
+| `xuchang.forge_queue.fine_borne` | `xuchang_forge` | `mixed` | `xuchang_clerk_cheng` | `xuchang_yamen_outer`, `xuchang_smithy` | 代缴 30 两或凭许昌结案实绩（不凭仁德数值）陈情减半缴 15 两销符，原 `tools_first` 申饬案底保留不抹 |
+
 ## 5. 十案远期对接提示（未实施新城）
 
 后续关羽（#5）、张飞（#6）、赵云（#7）、黄忠（#8）、马超（#9）、贾诩（#19）、司马懿（#20）、周瑜（#21）、蔡文姬（#22）、甘宁（#23）直接复用同一 `BehaviorLedger.record()` 与 `npc_knows()` 接口，不另建独立好感条。

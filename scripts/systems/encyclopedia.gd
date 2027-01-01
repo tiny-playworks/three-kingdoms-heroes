@@ -2,7 +2,14 @@ extends RefCounted
 
 const PATH := "res://data/encyclopedia.json"
 const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
+const XuchangForge := preload("res://scripts/world/xuchang_forge_queue.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+const XUCHAN_PORTRAIT_FALLBACK := {
+	"xuchang_smith_xing": XuchangForge.P_XING,
+	"xuchang_clerk_cheng": XuchangForge.P_CHENG,
+	"xuchang_farmer_aman": XuchangForge.P_AMAN,
+	"xuchang_gate_guard": XuchangForge.P_GUARD
+}
 static var library: Dictionary = {}
 
 static func load_catalog() -> Dictionary:
@@ -48,7 +55,7 @@ static func known(on_road: bool) -> Dictionary:
 		if id.begins_with("person."):
 			var actor: String = id.trim_prefix("person.")
 			var template := DataRegistry.get_party_template(actor)
-			page.portrait = template.get("portrait","res://assets/art_han25d/portraits/"+actor+".webp")
+			page.portrait = template.get("portrait", XUCHAN_PORTRAIT_FALLBACK.get(actor, "res://assets/art_han25d/portraits/"+actor+".webp"))
 			if actor in GameState.party and actor != GameState.PROTAGONIST_ID:
 				page.body += "\n旅途记载　已结伴同行。"
 				page.version = int(page.get("version",1)) + 1
@@ -114,6 +121,18 @@ static func known(on_road: bool) -> Dictionary:
 			page.body += "\n旅途记载　车轮声重新进了镇，街口的五只碗都盛上了饭。"
 			page.links.append("ford_memory")
 			page.version = 2
+		if id == "place.xuchang_main_street" and XuchangForge.is_finished():
+			var xout := XuchangForge.outcome()
+			var xmsg: String = String({
+				"charcoal_paid": "朱雀大街百工甲兵铺门前排期牌已翻作双讫，两炉并开未误军农限期。",
+				"reordered": "验实青冈硬炭并重排旺锻余淬后，百工坊军械与春耕犁铧双单皆按官规销号。",
+				"army_first": "官署拨付令先保了屯田军械入库，排期牌上城南犁铧挂出了展期木签。",
+				"tools_first": "百工坊先赶出春耕犁铧，官府布告栏随之贴出了军械延误一日的申饬通报。"
+			}.get(xout, ""))
+			if not xmsg.is_empty():
+				_note(page, xmsg)
+		if id == "place.xuchang_forge_interior" and XuchangForge.has_priority_slot():
+			_note(page, "炉头老邢在排期牌角钉上了留炉期竹筹，往后可按官坊正价优先上炉淬刃。")
 		if id == "ford_memory" and GameState.world_flags.get("ford_peace",false):
 			page.body += "\n旅途记载　旧船没能离岸。用一坛药酒换回五人，弓手和铁爪熊走了山路。"
 		for action in Preferences.keys:
@@ -130,6 +149,37 @@ static func _note(page: Dictionary, words: String) -> void:
 # Called only for a met person. Nothing here grants discovery or a service.
 static func _append_work_notes(page: Dictionary, actor: String) -> void:
 	var flags := GameState.world_flags
+	if actor == "xuchang_smith_xing":
+		if Ledger.npc_knows(actor, XuchangForge.EV_PAID):
+			_note(page, "替他现结了侧巷炭车，军械与农具双单同日交讫，他在铺中为你留了头号炉期。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_REORDERED):
+			_note(page, "验清青冈硬炭并在工序台排定旺火锻刃、余火淬犁，双单合规交差，留有头号炉期。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_ARMY_FIRST):
+			_note(page, "凭司仓官署拨付令先赶军械，春耕犁铧被迫展期半月。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_TOOLS_FIRST):
+			var fine_tail := "迟交罚金已替他周全销符。" if XuchangForge.fine_settled() else "因军械晚交一日背上了官署申饬与罚银。"
+			_note(page, "先用剩炭赶完了春耕犁铧，" + fine_tail)
+	elif actor == "xuchang_clerk_cheng":
+		if Ledger.npc_knows(actor, XuchangForge.EV_PAID):
+			_note(page, "你在百工坊私垫炭钱绕过了批文，他在公簿里记下此事，提醒往后循册而行。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_REORDERED):
+			_note(page, "百工坊改序双清且账目分毫不差，他按章核验销号。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_ARMY_FIRST):
+			_note(page, "按你呈交的用炭明细核印了军械拨付令，军械准期入库。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_FINE_BORNE):
+			_note(page, "已收讫百工坊军械迟交罚金并勾销催办符，原申饬案底照律留档。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_TOOLS_FIRST):
+			_note(page, "百工坊军械迟交一日，他在朱雀街布告栏张贴了申饬通报并拟罚三十两。")
+	elif actor == "xuchang_farmer_aman":
+		if Ledger.npc_knows(actor, XuchangForge.EV_PAID) or Ledger.npc_knows(actor, XuchangForge.EV_REORDERED) or Ledger.npc_knows(actor, XuchangForge.EV_TOOLS_FIRST):
+			_note(page, "城南十二户的春耕犁铧如期领到手，赶上了开春地墒。")
+		elif Ledger.npc_knows(actor, XuchangForge.EV_ARMY_FIRST):
+			_note(page, "军械单占先，她的春耕犁铧展期半月，耽误了头茬春墒。")
+	elif actor == "xuchang_gate_guard":
+		if GameState.has_hero("xu_chu"):
+			_note(page, "见许褚同行作保，南门按旧例免去入城盘查。")
+		if Ledger.npc_knows(actor, XuchangForge.EV_TOOLS_FIRST):
+			_note(page, "他也看见了官府布告栏上百工甲兵铺军械延误的申饬通报。")
 	if actor == "rope" and Ledger.npc_knows(actor, Cargo.LESSON):
 		_note(page, "在粮棚跟他练过卸劲。掌根托回半寸，垫片隔开绳和木头，短头能抽，长头能捆。")
 	if actor in ["porter", "ferryman"]:

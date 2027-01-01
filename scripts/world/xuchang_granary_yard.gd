@@ -5,14 +5,39 @@ extends ExplorationScene
 # independent tactical battle ("xuchang_granary") against masked Lu Heng private guards!
 
 const XuchangLamp := preload("res://scripts/world/xuchang_lamp.gd")
+const Paving := preload("res://scripts/world/xuchang_paving.gd")
+const XuchangMap := preload("res://scripts/world/xuchang_map.gd")
 const SACKS := Vector2(972, 510)
 
 var _npc_captain: CharacterActor
 var _crate_label: Label
 var _sacks_hint: Label
+var _map: XuchangMap
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(780, 620)
+
+func _spawn_player() -> void:
+	super._spawn_player()
+	_map = XuchangMap.new(self, false)
+	hud.add_child(_map)
+	hud.menu_modal.map_button.show()
+	hud.menu_modal.map_button.pressed.connect(func():
+		hud.close_modals()
+		_map.enabled = true
+	)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if dialogue.is_open() or hud.is_modal_open():
+		return
+	var back: bool = _map != null and _map.enabled and ((event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT) or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE))
+	if back or (event is InputEventKey and event.pressed and not event.echo and event.keycode == Preferences.keys.map):
+		if _map != null:
+			_clear_navigation()
+			_map.enabled = not _map.enabled
+			get_viewport().set_input_as_handled()
+			return
+	super._unhandled_input(event)
 
 func _build_scene() -> void:
 	map_bounds = Rect2(310, 310, 980, 480)
@@ -42,6 +67,8 @@ func _build_scene() -> void:
 
 	add_plaque_label("↘ 离开官仓暗院 · 返回朱雀大街", Vector2(1045, 720), 16, Color(1.0, 0.94, 0.70), ground_layer)
 	add_portal("exit_granary", Rect2(955, 650, 175, 95), "许昌朱雀大街")
+	var door: Dictionary = portals.back()
+	door.landing = Vector2(1042, 696)
 
 	# Masked Granary Captain blocking the central hoarded grain carts!
 	_npc_captain = add_npc("granary_captain", "官仓假校尉", "res://assets/art_han25d/chars/granary_captain/idle_SW.webp", Vector2(790, 485), "", "SW", 0.49)
@@ -68,7 +95,7 @@ func _refresh_yard_visuals() -> void:
 func _on_portal_entered(portal_id: String) -> void:
 	if portal_id == "exit_granary":
 		AudioManager.play_sfx("click")
-		SceneRouter.leave_subscene("xuchang_main_street", Vector2(360, 415), "SE")
+		SceneRouter.leave_subscene("xuchang_main_street", Paving.granary_return(), "SE")
 
 func _trigger_interact(id: String) -> void:
 	AudioManager.play_sfx("click")

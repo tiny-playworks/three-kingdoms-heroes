@@ -1,5 +1,13 @@
 # FINISHED · 交付台账
 
+## 2027-01-01 · R65 候选交付：许昌首个完整可玩街区（待双审与玩家实机验收）
+
+基线 main `43878a4`（含 R64 PR #34 合并与 PR #35 槐荫阶段认可记录）。Antigravity（Neon XHigh）在 `feat/xuchang-first-district-r65` 完成 [R65 许昌首个完整可玩街区交付报告](docs/R65_XUCHANG_FIRST_DISTRICT.md)，关联 `#2/#3/#10/#13/#15`（均保持开放）：
+- **官城秩序街区与可进入甲兵铺**：新增 `xuchang_ground.gdshader`、`xuchang_paving.gd`、`xuchang_scene.gd`、`xuchang_map.gd` 重整许昌朱雀大街近景尺度（`STREET_ZOOM = 1.48`、青灰汉砖官道、对称石灯/石栏、前景屋檐淡化、许昌四场景 M 城图与旧档 `1920×1080` 坐标平滑迁移），新增可进出子场景 `xuchang_forge_interior.tscn/.gd`（炉头老邢、工序台、官坊炉册与正价兵甲售卖），完整保留文渊书肆、城西官仓暗院、郭嘉假军令案、荀彧屯田错籍案、司马懿密札、旧灯签、宛西左氏残卷及 `TradeSystem` 商贸。
+- **「炉火不等人」与可见回访**：新增 `xuchang_forge_queue.gd`，落地后巷炭车实地验炭（60→45 两）、司仓官署程简催批文、甲兵铺工序台重排火候三大实地行动，支持垫炭（`charcoal_paid`）、验炭调序（`reordered`）、批文先军械（`army_first`）、先农具致军械迟交与布告栏申饬/代缴或实事陈情减半罚金（`tools_first` / `fine_borne`）四条互斥路径及未参与中立态；接入 `BehaviorLedger` 许昌防全知频道与一次性奖励防重，获「留炉期」者享正价 25 两优先官炉精淬（非万能折扣），南门军吏支持许褚同行免盘查；排期牌双签、室内工位木筹、布告栏红贴、阿满粮具袋与 6 位 NPC 按实情反馈。
+- **寻英志与任务日志**：`data/encyclopedia.json` 保持 8 卷与 22 篇公开指南不变，新增 6 条按遇/按事解锁的许昌锁定条目（163→169，含《三国志》出处「迁都许县」），`encyclopedia.gd` 按行为账追加旅途记载，`journey_log.gd` 接入「炉火不等人」条目。美术复用与 5 名新居民/室内底图/排期牌/炭车缺口已如实登记于 `ASSET_TRACKER.md` 与 `MISSING_ART_SPEC.md`。
+- **隔离验证证据**（云端 Linux VM，Godot `4.8.stable.official.6b1d9928d`，`xvfb-run` + Mesa OpenGL `llvmpipe` 软件渲染 + `--audio-driver Dummy`，1280×720，隔离目录 `.godot/r65/verify2/r65-verify` 等，未触碰玩家存档，全部进程退出 `0`、stderr 全 `0` 字节）：独立导入退出 `0`；全库单测 **438 通过 / 0 失败**（409 旧断言 + 29 R65 断言）；R64 契约 `failures=0`；R65 四阶段真实图形 E2E **331 项通过**（`--reorder 157 / --reorder-cold 39 / --tools-first 54 / --neutral 81`，10 张 WebP 落盘，逐张审图并已同轮精修 5 项视觉细节）；跨轮回归 R64 `--xuchang-art` **58 项通过**、R63 槐荫 `--start` **217 项通过**（合计 **606 项**图形检查）。未覆本机 GPU 帧率、高分 DPI、实机音频听感与真实玩家旧档副本；不涨分（**45/20/15**），非玩家验收。
+
 ## 2027-01-01 · R64 槐荫镇第一阶段玩家认可
 
 2027-01-01 14:05（北京时间），喵总实际试玩 R64（main `ce43c4e`，PR #34）后反馈「都OK」「槐荫镇基本上可以结尾了」，细节打磨以后再说。此为槐荫镇第一阶段整体玩家认可，并非全游戏验收、逐项专项测试报告或新评分。
