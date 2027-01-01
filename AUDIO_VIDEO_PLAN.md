@@ -1,8 +1,8 @@
-# 音视频制作规范与当前状态（2026-12-29 · R49）
+# 音视频制作规范与当前状态
 
-## 2026-12-31 · R62 候选
+## 当前音视频状态（R68）
 
-沿用三首获批 OGG 与 31 个 CC0 效果。新增运行时生成的单次陶碗接触音（约 105/405 ms），供短叩和放响，待真人试听或用同器实录替换。脚步、翻页与点击仅占前四个声道，另四个留给动作。酒肆及客房使用木地脚步并共用音乐播放实例，跨楼层不插播街景。Dummy 图形验证只记录总线静音、播放对象和触发帧，不代表物理输出。详见 [R62](docs/R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。
+沿用三首获批 OGG 与 31 个 CC0 效果。新增运行时生成的单次陶碗接触音（约 105/405 ms），供短叩和放响，待真人试听或用同器实录替换。脚步、翻页与点击仅占前四个声道，另四个留给动作。酒肆及客房使用木地脚步并共用音乐播放实例，跨楼层不插播街景。Dummy 图形验证只记录总线静音、播放对象和触发帧，不代表物理输出。详见 [R62](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R62_HUAIYIN_PRESENTATION_ADVENTURE.md)。
 
 | 类别 | 当前状态 | 后续验收 |
 |---|---|---|
@@ -13,15 +13,4 @@
 
 美术规范见 [ART_PIPELINE.md](ART_PIPELINE.md)，逐项状态见 [资产台账](docs/ASSET_TRACKER.md)；生成或调用收费 API 由制片人授权，夜间验证用 `--audio-driver Dummy` 静音，不改变系统音量。
 
-## R49 标题退出排查
-
-S03 的复现条件为 Godot 4.8 正式版（6b1d9928d），隔离用户目录，`--headless --audio-driver Dummy --verbose` 启动项目默认标题。[标题](scripts/ui/main_menu.gd)调用 `play_bgm("town_bgm")`，对应 `huaiyin_street.ogg`。以下对照仅在临时副本内进行，未进入游戏。
-
-| 标题启动与退出条件 | 退出日志 |
-|---|---|
-| 原代码播放中退出，分别用 `--quit-after 5` 与 `--quit-after 60 --max-fps 60` | 均报告 4 个 ObjectDB 实例、2 项资源仍在使用 |
-| 5 帧，在 AudioManager 的 `_exit_tree()` 停播、解绑播放器并清缓存 | 同上 |
-| 5 帧，保留 OGG 加载和播放器绑定，仅不调用 `play()` | 未见该报告 |
-| 60 帧，播放后用 `stop.call_deferred()` 提前停播，保留后续帧再退出 | 未见该报告 |
-
-占用链涉及 `AudioStreamPlaybackOggVorbis`、`OggPacketSequencePlayback` 两个播放实例及街景曲的 `AudioStreamOggVorbis`、`OggPacketSequence` 两项资源。证据指向退出时仍在播放，单纯延长标题停留或退树时清缓存均未消除报告。尚不能判定引擎内部释放原因或正常关窗是否受影响。保留现有播放逻辑，未用禁播或延迟退出掩盖报告。若正常退出也复现，再按退出入口与当时曲目核对停播时序。
+历史 R49 标题退出排查及日志见 [冻结记录](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/AUDIO_VIDEO_PLAN.md#r49-标题退出排查)。

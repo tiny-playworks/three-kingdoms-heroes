@@ -1,5 +1,7 @@
 # 《三国群侠录：乱纪寻英》独立游戏体验研究报告
 
+> 历史研究（R58，2026-12-30），不是 R68 的实机评分或当前任务清单。共识与实施以 Issues、AGENTS 和现行产品规范为准。
+
 ## 为什么好玩，为什么目前不好玩
 
 **委托**：豆导（Codex dot）2026-12-30 邮件委托；喵总今晚初步试玩 R58 给 50/100，认为仍有不少地方不对、暂时不想继续开发。
@@ -33,13 +35,13 @@
 【证据】据仓库文档（commit 92615aa，R58 待玩家验收口径）：
 
 - Godot 4.8 + GDScript，纯 2D 固定斜视；四座可回访城镇（槐荫、许昌、南阳、柴桑），八名可招募名将，最多四人出战；独立自动档+三手动档。出处：[README](https://github.com/tiny-playworks/three-kingdoms-heroes)
-- 槐荫镇：西北进镇、石板主街向东南、两条支巷；可进酒肆（含客房住宿）、药肆、铁铺、陶院及正屋；普通住宅未开放。街面护粮前 20 人，护粮后多禾儿。NPC 无完整昼夜模拟，无真实步态者定点静立；赵翁写字、小满陶作有工位循环，桑娘晾线、阎五查轮为固定劳作姿态。出处：[docs/R43_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/docs/R43_HUAIYIN.md)、[TODO.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/TODO.md)
-- 任务链：问周伯看五碗 → 酒肆招许褚（可错过可补邀）→ 古渡护粮战 → 战后救援清点 → 回镇复命 → 回访街坊。R57 起古渡为独立河岸探索、遭遇可暂退、战后留渡口（旧反馈"古渡直接触发战斗又回镇"已针对性整改）；R58 加五碗木签双结局、战后分步救援、任务日志按经历生成且取消剧透名单。出处：[docs/R57_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/docs/R57_HUAIYIN.md)、[docs/R58_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/docs/R58_HUAIYIN.md)
+- 槐荫镇：西北进镇、石板主街向东南、两条支巷；可进酒肆（含客房住宿）、药肆、铁铺、陶院及正屋；普通住宅未开放。街面护粮前 20 人，护粮后多禾儿。NPC 无完整昼夜模拟，无真实步态者定点静立；赵翁写字、小满陶作有工位循环，桑娘晾线、阎五查轮为固定劳作姿态。出处：[docs/R43_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R43_HUAIYIN.md)、[TODO.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/TODO.md)
+- 任务链：问周伯看五碗 → 酒肆招许褚（可错过可补邀）→ 古渡护粮战 → 战后救援清点 → 回镇复命 → 回访街坊。R57 起古渡为独立河岸探索、遭遇可暂退、战后留渡口（旧反馈"古渡直接触发战斗又回镇"已针对性整改）；R58 加五碗木签双结局、战后分步救援、任务日志按经历生成且取消剧透名单。出处：[docs/R57_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R57_HUAIYIN.md)、[docs/R58_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R58_HUAIYIN.md)
 - 战斗：时序战棋，行动耗时 = max(45, 移动步数×12 + 招式 delay) 再按速度换算；竖向指令、行动时序队列、可折叠小地图、目标预览；R58 战斗数字快捷 1/2/3/9/4–6/7/8 可改绑。出处：[GDD.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/GDD.md)、[README](https://github.com/tiny-playworks/three-kingdoms-heroes)
-- 成长：独立 EXP/JP、3 主动+1 被动装配、八名将师承；R58 共同武学星图 11 路 75 节点，主角跨门受兵器/资格/等级/JP 约束，武将保留本门与通用节点。寻英志八卷 88 条目（20 篇开局指南）+73 关联物品，史料段与游戏段分栏。出处：[docs/R58_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/docs/R58_HUAIYIN.md)
-- 音频：三首原创 BGM（街巷、酒肆、战斗）与 CC0 音效已接入；但 R57/R58 验收均为 Dummy 静音，实际播放、循环接缝、音量与战斗同步未实听。出处：[README](https://github.com/tiny-playworks/three-kingdoms-heroes)、[docs/R58_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/docs/R58_HUAIYIN.md)
+- 成长：独立 EXP/JP、3 主动+1 被动装配、八名将师承；R58 共同武学星图 11 路 75 节点，主角跨门受兵器/资格/等级/JP 约束，武将保留本门与通用节点。寻英志八卷 88 条目（20 篇开局指南）+73 关联物品，史料段与游戏段分栏。出处：[docs/R58_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R58_HUAIYIN.md)
+- 音频：三首原创 BGM（街巷、酒肆、战斗）与 CC0 音效已接入；但 R57/R58 验收均为 Dummy 静音，实际播放、循环接缝、音量与战斗同步未实听。出处：[README](https://github.com/tiny-playworks/three-kingdoms-heroes)、[docs/R58_HUAIYIN.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R58_HUAIYIN.md)
 
-【证据】文档自述的已知问题（与今晚 50 分可能相关者）：槐荫整体未获玩家验收；古渡救援实物接触与遮挡问题（许褚托空气、缰绳未连车）；星图全图仍密集；文案未逐人统稿；五碗未做成五条独立任务；居民残余借脸与缺劳作循环；地表融合只做第一轮。出处：[docs/R58_INDEPENDENT_REVIEW.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/docs/R58_INDEPENDENT_REVIEW.md)、[TODO.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/TODO.md)
+【证据】文档自述的已知问题（与今晚 50 分可能相关者）：槐荫整体未获玩家验收；古渡救援实物接触与遮挡问题（许褚托空气、缰绳未连车）；星图全图仍密集；文案未逐人统稿；五碗未做成五条独立任务；居民残余借脸与缺劳作循环；地表融合只做第一轮。出处：[docs/R58_INDEPENDENT_REVIEW.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/2e7219b1fc7f97d6e73ac3f8dfecb1bb62cef83a/docs/R58_INDEPENDENT_REVIEW.md)、[TODO.md](https://github.com/tiny-playworks/three-kingdoms-heroes/blob/main/TODO.md)
 
 【待验证假设】今晚 50 分的具体扣分点文档里没有。以下各节的"差距"判断，是把先前真实反馈（NPC 聚集、职业无功能、重复物件、任务不清奖励轻易、古渡直达战斗、UI 卡片感）与 R57/R58 已做的整改对照后，推测"哪些可能已解决、哪些可能仍在"。古渡直达、常驻提示、剧透名单等问题文档显示已整改，若今晚仍扣分，扣的更可能是整改后的质感而非功能缺失——这一点需要喵总的试玩记录来证伪或证实。
 
