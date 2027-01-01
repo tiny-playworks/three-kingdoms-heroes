@@ -3,11 +3,11 @@
 ## 2027-01-01 · R64 候选交付与五轮复审，待双审与玩家实机验收
 
 基线 main `2c202bb`（已含 R63 PR #31 `b79fefa` 与纯文档叙事口径校准 PR #32 `2c202bb`）。Antigravity（Neon XHigh）在 `feat/r64-combat-party-polish` 完成 [R64 交付与试玩路线](docs/R64_COMBAT_PARTY_POLISH.md) 及 [R64 五轮全维复审](docs/ORIGINAL_FIDELITY_PROGRESS.md#r64-全维复审)：
-- **战棋援护与净值预判**：`TimelineEngine.resolve_support()` 与 `BattleScene` 共享 12 项援护及休息的预览与结算顺序，满血纯治疗零空耗拦截，净计时 `net_time` 与实收血/内/拉条对齐，禁用按钮悬停显示实际原因并释放焦点，战中药品行显示可得值，战后 `_learnable_example()` 用 `SkillTree.is_only_jp_short()` 消除负 JP 差额与资格泄露。
+- **战棋援护与净值预判**：`TimelineEngine.resolve_support()` 与 `BattleScene` 共享 12 项援护及休息的预览与结算顺序，满血纯治疗零空耗拦截（并在副本施加回复前按原目标血量判满血，避免近满合法目标被误判阻塞），净计时 `net_time` 与实收血/内/拉条对齐，攻/防增益以明确总值与刷新标注（如「护阵 6」「护阵 9（续）」「攻势 10（续）」）展示而非误导性 `+N`，禁用按钮悬停显示实际原因并释放焦点，战中药品行显示可得值，战后 `_learnable_example()` 用 `SkillTree.is_only_jp_short()` 消除负 JP 差额与资格泄露。
 - **闲谈见证、跨场景调停与周伯称呼**：逐句审定 15 现场 / 18 队内闲谈（保留待命同袍议事与书信），大地图与城内共用 `PartyBanter.resolve_mediation()` 唯一回执防重并按 99 封顶，修正古渡与两城见证漂移（含 `ford_rescue_pending` 与 `trio_huaiyin_wine_oath`），修正槐荫周伯复命后对荀彧/郭嘉/关羽待命状态的「这位」指认，菜单闲谈按实际可用与动态改键展示。
 - **同名选人、行囊精准提示与旧档四席**：`GameState.consumable_preview()` 与 `use_consumable_on_hero()` 区分气血/内力单满，行囊弹层与角色顶栏消除同名覆盖，`from_save_dict()` 清洗重复/无效 `party_order` 并强制领队先占首席、四席封顶且保留明确单人出战。
 - **许昌静态人物储备**：视觉核验后正式接入周文与崔氏家宰 SE/SW 静立与独立头像共 6 件 WebP（诚实标注 6 向与行走/战斗缺口、零镜像），精准替换两城 21 处周文对白头像与许昌场景引用，陈货郎（7 处与药肆）及南阳古驿老掌柜（2 处）原样保留。不宣称许昌全城玩法验收。
-- **隔离验证证据**（Windows Godot 4.8，`.godot/r64/`、`.godot/r62/`、`.godot/r63/`，`--audio-driver Dummy`，未触碰玩家实际存档，全部 23 进程退出 0、stderr 全 0 字节）：独立导入退出 0；全库单测 **407 通过 / 0 失败**（保留全部 376 项旧断言 + 31 项 R64 断言）；R64 契约 `failures=0`；R64 真实图形 **427 项通过**（`--aid 382` 含 `capped_full_click=true` / `disabled_hover=true`、`--cold 14`、`--xuchang-art 31`）；R59–R63 真实图形回归 **3,442 项通过**（R59 `216`、R60 `1,148`、R61 `574`、R62 `953`、R63 `551`），合计 **3,869 项**图形检查；已人工抽查 14 张本地 WebP。未实听、未覆高分 DPI 与真实玩家旧档，维持 **45/20/15**（R58 50/100 独立留档），不扩城，非玩家验收。
+- **隔离验证证据**（Windows Godot 4.8，`.godot/r64/p2-p3-fix/` 及前序 `.godot/r64/`、`.godot/r62/`、`.godot/r63/`，`--audio-driver Dummy`，未触碰玩家实际存档，全部进程退出 0、stderr 全 0 字节）：PR #34 追加 P2（近满治疗先判满血）与 P3（强增益显式总值与刷新标注）修复后复跑——独立导入退出 0；全库单测 **409 通过 / 0 失败**（保留全部 376 项旧断言 + 33 项 R64 断言）；R64 契约 `failures=0`；R64 真实图形 **434 项通过**（`--aid 389` 含 `capped_full_click=true` / `disabled_hover=true` / `near_full_healed=true` 及近满截断施救实拍 `aid_heal-cap.webp`、`--cold 14`、`--xuchang-art 31`）；R60 回归复跑 **1,147 项通过**（`293/12/343/482/17`）；同分支未改路径 R59/R61/R62/R63 回归 **2,294 项通过**（R59 `216`、R61 `574`、R62 `953`、R63 `551`），全套件合计 **3,875 项**图形检查；已人工抽查 15 张本地 WebP。未实听、未覆高分 DPI 与真实玩家旧档，维持 **45/20/15**（R58 50/100 独立留档），不扩城，非玩家验收。
 
 ## 2027-01-01 · R63 已合入 main `b79fefa`（PR #31 含接力自审修复，待玩家验收）
 

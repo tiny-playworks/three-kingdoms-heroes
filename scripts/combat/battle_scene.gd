@@ -1918,13 +1918,20 @@ func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
 	var board := units.duplicate(true)
 	var actor: Dictionary = board[units.find(current_unit)]
 	var actor_mp_before := int(actor["mp"])
-	_spend_skill_mp(actor, sk)
 	var kind := String(sk.get("target_type", "enemy"))
 	var needs_target := kind in ["enemy", "ally"]
 	var in_range := BattleAI.manhattan(actor["cell"], cell) <= int(sk.get("range", 1))
 	var targets := _skill_targets(board, actor, sk, cell if in_range else Vector2i(-1, -1))
 	var hits := {}
 	var assists := {}
+	# Check original target HP before resolve_support tops off the copied target.
+	if not targets.is_empty() and _wasted_heal(sk, targets[0]):
+		_update_timeline_ui(0, 0, false)
+		_preview_lbl.text = "气血已满 · 请另选伤员"
+		return {"assists": assists, "hits": hits, "blocked": true, "actor_mp_before": actor_mp_before,
+			"actor_mp_after": actor_mp_before, "actor_mp_gain": 0, "delta_time": 0.0, "net_time": 0.0,
+			"total_cost": 0, "next_rank": 1, "queue": TimelineEngine.build_upcoming_queue(units)}
+	_spend_skill_mp(actor, sk)
 	if kind == "self" and sk.get("effect") == "rest_recover":
 		assists[actor.uid] = TimelineEngine.resolve_support(actor, sk)
 	var barrels: Array[Vector2i] = []
@@ -1952,17 +1959,12 @@ func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
 			hit.hp = target.hp
 			hit.delta = target.next_time - hit.clock
 			hit.speed = roundi(TimelineEngine.get_effective_speed(target))
-	if not targets.is_empty() and _wasted_heal(sk, targets[0]):
-		_update_timeline_ui(0, 0, false)
-		_preview_lbl.text = "气血已满 · 请另选伤员"
-		return {"assists": assists, "hits": hits, "blocked": true, "actor_mp_before": actor_mp_before,
-			"actor_mp_after": actor_mp_before, "actor_mp_gain": 0, "delta_time": 0.0, "net_time": 0.0,
-			"total_cost": 0, "next_rank": 1, "queue": TimelineEngine.build_upcoming_queue(units)}
 	var label := String(sk.get("name", "招式"))
 	if needs_target and targets.is_empty() and barrels.is_empty():
 		label += "·待选目标"
 	var delay := TimelineEngine.skill_delay(sk)
 	var prev := TimelineEngine.preview_after_action(board, actor["uid"], moved_steps_this_turn, delay)
+	prev.blocked = false
 	prev.hits = hits
 	prev.assists = assists
 	# Preserve delta_time as the action charge. A self-pull changes the net clock.
@@ -2473,9 +2475,9 @@ func _support_summary(change: Dictionary) -> String:
 	if change.cleared_weak:
 		parts.append("解弱")
 	if change.attack > 0:
-		parts.append("攻势+%d" % change.attack)
+		parts.append("攻势 %d%s" % [change.attack, "（续）" if bool(change.get("attack_kept", false)) else ""])
 	if change.defense > 0:
-		parts.append("护阵+%d" % change.defense)
+		parts.append("护阵 %d%s" % [change.defense, "（续）" if bool(change.get("defense_kept", false)) else ""])
 	return "　".join(parts) if not parts.is_empty() else "无增益"
 
 func _apply_ally_support_effect(attacker: Dictionary, sk: Dictionary, ally: Dictionary) -> void:

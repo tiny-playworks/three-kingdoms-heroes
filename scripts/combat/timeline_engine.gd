@@ -66,6 +66,8 @@ static func resolve_support(unit: Dictionary, sk: Dictionary) -> Dictionary:
 	var clock := float(unit.next_time)
 	var slow := int(unit.get("slow_turns", 0))
 	var weak := int(unit.get("atk_debuff", 0))
+	var prev_atk := int(unit.get("atk_buff", 0))
+	var prev_def := int(unit.get("def_buff", 0))
 	var effect := String(sk.get("effect", "heal"))
 	var healing := 0
 	var mana := 0
@@ -104,10 +106,10 @@ static func resolve_support(unit: Dictionary, sk: Dictionary) -> Dictionary:
 	if mana > 0:
 		unit.mp = mini(int(unit.max_mp), mp + mana)
 	if attack > 0:
-		unit.atk_buff = maxi(int(unit.get("atk_buff", 0)), attack)
+		unit.atk_buff = maxi(prev_atk, attack)
 		unit.atk_buff_turns = 2
 	if defense > 0:
-		unit.def_buff = maxi(int(unit.get("def_buff", 0)), defense)
+		unit.def_buff = maxi(prev_def, defense)
 		unit.def_buff_turns = 2
 	return {
 		"hp": int(unit.hp) - hp, "mp": int(unit.mp) - mp,
@@ -116,6 +118,8 @@ static func resolve_support(unit: Dictionary, sk: Dictionary) -> Dictionary:
 		"cleared_weak": weak > 0 and int(unit.get("atk_debuff", 0)) == 0,
 		"attack": int(unit.get("atk_buff", 0)) if attack > 0 else 0,
 		"defense": int(unit.get("def_buff", 0)) if defense > 0 else 0,
+		"attack_kept": attack > 0 and prev_atk >= attack,
+		"defense_kept": defense > 0 and prev_def >= defense,
 	}
 
 static func apply_hit(actor: Dictionary, target: Dictionary, sk: Dictionary, damage: int, immune: bool) -> int:

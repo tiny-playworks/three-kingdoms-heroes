@@ -1569,6 +1569,9 @@ func _test_round64() -> void:
 	get_tree().root.add_child(bt)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if bt._dialogue.is_open():
+		bt._dialogue._close()
+		await get_tree().process_frame
 	var xu_u: Dictionary = {}
 	var lin_u: Dictionary = {}
 	var gj_u: Dictionary = {}
@@ -1579,10 +1582,16 @@ func _test_round64() -> void:
 			"lin_qingyun": lin_u = u
 			"guojia": gj_u = u
 			"xunyu": xy_u = u
+		if String(u.get("team", "")) == "enemy":
+			u.next_time = maxf(float(u.next_time), 20.0)
 	xu_u.cell = Vector2i(2, 2)
 	lin_u.cell = Vector2i(3, 2)
 	gj_u.cell = Vector2i(2, 3)
 	xy_u.cell = Vector2i(3, 3)
+	xu_u.next_time = 0.0
+	lin_u.next_time = 1.0
+	gj_u.next_time = 12.0
+	xy_u.next_time = 14.0
 	bt.current_unit = xu_u
 	bt.battle_phase = "player_input"
 	bt.input_mode = "target_select"
@@ -1599,11 +1608,46 @@ func _test_round64() -> void:
 		"R64 full-HP ally excluded from huichun_heal targets and execution spends 0 MP/turn")
 	lin_u.hp = int(lin_u.max_hp) - 3
 	var w_prev: Dictionary = bt._preview_skill(heal_sk, lin_u.cell)
-	_check(bt._can_target(lin_u.cell) and int(w_prev.assists[lin_u.uid].hp) == 3 and int(lin_u.hp) == int(lin_u.max_hp) - 3,
-		"R64 wounded ally preview reports exact +3 capped heal without mutating board")
-	bt._apply_ally_support_effect(xu_u, heal_sk, lin_u)
-	_check(int(lin_u.hp) == int(lin_u.max_hp) and "血+3" in String(bt._history[-1]),
-		"R64 live huichun_heal settlement and battle log match +3 capped gain")
+	var expected_heal_dt := TimelineEngine.compute_time_delta(xu_u, 0, TimelineEngine.skill_delay(heal_sk))
+	_check(bt._can_target(lin_u.cell) and not bool(w_prev.get("blocked", false))
+		and int(w_prev.assists[lin_u.uid].hp) == 3
+		and int(w_prev.actor_mp_before) == xu_mp0 and int(w_prev.actor_mp_after) == xu_mp0 - 14
+		and float(w_prev.delta_time) > 0.0 and is_equal_approx(float(w_prev.net_time), expected_heal_dt)
+		and "气血已满" not in bt._preview_lbl.text and "预估【回春散】" in bt._preview_lbl.text
+		and int(lin_u.hp) == int(lin_u.max_hp) - 3 and int(xu_u.mp) == xu_mp0
+		and is_equal_approx(float(xu_u.next_time), xu_t0),
+		"R64 near-full wounded ally (missing 3 HP) preview stays unblocked with +3 HP, net -14 MP, non-zero net_time and pure board")
+	# Real mouse hover & click on near-full wounded ally in target_select must match preview & settle cleanly
+	bt.unit_nodes[String(xu_u.uid)].position = bt.cell_to_screen(xu_u.cell)
+	bt.unit_nodes[String(lin_u.uid)].position = bt.cell_to_screen(lin_u.cell)
+	var click_pt: Vector2 = bt.cell_to_screen(lin_u.cell) + Vector2(34, 0)
+	var mm := InputEventMouseMotion.new()
+	mm.position = click_pt
+	mm.global_position = click_pt
+	mm.relative = Vector2(2, 1)
+	bt._unhandled_input(mm)
+	_check(bt.hovered_cell == lin_u.cell and "气血已满" not in bt._preview_lbl.text
+		and "血+3" in bt._mode_hint_lbl.text and ("内力 %d→%d" % [xu_mp0, xu_mp0 - 14]) in bt._mode_hint_lbl.text
+		and int(lin_u.hp) == int(lin_u.max_hp) - 3 and int(xu_u.mp) == xu_mp0
+		and is_equal_approx(float(xu_u.next_time), xu_t0),
+		"R64 mouse hover on near-full wounded ally shows +3 heal & net MP without mutating live board")
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	mb.pressed = true
+	mb.position = click_pt
+	mb.global_position = click_pt
+	bt._unhandled_input(mb)
+	for _wait_f in 20:
+		if bt.battle_phase != "animating":
+			break
+		await get_tree().create_timer(0.05).timeout
+	_check(int(lin_u.hp) == int(lin_u.max_hp) and int(xu_u.mp) == xu_mp0 - 14
+		and is_equal_approx(float(xu_u.next_time), xu_t0 + float(w_prev.net_time))
+		and bt._history.size() >= 2 and "血+3" in String(bt._history[-2])
+		and String(bt.current_unit.get("uid", "")) == String(w_prev.queue[0].uid),
+		"R64 mouse click on near-full wounded ally settles +3 HP, -14 MP, exact net_time, log and predicted next actor")
+	bt.battle_phase = "player_input"
+	bt.input_mode = "target_select"
 	bt.current_unit = gj_u
 	bt.selected_skill_id = "binggui_shensu"
 	gj_u.next_time = 10.0
@@ -1614,9 +1658,26 @@ func _test_round64() -> void:
 	bt.current_unit = xy_u
 	bt.selected_skill_id = "qingyi_cleanse"
 	xy_u.mp = int(xy_u.max_mp)
+	xy_u.def_buff = 0
+	xy_u.def_buff_turns = 0
 	bt._update_target_prompt(xy_u.cell, xy_u)
-	_check("含回补" in bt._mode_hint_lbl.text and ("%d→%d" % [int(xy_u.max_mp), int(xy_u.max_mp) - 2]) in bt._mode_hint_lbl.text,
-		"R64 ally_aoe qingyi_cleanse prompt shows net MP with self-recovery")
+	_check("含回补" in bt._mode_hint_lbl.text and ("%d→%d" % [int(xy_u.max_mp), int(xy_u.max_mp) - 2]) in bt._mode_hint_lbl.text
+		and "护阵 6" in bt._mode_hint_lbl.text and "护阵+" not in bt._mode_hint_lbl.text and "（续）" not in bt._mode_hint_lbl.text,
+		"R64 ally_aoe qingyi_cleanse prompt shows net MP with self-recovery and total state 护阵 6")
+	xy_u.def_buff = 9
+	xy_u.def_buff_turns = 1
+	bt._update_target_prompt(xy_u.cell, xy_u)
+	var strong_atk_u := lin_u.duplicate(true)
+	strong_atk_u.atk_buff = 10
+	strong_atk_u.atk_buff_turns = 1
+	var strong_atk_res := TimelineEngine.resolve_support(strong_atk_u, DataRegistry.get_skill("wangzuo_ce"))
+	var strong_atk_sum: String = bt._support_summary(strong_atk_res)
+	_check("护阵 9（续）" in bt._mode_hint_lbl.text and "护阵+" not in bt._mode_hint_lbl.text
+		and int(xy_u.def_buff) == 9 and int(xy_u.def_buff_turns) == 1
+		and int(strong_atk_res.attack) == 10 and bool(strong_atk_res.attack_kept)
+		and int(strong_atk_u.atk_buff) == 10 and int(strong_atk_u.atk_buff_turns) == 2
+		and "攻势 10（续）" in strong_atk_sum and "攻势+" not in strong_atk_sum,
+		"R64 stronger existing buff displays explicit total with refresh (护阵 9（续） / 攻势 10（续）) instead of misleading +N delta")
 	bt.selected_skill_id = "juding_qiankun"
 	bt._update_target_prompt(xy_u.cell, xy_u)
 	_check("含回补" not in bt._mode_hint_lbl.text,

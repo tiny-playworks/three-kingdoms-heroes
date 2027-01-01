@@ -10,6 +10,7 @@ extends "res://tests/run_e2e_r60_growth.gd"
 #   --xuchang-art : Title -> Xuchang street (Cui Steward) & bookshop (Zhou Wen) ->
 #                   verify independent SE/SW static sprites, portraits & codex isolation
 var healed_once := false
+var healed_near_full := false
 var tested_cancel := false
 var tested_rest := false
 var tested_disabled_hover := false
@@ -182,17 +183,17 @@ func _aid_battle() -> void:
 				await _turn(bs)
 		else:
 			await _frames(1)
-	await _check(tested_cancel and tested_disabled_hover and healed_once and used_build and bs.battle_phase == "victory", "actual saber, disabled hover, cancellation, restorative cast and victory required")
+	await _check(tested_cancel and tested_disabled_hover and healed_once and healed_near_full and used_build and bs.battle_phase == "victory", "actual saber, disabled hover, cancellation, restorative + near-full capped cast and victory required")
 	await _check(GameState.gold == silver + 120 and GameState.party.xu_chu.jp == 105 and GameState.party.lin_qingyun.jp == 100, "victory ledger with spent JP")
 	_account("victory")
-	print("R64 TURNS ", turns, " ", actions, " capped_full_click=", capped_checked, " disabled_hover=", tested_disabled_hover)
+	print("R64 TURNS ", turns, " ", actions, " capped_full_click=", capped_checked, " disabled_hover=", tested_disabled_hover, " near_full_healed=", healed_near_full)
 	await _snap("victory")
 	await _press("回渡口")
 	await _scene("gudu_ford")
 
 func _try_aid(bs) -> bool:
 	var xu: Dictionary = bs.current_unit
-	if xu.uid != "xu_chu" or healed_once or xu.mp < 14:
+	if xu.uid != "xu_chu" or (healed_once and healed_near_full) or xu.mp < 14:
 		return false
 	var before := float(xu.next_time)
 	var mana := int(xu.mp)
@@ -211,19 +212,30 @@ func _try_aid(bs) -> bool:
 	var wounded: Dictionary = {}
 	for ally in bs.units:
 		if ally.team == "ally" and ally.alive and ally.hp < ally.max_hp and BattleAI.manhattan(xu.cell, ally.cell) <= 2:
+			var missing := int(ally.max_hp) - int(ally.hp)
+			if healed_once and missing >= 52:
+				continue
 			wounded = ally
 			break
 	if wounded.is_empty():
 		return false
 	var hp := int(wounded.hp)
-	var gain := mini(52, int(wounded.max_hp) - hp)
+	var missing_hp := int(wounded.max_hp) - hp
+	var gain := mini(52, missing_hp)
+	var is_near_full := missing_hp < 52
 	await _attack(bs, 3)
 	var pt: Vector2 = bs.cell_to_screen(wounded.cell) + Vector2(34,0)
 	await _hover(pt)
 	var forecast: Dictionary = bs._preview_skill(DataRegistry.get_skill("huichun_heal"), wounded.cell)
-	await _check(bs.hovered_cell == wounded.cell and forecast.assists[wounded.uid].hp == gain and ("血+%d" % gain) in bs._mode_hint_lbl.text, "hover shows capped healing")
+	await _check(bs.hovered_cell == wounded.cell and not bool(forecast.get("blocked", false))
+		and forecast.assists[wounded.uid].hp == gain and int(forecast.actor_mp_after) == mana - 14
+		and float(forecast.delta_time) > 0.0 and float(forecast.net_time) > 0.0
+		and "气血已满" not in bs._preview_lbl.text and "预估【回春散】" in bs._preview_lbl.text
+		and ("血+%d" % gain) in bs._mode_hint_lbl.text
+		and ("内力 %d→%d" % [mana, mana - 14]) in bs._mode_hint_lbl.text,
+		"hover shows unblocked capped healing (+%d), net MP and non-zero net_time" % gain)
 	await _check(xu.next_time == before and xu.mp == mana and wounded.hp == hp, "preview did not mutate")
-	await _snap("heal")
+	await _snap("heal-cap" if is_near_full else "heal")
 	await _click(pt)
 	await _check(wounded.hp == hp + gain and xu.mp == mana - 14 and is_equal_approx(xu.next_time, before + float(forecast.net_time)), "one heal, one MP charge, one turn")
 	for i in 100:
@@ -233,6 +245,8 @@ func _try_aid(bs) -> bool:
 	await _check(bs.current_unit.uid == forecast.queue[0].uid, "predicted next actor")
 	_count(xu.uid, "huichun_heal")
 	healed_once = true
+	if is_near_full:
+		healed_near_full = true
 	return true
 
 func _verify_xuchang_art() -> void:
