@@ -284,7 +284,43 @@
 				"SW"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"stationary_work": {
+				"SW": [
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/ferryman/work_SW_0.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 78,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_ferryman:work_SW_0"
+					},
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/ferryman/work_SW_1.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 78,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_ferryman:work_SW_1"
+					},
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/ferryman/work_SW_2.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 78,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_ferryman:work_SW_2"
+					},
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/ferryman/work_SW_3.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 78,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_ferryman:work_SW_3"
+					}
+				]
+			}
 		},
 		"huaiyin_forge_helper": {
 			"asset_tier": "real_han25d",
@@ -297,7 +333,7 @@
 					"width": 160
 				}
 			},
-			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"known_art_notes": "R66 dedicated static idle + R68 four native SE stationary labor frames; requires existing use_stationary_work binding. No mirrored or walking frames.",
 			"missing_idle_directions": [
 				"N",
 				"NE",
@@ -323,7 +359,43 @@
 				"SE"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"stationary_work": {
+				"SE": [
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_forge_helper/work_SE_0.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 73,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_amu_se:work_SE_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_forge_helper/work_SE_1.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 73,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_amu_se:work_SE_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_forge_helper/work_SE_2.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 73,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_amu_se:work_SE_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_forge_helper/work_SE_3.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 73,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_amu_se:work_SE_3"
+					}
+				]
+			}
 		},
 		"huaiyin_herbalist": {
 			"asset_tier": "real_han25d",
@@ -336,7 +408,7 @@
 					"width": 160
 				}
 			},
-			"known_art_notes": "R66 Huaiyin resident independent static pose and portrait only; no mirrored or generated gait.",
+			"known_art_notes": "R66 dedicated static idle + R68 four native SE stationary labor frames; requires existing use_stationary_work binding. No mirrored or walking frames.",
 			"missing_idle_directions": [
 				"N",
 				"NE",
@@ -362,7 +434,43 @@
 				"SE"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"stationary_work": {
+				"SE": [
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_herbalist/work_SE_0.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 76,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_langu_se:work_SE_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_herbalist/work_SE_1.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 76,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_langu_se:work_SE_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_herbalist/work_SE_2.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 76,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_langu_se:work_SE_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/huaiyin_herbalist/work_SE_3.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 76,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_langu_se:work_SE_3"
+					}
+				]
+			}
 		},
 		"huaiyin_seeds": {
 			"asset_tier": "real_han25d",
@@ -479,7 +587,43 @@
 				"SE"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"stationary_work": {
+				"SE": [
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/tea_runner/work_SE_0.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 66,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_tea_runner:work_SE_0"
+					},
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/tea_runner/work_SE_1.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 66,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_tea_runner:work_SE_1"
+					},
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/tea_runner/work_SE_2.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 66,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_tea_runner:work_SE_2"
+					},
+					{
+						"path": "res://assets/art_han25d/huaiyin_hd/r68_work/tea_runner/work_SE_3.webp",
+						"width": 160,
+						"height": 232,
+						"foot_x": 66,
+						"foot_y": 226,
+						"source_cell": "R68_GPT_huaiyin_tea_runner:work_SE_3"
+					}
+				]
+			}
 		},
 		"huaiyin_wash": {
 			"asset_tier": "real_han25d",
@@ -1323,6 +1467,32 @@
 						"source_cell": "R57 Gemini SW candidate attack 2",
 						"width": 256
 					}
+				],
+				"NE": [
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/blade_bandit/attack_NE_0.webp",
+						"source_cell": "GPT Image candidate atlas row 1 col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/blade_bandit/attack_NE_1.webp",
+						"source_cell": "GPT Image candidate atlas row 1 col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/blade_bandit/attack_NE_2.webp",
+						"source_cell": "GPT Image candidate atlas row 1 col 3"
+					}
 				]
 			},
 			"hit": {
@@ -1351,6 +1521,32 @@
 						"source_cell": "R57 Gemini SW candidate hit 2",
 						"width": 256
 					}
+				],
+				"NE": [
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/blade_bandit/hit_NE_0.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/blade_bandit/hit_NE_1.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/blade_bandit/hit_NE_2.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 3"
+					}
 				]
 			},
 			"combat_resource_status": "R57 second art batch: real SW attack/hit three beats. NE and all other action directions retain idle; walk missing.",
@@ -1370,7 +1566,7 @@
 					"width": 174
 				}
 			},
-			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
+			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h. R68: native NE attack/hit supplement existing SW; no new walk/idle.",
 			"missing_idle_directions": [
 				"S",
 				"W",
@@ -1617,7 +1813,7 @@
 					"width": 165
 				}
 			},
-			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
+			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h. R68: native SW hit only; attack rejected, NE hit and all walk remain missing.",
 			"missing_idle_directions": [
 				"S",
 				"W",
@@ -1629,7 +1825,7 @@
 			"missing_states": [
 				"walk",
 				"attack",
-				"hit"
+				"hit(1_dirs)"
 			],
 			"missing_walk_directions": [
 				"all"
@@ -1643,7 +1839,35 @@
 				"NE"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"hit": {
+				"SW": [
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/forest_archer/hit_SW_0.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/forest_archer/hit_SW_1.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/forest_archer/hit_SW_2.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 3"
+					}
+				]
+			}
 		},
 		"ganning": {
 			"asset_tier": "real_han25d",
@@ -1955,18 +2179,17 @@
 					"width": 113
 				}
 			},
-			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Portrait derived from matching front sprite. R68: native SW walk only; SE walk rejected/pending; other walks remain unfilled. Native SE skill added; other skill directions unfilled.",
 			"missing_directions": [],
 			"missing_idle_directions": [],
 			"missing_states": [
-				"walk",
 				"attack",
-				"skill",
-				"hit"
+				"hit",
+				"walk(7_dirs)",
+				"skill(7_dirs)"
 			],
 			"missing_walk_directions": [
 				"S",
-				"SW",
 				"W",
 				"NW",
 				"N",
@@ -1994,8 +2217,73 @@
 				"E",
 				"SE"
 			],
-			"native_walk_directions": [],
-			"walk": {}
+			"native_walk_directions": [
+				"SW"
+			],
+			"walk": {
+				"SW": [
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/walk_SW_0.webp",
+						"source_cell": "GPT Image transparent retry row 1 col 1"
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/walk_SW_1.webp",
+						"source_cell": "GPT Image transparent retry row 1 col 2"
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/walk_SW_2.webp",
+						"source_cell": "GPT Image transparent retry row 2 col 1"
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/walk_SW_3.webp",
+						"source_cell": "GPT Image transparent retry row 2 col 2"
+					}
+				]
+			},
+			"skill": {
+				"SE": [
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/skill_SE_0.webp",
+						"source_cell": "GPT Image source_skill row 1 col 1"
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/skill_SE_1.webp",
+						"source_cell": "GPT Image source_skill row 1 col 2"
+					},
+					{
+						"foot_x": 112,
+						"foot_y": 239,
+						"width": 224,
+						"height": 256,
+						"path": "res://assets/art_han25d/chars/guojia/skill_SE_2.webp",
+						"source_cell": "GPT Image source_skill row 1 col 3"
+					}
+				]
+			}
 		},
 		"hedong_pursuer_cap": {
 			"asset_tier": "real_han25d",
@@ -2258,7 +2546,7 @@
 					"known_art_notes": "两帧步幅，四斜向三拍出手，受击待补。"
 				},
 				"hammer": {
-					"path": "res://assets/art_han25d/chars/lin_qingyun/hammer.webp",
+					"path": "res://assets/art_han25d/chars/lin_qingyun/hammer_r68_axial.webp",
 					"tile": 384,
 					"foot_x": 192,
 					"foot_y": 238,
@@ -2266,22 +2554,28 @@
 						"SE": [0],
 						"SW": [1],
 						"NE": [2],
-						"NW": [3]
+						"NW": [3],
+						"E": [24],
+						"W": [29],
+						"S": [34],
+						"N": [39]
 					},
 					"walk": {
 						"SE": [8, 16],
 						"SW": [9, 17],
 						"NE": [10, 18],
-						"NW": [11, 19]
+						"NW": [11, 19],
+						"E": [25, 26, 27, 28],
+						"W": [30, 31, 32, 33],
+						"S": [35, 36, 37, 38],
+						"N": [40, 41, 42, 43]
 					},
 					"attack": {},
 					"missing_states": [
-						"axial_idle",
-						"axial_walk",
 						"attack",
 						"hit"
 					],
-					"known_art_notes": "四斜向持锤候选，正向暂借最近静立，不套剑招。"
+					"known_art_notes": "R68 axial native idle plus four-frame axial walk added; prior diagonal idle/walk (2 frames each) unchanged and preserved pixel-exact where nontransparent. Attack and hit not authored for hammer; never substitute sword."
 				},
 				"bow": {
 					"path": "res://assets/art_han25d/chars/lin_qingyun/bow.webp",
@@ -2438,9 +2732,35 @@
 						"source_cell": "Muse_r56_lin_nw_attack_fixed:cell3",
 						"width": 320
 					}
+				],
+				"E": [
+					{
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_E_0.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_lin_sword_combat_e:attack_E_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_E_1.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_lin_sword_combat_e:attack_E_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/lin_qingyun/attack_E_2.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_lin_sword_combat_e:attack_E_2"
+					}
 				]
 			},
-			"combat_resource_status": "R56 same-round art integration: exact attack and hit SE, SW, NE, NW. Other directions retain idle.",
+			"combat_resource_status": "R68 sword exact attack and hit SE, SW, NE, NW and E; S/N/W retain own idle. Other weapon-specific atlases have their own explicit gaps.",
 			"hit": {
 				"NE": [
 					{
@@ -2544,6 +2864,32 @@
 						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_NW_2.webp",
 						"source_cell": "Muse_r56_lin_nw_hit_fixed:cell3",
 						"width": 320
+					}
+				],
+				"E": [
+					{
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_E_0.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_lin_sword_combat_e:hit_E_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_E_1.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_lin_sword_combat_e:hit_E_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/lin_qingyun/hit_E_2.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_lin_sword_combat_e:hit_E_2"
 					}
 				]
 			},
@@ -2893,6 +3239,24 @@
 						"width": 112
 					}
 				]
+			},
+			"stationary_events": {
+				"gudu_take_oar_NE": {
+					"direction": "NE",
+					"foot_x": 128,
+					"foot_y": 221,
+					"frames": [
+						"res://assets/art_han25d/huaiyin_hd/r68_work/ford_splint/pickup_NE_0.webp",
+						"res://assets/art_han25d/huaiyin_hd/r68_work/ford_splint/pickup_NE_1.webp",
+						"res://assets/art_han25d/huaiyin_hd/r68_work/ford_splint/pickup_NE_2.webp"
+					],
+					"frame_seconds": [
+						0.32,
+						0.28,
+						0.38
+					],
+					"note": "Only when taking oar beside pier and equipped sword family; no animation on other weapon families or unmatched approach position."
+				}
 			}
 		},
 		"liu_erniang": {
@@ -3661,6 +4025,32 @@
 						"source_cell": "R57 Gemini SW candidate attack 2",
 						"width": 256
 					}
+				],
+				"NE": [
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/shield_bandit/attack_NE_0.webp",
+						"source_cell": "GPT Image candidate source_attack_retry strip col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/shield_bandit/attack_NE_1.webp",
+						"source_cell": "GPT Image candidate source_attack_retry strip col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/shield_bandit/attack_NE_2.webp",
+						"source_cell": "GPT Image candidate source_attack_retry strip col 3"
+					}
 				]
 			},
 			"hit": {
@@ -3689,6 +4079,32 @@
 						"source_cell": "R57 Gemini SW candidate hit 2",
 						"width": 256
 					}
+				],
+				"NE": [
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/shield_bandit/hit_NE_0.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/shield_bandit/hit_NE_1.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 245,
+						"width": 352,
+						"height": 272,
+						"path": "res://assets/art_han25d/chars/shield_bandit/hit_NE_2.webp",
+						"source_cell": "GPT Image candidate atlas row 2 col 3"
+					}
 				]
 			},
 			"combat_resource_status": "R57 second art batch: real SW attack/hit three beats. NE and all other action directions retain idle; walk missing.",
@@ -3708,7 +4124,7 @@
 					"width": 168
 				}
 			},
-			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
+			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h. R68: native NE attack/hit supplement existing SW; verify strike direction in-game; no new walk/idle.",
 			"missing_idle_directions": [
 				"S",
 				"W",
@@ -3798,7 +4214,7 @@
 					"width": 185
 				}
 			},
-			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h.",
+			"known_art_notes": "B2 2-dir combat oblique (SW front + NE back); keyed with preserve_muted_greens=true (archer tunic intact); strictly no flip_h. R68: native SW/NE attack/hit, remaining walk/idle unchanged.",
 			"missing_idle_directions": [
 				"S",
 				"W",
@@ -3808,9 +4224,7 @@
 				"SE"
 			],
 			"missing_states": [
-				"walk",
-				"attack",
-				"hit"
+				"walk"
 			],
 			"missing_walk_directions": [
 				"all"
@@ -3824,7 +4238,115 @@
 				"NE"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"attack": {
+				"NE": [
+					{
+						"foot_x": 192,
+						"foot_y": 255,
+						"width": 384,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/attack_NE_0.webp",
+						"source_cell": "GPT Image candidate row 1 col 1"
+					},
+					{
+						"foot_x": 192,
+						"foot_y": 255,
+						"width": 384,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/attack_NE_1.webp",
+						"source_cell": "GPT Image candidate row 1 col 2"
+					},
+					{
+						"foot_x": 192,
+						"foot_y": 255,
+						"width": 384,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/attack_NE_2.webp",
+						"source_cell": "GPT Image candidate row 1 col 3"
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 176,
+						"foot_y": 255,
+						"width": 352,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/attack_SW_0.webp",
+						"source_cell": "GPT Image candidate row 1 col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 255,
+						"width": 352,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/attack_SW_1.webp",
+						"source_cell": "GPT Image candidate row 1 col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 255,
+						"width": 352,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/attack_SW_2.webp",
+						"source_cell": "GPT Image candidate row 1 col 3"
+					}
+				]
+			},
+			"hit": {
+				"NE": [
+					{
+						"foot_x": 192,
+						"foot_y": 255,
+						"width": 384,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/hit_NE_0.webp",
+						"source_cell": "GPT Image candidate row 2 col 1"
+					},
+					{
+						"foot_x": 192,
+						"foot_y": 255,
+						"width": 384,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/hit_NE_1.webp",
+						"source_cell": "GPT Image candidate row 2 col 2"
+					},
+					{
+						"foot_x": 192,
+						"foot_y": 255,
+						"width": 384,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/hit_NE_2.webp",
+						"source_cell": "GPT Image candidate row 2 col 3"
+					}
+				],
+				"SW": [
+					{
+						"foot_x": 176,
+						"foot_y": 255,
+						"width": 352,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/hit_SW_0.webp",
+						"source_cell": "GPT Image candidate row 2 col 1"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 255,
+						"width": 352,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/hit_SW_1.webp",
+						"source_cell": "GPT Image candidate row 2 col 2"
+					},
+					{
+						"foot_x": 176,
+						"foot_y": 255,
+						"width": 352,
+						"height": 288,
+						"path": "res://assets/art_han25d/chars/tiezhua_xiong/hit_SW_2.webp",
+						"source_cell": "GPT Image candidate row 2 col 3"
+					}
+				]
+			}
 		},
 		"xu_chu": {
 			"asset_tier": "real_han25d",
@@ -3932,9 +4454,61 @@
 						"source_cell": "r30_xuchu_sw_combat_candidate.webp:r1_c3",
 						"width": 191
 					}
+				],
+				"E": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_E_0.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_e:attack_E_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_E_1.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_e:attack_E_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_E_2.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_e:attack_E_2"
+					}
+				],
+				"S": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_S_0.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_s:attack_S_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_S_1.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_s:attack_S_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/attack_S_2.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_s:attack_S_2"
+					}
 				]
 			},
-			"combat_resource_status": "R56 same-round art integration: exact attack and hit SE, SW, NE, NW; other directions retain idle.",
+			"combat_resource_status": "R68 exact attack and hit SE, SW, NE, NW, E, S. N/W retain own idle; skill-specific frames not authored.",
 			"hit": {
 				"NE": [
 					{
@@ -4039,6 +4613,58 @@
 						"source_cell": "GPT_r56_xuchu_nw_hit:cell3",
 						"width": 352
 					}
+				],
+				"E": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_E_0.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_e:hit_E_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_E_1.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_e:hit_E_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_E_2.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_e:hit_E_2"
+					}
+				],
+				"S": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_S_0.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_s:hit_S_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_S_1.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_s:hit_S_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/hit_S_2.webp",
+						"width": 384,
+						"height": 320,
+						"foot_x": 152,
+						"foot_y": 275,
+						"source_cell": "R68_GPT_xu_chu_combat_s:hit_S_2"
+					}
 				]
 			},
 			"idle": {
@@ -4099,22 +4725,13 @@
 					"width": 93
 				}
 			},
-			"known_art_notes": "8-dir idle candidate integrated per producer D4; source sheet switches hammer shoulder between S/SW/NE (left shoulder) and N/NW/SE (right shoulder). Runtime strictly forbids flip_h mirroring; pending unified single-shoulder walk/combat replacement. R56 SW native walking 4 frames (GPT; no mirroring). NW hit 3 frames same NW direction, based on existing NW attack. Other 7 walk directions remain directional idle.",
+			"known_art_notes": "R68 seven independent native walking directions plus unchanged R56 SW; all eight have four original walk frames, no flip_h. Existing cross-direction hammer shoulder differences in original idle remain; each new gait follows its own native idle. R68 E/S attack and hit three native beats; N/W attack and hit still retain idle. Skill animation not authored. Actual game QA pending.",
 			"missing_directions": [],
 			"missing_idle_directions": [],
 			"missing_states": [
-				"walk(7_dirs)",
 				"skill"
 			],
-			"missing_walk_directions": [
-				"S",
-				"W",
-				"NW",
-				"N",
-				"NE",
-				"E",
-				"SE"
-			],
+			"missing_walk_directions": [],
 			"native_directions": [
 				"S",
 				"SW",
@@ -4136,7 +4753,14 @@
 				"SE"
 			],
 			"native_walk_directions": [
-				"SW"
+				"S",
+				"SW",
+				"W",
+				"NW",
+				"N",
+				"NE",
+				"E",
+				"SE"
 			],
 			"walk": {
 				"SW": [
@@ -4171,6 +4795,244 @@
 						"path": "res://assets/art_han25d/chars/xu_chu/walk_SW_3.webp",
 						"source_cell": "GPT_r56_xuchu_sw:cell4",
 						"width": 224
+					}
+				],
+				"S": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_S_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_s:walk_S_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_S_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_s:walk_S_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_S_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_s:walk_S_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_S_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_s:walk_S_3"
+					}
+				],
+				"W": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_W_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_w:walk_W_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_W_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_w:walk_W_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_W_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_w:walk_W_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_W_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_w:walk_W_3"
+					}
+				],
+				"NW": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NW_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_nw:walk_NW_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NW_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_nw:walk_NW_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NW_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_nw:walk_NW_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NW_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_nw:walk_NW_3"
+					}
+				],
+				"N": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_N_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_n:walk_N_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_N_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_n:walk_N_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_N_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_n:walk_N_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_N_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_n:walk_N_3"
+					}
+				],
+				"NE": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NE_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_ne:walk_NE_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NE_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_ne:walk_NE_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NE_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_ne:walk_NE_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_NE_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_ne:walk_NE_3"
+					}
+				],
+				"E": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_E_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_e:walk_E_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_E_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_e:walk_E_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_E_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_e:walk_E_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_E_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_e:walk_E_3"
+					}
+				],
+				"SE": [
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SE_0.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_se:walk_SE_0"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SE_1.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_se:walk_SE_1"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SE_2.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_se:walk_SE_2"
+					},
+					{
+						"path": "res://assets/art_han25d/chars/xu_chu/walk_SE_3.webp",
+						"width": 224,
+						"height": 280,
+						"foot_x": 112,
+						"foot_y": 265,
+						"source_cell": "R68_GPT_xu_chu_se:walk_SE_3"
 					}
 				]
 			}
@@ -4235,14 +5097,14 @@
 					"width": 96
 				}
 			},
-			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Walking/combat frames remain outstanding; portrait derived from matching front sprite.",
+			"known_art_notes": "Distinct reviewed eight-direction idle sheet, native frames and no mirroring. Portrait derived from matching front sprite. R68: native SW hit; both walks rejected/pending. Native SW skill added; other skill directions unfilled.",
 			"missing_directions": [],
 			"missing_idle_directions": [],
 			"missing_states": [
 				"walk",
 				"attack",
-				"skill",
-				"hit"
+				"hit(7_dirs)",
+				"skill(7_dirs)"
 			],
 			"missing_walk_directions": [
 				"S",
@@ -4275,7 +5137,63 @@
 				"SE"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"hit": {
+				"SW": [
+					{
+						"width": 176,
+						"height": 232,
+						"foot_x": 88,
+						"foot_y": 229,
+						"path": "res://assets/art_han25d/chars/xunyu/hit_SW_0.webp",
+						"source_cell": "R68 GPT Image Xunyu approved native SW hit"
+					},
+					{
+						"width": 176,
+						"height": 232,
+						"foot_x": 88,
+						"foot_y": 229,
+						"path": "res://assets/art_han25d/chars/xunyu/hit_SW_1.webp",
+						"source_cell": "R68 GPT Image Xunyu approved native SW hit"
+					},
+					{
+						"width": 176,
+						"height": 232,
+						"foot_x": 88,
+						"foot_y": 229,
+						"path": "res://assets/art_han25d/chars/xunyu/hit_SW_2.webp",
+						"source_cell": "R68 GPT Image Xunyu approved native SW hit"
+					}
+				]
+			},
+			"skill": {
+				"SW": [
+					{
+						"width": 176,
+						"height": 232,
+						"foot_x": 88,
+						"foot_y": 229,
+						"path": "res://assets/art_han25d/chars/xunyu/skill_SW_0.webp",
+						"source_cell": "R68 GPT Image Xunyu approved native SW skill"
+					},
+					{
+						"width": 176,
+						"height": 232,
+						"foot_x": 88,
+						"foot_y": 229,
+						"path": "res://assets/art_han25d/chars/xunyu/skill_SW_1.webp",
+						"source_cell": "R68 GPT Image Xunyu approved native SW skill"
+					},
+					{
+						"width": 176,
+						"height": 232,
+						"foot_x": 88,
+						"foot_y": 229,
+						"path": "res://assets/art_han25d/chars/xunyu/skill_SW_2.webp",
+						"source_cell": "R68 GPT Image Xunyu approved native SW skill"
+					}
+				]
+			}
 		},
 		"yuji": {
 			"asset_tier": "real_han25d",
@@ -4555,7 +5473,27 @@
 				"SW"
 			],
 			"native_walk_directions": [],
-			"walk": {}
+			"walk": {},
+			"stationary_events": {
+				"letter_thread_SW": {
+					"direction": "SW",
+					"foot_x": 80,
+					"foot_y": 226,
+					"frames": [
+						"res://assets/art_han25d/huaiyin_hd/r68_work/sangniang/work_SW_0.webp",
+						"res://assets/art_han25d/huaiyin_hd/r68_work/sangniang/work_SW_1.webp",
+						"res://assets/art_han25d/huaiyin_hd/r68_work/sangniang/work_SW_2.webp",
+						"res://assets/art_han25d/huaiyin_hd/r68_work/sangniang/work_SW_3.webp"
+					],
+					"note": "R68 one-shot red-thread preparation, only after accepted letter_thread choice; not an ambient loop or gait.",
+					"frame_seconds": [
+						0.38,
+						0.38,
+						0.38,
+						0.46
+					]
+				}
+			}
 		},
 		"xuchang_charcoal_hauler": {
 			"asset_tier": "real_han25d",
@@ -4647,6 +5585,147 @@
 			"native_idle_directions": [
 				"SE",
 				"SW"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"xuchang_clerk_cheng": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"width": 160,
+					"path": "res://assets/art_han25d/chars/xuchang_clerk_cheng/idle_SE.webp"
+				},
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"width": 160,
+					"path": "res://assets/art_han25d/chars/xuchang_clerk_cheng/idle_SW.webp"
+				}
+			},
+			"known_art_notes": "R68 approved independent resident native idle and portrait; no mirroring or fabricated directions.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"native_directions": [
+				"SE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"SE",
+				"SW"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"xuchang_farmer_aman": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"NE": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"width": 160,
+					"path": "res://assets/art_han25d/chars/xuchang_farmer_aman/idle_NE.webp"
+				},
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 226,
+					"height": 232,
+					"width": 160,
+					"path": "res://assets/art_han25d/chars/xuchang_farmer_aman/idle_SW.webp"
+				}
+			},
+			"known_art_notes": "R68 approved independent resident native idle and portrait; no mirroring or fabricated directions.",
+			"missing_idle_directions": [
+				"N",
+				"E",
+				"SE",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"native_directions": [
+				"NE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"NE",
+				"SW"
+			],
+			"missing_walk_directions": [
+				"all"
+			],
+			"native_walk_directions": [],
+			"walk": {}
+		},
+		"xuchang_gate_guard": {
+			"asset_tier": "real_han25d",
+			"idle": {
+				"SE": {
+					"foot_x": 80,
+					"foot_y": 245,
+					"height": 248,
+					"width": 160,
+					"path": "res://assets/art_han25d/chars/xuchang_gate_guard/idle_SE.webp"
+				},
+				"SW": {
+					"foot_x": 80,
+					"foot_y": 245,
+					"height": 248,
+					"width": 160,
+					"path": "res://assets/art_han25d/chars/xuchang_gate_guard/idle_SW.webp"
+				}
+			},
+			"known_art_notes": "R68 approved independent resident native idle and portrait; no mirroring or fabricated directions.",
+			"missing_idle_directions": [
+				"N",
+				"NE",
+				"E",
+				"S",
+				"W",
+				"NW"
+			],
+			"missing_states": [
+				"walk",
+				"attack",
+				"skill",
+				"hit"
+			],
+			"native_directions": [
+				"SE",
+				"SW"
+			],
+			"native_idle_directions": [
+				"SE",
+				"SW"
+			],
+			"missing_walk_directions": [
+				"all"
 			],
 			"native_walk_directions": [],
 			"walk": {}
@@ -4970,6 +6049,196 @@
 			"height": 223,
 			"path": "res://assets/art_han25d/props/xuchang_charcoal_cart.webp",
 			"width": 270
+		},
+		"ford_broken_oar_loose": {
+			"anchor_x": 40,
+			"anchor_y": 24,
+			"path": "res://assets/art_han25d/huaiyin_hd/r68_work/ford_splint/broken_oar_loose.webp",
+			"asset_tier": "real_han25d"
+		},
+		"central_plains_cypress": {
+			"anchor_x": 180,
+			"anchor_y": 330,
+			"asset_tier": "real_han25d",
+			"height": 336,
+			"path": "res://assets/art_han25d/props/central_plains_cypress.webp",
+			"width": 360
+		},
+		"central_plains_elm": {
+			"anchor_x": 180,
+			"anchor_y": 330,
+			"asset_tier": "real_han25d",
+			"height": 336,
+			"path": "res://assets/art_han25d/props/central_plains_elm.webp",
+			"width": 360
+		},
+		"central_plains_pine": {
+			"anchor_x": 180,
+			"anchor_y": 330,
+			"asset_tier": "real_han25d",
+			"height": 336,
+			"path": "res://assets/art_han25d/props/central_plains_pine.webp",
+			"width": 360
+		},
+		"central_plains_poplar": {
+			"anchor_x": 180,
+			"anchor_y": 330,
+			"asset_tier": "real_han25d",
+			"height": 336,
+			"path": "res://assets/art_han25d/props/central_plains_poplar.webp",
+			"width": 360
+		},
+		"central_plains_shrub": {
+			"anchor_x": 165,
+			"anchor_y": 166,
+			"asset_tier": "real_han25d",
+			"height": 172,
+			"path": "res://assets/art_han25d/props/central_plains_shrub.webp",
+			"width": 330
+		},
+		"central_plains_willow": {
+			"anchor_x": 180,
+			"anchor_y": 330,
+			"asset_tier": "real_han25d",
+			"height": 336,
+			"path": "res://assets/art_han25d/props/central_plains_willow.webp",
+			"width": 360
+		},
+		"xuchang_charcoal_damp_fill": {
+			"anchor_x": 58,
+			"anchor_y": 60,
+			"asset_tier": "real_han25d",
+			"height": 64,
+			"path": "res://assets/art_han25d/props/xuchang_charcoal_damp_fill.webp",
+			"width": 116
+		},
+		"xuchang_charcoal_dry_fill": {
+			"anchor_x": 58,
+			"anchor_y": 60,
+			"asset_tier": "real_han25d",
+			"height": 64,
+			"path": "res://assets/art_han25d/props/xuchang_charcoal_dry_fill.webp",
+			"width": 116
+		},
+		"xuchang_public_notice_board": {
+			"anchor_x": 92,
+			"anchor_y": 188,
+			"asset_tier": "real_han25d",
+			"height": 208,
+			"path": "res://assets/art_han25d/props/xuchang_public_notice_board.webp",
+			"width": 184
+		},
+		"xuchang_reprimand_slip": {
+			"anchor_x": 4,
+			"anchor_y": 4,
+			"asset_tier": "real_han25d",
+			"height": 76,
+			"path": "res://assets/art_han25d/props/xuchang_reprimand_slip.webp",
+			"width": 64
+		},
+		"ferry_broken_ship_tally_pair": {
+			"anchor_x": 44,
+			"anchor_y": 64,
+			"asset_tier": "real_han25d",
+			"height": 68,
+			"path": "res://assets/art_han25d/props/ferry_broken_ship_tally_pair.webp",
+			"width": 88
+		},
+		"ferry_bronze_chimes": {
+			"anchor_x": 50,
+			"anchor_y": 4,
+			"asset_tier": "real_han25d",
+			"height": 92,
+			"path": "res://assets/art_han25d/props/ferry_bronze_chimes.webp",
+			"width": 100
+		},
+		"ferry_guidance_lantern": {
+			"anchor_x": 31,
+			"anchor_y": 4,
+			"asset_tier": "real_han25d",
+			"height": 96,
+			"path": "res://assets/art_han25d/props/ferry_guidance_lantern.webp",
+			"width": 62
+		},
+		"ferry_ship_tally_half_a": {
+			"anchor_x": 26,
+			"anchor_y": 39,
+			"asset_tier": "real_han25d",
+			"height": 42,
+			"path": "res://assets/art_han25d/props/ferry_ship_tally_half_a.webp",
+			"width": 52
+		},
+		"ferry_ship_tally_half_b": {
+			"anchor_x": 32,
+			"anchor_y": 41,
+			"asset_tier": "real_han25d",
+			"height": 44,
+			"path": "res://assets/art_han25d/props/ferry_ship_tally_half_b.webp",
+			"width": 64
+		},
+		"ferry_single_copper_bell": {
+			"anchor_x": 26,
+			"anchor_y": 4,
+			"asset_tier": "real_han25d",
+			"height": 82,
+			"path": "res://assets/art_han25d/props/ferry_single_copper_bell.webp",
+			"width": 53
+		},
+		"overworld_roadside_stele": {
+			"anchor_x": 82,
+			"anchor_y": 234,
+			"asset_tier": "real_han25d",
+			"height": 240,
+			"path": "res://assets/art_han25d/props/overworld_roadside_stele.webp",
+			"width": 164
+		},
+		"overworld_abandoned_pavilion": {
+			"anchor_x": 180,
+			"anchor_y": 338,
+			"asset_tier": "real_han25d",
+			"height": 344,
+			"path": "res://assets/art_han25d/props/overworld_abandoned_pavilion.webp",
+			"width": 360
+		},
+		"overworld_mooring_posts": {
+			"anchor_x": 143,
+			"anchor_y": 216,
+			"asset_tier": "real_han25d",
+			"height": 222,
+			"path": "res://assets/art_han25d/props/overworld_mooring_posts.webp",
+			"width": 286
+		},
+		"overworld_layered_rock_outcrop": {
+			"anchor_x": 175,
+			"anchor_y": 146,
+			"asset_tier": "real_han25d",
+			"height": 152,
+			"path": "res://assets/art_han25d/props/overworld_layered_rock_outcrop.webp",
+			"width": 350
+		},
+		"overworld_boulder_cluster": {
+			"anchor_x": 133,
+			"anchor_y": 160,
+			"asset_tier": "real_han25d",
+			"height": 166,
+			"path": "res://assets/art_han25d/props/overworld_boulder_cluster.webp",
+			"width": 266
+		},
+		"overworld_reed_clump": {
+			"anchor_x": 85,
+			"anchor_y": 174,
+			"asset_tier": "real_han25d",
+			"height": 180,
+			"path": "res://assets/art_han25d/props/overworld_reed_clump.webp",
+			"width": 170
+		},
+		"overworld_grass_earth_bank": {
+			"anchor_x": 179,
+			"anchor_y": 156,
+			"asset_tier": "real_han25d",
+			"height": 162,
+			"path": "res://assets/art_han25d/props/overworld_grass_earth_bank.webp",
+			"width": 358
 		}
 	},
 	"style": "@han_25d_town",

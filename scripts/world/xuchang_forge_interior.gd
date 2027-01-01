@@ -62,7 +62,7 @@ func _build_scene() -> void:
 	_apply_imperial_forge_light(bg)
 
 	# Independent native SE/SW static portrait and sprite, no borrowed tint.
-	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "xuchang_smith_xing", Vector2(714, 433), "SW", Color.WHITE, 1.04)
+	_npc_xing = _resident_actor("xuchang_smith_xing", "炉头 · 老邢", "xuchang_smith_xing", Vector2(654, 437), "SW", Color.WHITE, 1.04)
 
 	# Station 1: Sequence Reordering Workbench (Anvil / Tempering Bench)
 	add_spot_interactable("xuchang_work_bench", Vector2(623, 450), 50.0)
@@ -178,7 +178,12 @@ func _trigger_interact(id: String) -> void:
 	_refresh_armory_visuals()
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	var was_reordered := ForgeQueue.plan_reordered()
+	var before_outcome := ForgeQueue.outcome()
 	if ForgeQueue.handle_choice(self, choice_id):
+		# Demonstrate a tap only when the work sequence/order really changes.
+		if (choice_id == "xfq_reorder_plan" and not was_reordered and ForgeQueue.plan_reordered()) or (before_outcome == "" and ForgeQueue.outcome() != ""):
+			_play_resident_action(_npc_xing, "forge_SW", "SW", Vector2(80,226), [0.26, 0.22, 0.16, 0.28])
 		_refresh_armory_visuals()
 		return
 	match choice_id:

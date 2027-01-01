@@ -19,6 +19,10 @@ var _npc_jianye_envoy: CharacterActor
 var _harbor_label: Label
 var _pillar_label: Label
 var _ferry_shed_hint: Label
+var _ferry_shed_half: Sprite2D
+var _ferry_shed_matched: Sprite2D
+var _ferry_shed_lamp: Sprite2D
+var _ferry_shed_bell: Sprite2D
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(930, 320)
@@ -69,7 +73,14 @@ func _build_scene() -> void:
 	add_iso_prop("ancient_locust_tree", Vector2(1070, 500), 0.68, make_iso_diamond(Vector2(1070, 480), 38.0, 26.0))
 	add_iso_prop("ancient_locust_tree_upper", Vector2(1070, 500), 0.68, PackedVector2Array(), fg_layer)
 	# R28 Formal Chaisang Charity Grain Shed (replaces placeholder grain_cart for Lu Su's flat-price grain trade!)
-	add_iso_prop("chaisang_grain_shed", Vector2(785, 865), 0.68, make_iso_diamond(Vector2(785, 808), 86.0, 58.0))
+	var ferry_shed_art := add_iso_prop("chaisang_grain_shed", Vector2(785, 865), 0.68, make_iso_diamond(Vector2(785, 808), 86.0, 58.0))
+	# Child detail sprites share the shed's depth and parent scale; these are feedback,
+	# not new interactions, obstacles or items. Positions are local source-pixel pivots.
+	if ferry_shed_art:
+		_ferry_shed_half = add_iso_prop("ferry_ship_tally_half_a", Vector2(-20, -117), 0.55, PackedVector2Array(), ferry_shed_art)
+		_ferry_shed_matched = add_iso_prop("ferry_broken_ship_tally_pair", Vector2(-20, -89), 0.58, PackedVector2Array(), ferry_shed_art)
+		_ferry_shed_lamp = add_iso_prop("ferry_guidance_lantern", Vector2(36, -137), 0.58, PackedVector2Array(), ferry_shed_art)
+		_ferry_shed_bell = add_iso_prop("ferry_single_copper_bell", Vector2(36, -137), 0.62, PackedVector2Array(), ferry_shed_art)
 	add_spot_interactable("ferry_shed", SHED_SPOT, 52.0)
 	_ferry_shed_hint = add_plaque_label("", SHED_SPOT + Vector2(0, 38), 14)
 	_ferry_shed_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,6 +170,15 @@ func _refresh_chaisang_visuals() -> void:
 			_npc_boatman.set_bubble("商船通航啦" if resolved else "甘侠被冤")
 	if _ferry_shed_hint:
 		_ferry_shed_hint.text = ChaisangFerry.shed_hint()
+	var ferry_route := ChaisangFerry.route()
+	if _ferry_shed_half:
+		_ferry_shed_half.visible = ferry_route == "" and not bool(GameState.world_flags.get("ferry_matched", false))
+	if _ferry_shed_matched:
+		_ferry_shed_matched.visible = ferry_route in ["shoal_beacon", "rope_coop", "ganning_bells"]
+	if _ferry_shed_lamp:
+		_ferry_shed_lamp.visible = ferry_route == "shoal_beacon"
+	if _ferry_shed_bell:
+		_ferry_shed_bell.visible = ferry_route == "ganning_bells"
 	if _npc_clerk:
 		_npc_clerk.visible = not resolved
 		if _npc_clerk.visible:

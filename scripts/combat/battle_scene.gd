@@ -2517,6 +2517,34 @@ func _loose_arrow(actor: DirectionalSprite2D, origin: Vector2, aim: Vector2) -> 
 	await flight.finished
 	shaft.queue_free()
 
+# Authored strategy gestures are tied to the exact historical hero and skill,
+# not power_mult, equipment, or a generic "attack" pose.
+func _has_strategy_pose(actor: DirectionalSprite2D, sk: Dictionary) -> bool:
+	if actor == null or actor.pose_count("skill") != 3:
+		return false
+	var sid := String(sk.get("id", ""))
+	match actor.character_id:
+		"guojia":
+			return sid in ["yihuo_ce", "yihuo_ce_2", "shisheng_shibai", "binggui_shensu"]
+		"xunyu":
+			return sid in ["wangzuo_ce", "wangzuo_ce_2", "qingyi_cleanse", "juding_qiankun", "ruya_cefeng"]
+	return false
+
+func _support_strategy_actor(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i) -> DirectionalSprite2D:
+	var holder: Node2D = unit_nodes.get(String(attacker.uid))
+	if holder == null:
+		return null
+	var actor: DirectionalSprite2D = holder.get_node("DirSprite")
+	if not _has_strategy_pose(actor, sk):
+		return null
+	# Support previously did not turn the caster. Never force a turn merely
+	# to select art; a single target off the native direction keeps fallback.
+	if String(sk.get("target_type", "")) == "ally" and target_cell != attacker.cell:
+		var direction := DirectionalSprite2D.vector_to_dir8(cell_to_screen(target_cell) - holder.position)
+		if direction != actor.logical_dir:
+			return null
+	return actor
+
 func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i) -> void:
 	var sk_name := String(sk.get("name", "行动"))
 	var eff := String(sk.get("effect", "none"))
@@ -2537,10 +2565,20 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 
 	var targets := _skill_targets(units, attacker, sk, target_cell)
 	if ttype in ["ally", "ally_aoe"]:
+		var support_actor: DirectionalSprite2D = _support_strategy_actor(attacker, sk, target_cell) if not targets.is_empty() else null
+		if support_actor != null:
+			support_actor.show_combat_frame("skill", 0)
+			await get_tree().create_timer(0.13).timeout
+			support_actor.show_combat_frame("skill", 1)
 		if not targets.is_empty():
 			AudioManager.play_sfx("item")
 		for ally in targets:
 			_apply_ally_support_effect(attacker, sk, ally)
+		if support_actor != null:
+			await get_tree().create_timer(0.10).timeout
+			support_actor.show_combat_frame("skill", 2)
+			await get_tree().create_timer(0.10).timeout
+			support_actor.set_anim_state("idle")
 		return
 
 	# A single clock owns pose changes and resolution. The holder, HP bar
@@ -2551,7 +2589,8 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		aim = cell_to_screen(targets[0].cell)
 	_face_unit_toward(attacker, aim)
 	var actor: DirectionalSprite2D = unit_nodes[attacker.uid].get_node("DirSprite")
-	var reach := 4.0 if actor.has_combat_frames("attack", actor.logical_dir) else 14.0
+	var native_attack := actor.pose_count("attack") > 0 if actor.weapon_art == "" else actor.has_combat_frames("attack", actor.logical_dir)
+	var reach := 4.0 if native_attack else 14.0
 	var sound_family := AudioManager.weapon_family(actor.character_id)
 	var heavy := sound_family == "hammer"
 	var physical := float(sk.get("power_mult", 0.0)) > 0.0
@@ -2573,10 +2612,16 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 					holder.modulate.a = 0.38
 				break
 	actor.z_index = 2
-	AudioManager.play_attack_voice(actor.character_id)
+	var strategy_pose := _has_strategy_pose(actor, sk)
+	if not strategy_pose:
+		AudioManager.play_attack_voice(actor.character_id)
 	var shooting: bool = actor.weapon_art == "bow" and actor.pose_count("attack") >= 3 and physical and (sk.get("weapon") == "bow" or sk.id == "basic_attack")
 	var casting := actor.weapon_art == "bow" and not shooting
-	if shooting:
+	if strategy_pose:
+		actor.show_combat_frame("skill", 0)
+		await get_tree().create_timer(0.18).timeout
+		actor.show_combat_frame("skill", 1)
+	elif shooting:
 		await _loose_arrow(actor, origin, aim)
 	elif casting:
 		await get_tree().create_timer(0.20).timeout
@@ -2591,7 +2636,7 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		actor.show_combat_frame("attack", 1)
 	var reactions := {}
 	if not targets.is_empty() or fire_barrels.has(target_cell):
-		if physical and not casting:
+		if physical and not casting and not strategy_pose:
 			AudioManager.play_weapon_impact(sound_family)
 		else:
 			AudioManager.play_sfx("item")
@@ -2600,7 +2645,9 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 	_redraw_grid()
 	await get_tree().create_timer(0.11 if heavy else 0.09).timeout
 
-	if shooting and actor.pose_count("attack") == 4:
+	if strategy_pose:
+		actor.show_combat_frame("skill", 2)
+	elif shooting and actor.pose_count("attack") == 4:
 		actor.show_combat_frame("attack", 3)
 	elif not shooting and not casting:
 		actor.show_combat_frame("attack", 2)

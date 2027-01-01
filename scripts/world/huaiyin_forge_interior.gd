@@ -1,6 +1,7 @@
 extends "res://scripts/world/huaiyin_scene.gd"
 
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
+const OccupationArt := preload("res://scripts/world/huaiyin_occupation_art.gd")
 const HONE_PRICE := 25
 const GOODS := {"forge_buy_sword": "jinggang_sword", "forge_buy_robe": "cloth_ranger_robe",
 	"forge_saber":"forge_saber", "forge_spear":"forge_spear", "forge_bow":"forge_bow", "forge_hammer":"forge_hammer"}
@@ -26,6 +27,9 @@ func _build_scene() -> void:
 	_foreground(bg, 560, PackedVector2Array([Vector2(560, 551), Vector2(630, 523), Vector2(688, 554), Vector2(630, 591)]))
 	_worker("forge_master", "鲁师傅", "huaiyin_forge_master", Vector2(714, 433), "SW", Color.WHITE)
 	_resident("forge_helper", "磨刀人 · 阿木", "courier_ashun", Vector2(571, 482), "SE", Color("856a45"), "这石上为何洒水？", "磨刀得慢，火性下去了才耐用。俺师父手艺好，烂刃也舍不得扔。", "车轴得慢慢磨，五道刻痕一处也碰不得。把古渡带回的物件拿到砧边，师傅还能替你掂掂轻重。")
+	# Self-contained small whetstone and blade in hand; no second grinding
+	# station or claim that the story axle was repaired.
+	OccupationArt.apply_work(_locals["forge_helper"].record.node)
 	add_spot_interactable("forge_anvil", Vector2(612, 451), 50.0)
 	var anvil: Dictionary = interactables.back()
 	anvil.hint = "铁砧 · 比兵甲"

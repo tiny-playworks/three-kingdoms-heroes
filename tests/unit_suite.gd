@@ -144,17 +144,24 @@ func _run_all() -> void:
 		if aud["rendered_dir"] != d8 or aud["is_fallback_direction"] or aud["flip_h"]:
 			all_8_xu_ok = false
 	_check(all_8_xu_ok and ds.get_direction_audit()["native_idle_count"] == 8, "Xu Chu renders all 8 native idle directions without mirroring")
-	# R56 approved one native stride. Every missing direction must keep its own idle.
-	ds.set_anim_state("walk")
+	# R68 now has a native four-beat stride in every direction; R56 SW is retained verbatim.
 	for d8 in DirectionalSprite2D.DIRS_8:
-		ds.set_direction(d8)
-		var audit := ds.get_direction_audit()
-		var native: bool = d8 == "SW"
-		_check(audit.has_any_walk_frames and audit.uses_walk_frames == native
-			and audit.rendered_dir == d8 and not audit.flip_h and not audit.is_fallback_direction
-			and "shoulder" in audit.known_art_notes and ds.get_walk_frame_count(d8) == (4 if native else 0)
-			and (native or ds._sprite.texture.resource_path == manifest.characters.xu_chu.idle[d8].path),
-			"Xu Chu native stride or own idle, no mirror: " + d8)
+		var exact := true
+		var paths := {}
+		for i in 4:
+			ds.set_audit_manual_frame(true, "walk", d8, i)
+			var audit := ds.get_direction_audit()
+			var authored: Dictionary = manifest.characters.xu_chu.walk[d8][i]
+			paths[authored.path] = true
+			exact = exact and audit.has_any_walk_frames and audit.uses_walk_frames \
+				and audit.rendered_dir == d8 and not audit.flip_h and not audit.is_fallback_direction \
+				and ds._sprite.texture.resource_path == authored.path \
+				and ds._sprite.offset == -Vector2(authored.foot_x, authored.foot_y)
+		_check(exact and paths.size() == 4 and ds.get_walk_frame_count(d8) == 4,
+			"R68 Xu Chu four distinct native stride frames, exact anchor, no mirror: " + d8)
+	ds.set_audit_manual_frame(false)
+	ds.set_anim_state("idle")
+	ds.set_anim_state("walk")
 	ds.set_direction("SW")
 	for i in 4:
 		_check(ds._sprite.texture.resource_path.ends_with("xu_chu/walk_SW_%d.webp" % i)
@@ -645,8 +652,15 @@ func _run_all() -> void:
 	_check(pre_turn_idx == 1 and ds_lin._frame_idx == 1 and ds_lin.logical_dir == "E", "Mid-walk direction change preserves stride phase continuously without reset")
 	ds_lin.free()
 	var xc24: Dictionary = m24["characters"]["xu_chu"]
-	_check(xc24.walk.keys() == ["SW"] and xc24.walk.SW.size() == 4
-		and xc24.missing_walk_directions == ["S","W","NW","N","NE","E","SE"], "Xu manifest: only SW supplied, all seven gaps explicit")
+	var xu_complete: bool = xc24.walk.size() == 8 and xc24.missing_walk_directions.is_empty()
+	for dir in DirectionalSprite2D.DIRS_8:
+		xu_complete = xu_complete and xc24.native_walk_directions.has(dir) and xc24.walk.get(dir, []).size() == 4
+	var sw_original := true
+	for i in 4:
+		var sw_frame: Dictionary = xc24.walk.SW[i]
+		sw_original = sw_original and sw_frame.path == "res://assets/art_han25d/chars/xu_chu/walk_SW_%d.webp" % i
+		sw_original = sw_original and sw_frame.foot_x == 112 and sw_frame.foot_y == 265 and sw_frame.source_cell == "GPT_r56_xuchu_sw:cell%d" % (i + 1)
+	_check(xu_complete and sw_original, "R68 Xu manifest: all eight native walks, original R56 SW files/source anchors unchanged")
 
 
 	_test_round25()
@@ -660,6 +674,7 @@ func _run_all() -> void:
 	await _test_round65()
 	await _test_round66()
 	await _test_round67()
+	_test_round68_motion()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -2247,3 +2262,95 @@ func _test_round67() -> void:
 		"R67 Xuchang Armory interior applies unified lighting to all %d bg foreground polygons (unlit=%d)" % [bg_polys, unlit_polys])
 	xf.queue_free()
 	await get_tree().process_frame
+
+func _test_round68_motion() -> void:
+	DirectionalSprite2D.clear_manifest_cache()
+	var manifest: Dictionary = DirectionalSprite2D.load_manifest()
+	var lin: Dictionary = manifest.characters.lin_qingyun
+	var hammer: Dictionary = lin.weapon_atlases.hammer
+	var prior_weapon: String = GameState.party[GameState.PROTAGONIST_ID].weapon
+	GameState.party[GameState.PROTAGONIST_ID].weapon = "forge_hammer"
+	var ds := DirectionalSprite2D.new()
+	get_tree().root.add_child(ds)
+	ds.setup_character(GameState.PROTAGONIST_ID, "", 0.48, true)
+	_check(ds.weapon_art == "hammer" and ds.get_direction_audit().native_idle_count == 8
+		and not hammer.missing_states.has("axial_idle") and not hammer.missing_states.has("axial_walk")
+		and hammer.missing_states.has("attack") and hammer.missing_states.has("hit"),
+		"R68 hammer equips its own eight native idle directions; attack/hit remain explicitly missing")
+	var axial_slots := {"E":24, "W":29, "S":34, "N":39}
+	for d8 in DirectionalSprite2D.DIRS_8:
+		var cardinal: bool = axial_slots.has(d8)
+		var expected_frames: int = 4 if cardinal else 2
+		ds.set_audit_manual_frame(true, "idle", d8, 0)
+		var art: AtlasTexture = ds._sprite.texture as AtlasTexture
+		var base_index: int = int(hammer.idle[d8][0])
+		var good: bool = art != null and art.atlas.resource_path == hammer.path \
+			and art.region == Rect2(int(base_index % 8) * 384, floori(base_index / 8.0) * 384, 384, 384) \
+			and ds._sprite.offset == Vector2(-192,-238)
+		if cardinal:
+			good = good and base_index == axial_slots[d8]
+		for i in expected_frames:
+			ds.set_audit_manual_frame(true, "walk", d8, i)
+			var audit: Dictionary = ds.get_direction_audit()
+			art = ds._sprite.texture as AtlasTexture
+			var frame_index: int = int(hammer.walk[d8][i])
+			good = good and art != null and art.atlas.resource_path == hammer.path \
+				and art.region == Rect2(int(frame_index % 8) * 384, floori(frame_index / 8.0) * 384, 384, 384) \
+				and ds._sprite.offset == Vector2(-192,-238) and audit.rendered_dir == d8 \
+				and audit.uses_walk_frames and not audit.is_fallback_direction and not audit.flip_h
+			if cardinal:
+				good = good and frame_index == axial_slots[d8] + i + 1
+		_check(good and ds.get_walk_frame_count(d8) == expected_frames,
+			"R68 hammer native atlas exact idle/walk region and anchor %s (%d walk frames)" % [d8, expected_frames])
+		ds.set_audit_manual_frame(true, "attack", d8, 0)
+		_check(not ds.get_direction_audit().uses_combat_frames and ds.pose_count("attack") == 0
+			and ds._sprite.texture is AtlasTexture and (ds._sprite.texture as AtlasTexture).atlas.resource_path == hammer.path,
+			"R68 hammer missing attack stays on own atlas, never sword substitution: " + d8)
+	ds.set_audit_manual_frame(false)
+	ds.free()
+	# Compare the entire old atlas after composition, including its transparent gutter,
+	# instead of assuming equal file encodings. Existing 24 cells must render identically.
+	var old_tex := load("res://assets/art_han25d/chars/lin_qingyun/hammer.webp") as Texture2D
+	var new_tex := load(hammer.path) as Texture2D
+	var old_img := old_tex.get_image()
+	var new_img := new_tex.get_image()
+	old_img.convert(Image.FORMAT_RGBA8)
+	new_img.convert(Image.FORMAT_RGBA8)
+	var dimensions_ok := old_img.get_size() == Vector2i(3072,1152) and new_img.get_size() == Vector2i(3072,2304)
+	var previous_pixels_equal := dimensions_ok
+	if dimensions_ok:
+		var prior := Image.create(3072,1152,false,Image.FORMAT_RGBA8)
+		var extended := Image.create(3072,1152,false,Image.FORMAT_RGBA8)
+		prior.fill(Color("c1ad89"))
+		extended.fill(Color("c1ad89"))
+		prior.blend_rect(old_img,Rect2i(0,0,3072,1152),Vector2i.ZERO)
+		extended.blend_rect(new_img,Rect2i(0,0,3072,1152),Vector2i.ZERO)
+		previous_pixels_equal = prior.get_data() == extended.get_data()
+	_check(previous_pixels_equal, "R68 hammer expanded atlas retains every existing visible pixel in all first 24 cells")
+	GameState.party[GameState.PROTAGONIST_ID].weapon = "qingfeng_blade"
+	for actor_id in ["lin_qingyun", "xu_chu"]:
+		var sprite := DirectionalSprite2D.new()
+		get_tree().root.add_child(sprite)
+		sprite.setup_character(actor_id, "", 0.48, true)
+		var filled: Array = ["E"] if actor_id == "lin_qingyun" else ["E","S"]
+		var absent: Array = ["N","W","S"] if actor_id == "lin_qingyun" else ["N","W"]
+		for d8 in filled:
+			sprite.set_direction(d8)
+			for state in ["attack","hit"]:
+				var exact := sprite.has_combat_frames(state,d8) and sprite.pose_count(state) == 3
+				for i in 3:
+					sprite.show_combat_frame(state,i)
+					var authored: Dictionary = manifest.characters[actor_id][state][d8][i]
+					var audit := sprite.get_direction_audit()
+					exact = exact and audit.uses_combat_frames and audit.rendered_dir == d8 and not audit.flip_h \
+						and sprite._sprite.texture.resource_path == authored.path and sprite._sprite.offset == -Vector2(authored.foot_x,authored.foot_y)
+				_check(exact, "R68 exact %s %s %s three combat beats" % [actor_id,d8,state])
+		for d8 in absent:
+			sprite.set_direction(d8)
+			for state in ["attack","hit"]:
+				sprite.show_combat_frame(state,0)
+				_check(sprite.pose_count(state) == 0 and not sprite.get_direction_audit().uses_combat_frames
+					and sprite._sprite.texture.resource_path == manifest.characters[actor_id].idle[d8].path,
+					"R68 explicit missing %s %s %s remains own idle" % [actor_id,d8,state])
+		sprite.free()
+	GameState.party[GameState.PROTAGONIST_ID].weapon = prior_weapon

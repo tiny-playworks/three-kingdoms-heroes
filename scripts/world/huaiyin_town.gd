@@ -10,6 +10,7 @@ const Paving := preload("res://scripts/world/huaiyin_paving.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
+const OccupationArt := preload("res://scripts/world/huaiyin_occupation_art.gd")
 var _cargo: Sprite2D
 var _bindings: Node2D
 var _grain_cart_prop: Sprite2D
@@ -396,6 +397,8 @@ func _neighbors() -> void:
 		"这块布洗过还留着一角墨？", "那是孩子写的头一个字，哪舍得搓掉呀。")
 	_resident("ferryman", "老船户 · 申叔", "elder_zhou", _p(2087, 1445) if unloading else _p(2295, 1154), "SW", Color("6f5248"),
 		"今日还有船吗？", "船在，人不敢去。想听渡上的动静，问那边守石灯的。", "赶得巧，傍晚我就去撑第一班。")
+	# Ordinary coiling of a boat rope, unrelated to the rescue flags.
+	OccupationArt.apply_work(_locals["ferryman"].record.node)
 
 func _refresh_well() -> void:
 	var returned := GameState.claimed_rewards.has("bowl_return")
@@ -999,6 +1002,10 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		var reply := Letter.choose(choice_id)
 		if not reply.is_empty():
 			_refresh_letter()
+			if choice_id == "letter_thread":
+				# Only the accepted, first red-thread offer shows the actual preparation.
+				# Letter.choose already guards stage and duplicate thread flags.
+				OccupationArt.play_event(_locals["loom"].record.node, "letter_thread_SW")
 			if choice_id == "letter_own":
 				dialogue.dialogue_finished.connect(_seat_family, CONNECT_ONE_SHOT)
 			elif choice_id == "letter_deliver":

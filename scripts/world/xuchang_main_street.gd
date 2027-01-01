@@ -31,8 +31,10 @@ var _charcoal_cart_art: Sprite2D
 var _coal_crate_art: Sprite2D
 var _charcoal_sacks_art: Sprite2D
 var _charcoal_empty_art: Sprite2D
+var _charcoal_damp_fill: Sprite2D
+var _charcoal_dry_fill: Sprite2D
 var _aman_revisit_sacks: Sprite2D
-var _reprimand_slip: Polygon2D
+var _reprimand_slip: Sprite2D
 var _schedule_board: Node2D
 var _schedule_lbl: Label
 var _lamp_hint: Label
@@ -157,12 +159,11 @@ func _build_landmarks_and_props() -> void:
 
 	# --- Prefectural Notice Board (Existing Guo Jia clue + R65 tools_first Reprimand Notice) ---
 	var board_pos := _p(660, 490)
-	var board_art := _prop("courier_signpost", 660, 490, 0.80, 22, 18)
-	_reprimand_slip = Polygon2D.new()
-	_reprimand_slip.polygon = PackedVector2Array([Vector2(-6, -124), Vector2(16, -114), Vector2(16, -82), Vector2(-6, -92)])
-	_reprimand_slip.color = Color("b73322")
-	_reprimand_slip.visible = false
-	board_art.add_child(_reprimand_slip)
+	var board_art := _prop("xuchang_public_notice_board", 660, 490, 0.80, 22, 18)
+	if board_art:
+		_reprimand_slip = add_iso_prop("xuchang_reprimand_slip", Vector2(-5, -119), 1.0, PackedVector2Array(), board_art)
+		if _reprimand_slip:
+			_reprimand_slip.hide()
 	add_spot_interactable("notice_board", board_pos, 72.0)
 	interactables.back()["hint"] = "官府布告栏"
 
@@ -198,7 +199,11 @@ func _build_landmarks_and_props() -> void:
 	_coal_crate_art = add_iso_prop("xuchang_charcoal_crate", Vector2(76, -120), 0.49, PackedVector2Array(), _charcoal_cart_art)
 	if occlusion != null and _coal_crate_art != null and _charcoal_cart_art != null:
 		occlusion.register_tall_prop(_coal_crate_art, _charcoal_cart_art.position.y)
-	_charcoal_sacks_art = _prop("xuchang_charcoal_full", 1910, 1175, 0.66, 44, 34)
+	# Keep the same basket vessel / footprint while swapping only the actual sample fill.
+	_charcoal_sacks_art = _prop("xuchang_charcoal_empty", 1910, 1175, 0.66, 44, 34)
+	if _charcoal_sacks_art:
+		_charcoal_damp_fill = add_iso_prop("xuchang_charcoal_damp_fill", Vector2(0, -65), 1.0, PackedVector2Array(), _charcoal_sacks_art)
+		_charcoal_dry_fill = add_iso_prop("xuchang_charcoal_dry_fill", Vector2(0, -65), 1.0, PackedVector2Array(), _charcoal_sacks_art)
 	_charcoal_empty_art = add_iso_prop("xuchang_charcoal_empty", _p(1910, 1175), 0.66)
 	_charcoal_empty_art.hide()
 	add_spot_interactable("charcoal_cart", cart_pos, 72.0)
@@ -238,9 +243,9 @@ func _build_npcs() -> void:
 	_npc_guard = add_npc("xuchang_courier", "许昌驿使", "res://assets/art_han25d/chars/courier_ashun/idle_SW.webp", _p(1165, 540), "", "SW", 0.46)
 
 	# --- R65 Xuchang Imperial-Order & Forge-Queue Residents (independent person IDs, no same-screen duplicate base) ---
-	_npc_gate_guard = _resident_actor("xuchang_gate_guard", "南门军吏", "hedong_spearman", _p(860, 1745), "SE", Color("3f5364"), 1.04)
-	_npc_cheng = _resident_actor("xuchang_clerk_cheng", "书吏 · 程简", "merchant_chen", _p(620, 195), "SE", Color("3b525c"), 0.98)
-	_npc_aman = _resident_actor("xuchang_farmer_aman", "屯田户 · 阿满", "liu_erniang", _p(765, 1365), "NE", Color("5b7365"), 0.94)
+	_npc_gate_guard = _resident_actor("xuchang_gate_guard", "南门军吏", "xuchang_gate_guard", _p(860, 1745), "SE", Color.WHITE, 1.04)
+	_npc_cheng = _resident_actor("xuchang_clerk_cheng", "书吏 · 程简", "xuchang_clerk_cheng", _p(620, 195), "SE", Color.WHITE, 0.98)
+	_npc_aman = _resident_actor("xuchang_farmer_aman", "屯田户 · 阿满", "xuchang_farmer_aman", _p(765, 1365), "NE", Color.WHITE, 0.94)
 	_npc_hauler = _resident_actor("xuchang_charcoal_hauler", "炭脚 · 赵三", "xuchang_charcoal_hauler", _p(1755, 1320), "SW", Color.WHITE, 0.98)
 
 	for it in interactables:
@@ -367,10 +372,14 @@ func _refresh_xuchang_visuals() -> void:
 					tools_tag.color = Color("76b88e") if ForgeQueue.plan_reordered() else Color("d8a956")
 	if _reprimand_slip:
 		_reprimand_slip.visible = ForgeQueue.has_public_reprimand()
-		_reprimand_slip.color = Color("a67c52") if ForgeQueue.fine_settled() else Color("b73322")
+		_reprimand_slip.modulate = Color("a67c52") if ForgeQueue.fine_settled() else Color.WHITE
 	var coal_used := ForgeQueue.outcome() in ["charcoal_paid", "reordered"]
 	if _charcoal_sacks_art:
 		_charcoal_sacks_art.visible = not coal_used
+	if _charcoal_damp_fill:
+		_charcoal_damp_fill.visible = not coal_used and not ForgeQueue.charcoal_checked()
+	if _charcoal_dry_fill:
+		_charcoal_dry_fill.visible = not coal_used and ForgeQueue.charcoal_checked()
 	if _charcoal_empty_art:
 		_charcoal_empty_art.visible = coal_used
 	if _coal_crate_art:
@@ -413,10 +422,14 @@ func _trigger_interact(id: String) -> void:
 		"lamp_lantern":
 			dialogue.start_dialogue(XuchangLamp.lantern())
 		"xuchang_gate_guard":
+			if not GameState.is_in_battle_squad("xu_chu"):
+				_play_resident_action(_npc_gate_guard, "passcheck_SE", "SE", Vector2(80,245), [0.25, 0.25, 0.45, 0.30])
 			dialogue.start_dialogue(ForgeQueue.talk_gate_guard())
 		"xuchang_clerk_cheng":
 			dialogue.start_dialogue(ForgeQueue.talk_cheng())
 		"xuchang_farmer_aman":
+			if ForgeQueue.outcome() in ["charcoal_paid", "reordered", "tools_first"]:
+				_play_resident_action(_npc_aman, "plowcheck_NE", "NE", Vector2(80,226), [0.30, 0.25, 0.30, 0.35])
 			dialogue.start_dialogue(ForgeQueue.talk_aman())
 		"xuchang_charcoal_hauler":
 			dialogue.start_dialogue(ForgeQueue.talk_hauler())
@@ -795,7 +808,13 @@ func _recruit_guojia_sequence() -> void:
 	dialogue.start_dialogue(lines)
 
 func _on_dialogue_choice(choice_id: String) -> void:
+	var was_checked := ForgeQueue.charcoal_checked()
+	var was_stamped := ForgeQueue.voucher_stamped()
 	if ForgeQueue.handle_choice(self, choice_id):
+		if choice_id == "xfq_check_good" and not was_checked and ForgeQueue.charcoal_checked():
+			_play_resident_action(_npc_hauler, "inspect_SW", "SW", Vector2(80,226), [0.25, 0.22, 0.15, 0.48])
+		if choice_id == "xfq_submit_tally" and not was_stamped and ForgeQueue.voucher_stamped():
+			_play_resident_action(_npc_cheng, "ledger_SE", "SE", Vector2(80,226), [0.30, 0.25, 0.30, 0.40])
 		_refresh_xuchang_visuals()
 		return
 	if choice_id.begins_with("lamp_"):

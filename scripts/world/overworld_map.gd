@@ -24,6 +24,7 @@ var _active_banter_id := ""
 var _overview_bg: Sprite2D
 var _local_hd_bg: Sprite2D
 var _ysort_world: Node2D
+var _countryside_ground_details: Node2D
 var _local_labels: Node2D
 var _overview_markers: Node2D
 var _overview_player_pin: Node2D
@@ -59,6 +60,10 @@ func _ready() -> void:
 	terrain.set_shader_parameter("atlas", 0.0)
 	_local_hd_bg.material = terrain
 	add_child(_local_hd_bg)
+
+	_countryside_ground_details = Node2D.new()
+	_countryside_ground_details.z_index = 2
+	add_child(_countryside_ground_details)
 
 	_ysort_world = Node2D.new()
 	_ysort_world.y_sort_enabled = true
@@ -244,14 +249,19 @@ func _build_world_exteriors_and_overview() -> void:
 				else:
 					_obstacle_polygons.append(_make_diamond(pos + Vector2(12, -38), ch.x, ch.y))
 		elif nid == "runan_star_stele":
-			# Wild forest mossy stone stele landmark using real B1 props
+			# Dedicated stone monument replaces the borrowed bamboo-scroll table.
+			# Keep the original position, collision and interaction destination.
 			var stele_h := Node2D.new()
 			stele_h.position = pos
 			_ysort_world.add_child(stele_h)
 			var st_sp := Sprite2D.new()
-			st_sp.texture = load("res://assets/art_han25d/props/scroll_table.webp")
-			st_sp.scale = Vector2(0.42, 0.42)
-			st_sp.offset = Vector2(0, -85)
+			var stele_meta: Dictionary = manifest.props.overworld_roadside_stele
+			st_sp.texture = load(stele_meta.path)
+			st_sp.centered = false
+			st_sp.scale = Vector2.ONE * 0.64
+			st_sp.offset = -Vector2(stele_meta.anchor_x, stele_meta.anchor_y)
+			st_sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			st_sp.material = _occlusion
 			stele_h.add_child(st_sp)
 			_stele = st_sp
 			var lt_sp := Sprite2D.new()
@@ -346,29 +356,78 @@ func _build_countryside(props: Dictionary) -> void:
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	for center in groves:
+	for grove_index in groves.size():
+		var center: Vector2 = groves[grove_index]
 		for i in rng.randi_range(3, 6):
 			var foot: Vector2 = center + Vector2(rng.randf_range(-105, 105), rng.randf_range(-48, 48))
 			if _is_blocked(foot) or _is_blocked(foot + Vector2(0, 24)):
 				continue
 			var sc := rng.randf_range(0.26, 0.51)
-			_place_prop(props.ancient_locust_tree, foot, sc, Vector2(31, 19))
-	_place_prop(props.grain_cart, Vector2(6760, 2630), 0.48, Vector2(80, 38))
+			# No extra RNG draws, collision changes or relocated feet. The same
+			# procedural stands now vary by terrain instead of borrowing one locust.
+			var key := _countryside_variant(grove_index, i)
+			var visual_scale := sc
+			if key == "overworld_layered_rock_outcrop":
+				visual_scale *= 0.23
+			elif key == "overworld_boulder_cluster":
+				visual_scale *= 0.29
+			elif key == "central_plains_shrub":
+				visual_scale *= 0.39
+			_place_prop(props[key], foot, visual_scale, Vector2(31, 19), sc)
+	# The former roadside cart footprint is reused for a weathered shelter,
+	# never adding obstacles to the crossing or implying a new location.
+	_place_prop(props.overworld_abandoned_pavilion, Vector2(6760, 2630), 0.29, Vector2(80, 38), 0.48)
 	_place_prop(props.courier_signpost, Vector2(6290, 2825), 0.46, Vector2(16, 10))
 	_place_prop(props.shrine_niche, Vector2(6010, 3050), 0.49, Vector2(50, 27))
 	_place_prop(props.stone_lantern, Vector2(5960, 3070), 0.34, Vector2(35, 18))
 	_place_prop(props.courier_signpost, Vector2(5680, 3450), 0.45, Vector2(16, 10))
+	# Small terrain transitions are intentionally passable, drawn beneath
+	# travellers; reeds and mooring piles sit within the existing shallows.
+	_place_ground_detail(props.overworld_grass_earth_bank, Vector2(5580, 2640), 0.32)
+	_place_ground_detail(props.overworld_grass_earth_bank, Vector2(5790, 2690), 0.25)
+	_place_ground_detail(props.overworld_grass_earth_bank, Vector2(7190, 4190), 0.27)
+	for reed_foot in [Vector2(6170, 3150), Vector2(6375, 3080), Vector2(7705, 4090), Vector2(7515, 4540)]:
+		if _is_blocked(reed_foot):
+			_place_ground_detail(props.overworld_reed_clump, reed_foot, 0.32)
+	# Piles are set in already-blocked shallows south of the ford; the
+	# river geometry and nearby gate return positions remain untouched.
+	_place_visual_prop(props.overworld_mooring_posts, Vector2(7690, 4160), 0.33)
 
-func _place_prop(meta: Dictionary, foot: Vector2, sc: float, half_size: Vector2) -> void:
+func _countryside_variant(grove_index: int, tree_index: int) -> String:
+	if grove_index in [0, 1, 2, 3]:
+		# Rocky Songshan foothills alternate evergreen and low stone outcrops.
+		return ["central_plains_pine", "overworld_layered_rock_outcrop", "central_plains_cypress", "overworld_boulder_cluster", "ancient_locust_tree", "central_plains_pine"][tree_index % 6]
+	if grove_index in [8, 21, 22, 23]:
+		return ["central_plains_willow", "central_plains_poplar", "ancient_locust_tree", "central_plains_willow"][tree_index % 4]
+	if grove_index in [9, 10, 15, 18, 19, 20]:
+		return ["central_plains_elm", "ancient_locust_tree", "central_plains_shrub", "central_plains_poplar"][tree_index % 4]
+	return ["ancient_locust_tree", "central_plains_elm", "central_plains_poplar", "ancient_locust_tree"][tree_index % 4]
+
+func _place_ground_detail(meta: Dictionary, foot: Vector2, sc: float) -> void:
+	var detail := Sprite2D.new()
+	detail.texture = load(meta.path)
+	detail.centered = false
+	detail.position = foot
+	detail.offset = -Vector2(meta.anchor_x, meta.anchor_y)
+	detail.scale = Vector2.ONE * sc
+	detail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_countryside_ground_details.add_child(detail)
+
+func _place_visual_prop(meta: Dictionary, foot: Vector2, sc: float) -> void:
 	var prop := Sprite2D.new()
 	prop.texture = load(meta.path)
 	prop.centered = false
 	prop.position = foot
 	prop.offset = -Vector2(meta.anchor_x, meta.anchor_y)
 	prop.scale = Vector2.ONE * sc
+	prop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	prop.material = _occlusion
 	_ysort_world.add_child(prop)
-	_obstacle_polygons.append(_make_diamond(foot, half_size.x * sc, half_size.y * sc))
+
+func _place_prop(meta: Dictionary, foot: Vector2, sc: float, half_size: Vector2, collision_scale: float = -1.0) -> void:
+	_place_visual_prop(meta, foot, sc)
+	var footprint_scale := sc if collision_scale < 0.0 else collision_scale
+	_obstacle_polygons.append(_make_diamond(foot, half_size.x * footprint_scale, half_size.y * footprint_scale))
 
 func _build_map_hud_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -411,6 +470,7 @@ func set_overview_mode(enable: bool, instant: bool = false) -> void:
 	_local_labels.visible = not overview_mode
 	player.visible = not enable
 	_ysort_world.modulate.a = 0.52 if enable else 1.0
+	_countryside_ground_details.modulate.a = _ysort_world.modulate.a
 	_overview_markers.visible = instant and enable
 	if enable:
 		_overview_player_pin.position = player.position
@@ -689,7 +749,9 @@ func launch_wild_encounter(enemy_ids: Array = ["blade_bandit", "shield_bandit"],
 func _on_stele(at: Vector2) -> bool:
 	if not _stele or GameState.claimed_rewards.has("collect_star_rubbing_3"):
 		return false
-	return GamePointer.over_scroll(_stele.to_local(to_global(at)) - _stele.get_rect().position)
+	# Sprite2D's true pixel mask follows the new offset/scale and excludes
+	# transparent corners, without changing scroll-table hotspots elsewhere.
+	return _stele.is_pixel_opaque(_stele.to_local(to_global(at)))
 
 func _gate_at(at: Vector2) -> String:
 	if _on_stele(at):

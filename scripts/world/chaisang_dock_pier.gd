@@ -24,6 +24,9 @@ var _tide_label: Label
 var _ferry_railing_hint: Label
 var _ferry_cart_hint: Label
 var _beacon_glow: Sprite2D
+var _ferry_railing_half: Sprite2D
+var _ferry_railing_lamp: Sprite2D
+var _ferry_railing_chimes: Sprite2D
 
 func _get_default_spawn() -> Vector2:
 	return Vector2(360, 560)
@@ -85,11 +88,19 @@ func _build_scene() -> void:
 	add_spot_interactable("ferry_cart", CART_SPOT, 52.0)
 	_ferry_cart_hint = add_plaque_label("", CART_SPOT + Vector2(0, 36), 14)
 	_ferry_cart_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_iso_prop("stone_railing", Vector2(760, 385), 0.62, make_iso_diamond(Vector2(730, 368), 62.0, 24.0))
+	var ferry_railing_art := add_iso_prop("stone_railing", Vector2(760, 385), 0.62, make_iso_diamond(Vector2(730, 368), 62.0, 24.0))
+	# Half plaque under the old rope and the route-specific lights are visual
+	# overlays only. Keep the existing railing interaction and collision authority.
+	if ferry_railing_art:
+		_ferry_railing_half = add_iso_prop("ferry_ship_tally_half_b", Vector2(-10, -50), 0.58, PackedVector2Array(), ferry_railing_art)
+		_ferry_railing_lamp = add_iso_prop("ferry_guidance_lantern", Vector2(-10, -177), 0.60, PackedVector2Array(), ferry_railing_art)
+		_ferry_railing_chimes = add_iso_prop("ferry_bronze_chimes", Vector2(-103, -163), 0.58, PackedVector2Array(), ferry_railing_art)
 	add_spot_interactable("ferry_railing", RAILING_SPOT, 50.0)
 	_ferry_railing_hint = add_plaque_label("", RAILING_SPOT + Vector2(0, 36), 14)
 	_ferry_railing_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_beacon_glow = _make_beacon_glow(Vector2(760, 365))
+	# Align the old route glow with the new lamp flame rather than the pillar foot.
+	_beacon_glow = _make_beacon_glow(Vector2(754, 298))
+	_beacon_glow.scale = Vector2.ONE * 0.46
 	add_iso_prop("stone_lantern", Vector2(465, 625), 0.60, make_iso_diamond(Vector2(465, 616), 24.0, 24.0))
 	var oil_crate_spot_art := add_iso_prop("dock_cargo", Vector2(985, 625), 0.48, make_iso_diamond(Vector2(985, 612), 54.0, 44.0))
 	_crate_label = add_plaque_label("？可疑火油货箱", Vector2(985, 495), 14, Color(1.0, 0.72, 0.34))
@@ -182,6 +193,13 @@ func _refresh_pier_visuals() -> void:
 		_ferry_cart_hint.text = ChaisangFerry.cart_hint()
 	if _beacon_glow:
 		_beacon_glow.visible = ChaisangFerry.has_beacon_glow()
+	var ferry_route := ChaisangFerry.route()
+	if _ferry_railing_half:
+		_ferry_railing_half.visible = ferry_route == "" and not bool(GameState.world_flags.get("ferry_matched", false))
+	if _ferry_railing_lamp:
+		_ferry_railing_lamp.visible = ChaisangFerry.has_beacon_glow()
+	if _ferry_railing_chimes:
+		_ferry_railing_chimes.visible = ferry_route == "ganning_bells"
 	if _npc_ganning:
 		_npc_ganning.visible = not recruited
 		if _npc_ganning.visible:

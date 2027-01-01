@@ -178,3 +178,21 @@ void fragment() {
 		dye.set_shader_parameter("cloth", tint)
 		actor.visual._sprite.material = dye
 	return actor
+
+# Visual-only resident gesture. Authored poses use the work station's real
+# direction; restore the actor's conversation-facing direction afterwards.
+func _play_resident_action(actor: CharacterActor, action: String, dir: String, foot: Vector2, frame_seconds: Array[float]) -> bool:
+	if not is_instance_valid(actor) or actor.visual == null or actor.visual.is_stationary_event_playing():
+		return false
+	var paths: Array[String] = []
+	for i in frame_seconds.size():
+		paths.append("res://assets/art_han25d/chars/%s/%s_%d.webp" % [actor.actor_id, action, i])
+	var original_dir := actor.visual.logical_dir
+	actor.set_facing_dir(dir)
+	if not actor.visual.play_stationary_event(paths, dir, foot, frame_seconds):
+		actor.set_facing_dir(original_dir)
+		return false
+	actor.visual.stationary_event_finished.connect(func(completed: bool):
+		if completed and is_instance_valid(actor):
+			actor.set_facing_dir(original_dir), CONNECT_ONE_SHOT)
+	return true
