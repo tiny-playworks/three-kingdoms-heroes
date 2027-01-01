@@ -204,7 +204,7 @@ func check_faction_milestones() -> void:
 		toast_requested.emit("【东吴三英归位 · 周瑜线索开启】柴桑江口传来建业急使呈递公瑾琴笺的风声！")
 
 func is_in_battle_squad(char_id: String) -> bool:
-	return active_squad.has(char_id)
+	return get_battle_squad().has(char_id)
 
 func get_battle_squad() -> Array[String]:
 	var out: Array[String] = []
@@ -612,7 +612,8 @@ func heal_party_full() -> void:
 		party[cid]["mp"] = eff["max_mp"]
 	state_changed.emit()
 
-func use_consumable_on_hero(char_id: String, item_id: String) -> Dictionary:
+# Shared by bag preview and commit. No inventory, toast or actor writes here.
+func consumable_preview(char_id: String, item_id: String) -> Dictionary:
 	if not party.has(char_id):
 		return {"ok": false, "reason": "角色不在队中"}
 	if get_item_count(item_id) <= 0:
@@ -628,19 +629,27 @@ func use_consumable_on_hero(char_id: String, item_id: String) -> Dictionary:
 	var eff := get_effective_stats(char_id)
 	var cur_hp := int(m["hp"])
 	var cur_mp := int(m["mp"])
-	var need_hp := heal_hp > 0 and cur_hp < int(eff["max_hp"])
-	var need_mp := heal_mp > 0 and cur_mp < int(eff["max_mp"])
-	if not need_hp and not need_mp:
-		var msg := "%s 气血与内力已满，无需服用【%s】。" % [String(m["name"]), String(item.get("name", item_id))]
-		toast_requested.emit(msg)
-		return {"ok": false, "reason": msg}
-	remove_item(item_id, 1)
-	if heal_hp > 0:
-		m["hp"] = mini(int(eff["max_hp"]), cur_hp + heal_hp)
-	if heal_mp > 0:
-		m["mp"] = mini(int(eff["max_mp"]), cur_mp + heal_mp)
-	var gained_hp := int(m["hp"]) - cur_hp
-	var gained_mp := int(m["mp"]) - cur_mp
+	var gained_hp := clampi(int(eff.max_hp) - cur_hp, 0, maxi(0, heal_hp))
+	var gained_mp := clampi(int(eff.max_mp) - cur_mp, 0, maxi(0, heal_mp))
+	if gained_hp == 0 and gained_mp == 0:
+		var kind := "气血与内力" if heal_hp > 0 and heal_mp > 0 else ("气血" if heal_hp > 0 else "内力")
+		return {"ok": false, "full": kind, "reason": "%s%s已满，无需服用【%s】。" % [m.name, kind, item.name]}
+	return {"ok": true, "gained_hp": gained_hp, "gained_mp": gained_mp}
+
+func use_consumable_on_hero(char_id: String, item_id: String) -> Dictionary:
+	var plan := consumable_preview(char_id, item_id)
+	if not plan.ok:
+		if plan.has("full"):
+			toast_requested.emit(plan.reason)
+		return plan
+	var m: Dictionary = party[char_id]
+	var item := DataRegistry.get_item(item_id)
+	var gained_hp := int(plan.gained_hp)
+	var gained_mp := int(plan.gained_mp)
+	if not remove_item(item_id, 1):
+		return {"ok": false, "reason": "行囊中暂无此物品"}
+	m.hp = int(m.hp) + gained_hp
+	m.mp = int(m.mp) + gained_mp
 	var parts: Array[String] = []
 	if gained_hp > 0: parts.append("气血 +%d" % gained_hp)
 	if gained_mp > 0: parts.append("内力 +%d" % gained_mp)
@@ -904,20 +913,23 @@ func from_save_dict(d: Dictionary) -> bool:
 	if party.has(PROTAGONIST_ID):
 		party[PROTAGONIST_ID]["name"] = player_name
 	party_order.clear()
-	for cid in d.get("party_order", []):
-		party_order.append(String(cid))
+	if d.get("party_order", []) is Array:
+		for cid in d.get("party_order", []):
+			var roster_id := String(cid)
+			if party.has(roster_id) and not party_order.has(roster_id):
+				party_order.append(roster_id)
+	for roster_key in party:
+		if not party_order.has(String(roster_key)):
+			party_order.append(String(roster_key))
 	active_squad.clear()
-	if d.has("active_squad") and typeof(d["active_squad"]) == TYPE_ARRAY:
-		for cid in d["active_squad"]:
-			var s := String(cid)
-			if party.has(s) and not active_squad.has(s) and active_squad.size() < MAX_BATTLE_SQUAD:
-				active_squad.append(s)
-	if party.has(PROTAGONIST_ID) and not active_squad.has(PROTAGONIST_ID):
-		active_squad.push_front(PROTAGONIST_ID)
-	if active_squad.size() <= 1 and not d.has("active_squad"):
-		for cid in party_order:
-			if not active_squad.has(cid) and active_squad.size() < MAX_BATTLE_SQUAD:
-				active_squad.append(cid)
+	if party.has(PROTAGONIST_ID):
+		active_squad.append(PROTAGONIST_ID)
+	# Missing key = legacy roster. An explicit leader-only squad means intentional standby.
+	var seats: Array = d.get("active_squad", party_order) if d.get("active_squad", party_order) is Array else []
+	for raw_id in seats:
+		var seat := String(raw_id)
+		if party.has(seat) and not active_squad.has(seat) and active_squad.size() < MAX_BATTLE_SQUAD:
+			active_squad.append(seat)
 	inventory = Dictionary(d.get("inventory", {})).duplicate(true)
 	claimed_rewards = Dictionary(d.get("claimed_rewards", {})).duplicate(true)
 	collected_spots = Dictionary(d.get("collected_spots", {})).duplicate(true)

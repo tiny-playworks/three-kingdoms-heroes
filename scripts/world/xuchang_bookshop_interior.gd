@@ -43,7 +43,7 @@ func _build_scene() -> void:
 	_ledger_label.hide()
 	add_spot_interactable("imperial_ledger_desk", Vector2(665, 412), 88.0)
 
-	_npc_keeper = add_npc("bookseller_zhou", "书肆掌柜周文", "res://assets/art_han25d/chars/merchant_chen/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
+	_npc_keeper = add_npc("bookseller_zhou", "书肆掌柜周文", "res://assets/art_han25d/chars/bookseller_zhou/idle_SW.webp", Vector2(746, 444), "购书查印", "SW", 0.38)
 	add_portal("exit_bookshop", Rect2(472, 492, 68, 56), "许昌朱雀大街")
 	_refresh_visuals()
 
@@ -91,7 +91,7 @@ func _trigger_interact(id: String) -> void:
 			_inspect_ledger_desk()
 
 func _talk_keeper() -> void:
-	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	var p_k := "res://assets/art_han25d/portraits/bookseller_zhou.webp"
 	var choices: Array = []
 	if not GameState.claimed_rewards.has("xuchang_seal_clue"):
 		choices.append({"id": "ask_forged_seal", "label": "【智·查印】请掌柜辨识布告栏《调粮军令》的朱印真伪", "style": "jade"})
@@ -144,7 +144,7 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		NanyangScroll.choose(self, choice_id)
 		_refresh_visuals()
 		return
-	var p_k := "res://assets/art_han25d/portraits/merchant_chen.webp"
+	var p_k := "res://assets/art_han25d/portraits/bookseller_zhou.webp"
 	if choice_id == "open_trade_xuchang":
 		var pros := "许昌粮案平息后士林雅集频开，外地好茶更抢手！" if TradeSystem.is_city_prosperous(GameState, "xuchang") else "城中士子近来闭门读书，极缺好茶解闷。"
 		var ledger_note := " 有大娃替小店记着四城活账，外地商货每份再多给 6 两！" if XuchangLamp.has_trade_bonus() else ""

@@ -66,8 +66,6 @@ const CANDIDATE_SPRITE_ALIAS := {
 	"ganning": "blade_bandit",
 	"xunyu": "nanhua",
 	"lusu": "yuji",
-	"cui_steward": "merchant_chen",
-	"bookseller_zhou": "merchant_chen",
 	"lusu_witness": "lusu",
 	"cui_retainer_cap": "tiezhua_xiong",
 	"cui_shield_guard": "shield_bandit",

@@ -19,6 +19,7 @@ var logical_steps_walked: float = 0.0
 var _click_ring_timer: float = 0.0
 var _click_ring_pos: Vector2 = Vector2.ZERO
 var _pending_encounter: Dictionary = {}
+var _active_banter_id := ""
 
 var _overview_bg: Sprite2D
 var _local_hd_bg: Sprite2D
@@ -113,11 +114,12 @@ func _ready() -> void:
 			return
 		var b: Dictionary = PartyBanter.pick_next_banter(GameState, "overworld_map")
 		if b.is_empty():
-			hud.show_toast("目前独自游历，结交名将同行后可随时开启【同行闲谈】。")
+			hud.show_toast("眼下无话可谈。可在队伍页调整出战人选。")
 			return
-		PartyBanter.mark_banter_seen(GameState, String(b.get("id", "")))
 		var lines: Array = PartyBanter.build_banter_lines(GameState, b)
 		if not lines.is_empty():
+			_active_banter_id = String(b.id)
+			PartyBanter.mark_banter_seen(GameState, _active_banter_id)
 			AudioManager.play_sfx("click")
 			dialogue.start_dialogue(lines)
 	)
@@ -142,6 +144,10 @@ func _ready() -> void:
 		hud.set_toolbar_visible(not overview_mode)
 		_toggle_btn.show()
 		if _terrain_panel: _terrain_panel.visible = not overview_mode
+		var bid := _active_banter_id
+		_active_banter_id = ""
+		if PartyBanter.finish_choice(GameState, "overworld_map", bid, cid, hud):
+			return
 		var mres: Dictionary = MentorSystem.handle_choice(GameState, cid)
 		if bool(mres.get("handled", false)):
 			if String(mres.get("result", "")) == "fail":
@@ -156,6 +162,7 @@ func _ready() -> void:
 		_on_dialogue_choice(cid)
 	)
 	dialogue.dialogue_finished.connect(func():
+		_active_banter_id = ""
 		hud.set_toolbar_visible(not overview_mode)
 		_toggle_btn.show()
 		if _terrain_panel: _terrain_panel.visible = not overview_mode

@@ -47,7 +47,7 @@ static func get_available_banters(gs: Node, scene_id: String) -> Array[Dictionar
 		var req_heroes: Array = b.get("required_heroes", [])
 		var all_present := true
 		for hid in req_heroes:
-			if not gs.has_hero(String(hid)):
+			if not gs.has_hero(String(hid)) or (b.get("requires_presence", false) and not gs.is_in_battle_squad(String(hid))):
 				all_present = false
 				break
 		if not all_present:
@@ -90,9 +90,61 @@ static func pick_next_banter(gs: Node, scene_id: String) -> Dictionary:
 		return best_unseen
 	return best_any
 
+# Both exploration entries use the same existing per-conversation receipt.
+# Never award a choice absent from this conversation, including an empty/stale ID.
+static func resolve_mediation(gs: Node, scene_id: String, bid: String, choice: String) -> String:
+	var stats := {"banter_med_wisdom":"wisdom", "banter_med_benevolence":"benevolence", "banter_med_courage":"courage"}
+	if bid.is_empty() or not stats.has(choice) or not get_seen_banters(gs).has(bid):
+		return ""
+	for b in get_available_banters(gs, scene_id):
+		if b.id != bid:
+			continue
+		for line in b.lines:
+			for option in line.get("choices", []):
+				if option.get("id") != choice:
+					continue
+				var stat: String = stats[choice]
+				var reward := {}
+				var actual := clampi(99 - int(gs.get(stat)), 0, 2)
+				reward[stat] = actual
+				if not gs.claim_reward_once("banter_reward_" + bid, reward):
+					return "旧话重提，彼此多懂了一分。"
+				var names := {"wisdom":"智", "benevolence":"仁", "courage":"勇"}
+				return "同袍论道 · %s +%d" % [names[stat], actual] if actual > 0 else "同袍论道 · %s已满" % names[stat]
+	return ""
+
+static func finish_choice(gs: Node, scene_id: String, bid: String, choice: String, hud: Node) -> bool:
+	if not choice.begins_with("banter_med_"):
+		return false
+	var repeated: bool = gs.claimed_rewards.has("banter_reward_" + bid)
+	var message := resolve_mediation(gs, scene_id, bid, choice)
+	if not message.is_empty():
+		if not repeated:
+			AudioManager.play_sfx("fanfare")
+		hud.show_toast(message)
+	return true
+
 static func _memory_substitutions(gs: Node) -> Dictionary:
 	var huaiyin_mem := ""
-	if gs.quest_stage >= 3:
+	var flags: Dictionary = gs.world_flags
+	var deed := "若有人守住车轮，旁人才能腾出手来救人。"
+	if flags.get("ford_east", "") == "lift":
+		deed = "古渡那回，你托住车辕，旁人才腾得出手来扣套。"
+	elif flags.get("ford_peace", false):
+		if flags.get("ford_xu_witness", false):
+			deed = "你在渡口也看见了，一坛酒能换下五条性命。"
+		else:
+			deed = "听说古渡那回，一坛酒就换下了五条性命。"
+	elif flags.get("gudu_xu_fought", false):
+		deed = "古渡那回，你与{player_name}君并肩挡住了贼人。"
+	var xu_intro := "俺和{player_name}兄弟初见结伴的地方"
+	if flags.get("gudu_xu_fought", false):
+		xu_intro = "俺和{player_name}兄弟头一回并肩干架的地方"
+	elif flags.get("ford_peace", false) and flags.get("ford_xu_witness", false):
+		xu_intro = "俺和{player_name}兄弟一道护粮的地方"
+	if flags.get("ford_rescue_pending", false):
+		huaiyin_mem = "听说渡口已解围，五个车夫还得有人照应。"
+	elif gs.quest_stage >= 3:
 		if gs.world_flags.get("ford_peace",false):
 			huaiyin_mem = "听说古渡一声弦响也没有，五个车夫就这样回了家。"
 		elif gs.route_choice == "diplomacy":
@@ -181,6 +233,8 @@ static func _memory_substitutions(gs: Node) -> Dictionary:
 		lumeng_mem = "听闻柴桑水坞东侧沙洲有位江东少将孤军受困。"
 
 	return {
+		"{ford_deed}": deed,
+		"{xu_huaiyin_intro}": xu_intro,
 		"{huaiyin_memory}": huaiyin_mem,
 		"{xuchang_memory}": xuchang_mem,
 		"{xunyu_memory}": xunyu_mem,
