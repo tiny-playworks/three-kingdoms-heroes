@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PATH := "res://data/encyclopedia.json"
+const HuaiyinResidentArt := preload("res://scripts/world/huaiyin_resident_art.gd")
 const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
 const XuchangForge := preload("res://scripts/world/xuchang_forge_queue.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
@@ -55,7 +56,8 @@ static func known(on_road: bool) -> Dictionary:
 		if id.begins_with("person."):
 			var actor: String = id.trim_prefix("person.")
 			var template := DataRegistry.get_party_template(actor)
-			page.portrait = template.get("portrait", XUCHAN_PORTRAIT_FALLBACK.get(actor, "res://assets/art_han25d/portraits/"+actor+".webp"))
+			var local_portrait := HuaiyinResidentArt.portrait_for_actor(actor)
+			page.portrait = template.get("portrait", local_portrait if not local_portrait.is_empty() else XUCHAN_PORTRAIT_FALLBACK.get(actor, "res://assets/art_han25d/portraits/"+actor+".webp"))
 			if actor in GameState.party and actor != GameState.PROTAGONIST_ID:
 				page.body += "\n旅途记载　已结伴同行。"
 				page.version = int(page.get("version",1)) + 1

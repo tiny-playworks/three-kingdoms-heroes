@@ -3,6 +3,7 @@ extends ExplorationScene
 # Shared by the Huaiyin street, shops and residential courtyard.
 const BowlRack := preload("res://scripts/world/huaiyin_bowl_rack.gd")
 const HUAIYIN_ART := "res://assets/art_han25d/huaiyin_hd/"
+const ResidentArt := preload("res://scripts/world/huaiyin_resident_art.gd")
 # Dedicated street assets are local to this vertical slice.
 const LOCAL_IDLE := {
 	"potter": "SW", "potter_daughter": "SW", "drug_porter": "SW",
@@ -333,14 +334,20 @@ func _worker(id: String, title: String, skin: String, at: Vector2, dir: String, 
 	var path := "res://assets/art_han25d/chars/%s/idle_%s.webp" % [skin, dir]
 	var build := float({"hedong_spearman": 1.08, "sandbar_oarsman": 1.05, "refugee_woman": 0.91, "courier_ashun": 0.92}.get(skin, 1.0))
 	var scale_v := (0.45 if _street else 0.31) * build
-	var dedicated := LOCAL_IDLE.has(id)
+	var dedicated := LOCAL_IDLE.has(id) or ResidentArt.has_actor(id)
 	if dedicated:
 		# Only use the real directions in the asset manifest; no fake SE or mirroring.
-		skin = "huaiyin_axle_labor" if id == "axle" and _street else "huaiyin_" + id
-		dir = LOCAL_IDLE[id]
+		if ResidentArt.has_actor(id):
+			skin = ResidentArt.skin_id(id)
+			dir = ResidentArt.native_direction(id)
+			# Preserve each encounter's established apparent scale; the new
+			# full-body frames have a comparable visible height and true footpoint.
+		else:
+			skin = "huaiyin_axle_labor" if id == "axle" and _street else "huaiyin_" + id
+			dir = LOCAL_IDLE[id]
+			scale_v = 0.45 if _street else 0.31
 		var frames: Dictionary = DirectionalSprite2D.load_manifest().characters[skin].idle
 		path = frames[dir].path
-		scale_v = 0.45 if _street else 0.31
 	var actor := add_npc(skin, title, path, at, "", dir, scale_v)
 	actor.actor_id = id
 	var record: Dictionary = interactables.back()
