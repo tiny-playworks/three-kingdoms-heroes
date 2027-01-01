@@ -2,7 +2,7 @@
 
 ## 2027-01-01 · R64 候选交付与五轮复审，待双审与玩家实机验收
 
-基线 main `b79fefa`（R63 PR #31 已合入）。Antigravity（Neon XHigh）在 `feat/r64-combat-party-polish` 完成 [R64 交付与试玩路线](docs/R64_COMBAT_PARTY_POLISH.md) 及 [R64 五轮全维复审](docs/ORIGINAL_FIDELITY_PROGRESS.md#r64-全维复审)：
+基线 main `2c202bb`（已含 R63 PR #31 `b79fefa` 与纯文档叙事口径校准 PR #32 `2c202bb`）。Antigravity（Neon XHigh）在 `feat/r64-combat-party-polish` 完成 [R64 交付与试玩路线](docs/R64_COMBAT_PARTY_POLISH.md) 及 [R64 五轮全维复审](docs/ORIGINAL_FIDELITY_PROGRESS.md#r64-全维复审)：
 - **战棋援护与净值预判**：`TimelineEngine.resolve_support()` 与 `BattleScene` 共享 12 项援护及休息的预览与结算顺序，满血纯治疗零空耗拦截，净计时 `net_time` 与实收血/内/拉条对齐，禁用按钮悬停显示实际原因并释放焦点，战中药品行显示可得值，战后 `_learnable_example()` 用 `SkillTree.is_only_jp_short()` 消除负 JP 差额与资格泄露。
 - **闲谈见证、跨场景调停与周伯称呼**：逐句审定 15 现场 / 18 队内闲谈（保留待命同袍议事与书信），大地图与城内共用 `PartyBanter.resolve_mediation()` 唯一回执防重并按 99 封顶，修正古渡与两城见证漂移（含 `ford_rescue_pending` 与 `trio_huaiyin_wine_oath`），修正槐荫周伯复命后对荀彧/郭嘉/关羽待命状态的「这位」指认，菜单闲谈按实际可用与动态改键展示。
 - **同名选人、行囊精准提示与旧档四席**：`GameState.consumable_preview()` 与 `use_consumable_on_hero()` 区分气血/内力单满，行囊弹层与角色顶栏消除同名覆盖，`from_save_dict()` 清洗重复/无效 `party_order` 并强制领队先占首席、四席封顶且保留明确单人出战。
