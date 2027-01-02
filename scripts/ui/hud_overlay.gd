@@ -44,11 +44,13 @@ func _ready() -> void:
 	_folded = false
 	_lead.hide()
 	_lead.focus_mode = Control.FOCUS_NONE
-	_lead.add_theme_font_size_override("font_size", 16)
-	_lead.add_theme_color_override("font_color", Color("ffe9bb"))
-	_lead.add_theme_stylebox_override("normal", UITheme.make_wood_panel(Color("192c35dd"), Color("a68b60"), 1))
+	_lead.add_theme_font_size_override("font_size", 15)
+	_lead.add_theme_color_override("font_color", UITheme.COL_SILK_BRIGHT)
+	_lead.add_theme_stylebox_override("normal", UITheme.make_ink_panel(Color("17201ee0"), Color(UITheme.COL_BRONZE, 0.72), 12, 7, 1))
+	_lead.add_theme_stylebox_override("hover", UITheme.make_ink_panel(Color("24322ef0"), UITheme.COL_BRONZE_BRIGHT, 12, 7, 1))
 	_lead.pressed.connect(func(): _folded = not _folded)
 	_root.add_child(_lead)
+
 	menu_modal = GameMenuModal.new()
 	menu_modal.closed.connect(func():
 		_sync_menu_chrome()
@@ -58,7 +60,6 @@ func _ready() -> void:
 	menu_modal.mentor_requested.connect(func(hid: String): mentor_requested.emit(hid))
 	menu_modal.toast_requested.connect(show_toast)
 	menu_modal.tab_changed.connect(func():
-		# A notice from the previous tab must not cover the chart's last row.
 		if menu_modal.active_tab == "skills":
 			_toast_timer = 0
 		_sync_menu_chrome()
@@ -81,8 +82,8 @@ func is_modal_open() -> bool:
 func _build_top_bar() -> void:
 	_top_panel = PanelContainer.new()
 	_top_panel.position = Vector2(16, 12)
-	_top_panel.size = Vector2(660, 44)
-	_top_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.20, 0.14, 0.09, 0.90), Color(0.84, 0.68, 0.38), 2, 6))
+	_top_panel.custom_minimum_size = Vector2(520, 42)
+	_top_panel.add_theme_stylebox_override("panel", UITheme.make_ink_panel(Color("17201ee0"), Color(UITheme.COL_BRONZE, 0.78), 14, 7, 2))
 	_root.add_child(_top_panel)
 
 	var vbox := VBoxContainer.new()
@@ -97,67 +98,69 @@ func _build_top_bar() -> void:
 	_scene_title_lbl.text = "汝南 · 槐荫镇"
 	_scene_title_lbl.add_theme_font_override("font", UITheme.get_title_font())
 	_scene_title_lbl.add_theme_font_size_override("font_size", 20)
-	_scene_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.58))
+	_scene_title_lbl.add_theme_color_override("font_color", UITheme.COL_BRONZE_BRIGHT)
 	row1.add_child(_scene_title_lbl)
 
 	_virtues_lbl = Label.new()
-	_virtues_lbl.add_theme_font_size_override("font_size", 15)
-	_virtues_lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78))
+	_virtues_lbl.add_theme_font_size_override("font_size", 14)
+	_virtues_lbl.add_theme_color_override("font_color", UITheme.COL_SILK)
 	row1.add_child(_virtues_lbl)
 
 	_gold_lbl = Label.new()
-	_gold_lbl.add_theme_font_size_override("font_size", 15)
-	_gold_lbl.add_theme_color_override("font_color", Color(0.98, 0.82, 0.42))
+	_gold_lbl.add_theme_font_size_override("font_size", 14)
+	_gold_lbl.add_theme_color_override("font_color", UITheme.COL_BRONZE_BRIGHT)
 	row1.add_child(_gold_lbl)
 
 	_objective_lbl = Label.new()
 	_objective_lbl.add_theme_font_size_override("font_size", 13)
-	_objective_lbl.add_theme_color_override("font_color", Color(0.89, 0.84, 0.72))
+	_objective_lbl.add_theme_color_override("font_color", UITheme.COL_SILK_DIM)
 	_objective_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vbox.add_child(_objective_lbl)
 
 var quiet_street := false
 
-# Existing scene transitions suppress all contextual interaction during dialogue.
 func set_toolbar_visible(v: bool) -> void:
 	_prompt_allowed = v
 	_sync_menu_chrome()
 
 func _sync_menu_chrome() -> void:
 	var open := is_modal_open()
+	var vp := _root.get_viewport_rect().size if _root else Vector2(1280, 720)
 	if _top_panel:
 		_top_panel.visible = not quiet_street and not open and _prompt_allowed
 	if _toast_panel:
 		_toast_panel.visible = _toast_timer > 0 and _prompt_allowed
 		_toast_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-		_toast_panel.position = Vector2(373, 664) if open else Vector2(730, 14)
-		if open and menu_modal.active_tab == "skills":
-			_toast_panel.position = Vector2(166,582)
+		var tw := _toast_panel.size.x
+		var th := _toast_panel.size.y
+		if open:
+			_toast_panel.position = Vector2((vp.x - tw) * 0.5, vp.y - th - 54.0)
+		else:
+			_toast_panel.position = Vector2(vp.x - tw - 16.0, 14.0)
 
 func _build_toast() -> void:
 	_toast_panel = PanelContainer.new()
-	_toast_panel.position = Vector2(730, 14)
-	_toast_panel.custom_minimum_size = Vector2(534, 40)
-	_toast_panel.size = Vector2(534, 40)
+	_toast_panel.custom_minimum_size = Vector2(480, 40)
+	_toast_panel.size = Vector2(480, 40)
 	_toast_panel.z_index = 40
-	_toast_panel.add_theme_stylebox_override("panel", UITheme.make_wood_panel(Color(0.54, 0.19, 0.13, 0.96), Color(0.95, 0.80, 0.45), 2, 6))
+	_toast_panel.add_theme_stylebox_override("panel", UITheme.make_ink_panel(Color("5d2319f4"), UITheme.COL_BRONZE_BRIGHT, 14, 7, 2))
 	_toast_panel.visible = false
 	_root.add_child(_toast_panel)
 
 	_toast_lbl = Label.new()
-	_toast_lbl.custom_minimum_size = Vector2(506, 26)
+	_toast_lbl.custom_minimum_size = Vector2(452, 26)
 	_toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast_lbl.add_theme_font_size_override("font_size", 15)
-	_toast_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+	_toast_lbl.add_theme_color_override("font_color", UITheme.COL_SILK_BRIGHT)
 	_toast_panel.add_child(_toast_lbl)
 
 func show_toast(msg: String) -> void:
-	_sync_menu_chrome()
 	_toast_lbl.text = msg
-	_toast_panel.visible = true
+	_toast_panel.reset_size()
 	_toast_timer = 3.2
+	_sync_menu_chrome()
 
 func _update_lead() -> void:
 	if not _prompt_allowed or is_modal_open() or not _can_open_menu_now():
@@ -193,14 +196,15 @@ func _update_lead() -> void:
 	if _lead.visible:
 		var head := "[%s] %s" % [String(lead.get("category_label", "支线")), String(lead.title)]
 		var caption: String = head + " ◂" if _folded else head + "　▸\n" + lead.target
+		var vp := _root.get_viewport_rect().size
 		if caption != _lead.text:
 			_lead.text = caption
 			_lead.reset_size()
-			_lead.position = Vector2(1264-_lead.size.x,146 if "overview_mode" in get_parent() else 76)
+		_lead.position = Vector2(vp.x - _lead.size.x - 16.0, 146.0 if "overview_mode" in get_parent() else 76.0)
 
 func _process(delta: float) -> void:
 	_refresh_delay -= delta
-	if _refresh_delay <= 0 or _lead.visible and (is_modal_open() or not _prompt_allowed):
+	if _refresh_delay <= 0 or (_lead.visible and (is_modal_open() or not _prompt_allowed)):
 		_refresh_delay = 0.15
 		_update_lead()
 	if _toast_timer > 0.0:

@@ -34,45 +34,49 @@ func build(person: String, topic: String) -> void:
 		if not history.has("stars") or typeof(history["stars"]) != TYPE_ARRAY:
 			history["stars"] = []
 		GameState.world_flags.reading = history
-	var head := frame("乱纪寻英志",Rect2(44,34,1192,652))
+	var head := frame("乱纪寻英志", Rect2(44, 28, 1192, 664))
 	search = LineEdit.new()
-	search.custom_minimum_size = Vector2(269,36)
+	search.custom_minimum_size = Vector2(268, 34)
 	search.placeholder_text = "查已知篇目 · 空格分词"
-	search.add_theme_font_size_override("font_size",18)
-	search.add_theme_color_override("font_color",Color("372a1b"))
-	search.add_theme_color_override("font_placeholder_color",Color("735839"))
-	search.add_theme_stylebox_override("normal",UITheme.make_parchment_folio())
+	search.add_theme_font_size_override("font_size", 15)
+	search.add_theme_color_override("font_color", UITheme.COL_SILK_BRIGHT)
+	search.add_theme_color_override("font_placeholder_color", UITheme.COL_SILK_DIM)
+	search.add_theme_stylebox_override("normal", UITheme.make_ink_panel(Color("141d1bf0"), Color(UITheme.COL_BRONZE, 0.72), 10, 4, 1))
 	search.clear_button_enabled = true
 	search.text_submitted.connect(func(_text: String): search.release_focus())
 	head.add_child(search)
-	head.move_child(search,1)
-	head.move_child(button(head,"最近",_special.bind(false),82),2)
-	head.move_child(button(head,"收藏",_special.bind(true),82),3)
-	var tabs := row(page,5)
+	head.move_child(search, 1)
+	head.move_child(button(head, "最近", _special.bind(false), 78), 2)
+	head.move_child(button(head, "收藏", _special.bind(true), 78), 3)
+
+	var tabs := row(page, 5)
 	var names: Array = Library.load_catalog().volumes
 	for i in names.size():
-		var tab := button(tabs,names[i],_volume.bind(i))
+		var tab := button(tabs, names[i], _volume.bind(i))
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 		volumes.append(tab)
-	var pages := row(page,6)
+
+	var pages := row(page, 10)
 	pages.size_flags_vertical = SIZE_EXPAND_FILL
-	var left := paper(pages,false)
-	left.custom_minimum_size.x = 258
-	label(left,"目　录",21,"882e20")
+	var left := dark_panel(pages, false, 10, 10)
+	left.get_parent().custom_minimum_size.x = 264
+	var dir_lbl := label(left, "目　录", 18, "d4ba7e")
+	dir_lbl.add_theme_font_override("font", UITheme.get_title_font())
 	directory = _column(left)
 	_dir_scroll = directory.get_parent() as ScrollContainer
+
 	var right := paper(pages)
 	article = _column(right)
 	_art_scroll = article.get_parent() as ScrollContainer
 	var foot := row(right)
-	button(foot,"上一页",_turn.bind(-1),112)
-	_back_btn = button(foot,"返回上篇",_go_back,112)
+	button(foot, "上一页", _turn.bind(-1), 104)
+	_back_btn = button(foot, "返回上篇", _go_back, 104)
 	_back_btn.disabled = true
-	page_num = label(foot,"",17)
+	page_num = label(foot, "", 15, "4d3a27")
 	page_num.size_flags_horizontal = SIZE_EXPAND_FILL
 	page_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button(foot,"下一页",_turn.bind(1),112)
-	_volume(int(index[topic].volume) if index.has(topic) else 0,topic)
+	button(foot, "下一页", _turn.bind(1), 104)
+	_volume(int(index[topic].volume) if index.has(topic) else 0, topic)
 
 func _column(parent: Node) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
@@ -81,7 +85,7 @@ func _column(parent: Node) -> VBoxContainer:
 	parent.add_child(scroll)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation",8)
+	column.add_theme_constant_override("separation", 6)
 	scroll.add_child(column)
 	return column
 
@@ -113,11 +117,7 @@ func _list(target := "") -> void:
 	var query := _normalized_query()
 	for i in volumes.size():
 		var b := volumes[i]
-		if i == volume and not (recent or starred or not query.is_empty()):
-			UITheme.style_crimson_button(b)
-		else:
-			for state in ["normal","hover","pressed"]:
-				b.remove_theme_stylebox_override(state)
+		UITheme.style_nav_tab(b, i == volume and not (recent or starred or not query.is_empty()))
 	results.clear()
 	var order: Array = Library.search(index, query) if query != "" else (history.recent if recent else (history.stars if starred else index.keys()))
 	for id in order:
@@ -132,7 +132,7 @@ func _list(target := "") -> void:
 func _turn(delta: int) -> void:
 	search.release_focus()
 	if not results.is_empty():
-		_select(results[posmod(results.find(current)+delta,results.size())])
+		_select(results[posmod(results.find(current) + delta, results.size())])
 
 func _star() -> void:
 	if current in history.stars:
@@ -146,8 +146,8 @@ func _star() -> void:
 
 func _follow_link(destination: int, other: String) -> void:
 	if not current.is_empty() and current != other:
-		_back_stack.append({"id":current, "volume":volume, "recent":recent, "starred":starred,
-			"query":search.text, "scroll":_art_scroll.scroll_vertical, "directory":_dir_scroll.scroll_vertical})
+		_back_stack.append({"id": current, "volume": volume, "recent": recent, "starred": starred,
+			"query": search.text, "scroll": _art_scroll.scroll_vertical, "directory": _dir_scroll.scroll_vertical})
 		if _back_stack.size() > 24:
 			_back_stack.pop_front()
 	_volume(destination, other)
@@ -179,70 +179,76 @@ func _select(id: String) -> void:
 		_back_btn.disabled = _back_stack.is_empty()
 	if id == "":
 		page_num.text = ""
-		_paragraph("已知条目中没有相符的记载。" if not _normalized_query().is_empty() else "卷中尚无记录。",22)
+		_paragraph("已知条目中没有相符的记载。" if not _normalized_query().is_empty() else "卷中尚无记录。", 20)
 		return
 	var entry: Dictionary = index[id]
-	history.reads[id] = int(entry.get("version",1))
+	history.reads[id] = int(entry.get("version", 1))
 	history.recent.erase(id)
 	history.recent.push_front(id)
 	if history.recent.size() > 14:
 		history.recent.pop_back()
 	var active_btn: Button = null
 	for key in results:
-		var mark := "  " if history.reads.get(key,0) == index[key].get("version",1) else "· "
-		var b := button(directory,mark+index[key].title,_select.bind(key),0,key==id)
+		var mark := "  " if history.reads.get(key, 0) == index[key].get("version", 1) else "· "
+		var b := button(directory, mark + index[key].title, _select.bind(key), 0, key == id)
 		b.clip_text = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UITheme.style_side_category(b, key == id)
 		if key == id:
 			active_btn = b
 	if is_instance_valid(_dir_scroll):
 		_dir_scroll.set_deferred("scroll_vertical", prev_dir_scroll)
 		if active_btn != null:
 			call_deferred("_ensure_dir_visible", active_btn)
-	page_num.text = "%s　%d / %d" % [Library.load_catalog().volumes[int(entry.volume)],results.find(id)+1,results.size()]
-	var header := row(article,16)
+	page_num.text = "%s　%d / %d" % [Library.load_catalog().volumes[int(entry.volume)], results.find(id) + 1, results.size()]
+	var header := row(article, 14)
 	if entry.has("item"):
-		header.add_child(HanIconBadge.for_item(DataRegistry.get_item(entry.item),82))
+		header.add_child(HanIconBadge.for_item(DataRegistry.get_item(entry.item), 76))
 	elif entry.has("portrait") and ResourceLoader.exists(entry.portrait):
 		var pic := TextureRect.new()
 		pic.texture = load(entry.portrait)
-		pic.custom_minimum_size = Vector2(96,96)
+		pic.custom_minimum_size = Vector2(88, 88)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		header.add_child(pic)
-	var title := label(header,entry.title,30,"842817")
+	var title := label(header, entry.title, 28, "5e2418")
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	title.add_theme_font_override("font",UITheme.get_title_font())
-	button(header,"取消收藏" if id in history.stars else "收入收藏",_star,116)
-	article.add_child(HSeparator.new())
-	if entry.get("history","") != "":
+	title.add_theme_font_override("font", UITheme.get_title_font())
+	button(header, "取消收藏" if id in history.stars else "收入收藏", _star, 108, id in history.stars)
+	var sep := HSeparator.new()
+	sep.add_theme_stylebox_override("separator", UITheme.make_ink_rule(false))
+	article.add_child(sep)
+	if entry.get("history", "") != "":
 		_heading("史料记载")
 		_paragraph(entry.history)
-	_heading("行旅须知" if int(entry.volume) in [0,4,5] and not entry.has("discovery") else "本作设定")
+	_heading("行旅须知" if int(entry.volume) in [0, 4, 5] and not entry.has("discovery") else "本作设定")
 	for words in entry.body.split("\n"):
 		_paragraph(words)
-	if entry.get("source","") != "":
-		_paragraph("出处　"+entry.source,16,"624a33")
+	if entry.get("source", "") != "":
+		_paragraph("出处　" + entry.source, 15, "624a33")
 	if not entry.links.is_empty():
 		_heading("另卷与相关条目")
 		var links := HFlowContainer.new()
+		links.add_theme_constant_override("h_separation", 6)
+		links.add_theme_constant_override("v_separation", 6)
 		article.add_child(links)
 		for other in entry.links:
 			var destination := int(index[other].volume)
 			var prefix := "" if destination == entry.volume else str(Library.load_catalog().volumes[destination]) + " · "
-			button(links,prefix + index[other].title,_follow_link.bind(destination,other))
+			button(links, prefix + index[other].title, _follow_link.bind(destination, other))
 
 func _ensure_dir_visible(btn: Button) -> void:
 	if is_instance_valid(_dir_scroll) and is_instance_valid(btn) and _dir_scroll.is_ancestor_of(btn):
 		_dir_scroll.ensure_control_visible(btn)
 
 func _heading(words: String) -> void:
-	label(article,words,19,"246353")
+	var h := label(article, words, 18, "1e5648")
+	h.add_theme_font_override("font", UITheme.get_title_font())
 
-func _paragraph(words: String, px := 20, tint := "362617") -> void:
-	var p := label(article,words,px,tint)
+func _paragraph(words: String, px := 17, tint := "241b13") -> void:
+	var p := label(article, words, px, tint)
 	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	p.add_theme_constant_override("line_spacing",6)
+	p.add_theme_constant_override("line_spacing", 6)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and not search.has_focus():
@@ -250,13 +256,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			Preferences.close_panel()
 			return
-		if event.keycode in [KEY_LEFT,KEY_RIGHT]:
+		if event.keycode in [KEY_LEFT, KEY_RIGHT]:
 			_turn(1 if event.keycode == KEY_RIGHT else -1)
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode in [KEY_UP,KEY_DOWN,KEY_PAGEUP,KEY_PAGEDOWN] and is_instance_valid(_art_scroll):
-			var step := 220 if event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN] else 64
-			var delta := -step if event.keycode in [KEY_UP,KEY_PAGEUP] else step
+		if event.keycode in [KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN] and is_instance_valid(_art_scroll):
+			var step := 220 if event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN] else 64
+			var delta := -step if event.keycode in [KEY_UP, KEY_PAGEUP] else step
 			_art_scroll.scroll_vertical = maxi(0, _art_scroll.scroll_vertical + delta)
 			get_viewport().set_input_as_handled()
 			return

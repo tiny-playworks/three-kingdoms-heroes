@@ -1,30 +1,68 @@
 class_name SaveSlotModal
-extends PanelContainer
+extends Control
 
-# Reusable Classic Han-Parchment Multi-Slot Save & Load Modal (Round 11)
-# - Displays 1 dedicated isolated Autosave slot (slot 0 — never overwritten by manual save, never overwrites manual slots!)
-# - Displays 3 Manual Save Slots (slots 1..3) with full metadata:
-#     Protagonist name & Lv, localized scene title, party roster, Wei/Shu/Wu faction progress, gold & saved_at timestamp!
-# - Used identically by both in-game HudOverlay ("存盘"/"读档") and Title Screen MainMenu ("读取档位")!
+# Viewport-adaptive Ink-Jade & Bronze Multi-Slot Save & Load Modal (P0 #11 aligned)
+# Preserves exact public interface (`mode`, `open_modal`, `close_modal`, `rebuild`, signals)
+# used by Title Screen MainMenu and any standalone callers.
 
 signal closed
 signal slot_saved(slot_idx: int)
 signal slot_loaded(slot_idx: int)
 
 var mode: String = "load" # "save" | "load"
+var _frame: PanelContainer
 var _title_lbl: Label
 var _sub_lbl: Label
 var _list_box: VBoxContainer
 
 func _init() -> void:
-	position = Vector2(210, 96)
-	size = Vector2(860, 540)
-	add_theme_stylebox_override("panel", UITheme.make_scroll_panel(Color(0.95, 0.90, 0.79, 0.98), Color(0.42, 0.25, 0.12), 4, 10))
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
+
+	var veil := ColorRect.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.color = Color("0a110fc4")
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	veil.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			veil.accept_event()
+			close_modal()
+	)
+	add_child(veil)
+
+	_frame = PanelContainer.new()
+	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frame.offset_left = 180
+	_frame.offset_right = -180
+	_frame.offset_top = 74
+	_frame.offset_bottom = -74
+	_frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	_frame.add_theme_stylebox_override("panel", UITheme.make_ink_frame(0, 0))
+	add_child(_frame)
+
+	var ltex := UITheme.get_ui_texture(UITheme.TEX_LACQUER_PATH)
+	if ltex != null:
+		var bg := TextureRect.new()
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.texture = ltex
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.modulate = Color("d5e0dce8")
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_frame.add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	_frame.add_child(margin)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	add_child(vb)
+	margin.add_child(vb)
 
 	var top := HBoxContainer.new()
 	vb.add_child(top)
@@ -34,21 +72,27 @@ func _init() -> void:
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.add_theme_font_override("font", UITheme.get_title_font())
 	_title_lbl.add_theme_font_size_override("font_size", 24)
-	_title_lbl.add_theme_color_override("font_color", Color(0.50, 0.16, 0.10))
+	_title_lbl.add_theme_color_override("font_color", UITheme.COL_BRONZE_BRIGHT)
 	top.add_child(_title_lbl)
 
 	var btn_close := Button.new()
-	btn_close.text = "关闭"
+	btn_close.text = "返回 [Esc]"
+	btn_close.custom_minimum_size = Vector2(104, 34)
+	UITheme.style_dark_button(btn_close)
 	btn_close.pressed.connect(func():
 		AudioManager.play_sfx("click")
 		close_modal()
 	)
 	top.add_child(btn_close)
 
+	var sep := HSeparator.new()
+	sep.add_theme_stylebox_override("separator", UITheme.make_ink_rule(true))
+	vb.add_child(sep)
+
 	_sub_lbl = Label.new()
 	_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_lbl.add_theme_font_size_override("font_size", 14)
-	_sub_lbl.add_theme_color_override("font_color", Color(0.32, 0.22, 0.12))
+	_sub_lbl.add_theme_color_override("font_color", UITheme.COL_SILK_DIM)
 	vb.add_child(_sub_lbl)
 
 	var sc := ScrollContainer.new()
@@ -67,6 +111,8 @@ func open_modal(p_mode: String) -> void:
 	visible = true
 
 func close_modal() -> void:
+	if not visible:
+		return
 	visible = false
 	closed.emit()
 
@@ -90,9 +136,7 @@ func _build_slot_card(meta: Dictionary) -> PanelContainer:
 	var exists := bool(meta["exists"])
 
 	var card := PanelContainer.new()
-	var bg_col := Color(0.90, 0.94, 0.87) if is_auto else (Color(0.96, 0.92, 0.82) if exists else Color(0.93, 0.89, 0.80))
-	var bd_col := Color(0.24, 0.50, 0.34) if is_auto else Color(0.55, 0.38, 0.20)
-	card.add_theme_stylebox_override("panel", UITheme.make_scroll_panel(bg_col, bd_col, 2, 6))
+	card.add_theme_stylebox_override("panel", UITheme.make_roster_row(false, is_auto))
 
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
@@ -106,8 +150,9 @@ func _build_slot_card(meta: Dictionary) -> PanelContainer:
 	var head := Label.new()
 	var time_str := String(meta.get("saved_at", "")) if exists else "尚未记录"
 	head.text = "◆ %s    ｜    %s" % [String(meta["label"]), time_str]
-	head.add_theme_font_size_override("font_size", 16)
-	head.add_theme_color_override("font_color", Color(0.16, 0.36, 0.22) if is_auto else Color(0.45, 0.16, 0.10))
+	head.add_theme_font_override("font", UITheme.get_title_font())
+	head.add_theme_font_size_override("font_size", 17)
+	head.add_theme_color_override("font_color", UITheme.COL_JADE_BRIGHT if is_auto else UITheme.COL_BRONZE_BRIGHT)
 	info_vb.add_child(head)
 
 	var body := Label.new()
@@ -125,20 +170,21 @@ func _build_slot_card(meta: Dictionary) -> PanelContainer:
 	else:
 		body.text = "空档位 — 尚无自动节点记录（完成各地关键事件后将自动写入）。" if is_auto else "空档位 — 可随时将当前旅途保存至此手动档位。"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", 13)
-	body.add_theme_color_override("font_color", Color(0.24, 0.18, 0.11))
+	body.add_theme_font_size_override("font_size", 14)
+	body.add_theme_color_override("font_color", UITheme.COL_SILK if exists else UITheme.COL_SILK_DIM)
 	info_vb.add_child(body)
 
 	var act_btn := Button.new()
-	act_btn.custom_minimum_size = Vector2(156, 44)
+	act_btn.custom_minimum_size = Vector2(146, 40)
 	act_btn.add_theme_font_size_override("font_size", 15)
 	if mode == "save":
 		if is_auto:
-			act_btn.text = "自动档隔离保护"
+			act_btn.text = "自动档隔离"
 			act_btn.disabled = true
+			UITheme.style_dark_button(act_btn)
 		else:
 			act_btn.text = "覆盖此档" if exists else "存入此档"
-			UITheme.style_crimson_button(act_btn)
+			UITheme.style_bronze_primary(act_btn)
 			act_btn.disabled = not GameState.can_manual_save()
 			act_btn.pressed.connect(func():
 				AudioManager.play_sfx("click")
@@ -151,7 +197,7 @@ func _build_slot_card(meta: Dictionary) -> PanelContainer:
 		if is_auto:
 			UITheme.style_jade_button(act_btn)
 		else:
-			UITheme.style_crimson_button(act_btn)
+			UITheme.style_bronze_primary(act_btn)
 		act_btn.disabled = not exists
 		act_btn.pressed.connect(func():
 			AudioManager.play_sfx("click")
@@ -161,3 +207,12 @@ func _build_slot_card(meta: Dictionary) -> PanelContainer:
 		)
 	hb.add_child(act_btn)
 	return card
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var esc: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE
+	var rclick: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
+	if esc or rclick:
+		get_viewport().set_input_as_handled()
+		close_modal()
