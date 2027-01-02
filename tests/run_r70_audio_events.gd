@@ -248,6 +248,22 @@ func _run() -> void:
 	_check(AudioManager.current_soundscape == "interior" and AudioManager.current_amb_key == "amb_room",
 		"A5 Xuchang bookshop interior -> interior / amb_room")
 
+	# Rapid transitions must finish the outgoing crossfade even if the next scene keeps the same track.
+	AudioManager.set_soundscape("battle", "battle_bgm", 0.0)
+	AudioManager.set_soundscape("street", "town_bgm", 0.8)
+	await get_tree().create_timer(0.1).timeout
+	AudioManager.set_soundscape("interior", "town_bgm", 0.3)
+	await get_tree().create_timer(0.5).timeout
+	_check(AudioManager._bgm_player.playing and not AudioManager._bgm_player_alt.playing,
+		"A6 Interrupted same-score doorway crossfade stops outgoing battle BGM")
+	AudioManager.set_soundscape("field", "town_bgm", 0.0)
+	AudioManager.set_soundscape("interior", "town_bgm", 0.8)
+	await get_tree().create_timer(0.1).timeout
+	AudioManager.set_soundscape("tavern", "tavern_bgm", 0.3)
+	await get_tree().create_timer(0.5).timeout
+	_check(AudioManager._amb_player.playing and not AudioManager._amb_player_alt.playing,
+		"A6 Interrupted same-ambience transition stops outgoing field loop")
+
 	print("R70 AUDIO SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	await AudioManager.stop_playback()
 	get_tree().quit(0 if _failed == 0 else 1)
