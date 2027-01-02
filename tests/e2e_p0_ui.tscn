@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/run_e2e_p0_ui.gd" id="1"]
+
+[node name="E2EP0UI" type="Node"]
+script = ExtResource("1")

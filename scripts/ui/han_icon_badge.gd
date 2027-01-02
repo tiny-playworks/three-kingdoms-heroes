@@ -7,11 +7,15 @@ extends Control
 
 const FORGE := ["saber","spear","bow","hammer"]
 const ATLAS := preload("res://assets/art_han25d/props/forge_atlas.webp")
+const ITEM_ICON_DIR := "res://assets/art_han25d/ui/p0/items/"
+
+static var _item_tex_cache: Dictionary = {}
 
 var icon_kind: String = "scroll"
 var accent_color: Color = Color(0.86, 0.69, 0.36)
-var bg_color: Color = Color(0.20, 0.14, 0.10, 0.96)
+var bg_color: Color = Color("16201ef2")
 var short_glyph: String = ""
+var item_texture: Texture2D = null
 
 func _init(p_kind: String = "scroll", p_size: float = 36.0, p_accent: Color = Color(0.86, 0.69, 0.36), p_glyph: String = "") -> void:
 	icon_kind = p_kind
@@ -49,7 +53,23 @@ static func for_skill(sk: Dictionary, sz: float = 36.0) -> HanIconBadge:
 		return HanIconBadge.new("aoe", sz, Color(0.95, 0.46, 0.34), "扫")
 	return HanIconBadge.new("sword", sz, Color(0.92, 0.42, 0.32), "武")
 
+static func _load_item_icon(item_id: String) -> Texture2D:
+	if item_id.is_empty():
+		return null
+	if _item_tex_cache.has(item_id):
+		return _item_tex_cache[item_id]
+	var path := ITEM_ICON_DIR + item_id + ".webp"
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	_item_tex_cache[item_id] = tex
+	return tex
+
 static func for_item(item: Dictionary, sz: float = 36.0) -> HanIconBadge:
+	var iid := String(item.get("id", ""))
+	var real_tex := _load_item_icon(iid)
+	if real_tex != null:
+		var b := HanIconBadge.new("tex_item", sz, UITheme.COL_BRONZE, "")
+		b.item_texture = real_tex
+		return b
 	if item.get("audio_family","") in FORGE:
 		return HanIconBadge.new("forge_"+item.audio_family,sz)
 	var slot := String(item.get("slot", "quest"))
@@ -95,6 +115,9 @@ func _draw() -> void:
 	var ir := Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6))
 	draw_rect(ir, Color(accent_color.r, accent_color.g, accent_color.b, 0.34), false, 1.0)
 
+	if item_texture != null:
+		draw_texture_rect(item_texture, ir, false)
+		return
 	if icon_kind.begins_with("forge_"):
 		var i := FORGE.find(icon_kind.trim_prefix("forge_"))
 		draw_texture_rect_region(ATLAS,ir,Rect2((i%2)*320,floori(i*0.5)*320,320,320))
