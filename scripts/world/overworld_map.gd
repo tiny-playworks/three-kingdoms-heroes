@@ -861,7 +861,8 @@ func trigger_location(node_id: String) -> void:
 		"chaisang_main_street":
 			SceneRouter.enter_subscene("chaisang_main_street", Vector2(930, 320), "overworld_map", Vector2(7295, 4585), "SW", "chaisang_north_gate")
 		"cloud_valley_observatory":
-			SceneRouter.enter_subscene("cloud_valley_observatory", Vector2(1030, 660), "overworld_map", Vector2(5790, 2935), "SE", "cloud_valley_gate")
+			GameState.player_dir = "NW"
+			SceneRouter.enter_subscene(node_id, WorldRegistry.get_accessible_node(node_id).spawn, "overworld_map", WorldRegistry.gate_return(node_id), "SE", "cloud_valley_gate")
 		"huaiyin_town":
 			SceneRouter.enter_subscene("huaiyin_town", Vector2(930, 650), "overworld_map", Vector2(6855, 3575), "SW", "huaiyin_gate")
 		"runan_star_stele":

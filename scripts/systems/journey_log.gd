@@ -17,13 +17,13 @@ static func entries() -> Dictionary:
 	var rewards := GameState.claimed_rewards
 	var result := {}
 	if f.has("cv_awakened"):
-		var aim := "与观星台上的道长说话，弄清自己为何来到此地。"
+		var aim := "沿东南石灯下山，或到院前向南华问路。"
 		var rw := "道长嘱托与出谷行囊（兵器、盘缠、伤药与浑仪残盘）"
 		if rewards.has("cv_starter_kit"):
-			aim = "收好行囊，从东南石阶下山。"
+			aim = "循东南石灯出谷。西北可试招，东北可辨药。"
 			rw = "已得：青锋游侠剑、纹银 180 两、伤药与浑仪残盘"
 		if GameState.prologue_completed:
-			aim = "带着浑仪残盘离开云谷。"
+			aim = "已带着浑仪残盘下山，随时可回云谷。"
 		_add(result, "valley", "云谷初醒", "main", "醒来时，展柜和人群都不见了。", aim, rw, GameState.prologue_completed)
 
 	var stage := GameState.quest_stage

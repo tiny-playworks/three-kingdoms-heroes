@@ -357,7 +357,7 @@
     "person.zuoci": {
       "volume": 1,
       "title": "左慈道长",
-      "body": "他在石台旁留了一根木桩。好勇也罢，谨慎也罢，试过才知道自己能走几步。",
+      "body": "他在观星台西北的演武院留了一根木桩。好勇也罢，谨慎也罢，试过才知道自己能走几步。",
       "links": [
         "place.cloud_valley_observatory",
         "rift"
@@ -746,7 +746,7 @@
     "place.cloud_valley_observatory": {
       "volume": 2,
       "title": "云谷观星台",
-      "body": "三隐士守着山中石台，浑仪残环指向天空。云谷及星枢故事均为本作虚构。",
+      "body": "西北是左慈的演武院，东北是于吉的药圃。沿石灯往东南走，经过南华书房就是谷门。云谷及星枢故事均为本作虚构。",
       "links": [
         "map",
         "place.huaiyin_town"

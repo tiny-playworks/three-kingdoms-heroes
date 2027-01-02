@@ -100,7 +100,7 @@ func _ready() -> void:
 	if cfg.has("return_pos") and cfg["return_pos"] is Vector2:
 		return_pos = Vector2(cfg["return_pos"])
 	elif battle_mode == "tutorial":
-		return_pos = Vector2(540, 590)
+		return_pos = GameState.Valley.TRAINING
 
 	_setup_background_and_layers()
 	_setup_grid()
@@ -1042,7 +1042,7 @@ func _play_route_intro() -> void:
 			{"speaker": "{player_name}", "title": "浑仪游侠", "portrait": p_lin,
 			 "text": "我看见上头的顺位了。多走几步，或是换一记重招，下回轮到我就得晚些。"}
 		])
-		_add_log("【云谷演武】击破木桩或选择「结束演武」并确认，即可返回观星台。")
+		_add_log("【云谷演武】击破木桩或选择「结束演武」并确认，即可返回演武院。")
 		return
 	var lines: Array = []
 	if GameState.route_choice == "diplomacy":
@@ -1700,7 +1700,7 @@ func _prepare_submenu(mode: String, title: String) -> void:
 func _open_retreat_confirmation() -> void:
 	var tutorial := battle_mode == "tutorial"
 	_prepare_submenu("confirm_retreat", "结束演武？" if tutorial else "撤离战场？")
-	_submenu_desc_lbl.text = "返回云谷观星台，结束本次试招。" if tutorial else "全队返回遭遇地点，获得 14 步避敌保护。"
+	_submenu_desc_lbl.text = "返回左慈演武院，结束本次试招。" if tutorial else "全队返回遭遇地点，获得 14 步避敌保护。"
 	var stay := Button.new()
 	stay.text = "继续战斗"
 	stay.pressed.connect(_open_main_menu)
@@ -1848,7 +1848,7 @@ func _execute_retreat() -> void:
 	_hide_action_menus()
 	if battle_mode == "tutorial":
 		GameState.tutorial_completed = true
-		_add_log("演武试招结束，返回云谷观星台。")
+		_add_log("演武试招结束，返回左慈演武院。")
 		GameState.heal_party_full()
 		SceneRouter.go_to("cloud_valley_observatory", return_pos)
 		return
@@ -2896,7 +2896,7 @@ func _show_victory() -> void:
 			"随时可沿东南石阶出谷进入中原山野，自由前往槐荫镇或探索四方！")
 		for c in _result_btn_box.get_children(): c.queue_free()
 		var back_cv := Button.new()
-		back_cv.text = "返回云谷观星台"
+		back_cv.text = "返回云谷演武院"
 		back_cv.custom_minimum_size = Vector2(240, 50)
 		UITheme.style_jade_button(back_cv)
 		back_cv.pressed.connect(func():

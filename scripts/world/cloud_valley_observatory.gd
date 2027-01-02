@@ -1,120 +1,134 @@
-extends ExplorationScene
-
-# Cloud Valley Observatory — Playable Original Prologue
-# Built modularly (empty isometric terrace ground + real B1 keyed Three Hermits +
-# real B1 magenta-keyed modular props + independent Y-Sort, contact shadows, 2:1 diamond collisions).
+extends "res://scripts/world/valley_scene.gd"
 
 const DIALOGUE_PACK_PATH := "res://data/dialogue/prologue_cloud_valley.json"
-
 var _pack_events: Dictionary = {}
-var _npc_nanhua: CharacterActor
-var _npc_yuji: CharacterActor
-var _npc_zuoci: CharacterActor
-var _dummy_label: Label
-var _pending_grant_after_dialogue: bool = false
-
-func _get_default_spawn() -> Vector2:
-	return Vector2(760, 610)
+var _answered := false
 
 func _build_scene() -> void:
-	# Formal 1600x900 (uniform 16:9) stone terrace ground; lock camera cleanly inside 1600x900!
-	map_bounds = Rect2(140, 120, 1340, 760)
-	# Walkable inner diamond stone terrace + SE carved stone stairs corridor (prevents walking off cliff edges!)
-	walkable_polygons = [
-		PackedVector2Array([
-			Vector2(795, 155),
-			Vector2(1405, 455),
-			Vector2(1190, 565),
-			Vector2(1045, 640),
-			Vector2(795, 755),
-			Vector2(195, 455),
-			Vector2(395, 355),
-			Vector2(355, 315),
-			Vector2(465, 255),
-			Vector2(585, 245)
-		]),
-		PackedVector2Array([
-			Vector2(1035, 620),
-			Vector2(1195, 540),
-			Vector2(1355, 725),
-			Vector2(1415, 815),
-			Vector2(1210, 865),
-			Vector2(1125, 775)
-		])
-	]
-	hud.set_scene_title("嵩山南 · 云谷观星台")
 	_load_dialogue_pack()
+	if room.is_empty():
+		_ritual = not GameState.prologue_completed and not GameState.world_flags.has("cv_awakened")
+		_build_exterior()
+		call_deferred("_check_auto_events")
+	else:
+		_inside()
 
-	# 1. Formal R28 hand-painted empty stone terrace ground (1600x900 uniform 16:9, zero stretch!)
-	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/art_han25d/scenes/cloud_valley_ground.webp")
-	bg.centered = false
-	ground_layer.add_child(bg)
-
-	# 2. Real B1 Magenta-Keyed Modular Props aligned to the circular altar, NW earthen training yard & stone curbs
-	# Central shattered bronze armillary sphere centered directly on the painted circular stone pedestal (800, 452)
-	add_iso_prop(
-		"armillary_sphere",
-		Vector2(800, 472),
-		0.78,
-		make_iso_diamond(Vector2(800, 454), 76.0, 76.0)
-	)
-	add_spot_interactable("armillary_sphere", Vector2(800, 472), 104.0)
-
-	# North Stone Scroll Table (symmetrical behind the circular stone altar)
-	var scroll_table_art := add_iso_prop(
-		"scroll_table",
-		Vector2(800, 265),
-		0.66,
-		make_iso_diamond(Vector2(800, 250), 54.0, 46.0)
-	)
-	add_spot_interactable("scroll_table", Vector2(800, 270), 88.0)
-	interactables.back().silhouette = scroll_table_art
-	interactables.back().approach = Vector2(800, 327)
-
-	# NW Earthen Training Yard Wooden Dummy (aligned on the painted sandy training patch!)
-	add_iso_prop(
-		"training_dummy",
-		Vector2(500, 425),
-		0.62,
-		make_iso_diamond(Vector2(500, 414), 36.0, 36.0)
-	)
-	add_spot_interactable("training_dummy", Vector2(500, 428), 88.0)
-	_dummy_label = add_plaque_label("⚔ 演武木桩", Vector2(500, 292), 14, Color(0.99, 0.90, 0.56))
-
-	# Terrace Stone Lanterns flanking the upper-east & lower-west walkways
-	add_iso_prop(
-		"stone_lantern",
-		Vector2(1175, 425),
-		0.60,
-		make_iso_diamond(Vector2(1175, 417), 24.0, 24.0)
-	)
-	add_iso_prop(
-		"stone_lantern",
-		Vector2(525, 585),
-		0.60,
-		make_iso_diamond(Vector2(525, 577), 24.0, 24.0)
-	)
-
-	# 3. Real B1 Keyed Three Hermits arranged naturally around the circular stone pedestal
-	_npc_nanhua = add_npc("nanhua", "南华道长", "res://assets/art_han25d/chars/nanhua/idle_SE.webp", Vector2(635, 470), "", "SE", 0.49)
-	_npc_yuji = add_npc("yuji", "于吉道长", "res://assets/art_han25d/chars/yuji/idle_SE.webp", Vector2(965, 410), "", "SE", 0.49)
-	_npc_zuoci = add_npc("zuoci", "左慈道长", "res://assets/art_han25d/chars/zuoci/idle_SE.webp", Vector2(1010, 570), "", "SE", 0.49)
-
-	# 4. SE Exit Portal right at the foot of the carved SE stone stairs
-	add_portal("exit_to_overworld", Rect2(1135, 685, 190, 125), "中原大地图")
-	portals.back().landing = Vector2(1225, 745)
-	portals.back().sign_caption = "出谷 · 中原官道"
-	portals.back().sign_world_pos = Vector2(1225, 725)
-
-	_refresh_valley_visuals()
-	AudioManager.play_bgm("valley_bgm")
-	call_deferred("_check_auto_events")
-
-func npc_quest_badge(id: String) -> String:
-	if id == "nanhua" and not GameState.claimed_rewards.has("cv_starter_kit"):
-		return "main"
+func npc_quest_badge(_id: String) -> String:
 	return ""
+
+func _check_auto_events() -> void:
+	if _ritual:
+		GameState.world_flags["cv_awakened"] = true
+		dialogue.start_dialogue(_build_lines_from_event("cv_awakening_intro"))
+	elif GameState.quest_stage >= 4 and not GameState.world_flags.has("cv_debrief_1_done"):
+		GameState.world_flags["cv_debrief_1_done"] = true
+		dialogue.start_dialogue(_build_lines_from_event("cv_post_huaiyin_debrief"))
+
+func _disperse() -> void:
+	_ritual = false
+	_feet.clear()
+	for it in interactables:
+		if it.node == null:
+			continue
+		it.pos = Layout.ROOMS[it.id].at
+		it.node.position = it.pos
+		_feet.append(Rect2(it.pos-Vector2(32,16),Vector2(64,32)))
+	_prepare_paths()
+	occlusion.force_refresh()
+	var veil := ColorRect.new()
+	veil.color = Color(0.94,0.94,0.86,0.82)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.add_child(veil)
+	var tween := create_tween()
+	tween.tween_property(veil,"modulate:a",0.0,0.38)
+	tween.parallel().tween_property(camera,"position",Vector2.ZERO,0.32)
+	tween.tween_callback(veil.queue_free)
+
+func _line(id: String, words: String, choices: Array = []) -> void:
+	var entry := {"speaker":Layout.ROOMS[id].name, "text":words, "portrait":ART+"portraits/"+id+".webp"}
+	if not choices.is_empty():
+		entry["choices"] = choices
+	dialogue.start_dialogue([entry])
+
+func _trigger_interact(id: String) -> void:
+	AudioManager.play_sfx("click")
+	if Layout.ROOMS.has(id):
+		grant_starter_kit_once()
+	match id:
+		"nanhua":
+			_line(id,"天枢已明。你去过的地方，如今也有人记得你的名字了。" if GameState.quest_stage >= 4 else "你手里的残盘认得回家的路，只是还缺九颗星。循石灯下山，近处是槐荫。先去哪里，你自己定。")
+		"yuji","sort":
+			_line("yuji","两盘药苗，雨把签子打乱了。你瞧瞧，哪一盘才是我晒在院里的那种？",[
+				{"id":"cv_leaf_round","label":"圆叶，叶背光滑"},
+				{"id":"cv_leaf_point","label":"尖叶，叶背有白绒"},
+				{"id":"cv_close","label":"我先去看看药畦"}])
+		"leaves":
+			dialogue.start_dialogue([DialogueBox.player_line("竹签下的叶子尖尖的。翻过一片，叶背沾了层白绒，怎么也拂不掉。")])
+		"zuoci","training_dummy":
+			_line("zuoci","刚才那几步，还想换个走法？" if GameState.tutorial_completed else "看见桩下那两行脚印了？能抢先一步，也能给自己留一步。试试？",[
+				{"id":"cv_start_tutorial","label":"再练一场" if GameState.tutorial_completed else "试招切磋","style":"crimson"},
+				{"id":"cv_skip_tutorial","label":"略过试招，先下山","style":"jade"},
+				{"id":"cv_close","label":"稍后再说"}])
+		"steps":
+			dialogue.start_dialogue([DialogueBox.player_line("步谱在最后一招前留了个空格。旁边写着小字：留给对手先走。")])
+		"roots":
+			dialogue.start_dialogue([DialogueBox.player_line("松根两旁各有一道脚印。左边陷得深，右边只蹭掉一层薄苔。")])
+		"star_notes":
+			dialogue.start_dialogue([DialogueBox.player_line("第一星旁添了五个小点。墨还没干，南华已经记下了那五个人。" if GameState.quest_stage >= 4 else "九处星位都空着。第一处的引线越过山脊，落在汝南。")])
+		"shelf":
+			dialogue.start_dialogue([DialogueBox.player_line("半卷校注里，同一场雨写了两遍。一次记时辰，一次记哪几户的井又有了水。")])
+		"armillary_sphere":
+			dialogue.start_dialogue([DialogueBox.player_line("残盘才靠近断环，天枢便亮了。那五个车夫都回家了。" if GameState.quest_stage >= 4 else "青铜环的断口正合掌中的残盘。九道刻痕里，连一星微光也没有。")])
+		"scroll_table":
+			_inspect_scroll_table()
+
+func _on_dialogue_choice(choice_id: String) -> void:
+	match choice_id:
+		"cv_q_wisdom","cv_q_benevolence","cv_q_courage":
+			if not _ritual or _answered:
+				return
+			_answered = true
+			var choice: Dictionary = _pack_events.cv_awakening_intro.lines.back().choices.filter(
+				func(item): return item.id == choice_id).front()
+			var delta: Dictionary = choice.virtue_delta
+			GameState.add_virtues(delta.wisdom,delta.benevolence,delta.courage)
+			dialogue.start_dialogue(_build_lines_from_event(choice.next_event))
+		"cv_leaf_point":
+			_line("yuji","正是。翻过叶背看清楚，再把两盘分开。救人的事，慢这一眼值得。")
+		"cv_leaf_round":
+			_line("yuji","别急着落碾。去药畦翻一翻叶背，再回来分也来得及。")
+		"cv_start_tutorial":
+			grant_starter_kit_once()
+			if room == "zuoci" and not GameState.scene_return_stack.is_empty():
+				var parent: Dictionary = GameState.scene_return_stack.back()
+				if parent.get("anchor") == "enter_zuoci":
+					GameState.scene_return_stack.pop_back()
+			GameState.player_dir = "SE"
+			SceneRouter.start_battle({"mode":"tutorial","is_story_battle":false,
+				"return_scene":Layout.OUTSIDE,"return_pos":Layout.TRAINING})
+		"cv_skip_tutorial":
+			GameState.tutorial_completed = true
+			hud.show_toast("想试招时，随时可回西北演武院。")
+
+func _on_dialogue_finished() -> void:
+	if _ritual and _answered:
+		_disperse()
+		grant_starter_kit_once()
+
+func _on_portal_entered(id: String) -> void:
+	if id == "exit_to_overworld":
+		grant_starter_kit_once()
+		GameState.prologue_completed = true
+		SceneRouter.leave_subscene("overworld_map",WorldRegistry.gate_return(Layout.OUTSIDE),"SE")
+		GameState.save_story_checkpoint()
+	elif id == "exit_to_yard":
+		var home: Dictionary = Layout.ROOMS[room]
+		SceneRouter.leave_subscene(Layout.OUTSIDE,home.return_at,home.out)
+	elif id.begins_with("enter_"):
+		var home: Dictionary = Layout.ROOMS[id.trim_prefix("enter_")]
+		GameState.player_dir = home["in"]
+		SceneRouter.enter_subscene(home.scene,home.inside,Layout.OUTSIDE,home.return_at,home.out,id)
 
 func _load_dialogue_pack() -> void:
 	if not FileAccess.file_exists(DIALOGUE_PACK_PATH):
@@ -145,29 +159,6 @@ func _build_lines_from_event(event_id: String) -> Array:
 		out.append(d)
 	return out
 
-func _check_auto_events() -> void:
-	if not GameState.world_flags.has("cv_awakened"):
-		GameState.world_flags["cv_awakened"] = true
-		var lines := _build_lines_from_event("cv_awakening_intro")
-		if not lines.is_empty():
-			dialogue.start_dialogue(lines)
-	elif GameState.quest_stage >= 4 and not GameState.world_flags.has("cv_debrief_1_done"):
-		GameState.world_flags["cv_debrief_1_done"] = true
-		var lines := _build_lines_from_event("cv_post_huaiyin_debrief")
-		if not lines.is_empty():
-			dialogue.start_dialogue(lines)
-
-func _refresh_valley_visuals() -> void:
-	var got_kit := GameState.claimed_rewards.has("cv_starter_kit")
-	if _npc_nanhua:
-		_npc_nanhua.set_bubble("守史嘱托" if got_kit else "！")
-	if _npc_yuji:
-		_npc_yuji.set_bubble("济民行囊" if not got_kit else "问候")
-	if _npc_zuoci:
-		_npc_zuoci.set_bubble("演武指点" if not GameState.tutorial_completed else "观变")
-	if _dummy_label:
-		_dummy_label.text = "✓ 演武木桩（可再练）" if GameState.tutorial_completed else "⚔ 演武木桩（试招/可跳过）"
-
 func grant_starter_kit_once() -> bool:
 	var granted := GameState.claim_reward_once("cv_starter_kit", {
 		"gold": 180,
@@ -179,81 +170,8 @@ func grant_starter_kit_once() -> bool:
 	})
 	if granted:
 		AudioManager.play_sfx("fanfare")
-		hud.show_toast("【授剑赐囊】获青锋剑、纹银180两、伤药与浑仪残盘！")
-		_refresh_valley_visuals()
+		hud.show_toast("行囊已备好，内有纹银 180 两、两种伤药与浑仪残盘。")
 	return granted
-
-func _trigger_interact(id: String) -> void:
-	AudioManager.play_sfx("click")
-	match id:
-		"nanhua":
-			_talk_nanhua()
-		"yuji":
-			_talk_yuji()
-		"zuoci":
-			_talk_zuoci()
-		"training_dummy":
-			_interact_dummy()
-		"armillary_sphere":
-			_inspect_armillary()
-		"scroll_table":
-			_inspect_scroll_table()
-
-func _talk_nanhua() -> void:
-	var p := "res://assets/art_han25d/portraits/nanhua.webp"
-	if not GameState.claimed_rewards.has("cv_starter_kit"):
-		grant_starter_kit_once()
-	dialogue.start_dialogue([
-		{"speaker": "南华道长", "title": "云谷隐士 · 守史派", "portrait": p,
-		 "text": "{player_name}，切记贫道所言：九曜星枢维系天下史脉。魏、蜀、吴三方各有错位名将散落九州，你既可先往近邻汝南槐荫镇察看，亦可待日后实力足备再远行四方。"},
-		{"speaker": "南华道长", "title": "云谷隐士 · 守史派", "portrait": p,
-		 "text": "青锋剑、盘缠与浑仪残盘先前已尽数交付。若觉气力未稳，先去西侧木桩试招；否则沿东南石阶出谷即可。"}
-	])
-
-func _talk_yuji() -> void:
-	var p := "res://assets/art_han25d/portraits/yuji.webp"
-	if not GameState.claimed_rewards.has("cv_starter_kit"):
-		grant_starter_kit_once()
-	dialogue.start_dialogue([
-		{"speaker": "于吉道长", "title": "云谷隐士 · 济民派", "portrait": p,
-		 "text": "山谷外旱荒初起，听说南面数里外的汝南「槐荫镇」正因救荒粮车遭劫而愁云惨雾。行囊里的云谷草药散与金疮药记得留神用度，切莫轻身涉险。"},
-		{"speaker": "于吉道长", "title": "云谷隐士 · 济民派", "portrait": p,
-		 "text": "对了——每逢乱世，能救一户便是一户，切勿被死板成规束缚住本心。"}
-	])
-
-func _talk_zuoci() -> void:
-	var p := "res://assets/art_han25d/portraits/zuoci.webp"
-	if not GameState.claimed_rewards.has("cv_starter_kit"):
-		grant_starter_kit_once()
-	var choices: Array = [
-		{"id": "cv_start_tutorial", "label": "【演武试招】立即与木桩切磋练手（约2分钟）", "style": "crimson"},
-		{"id": "cv_skip_tutorial", "label": "【略过试招】我已熟知进退，准备直接出谷", "style": "jade"},
-		{"id": "cv_close", "label": "多谢道长指点，我再转转"}
-	]
-	dialogue.start_dialogue([
-		{"speaker": "左慈道长", "title": "云谷隐士 · 观变派", "portrait": p,
-		 "text": "哈哈，{player_name}可还习惯这身游侠青衣？出了山谷东南西北皆可自由行去。若遇强敌力有未逮，记住阵上还能「撤退」保命！",
-		 "choices": choices}
-	])
-
-func _interact_dummy() -> void:
-	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	dialogue.start_dialogue([
-		{"speaker": "{player_name}", "title": "西侧演武坪", "portrait": p_lin,
-		 "text": "这座结实的演武木桩正适合试招练手，摸清步数与招式先后的门道。要现在试两招吗？",
-		 "choices": [
-			{"id": "cv_start_tutorial", "label": "【演武试招】开始试招切磋（随时可撤退）", "style": "crimson"},
-			{"id": "cv_skip_tutorial", "label": "【略过试招】直接准备下山出谷", "style": "jade"},
-			{"id": "cv_close", "label": "稍后再说"}
-		 ]}
-	])
-
-func _inspect_armillary() -> void:
-	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
-	dialogue.start_dialogue([{
-		"speaker": "{player_name}", "title": "九曜青铜残仪", "portrait": p_lin,
-		"text": "九道青铜环轨断口参差，残余星铭竟与现代博物馆展柜里的那件一模一样。只有让失散的星枢重新共鸣，这面浑仪才会再度指回归乡之途。"
-	}])
 
 func _inspect_scroll_table() -> void:
 	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
@@ -269,45 +187,3 @@ func _inspect_scroll_table() -> void:
 			"speaker": "{player_name}", "title": "石案拾遗 · 星碑拓片", "portrait": p_lin,
 			"text": "翻阅竹简时，简夹间滑出一枚汉代石刻拓片——【星碑拓片·天枢】。纸边露出两道星轨，似乎还能接上别的残片。"
 		}])
-
-func _on_dialogue_choice(choice_id: String) -> void:
-	match choice_id:
-		"cv_q_wisdom":
-			GameState.add_virtues(3, 0, 0)
-			_pending_grant_after_dialogue = true
-			dialogue.start_dialogue(_build_lines_from_event("cv_three_hermits_debate_wis"))
-		"cv_q_benevolence":
-			GameState.add_virtues(0, 3, 0)
-			_pending_grant_after_dialogue = true
-			dialogue.start_dialogue(_build_lines_from_event("cv_three_hermits_debate_ben"))
-		"cv_q_courage":
-			GameState.add_virtues(0, 0, 3)
-			_pending_grant_after_dialogue = true
-			dialogue.start_dialogue(_build_lines_from_event("cv_three_hermits_debate_cou"))
-		"cv_start_tutorial":
-			if not GameState.claimed_rewards.has("cv_starter_kit"):
-				grant_starter_kit_once()
-			SceneRouter.start_battle({
-				"mode": "tutorial",
-				"is_story_battle": false,
-				"return_scene": "cloud_valley_observatory",
-				"return_pos": Vector2(565, 435)
-			})
-		"cv_skip_tutorial":
-			GameState.tutorial_completed = true
-			_refresh_valley_visuals()
-			hud.show_toast("已跳过演武教学，随时可沿东南石阶出谷前往大地图！")
-
-func _on_dialogue_finished() -> void:
-	if _pending_grant_after_dialogue:
-		_pending_grant_after_dialogue = false
-		grant_starter_kit_once()
-
-func _on_portal_entered(portal_id: String) -> void:
-	if portal_id == "exit_to_overworld":
-		AudioManager.play_sfx("click")
-		if not GameState.claimed_rewards.has("cv_starter_kit"):
-			grant_starter_kit_once()
-		GameState.prologue_completed = true
-		SceneRouter.leave_subscene("overworld_map", Vector2(5790, 2935), "SE")
-		GameState.save_story_checkpoint()

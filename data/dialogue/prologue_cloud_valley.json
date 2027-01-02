@@ -6,70 +6,80 @@
     "cv_awakening_intro": {
       "event_id": "cv_awakening_intro",
       "title": "云谷初醒 · 残盘异响",
-      "conditions": { "missing_flag": "cv_awakened" },
-      "set_flags_on_finish": ["cv_awakened"],
+      "conditions": {
+        "missing_flag": "cv_awakened"
+      },
+      "set_flags_on_finish": [
+        "cv_awakened"
+      ],
       "lines": [
         {
           "speaker": "{player_name}",
-          "title": "异世来客",
-          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "咳……松脂和湿青苔的味道？方才闭馆前我明明还站在博物馆的汉代铜仪展柜前核对展签……手机彻底黑屏了，连时间都停在零点。"
-        },
-        {
-          "speaker": "左慈",
-          "title": "云谷隐士 · 观变派",
+          "title": "云谷观星台",
           "portrait": "",
-          "text": "醒得倒比老道算的早半柱香。你掌心那块冷铁板在这山谷里可照不出星位。来，先抿口热姜茶，免得听完来龙去脉腿肚子打颤。"
-        },
-        {
-          "speaker": "{player_name}",
-          "title": "异世来客",
-          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "慢着！那石坛中央的青铜九曜浑仪……怎么和展馆里那件残品纹丝不差，连断口处都还泛着新铜色？你们究竟是什么人？"
+          "text": "松针……我方才还在博物馆闭馆，怎么一睁眼，展柜里的浑仪就碎在了我脚边？"
         },
         {
           "speaker": "南华",
-          "title": "云谷隐士 · 守史派",
+          "title": "云谷观星台",
           "portrait": "",
-          "text": "贫道南华，这两位是于吉、左慈道友。此处乃东汉末年嵩山之南的云谷观星台。九曜浑仪遭洛阳旧脉仪官陆衡远程夺仪而碎，九枚因果星枢散落神州。你命无汉籍、心存全史，方才借残盘逆引至此。"
+          "text": "这里是汉末，嵩山南麓。我叫南华。我们三人本想挪开一场大疫，却叫陆衡夺了仪，震散九颗星枢。"
+        },
+        {
+          "speaker": "南华",
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "我们一走，裂隙就会再开。你来自千年以后，不在这局中。带着残盘，去寻那些走失的英杰。星枢归位，你才有路回家。"
         },
         {
           "speaker": "于吉",
-          "title": "云谷隐士 · 济民派",
+          "title": "云谷观星台",
           "portrait": "",
-          "text": "动仪救急，连累了你。我等一出谷，天裂就要再开。你若想回家，须带残盘去寻散落的星枢。可眼下，连山下槐荫镇的五个车夫都回不了家。他们替乡里运赈粮，在古渡连人带车叫贼扣了。"
+          "text": "先喝口热的。我是于吉。山下槐荫镇有五个车夫，替乡亲运粮，被扣在古渡。他们也想回家。"
         },
         {
           "speaker": "{player_name}",
-          "title": "异乡客",
-          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "我给汉简写过展签。简上五个名字，展签上只写了『役夫五人』。那天闭馆，一个孩子站在柜前问我，他们叫什么。我没答上来。"
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "我给一枚汉简写过展签，写的是『役夫五人』。有个孩子问他们叫什么。我只认得最后半个『禾』字。"
         },
         {
-          "speaker": "{player_name}",
-          "title": "异乡客",
-          "portrait": "res://assets/art_han25d/portraits/lin_qingyun.webp",
-          "text": "我还记得最后那人的名字，只剩半个『禾』字。要是能问问他家里人就好了。……这回，我倒真能去问。",
+          "speaker": "左慈",
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "老道左慈。简上缺的那半个字，兴许还有活人认得。你打算从哪儿迈第一步？",
           "choices": [
             {
               "id": "cv_q_wisdom",
-              "label": "【智】先说清楚：那个夺仪的陆衡图谋什么？为何我踩进裂隙不会引爆天裂？",
+              "label": "【智】先弄清残盘为何选中了我。",
               "style": "jade",
-              "virtue_delta": { "wisdom": 3, "benevolence": 0, "courage": 0 },
+              "virtue_delta": {
+                "wisdom": 3,
+                "benevolence": 0,
+                "courage": 0
+              },
               "next_event": "cv_three_hermits_debate_wis"
             },
             {
               "id": "cv_q_benevolence",
-              "label": "【仁】谷外既已旱荒劫掠，百姓如今怎样了？我能先去看看最近的集镇吗？",
+              "label": "【仁】先问问车夫家里缺什么。",
               "style": "jade",
-              "virtue_delta": { "wisdom": 0, "benevolence": 3, "courage": 0 },
+              "virtue_delta": {
+                "wisdom": 0,
+                "benevolence": 3,
+                "courage": 0
+              },
               "next_event": "cv_three_hermits_debate_ben"
             },
             {
               "id": "cv_q_courage",
-              "label": "【勇】既来之则安之！把回家的条件和随身家伙给我，我自己去闯出一条路！",
+              "label": "【勇】带上剑，我去探探路。",
               "style": "crimson",
-              "virtue_delta": { "wisdom": 0, "benevolence": 0, "courage": 3 },
+              "virtue_delta": {
+                "wisdom": 0,
+                "benevolence": 0,
+                "courage": 3
+              },
               "next_event": "cv_three_hermits_debate_cou"
             }
           ]
@@ -80,24 +90,16 @@
       "event_id": "cv_three_hermits_debate_wis",
       "lines": [
         {
-          "speaker": "左慈",
-          "title": "云谷隐士",
-          "text": "好个临危不乱的{player_name}！陆衡昔年乃灵台司天仪官，看透洛阳焚城惨状后彻底绝望，妄图用九曜浑仪将汉末冻结在无战争亦无自由的『永寂之纪』。你命不属汉末，既是活体史书坐标，又不会扯裂地脉。"
+          "speaker": "南华",
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "残盘认的是你记得的那段历史。有人动了它，你才会看出哪里不对。"
         },
         {
           "speaker": "南华",
-          "title": "云谷隐士",
-          "text": "切记：贫道只望你守史归正，使失散英杰各归原轨，待星枢归稳便干干净净返回你的时代，切勿妄改苍生大局。"
-        },
-        {
-          "speaker": "于吉",
-          "title": "云谷隐士",
-          "text": "南华道兄，竹简写『十室九空』不过四字，落到活人身上却是血肉生离。{player_name}小友，若你眼前有人可救，莫被死板史册捆住手脚。"
-        },
-        {
-          "speaker": "左慈",
-          "title": "云谷隐士",
-          "text": "行啦，两位别争了。先给{player_name}换上汉末游侠青衣，备好青锋剑、草药散、一百八十两盘缠和浑仪残盘。去演武坪拿木桩试试手、摸清进退先后，顺手了随时出谷四方行去！"
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "这青锋剑与行囊交给你。现在就可下山，循东南石灯走便是。若想多留一会儿，我在路边书房等你。"
         }
       ]
     },
@@ -106,13 +108,15 @@
       "lines": [
         {
           "speaker": "于吉",
-          "title": "云谷隐士",
-          "text": "顺东南石阶下山，往汝南走。槐荫的里正姓周，谁家灶冷了，谁家添了丁，他都记得。问他准没错。"
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "去问周伯吧。五家人哪家断了炊，他心里都有数。"
         },
         {
           "speaker": "南华",
-          "title": "云谷隐士",
-          "text": "仁心可嘉，但乱世险恶，仅凭怜悯护不住自身。切记星枢未稳则归途难续，先去演武坪试招热身，再携残盘行遍神州罢。"
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "这青锋剑与行囊交给你。现在就可下山，循东南石灯走便是。若想多留一会儿，我在路边书房等你。"
         }
       ]
     },
@@ -121,21 +125,28 @@
       "lines": [
         {
           "speaker": "左慈",
-          "title": "云谷隐士",
-          "text": "痛快！{player_name}这股子不服输的劲头，倒有几分游侠气。听好了：出了云谷东南西北任你选，只是四方险地强弱有别——近处汝南槐荫镇正起风波，远方虎牢西凉群雄虎踞，量力而行、打不过莫忘撤退！"
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "好！西北院里有根木桩。想练就来，遇强敌也记得留条退路。"
         },
         {
           "speaker": "南华",
-          "title": "云谷隐士",
-          "text": "青锋剑与行囊已备好。西侧演武坪可对木桩试两招，若已熟稔亦可直接出谷；愿你早日稳固星枢，重寻归路。"
+          "title": "云谷观星台",
+          "portrait": "",
+          "text": "这青锋剑与行囊交给你。现在就可下山，循东南石灯走便是。若想多留一会儿，我在路边书房等你。"
         }
       ]
     },
     "cv_post_huaiyin_debrief": {
       "event_id": "cv_post_huaiyin_debrief",
       "title": "初枢共鸣 · 回谷复盘",
-      "conditions": { "min_quest_stage": 4, "missing_flag": "cv_debrief_1_done" },
-      "set_flags_on_finish": ["cv_debrief_1_done"],
+      "conditions": {
+        "min_quest_stage": 4,
+        "missing_flag": "cv_debrief_1_done"
+      },
+      "set_flags_on_finish": [
+        "cv_debrief_1_done"
+      ],
       "lines": [
         {
           "speaker": "{player_name}",
@@ -145,7 +156,7 @@
         },
         {
           "speaker": "左慈",
-          "title": "云谷隐士",
+          "title": "残盘回响 · 左慈",
           "text": "天枢，护民之锚。你当初问那半个字，我还当你惦记一片竹简。如今这五个人，往后每年都能亲口报自己的名字了。下山去吧，路由你挑。"
         }
       ]

@@ -216,6 +216,17 @@ func _bring_onscreen(id: String) -> Vector2:
 				var scr := _world_to_screen(pt)
 				if window.has_point(scr) and s._pointer_entity(pt).is_empty() and not s._is_blocked(pt):
 					aim_world = pt
+		# In a forked valley the next bend can itself be off screen.
+		# Follow the visible part of the path instead of clicking into a hillside.
+		if start_scene == GameState.Valley.OUTSIDE and aim_world.x < 0 and not route.is_empty():
+			var origin: Vector2 = s.player.position
+			for pt in route:
+				var n := ceili(origin.distance_to(pt)/18.0)
+				for i in range(1,n+1):
+					var part := origin.lerp(pt,float(i)/n)
+					if window.has_point(_world_to_screen(part)) and s._pointer_entity(part).is_empty() and not s._is_blocked(part):
+						aim_world = part
+				origin = pt
 		var scr_pt := _world_to_screen(aim_world) if aim_world.x >= 0 else Vector2(-1, -1)
 		if scr_pt.x < 0 or not window.has_point(scr_pt):
 			var pscr := _world_to_screen(s.player.position)
@@ -370,8 +381,8 @@ func _frame_scroll() -> Vector2:
 	var p := _world_to_screen(_hit_point_for("scroll_table"))
 	if not Rect2(20,18,1240,688).has_point(p):
 		var approach := Vector2.ZERO
-		for x in range(583, 940, 12):
-			var at := Vector2(x,408)
+		for x in range(3320, 3450, 12):
+			var at := Vector2(x,1680)
 			if s._pointer_entity(at).is_empty() and not s._is_blocked(at) and not s._plan_route_to(at).is_empty():
 				approach = at
 				break
@@ -390,7 +401,7 @@ func _run_main() -> void:
 	await _start_from_title()
 	var s = tree.current_scene
 	await _check_overlay_hygiene("cloud_valley")
-	await _check(s.markers_overlay._canvas._name_rects.has("nanhua"), "Cloud Valley overhead nameplate visible for Nanhua")
+	await _check(s.interactables.any(func(it): return it.id == "nanhua" and it.node.position == GameState.Valley.ROOMS.nanhua.at), "Nanhua returned to the roadside court")
 
 	# 1. Cloud Valley hidden bamboo scroll: hover treasure -> far click -> WASD cancel -> right-click cancel -> auto-path pickup -> dedup
 	var scroll_scr := await _frame_scroll()
@@ -424,7 +435,9 @@ func _run_main() -> void:
 	await _check(GameState.get_item_count("star_rubbing_1") == 1, "Re-clicking claimed scroll_table never duplicates reward")
 	await _snap("01_valley_names_portal")
 
-	# Click floating exit portal to enter overworld
+	# Check Nanhua at his court, then click the exit portal to enter the overworld.
+	await _bring_onscreen("nanhua")
+	await _check(s.markers_overlay._canvas._name_rects.has("nanhua"), "Cloud Valley overhead nameplate visible for Nanhua")
 	await _click_portal("exit_to_overworld", "overworld_map")
 	await _overworld_gate("huaiyin_town")
 	await _scene("huaiyin_town")

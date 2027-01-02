@@ -71,7 +71,7 @@ const ACCESSIBLE_NODES := [
 		"tag": "隐士山台",
 		"pos": Vector2(5880, 2860),
 		"gate_pos": Vector2(5790, 2915),
-		"spawn": Vector2(1030, 660),
+		"spawn": preload("res://scripts/world/valley_layout.gd").RETURN,
 		"collision_half": Vector2(105, 88),
 		"safe_radius": 180.0,
 		"color": Color(0.28, 0.72, 0.56)
