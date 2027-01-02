@@ -109,10 +109,13 @@ func _ready() -> void:
 			it.node.bubble_lbl.hide()
 	if occlusion != null:
 		occlusion.force_refresh()
-	AudioManager.play_bgm(_scene_music())
+	AudioManager.set_soundscape(_scene_soundscape(), _scene_music())
 
 func _scene_music() -> String:
 	return "town_bgm"
+
+func _scene_soundscape() -> String:
+	return "street"
 
 func _build_scene() -> void:
 	pass

@@ -50,6 +50,9 @@ func _build_scene() -> void:
 func _scene_music() -> String:
 	return "tavern_bgm"
 
+func _scene_soundscape() -> String:
+	return "interior"
+
 func _on_portal_entered(id: String) -> void:
 	if id == "exit_to_tavern":
 		SceneRouter.leave_subscene("zuiyue_tavern", Vector2(687,452), "SW")

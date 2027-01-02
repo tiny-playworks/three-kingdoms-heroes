@@ -110,7 +110,7 @@ func _ready() -> void:
 	add_child(_dialogue)
 	_dialogue.dialogue_finished.connect(_on_intro_finished)
 
-	AudioManager.play_bgm("battle_bgm")
+	AudioManager.set_soundscape("battle", "battle_bgm")
 	_play_route_intro()
 
 func _setup_background_and_layers() -> void:
@@ -1900,10 +1900,12 @@ func _apply_strike_hit(attacker: Dictionary, target: Dictionary, sk: Dictionary,
 		var db := int(sk.get("def_bonus", 6))
 		attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
 		attacker["def_buff_turns"] = 2
+	var debuff_warded := immune and (eff in ["slow_and_push", "weaken_atk", "diplomatic_pacify"] or (eff == "true_armor_ignore" and int(sk.get("atk_drop", 0)) > 0))
 	return {
 		"damage": dmg,
 		"push": push,
 		"immune": immune,
+		"debuff_warded": debuff_warded,
 		"clock": clock,
 		"hp": int(target["hp"]),
 		"mp_gain": mp_gain,
@@ -2592,7 +2594,7 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 	var actor: DirectionalSprite2D = unit_nodes[attacker.uid].get_node("DirSprite")
 	var native_attack := actor.pose_count("attack") > 0 if actor.weapon_art == "" else actor.has_combat_frames("attack", actor.logical_dir)
 	var reach := 4.0 if native_attack else 14.0
-	var sound_family := AudioManager.weapon_family(actor.character_id)
+	var sound_family := AudioManager.weapon_family_for_unit(attacker)
 	var heavy := sound_family == "hammer"
 	var physical := float(sk.get("power_mult", 0.0)) > 0.0
 	var forward := origin.direction_to(aim)
@@ -2636,12 +2638,11 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 		await swing.finished
 		actor.show_combat_frame("attack", 1)
 	var reactions := {}
-	if not targets.is_empty() or fire_barrels.has(target_cell):
-		if physical and not casting and not strategy_pose:
-			AudioManager.play_weapon_impact(sound_family)
-		else:
-			AudioManager.play_sfx("item")
-	_resolve_strike(attacker, sk, target_cell, targets, reactions)
+	var outcome := _resolve_strike(attacker, sk, target_cell, targets, reactions)
+	outcome["physical"] = physical
+	outcome["strategy"] = strategy_pose
+	outcome["casting"] = casting
+	AudioManager.play_strike_outcome(sound_family, outcome)
 	_refresh_status_strip()
 	_redraw_grid()
 	await get_tree().create_timer(0.11 if heavy else 0.09).timeout
@@ -2687,21 +2688,41 @@ func _start_reaction(u: Dictionary, source: Vector2, reactions: Dictionary) -> v
 	victim.modulate = Color(1.35, 0.84, 0.76)
 	victim.position = source.direction_to(holder.position) * 5.0
 
-func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i, targets: Array[Dictionary], reactions: Dictionary) -> void:
+func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i, targets: Array[Dictionary], reactions: Dictionary) -> Dictionary:
 	var sk_name := String(sk.get("name", "行动"))
 	var eff := String(sk.get("effect", "none"))
+	var outcome := {
+		"hit_count": 0,
+		"hurt_count": 0,
+		"barrel_hit": false,
+		"shield_contact": false,
+		"warded_count": 0,
+		"ko_count": 0,
+	}
 
 	if targets.is_empty():
 		if fire_barrels.has(target_cell):
-			detonate_fire_barrel(target_cell, String(attacker["name"]), reactions)
+			outcome["barrel_hit"] = true
+			var bres := detonate_fire_barrel(target_cell, String(attacker["name"]), reactions)
+			if bres > 0:
+				outcome["hit_count"] = bres
+				outcome["hurt_count"] = reactions.size()
 		else:
 			_add_log("%s 施展「%s」，周围暂无敌军。" % [attacker["name"], sk_name])
-		return
+		return outcome
 
 	var barrels_to_pop: Array[Vector2i] = []
 	for t in targets:
+		var hp_before := int(t["hp"])
 		_start_reaction(t, cell_to_screen(attacker.cell), reactions)
 		var hit := _apply_strike_hit(attacker, t, sk, units)
+		outcome["hit_count"] = int(outcome["hit_count"]) + 1
+		if AudioManager.is_shielded_unit(t):
+			outcome["shield_contact"] = true
+		if bool(hit.get("debuff_warded", false)):
+			outcome["warded_count"] = int(outcome["warded_count"]) + 1
+		if hp_before > 0 and int(t["hp"]) <= 0:
+			outcome["ko_count"] = int(outcome["ko_count"]) + 1
 		var dmg := int(hit.damage)
 		var target_has_mingbian := bool(hit.immune)
 		var push := int(hit.push)
@@ -2756,6 +2777,8 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 
 	for bcell in barrels_to_pop:
 		detonate_fire_barrel(bcell, String(attacker["name"]), reactions)
+	outcome["hurt_count"] = reactions.size()
+	return outcome
 
 func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String, reactions = null) -> int:
 	if not fire_barrels.has(barrel_cell):
@@ -2766,8 +2789,7 @@ func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String, reactions
 	astar.set_point_solid(barrel_cell, false)
 	if is_instance_valid(holder):
 		holder.queue_free()
-	if reactions == null:
-		AudioManager.play_sfx("hit")
+	AudioManager.play_sfx("heavy")
 	_spawn_floating_text(cell_to_screen(barrel_cell) - Vector2(0, 56), "火油引爆! 敌+38", Color(1.0, 0.48, 0.16))
 	var hit_cnt := 0
 	for u in units:

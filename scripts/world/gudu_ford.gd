@@ -63,6 +63,9 @@ func _cartman(row: Array, freed: bool) -> void:
 		# A broad low-opacity penumbra sits under the hip/boots, not beneath a floating sprite.
 		_shade(actor.position + Vector2(-4,2), Vector2(70,22), 0.0)
 
+func _scene_soundscape() -> String:
+	return "field"
+
 func _build_scene() -> void:
 	_street = true
 	hud.set_scene_title("南郊 · 古渡枯林")

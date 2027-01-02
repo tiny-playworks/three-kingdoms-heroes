@@ -23,6 +23,9 @@ var _room_floor_poly := PackedVector2Array([
 func _get_default_spawn() -> Vector2:
 	return Vector2(585, 522)
 
+func _scene_soundscape() -> String:
+	return "interior"
+
 func _build_scene() -> void:
 	map_bounds = Rect2(395, 308, 550, 305)
 	hud.set_scene_title("许昌 · 文渊书肆（室内）")

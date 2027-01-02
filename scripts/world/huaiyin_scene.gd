@@ -20,6 +20,9 @@ const STREET_ZOOM := 1.55
 func _zoom() -> float:
 	return STREET_ZOOM if _street else 2.32
 
+func _scene_soundscape() -> String:
+	return "street" if _street else "interior"
+
 func _path_pitch() -> int:
 	return 20 if _street else 8
 

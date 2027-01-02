@@ -68,6 +68,9 @@ func _build_scene() -> void:
 func _scene_music() -> String:
 	return "tavern_bgm"
 
+func _scene_soundscape() -> String:
+	return "tavern"
+
 func _refresh_tavern_visuals() -> void:
 	var was_visible := _npc_xuchu.visible
 	if GameState.quest_stage >= 3:

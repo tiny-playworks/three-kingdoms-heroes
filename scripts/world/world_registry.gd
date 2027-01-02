@@ -214,6 +214,86 @@ static func migrate_gate_position(pos: Vector2) -> Vector2:
 			return Vector2(get_accessible_node(id)["gate_pos"]) + offset
 	return pos
 
+# Huaiyin–Xuchang dual-corridor terrain zones (shared by terrain risk, POIs, and M overview).
+# Roads are visual landmarks only; travellers may freely cross between zones at any point.
+const HUAIXU_ZONES := {
+	"ridge": {
+		"center": Vector2(6690, 3040),
+		"radii": Vector2(215, 315),
+		"label": "槐岗野径",
+	},
+	"guandao": {
+		"polygon": [
+			Vector2(6910, 3420),
+			Vector2(7360, 3360),
+			Vector2(7410, 2940),
+			Vector2(7160, 2550),
+			Vector2(6770, 2520),
+			Vector2(6880, 2760),
+			Vector2(6925, 3040),
+			Vector2(6905, 3300),
+		],
+		"label": "许槐官道",
+	},
+}
+
+# Interactive & landmark POIs along the Huaiyin–Xuchang routes (reusing approved Han25D props).
+const ROUTE_POIS := [
+	{
+		"id": "huaixu_post_station",
+		"name": "十里驿亭",
+		"atlas_label": "十里驿亭",
+		"atlas_pos": Vector2(7330, 3175),
+		"route": "guandao",
+		"pos": Vector2(7195, 3105),
+		"interact_pos": Vector2(7165, 3145),
+		"collision_half": Vector2(46, 26),
+		"interactive": true,
+		"cursor": "door",
+	},
+	{
+		"id": "huaixu_ridge_peddler",
+		"name": "槐岗塌坡",
+		"atlas_label": "槐岗野径",
+		"atlas_pos": Vector2(6550, 2940),
+		"route": "ridge",
+		"pos": Vector2(6685, 3010),
+		"interact_pos": Vector2(6730, 3045),
+		"collision_half": Vector2(44, 24),
+		"interactive": true,
+		"cursor": "pickup",
+	},
+	{
+		"id": "huaixu_fork_signpost",
+		"name": "官道岔口路标",
+		"route": "guandao",
+		"pos": Vector2(7005, 3330),
+		"interact_pos": Vector2(6995, 3355),
+		"collision_half": Vector2(14, 9),
+		"interactive": false,
+	},
+	{
+		"id": "huaixu_north_milestone",
+		"name": "许槐里程石",
+		"route": "guandao",
+		"pos": Vector2(7010, 2705),
+		"interact_pos": Vector2(6995, 2730),
+		"collision_half": Vector2(20, 14),
+		"interactive": false,
+	},
+]
+
+static func get_route_poi(poi_id: String) -> Dictionary:
+	for p in ROUTE_POIS:
+		if String(p["id"]) == poi_id:
+			return p
+	return {}
+
+static func _in_ellipse(pt: Vector2, center: Vector2, radii: Vector2) -> bool:
+	var dx := (pt.x - center.x) / maxf(1.0, radii.x)
+	var dy := (pt.y - center.y) / maxf(1.0, radii.y)
+	return dx * dx + dy * dy <= 1.0
+
 static func get_terrain_at(pos: Vector2) -> Dictionary:
 	# 1. Safe town/observatory aprons (zero hidden encounters right outside gates!)
 	for n in ACCESSIBLE_NODES:
@@ -223,6 +303,7 @@ static func get_terrain_at(pos: Vector2) -> Dictionary:
 				"kind": "safe_apron",
 				"label": "%s 外围官道（安全）" % String(n["short"]),
 				"speed_mult": 1.0,
+				"surface": "dirt",
 				"encounter_region": "cloud_valley_road",
 				"rec_lv_min": 1,
 				"rec_lv_max": 1,
@@ -234,10 +315,36 @@ static func get_terrain_at(pos: Vector2) -> Dictionary:
 			"kind": "riverbank",
 			"label": "淮江水岸芦苇滩（强敌 · 推荐 Lv.4+）",
 			"speed_mult": 0.90,
+			"surface": "grass",
 			"encounter_region": "yangtze_riverbank",
 			"rec_lv_min": 4,
 			"rec_lv_max": 6,
 			"danger_tier": 3
+		}
+	# 3. Huaiyin–Xuchang dual corridors: shorter risky ridge vs longer patrolled official road.
+	var ridge_cfg: Dictionary = HUAIXU_ZONES["ridge"]
+	if _in_ellipse(pos, Vector2(ridge_cfg["center"]), Vector2(ridge_cfg["radii"])):
+		return {
+			"kind": "huaixu_ridge",
+			"label": "槐岗野径（近道多寇 · 推荐 Lv.2–3）",
+			"speed_mult": 0.90,
+			"surface": "dirt",
+			"encounter_region": "huaixu_ridge",
+			"rec_lv_min": 2,
+			"rec_lv_max": 3,
+			"danger_tier": 2
+		}
+	var gd_poly := PackedVector2Array(HUAIXU_ZONES["guandao"]["polygon"])
+	if Geometry2D.is_point_in_polygon(pos, gd_poly):
+		return {
+			"kind": "huaixu_guandao",
+			"label": "许槐官道（巡骑常过 · 较稳）",
+			"speed_mult": 1.05,
+			"surface": "dirt",
+			"encounter_region": "huaixu_guandao",
+			"rec_lv_min": 1,
+			"rec_lv_max": 2,
+			"danger_tier": 1
 		}
 	# Footpaths are paint only. Regional danger never depends on following a line.
 	var foothills := pos.distance_to(Vector2(5700, 2660)) < 490.0
@@ -248,6 +355,7 @@ static func get_terrain_at(pos: Vector2) -> Dictionary:
 			"kind": "mountain_woodland",
 			"label": m_lbl,
 			"speed_mult": 0.89,
+			"surface": "dirt",
 			"encounter_region": "mountain_woodland",
 			"rec_lv_min": 2,
 			"rec_lv_max": 4,
@@ -258,6 +366,7 @@ static func get_terrain_at(pos: Vector2) -> Dictionary:
 		"kind": "grassland",
 		"label": "中原草野（推荐 Lv.1–2）",
 		"speed_mult": 1.0,
+		"surface": "grass",
 		"encounter_region": "plains_grassland",
 		"rec_lv_min": 1,
 		"rec_lv_max": 2,

@@ -643,7 +643,7 @@ func _trigger_interact(id: String) -> void:
 			_talk_courier()
 		"east_signpost":
 			var notice := "新钉了一张驿告，南渡复行。" if GameState.quest_stage >= 3 else "南渡一行蒙着层旧布，上头写着「暂缓发信」。"
-			dialogue.start_dialogue([DialogueBox.player_line("北往许昌，西南到宛城，东南通柴桑。" + notice)])
+			dialogue.start_dialogue([DialogueBox.player_line("北往许昌分两路：直北槐岗野径较近而多寇，东北许槐官道绕经十里驿亭较稳；西南到宛城，东南通柴桑。" + notice)])
 		"shrine_scroll":
 			_inspect_shrine()
 
@@ -957,11 +957,17 @@ func _talk_courier() -> void:
 	var ferry := "渡口通了，压在镇上的信总算能往南送了。" if GameState.quest_stage >= 3 else "往南的信还压在驿袋里。镇长周伯正为古渡的事发愁，你去听听他的说法吧。"
 	if GameState.quest_stage >= 3:
 		ferry += " 有一封比我送过的都短，连驿袋也没进。你去问代笔的赵翁。" if not Letter.state().has("delivered") else " 禾儿那封倒快，一来一回连匹马都没用上。"
+	var th := EncounterSystem.assess_threat(GameState, "huaixu_ridge")
+	var ped_state := String(GameState.world_flags.get("huaixu_ridge_peddler", ""))
+	var ridge_extra := "听闻坡上暗哨已被好心人摸清，如今略好走些，但仍有二阶游哨。" if ped_state == "scouted" else "近来中段塌坡还有货郎翻车困在路上，若备着金疮药或盘缠兴许能解围。"
+	var caution := "看你眼下人手尚单薄（当前均级 Lv.%.1f），头一趟北上走东边官道更稳当。" % float(th["avg_lv"]) if bool(th["is_danger"]) else "以你如今身手（均级 Lv.%.1f），两路皆可量力而行。" % float(th["avg_lv"])
+	var huaixu_intel := "出镇北往许昌有两条走法：东绕「许槐官道」沿路标经「十里驿亭」，全程约四十余步，巡骑常过、鲜遇贼寇，驿亭花十五两便能歇脚回满气力；直北「槐岗野径」穿乱石坡，约三十步能省十来步脚程，但坡险多游哨（推荐 Lv.2–3）。%s %s" % [ridge_extra, caution]
 	dialogue.start_dialogue([{
 		"speaker": "驿卒阿顺", "title": "官道驿使", "portrait": p_cur,
 		"text": "借过，借过……咦，你也要赶路？",
 		"choices": [
-			{"id": "road", "label": "问一问路", "ask": "这碑上的字磨得厉害，几条路都通往哪儿？", "reply": "往北是许昌，西南去南阳，东南那条通柴桑江口。"},
+			{"id": "huaixu_road", "label": "打听北往许昌的两条路况", "ask": "北上去许昌该怎么走？官道和野径有什么区别？", "reply": huaixu_intel},
+			{"id": "road", "label": "问一问各城方向", "ask": "这碑上的字磨得厉害，几条路都通往哪儿？", "reply": "往北是许昌，西南去南阳，东南那条通柴桑江口。"},
 			{"id": "news", "label": "打听各地见闻", "ask": "你走南闯北，最近捎来什么消息？", "reply": road_news},
 			{"id": "ferry", "label": "问起古渡的驿信", "ask": "去古渡那头的信，如今送得过去吗？", "reply": ferry},
 			{"id": "courier_leave", "label": "不耽搁你了，告辞"}
