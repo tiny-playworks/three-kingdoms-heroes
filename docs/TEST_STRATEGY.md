@@ -11,6 +11,7 @@
 ## 现行入口（按受影响范围选）
 | 范围 | 场景与参数（场景后 `--` 分隔） |
 |---|---|
+| 云谷新档 [#46](CLOUD_VALLEY_LAYOUT.md) | [图形入口](../tests/e2e_valley.tscn) 使用 `.godot/cv46/verify` 的绝对路径隔离，固定 60 帧。依次独立启动 `--valley --tour`（三院并存档）、`--valley --cold`（接上次室内档、试招）、`--valley --keys`（完整开场和键盘接管）、`--valley --road`（直接出谷、槐荫古渡和回访）。核对每次 `VALLEY PASS` 和同目录对应分辨率 WebP。 |
 | 鼠标、场景、行为账 | [R59](../tests/e2e_r59_huaiyin.tscn) `--r59-verify --main/--resume/--negative`；每一参数分别启动、续档用同一隔离根 |
 | 古渡/家书 | [R62](../tests/e2e_r62_adventure.tscn) `--r62-verify --bench/--resume/--lift/--home/--solo` |
 | 生活与回访 | [R63](../tests/e2e_r63_cargo.tscn) `--r63-verify --start/--air/--air-cold/--ship/--ship-cold` |

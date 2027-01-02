@@ -22,3 +22,10 @@ docs/screenshots_v1/*
 
 # Raw reference sheets are consumed via Image.load, not runtime textures.
 art_reference/**/*.import
+
+# Local environment files and credentials
+.env
+.env.*
+*.pem
+*.key
+credentials*

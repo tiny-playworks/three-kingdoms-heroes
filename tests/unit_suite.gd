@@ -676,6 +676,7 @@ func _run_all() -> void:
 	await _test_round67()
 	_test_round68_motion()
 	_test_xuchang_rations()
+	await _test_cloud_valley_three_fixes()
 	print("========================================")
 	print("UNIT TESTS SUMMARY: %d PASSED, %d FAILED" % [passed, failed])
 	print("========================================")
@@ -2390,3 +2391,230 @@ func _test_xuchang_rations() -> void:
 	_check(Rations.record("seed", false) and Rations.record("relief", false)
 		and Rations.aunt_choices().size() == 2 and Rations.record("relief", true)
 		and not Rations.delivered("seed") and Rations.record("seed", true), "Interleaved slips delivered independently")
+
+func _test_cloud_valley_three_fixes() -> void:
+	const Layout := preload("res://scripts/world/valley_layout.gd")
+	const ValleyEvents := preload("res://scripts/world/valley_events.gd")
+	const JourneyLog := preload("res://scripts/systems/journey_log.gd")
+	const SE := Vector2(1, 0.5)
+	const SW := Vector2(-1, 0.5)
+
+	var embed_shader := FileAccess.get_file_as_string("res://scripts/world/valley_stone_embed.gdshader")
+	_check("1.0 - smoothstep(0.16, 0.42, luma)" in embed_shader and not "smoothstep(0.42, 0.16, luma)" in embed_shader, "Cloud Valley embedded stone shader uses portable ascending smoothstep edges")
+
+	# 1. Terrain, flat embedded stone trails, parapet boundary & zero rock/pine intrusion
+	GameState.reset_new_game("青云", true)
+	GameState.world_flags["cv_awakened"] = true
+	var ext_scn: PackedScene = load("res://scenes/cloud_valley_observatory.tscn")
+	var ext = ext_scn.instantiate()
+	get_tree().root.add_child(ext)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fake_step_count := 0
+	var bend_count := 0
+	var embedded_stones := 0
+	for layer in [ext.ground_layer, ext.ysort_world]:
+		for ch in layer.get_children():
+			if ch is Sprite2D and ch.texture != null:
+				var rp: String = ch.texture.resource_path
+				if rp.ends_with("/valley/steps.webp"):
+					fake_step_count += 1
+				elif rp.ends_with("/valley/bend.webp"):
+					bend_count += 1
+				elif rp.ends_with("/valley/stones.webp"):
+					if ch.material is ShaderMaterial:
+						embedded_stones += 1
+	_check(fake_step_count == 0 and bend_count == 0, "Cloud Valley removes all fake vertical steps & detached bend (steps=%d, bend=%d)" % [fake_step_count, bend_count])
+	_check(embedded_stones == 15, "Cloud Valley paves 15 continuous ground-embedded flagstone segments (9 SE + 3 NW + 3 NE, got %d)" % embedded_stones)
+
+	var ridge_intrusion := false
+	for pair in ext.RIDGE_PAIRS:
+		for iso_pt in pair:
+			var wpt: Vector2 = ext._iso(iso_pt.x, iso_pt.y)
+			for poly in ext.walkable_polygons:
+				if Geometry2D.is_point_in_polygon(wpt, poly):
+					ridge_intrusion = true
+	_check(not ridge_intrusion, "All mountain rock outcrops and pines stay strictly outside every walkable corridor & courtyard")
+
+	# Parapet wall stops player from walking off Nanhua's SW cliffside; all real paths stay connected
+	var cliff_outside_wall: Vector2 = Layout.AWAKEN + SE * 1100.0 + SW * 225.0
+	_check(ext._is_blocked(cliff_outside_wall), "Nanhua yard walkable area stops before SW stone parapet wall")
+	var trail_pts := [
+		Layout.AWAKEN, Layout.TRAINING, Layout.RETURN, Layout.GATE,
+		Layout.AWAKEN - SE * 550.0, Layout.AWAKEN - SE * 720.0,
+		Layout.AWAKEN - SW * 550.0, Layout.AWAKEN - SW * 720.0,
+		Layout.AWAKEN + SE * 600.0, Layout.AWAKEN + SE * 1100.0,
+		Vector2(4484, 2352), Vector2(4235, 1125)
+	]
+	var all_trails_walkable := true
+	for tp in trail_pts:
+		if ext._is_blocked(tp):
+			all_trails_walkable = false
+	_check(all_trails_walkable, "All SE/NW/NE embedded trail midpoints, anchors, and prop approaches remain walkable")
+	ext.player.position = Layout.AWAKEN
+	_check(not ext._plan_route_to(Layout.TRAINING).is_empty()
+		and not ext._plan_route_to(Layout.ROOMS.yuji.return_at).is_empty()
+		and not ext._plan_route_to(Layout.GATE).is_empty(),
+		"AStar routing cleanly connects terrace A to Zuoci yard, Yuji yard, and Valley Gate")
+
+	# 2. Single-authoritative NPC presence across exterior + all 3 interiors (zero clones)
+	_check(ValleyEvents.hermit_location("nanhua", true) == "terrace"
+		and ValleyEvents.hermit_location("yuji", true) == "terrace"
+		and ValleyEvents.hermit_location("zuoci", true) == "terrace",
+		"During active opening ritual all three sages share terrace authority")
+	_check(ValleyEvents.hermit_location("nanhua", false) == "room"
+		and ValleyEvents.hermit_location("yuji", false) == "yard"
+		and ValleyEvents.hermit_location("zuoci", false) == "yard",
+		"Post-ritual authority places Nanhua in study and Yuji/Zuoci in their yards")
+
+	var has_npc := func(sc, nid: String) -> bool:
+		for it in sc.interactables:
+			if it.id == nid and it.node != null and is_instance_valid(it.node):
+				return true
+		return false
+	var has_spot := func(sc, sid: String) -> bool:
+		for it in sc.interactables:
+			if it.id == sid and it.node == null:
+				return true
+		return false
+
+	_check(not has_npc.call(ext, "nanhua") and has_npc.call(ext, "yuji") and has_npc.call(ext, "zuoci"),
+		"Exterior spawns ONLY Yuji & Zuoci post-ritual (no Nanhua clone outdoors)")
+	ext.queue_free()
+	await get_tree().process_frame
+
+	var study_scn: PackedScene = load("res://scenes/cloud_valley_study.tscn")
+	var pharm_scn: PackedScene = load("res://scenes/cloud_valley_pharmacy.tscn")
+	var train_scn: PackedScene = load("res://scenes/cloud_valley_training.tscn")
+	var study = study_scn.instantiate()
+	var pharm = pharm_scn.instantiate()
+	var train = train_scn.instantiate()
+	get_tree().root.add_child(study)
+	get_tree().root.add_child(pharm)
+	get_tree().root.add_child(train)
+	await get_tree().process_frame
+	_check(has_npc.call(study, "nanhua") and has_spot.call(study, "star_notes") and has_spot.call(study, "shelf"),
+		"Nanhua study spawns Nanhua + star chart & half-scroll post-ritual")
+	_check(not has_npc.call(pharm, "yuji") and has_spot.call(pharm, "sort") and has_spot.call(pharm, "yuji_cabinet") and has_spot.call(pharm, "yuji_stove"),
+		"Yuji pharmacy has NO Yuji clone while Yuji is outdoors, yet keeps sort/cabinet/stove explorable")
+	_check(not has_npc.call(train, "zuoci") and has_spot.call(train, "steps") and has_spot.call(train, "zuoci_rack"),
+		"Zuoci room has NO Zuoci clone while Zuoci is outdoors, yet keeps steps & weapon rack explorable")
+	study.queue_free()
+	pharm.queue_free()
+	train.queue_free()
+	await get_tree().process_frame
+
+	# 3. Optional events: skip-all leaves journal clean & stats untouched
+	_check(ValleyEvents.journal_entries().is_empty() and GameState.wisdom == 10 and GameState.benevolence == 10 and GameState.courage == 10,
+		"Skipping all three sages' optional events leaves journal clean and virtues unmodified")
+
+	# 4. Nanhua fallible branch ("hasty") + negative ledger + scoped witness + Huaiyin revisit
+	GameState.current_scene = "cloud_valley_study"
+	var r_off: Dictionary = ValleyEvents.handle_choice("cv_nh_pin_office", "nanhua")
+	_check(r_off.handled and bool(GameState.world_flags.cv_nanhua.get("misread", false)) and not ValleyEvents.nanhua_done(),
+		"Nanhua office pick warns and allows re-checking clues before committing")
+	var r_hasty: Dictionary = ValleyEvents.handle_choice("cv_nh_hasty_confirm", "nanhua")
+	_check(r_hasty.handled and r_hasty.sync_presence and ValleyEvents.nanhua_outcome() == "hasty"
+		and ValleyEvents.hermit_location("nanhua", false) == "yard"
+		and BehaviorLedger.has_negative("cv_nanhua")
+		and BehaviorLedger.npc_knows("nanhua", "cloud_valley.nanhua_chart.hasty")
+		and not BehaviorLedger.npc_knows("yuji", "cloud_valley.nanhua_chart.hasty")
+		and not BehaviorLedger.npc_knows("elder_zhou", "cloud_valley.nanhua_chart.hasty")
+		and JourneyLog.entries().get("cv_nanhua", {}).get("state", "") == "failed",
+		"Nanhua hasty pin records negative ledger scoped to Nanhua, marks failed, and moves Nanhua outdoors")
+	# Duplicate choice cannot overwrite outcome
+	ValleyEvents.handle_choice("cv_nh_people", "nanhua")
+	_check(ValleyEvents.nanhua_outcome() == "hasty", "Nanhua outcome cannot be overwritten after resolution")
+	GameState.quest_stage = 4
+	var nh_revisit: Array = ValleyEvents.talk_nanhua("")
+	_check(nh_revisit.size() > 0 and "槐荫渡口" in String(nh_revisit[0].text),
+		"Post-Huaiyin Nanhua revisit reflects the hasty prefectural pin honestly")
+
+	# 5. Yuji wrong retry, split failure, and travelers tradeoff + strictly one-time non-infinite dressing
+	GameState.reset_new_game("青云", true)
+	GameState.world_flags["cv_awakened"] = true
+	var r_wrong: Dictionary = ValleyEvents.handle_choice("cv_leaf_round", "yuji")
+	_check(r_wrong.handled and int(GameState.world_flags.cv_yuji.get("wrong_tries", 0)) == 1 and not ValleyEvents.yuji_done(),
+		"Yuji wrong leaf increments retries without locking")
+	ValleyEvents.handle_choice("cv_leaf_point", "yuji")
+	var r_split: Dictionary = ValleyEvents.handle_choice("cv_yj_split", "")
+	_check(r_split.handled and r_split.sync_presence and ValleyEvents.yuji_outcome() == "split"
+		and ValleyEvents.hermit_location("yuji", false) == "room"
+		and BehaviorLedger.has_negative("cv_yuji")
+		and JourneyLog.entries().get("cv_yuji", {}).get("state", "") == "failed",
+		"Yuji split dilution records negative ledger, marks failed, and moves Yuji indoors")
+
+	# Fresh run: travelers tradeoff + one-time non-infinite dressing check
+	GameState.reset_new_game("青云", true)
+	GameState.world_flags["cv_awakened"] = true
+	ValleyEvents.handle_choice("cv_leaf_point", "")
+	var r_trav: Dictionary = ValleyEvents.handle_choice("cv_yj_travelers", "")
+	_check(r_trav.handled and ValleyEvents.yuji_outcome() == "travelers"
+		and ValleyEvents.hermit_location("yuji", false) == "room",
+		"Yuji travelers choice moves Yuji indoors and records tradeoff")
+	# Full HP refuses to waste the single dressing
+	var d_full: Dictionary = ValleyEvents.handle_choice("cv_yj_use_dressing", "yuji")
+	_check(d_full.handled and not GameState.claimed_rewards.has(ValleyEvents.DRESSING_REWARD),
+		"Yuji emergency dressing refuses to waste charge when party is at full HP")
+	# Wounded party heals once and locks reward permanently
+	var lin_m: Dictionary = GameState.party[GameState.PROTAGONIST_ID]
+	var max_hp: int = GameState.get_effective_stats(GameState.PROTAGONIST_ID).max_hp
+	lin_m["hp"] = 18
+	lin_m["mp"] = 0
+	var d_once: Dictionary = ValleyEvents.handle_choice("cv_yj_use_dressing", "yuji")
+	_check(d_once.handled and GameState.claimed_rewards.has(ValleyEvents.DRESSING_REWARD) and int(lin_m["hp"]) == max_hp,
+		"Yuji emergency dressing heals wounded party once and locks one-time flag")
+	_check(int(lin_m["mp"]) == 0, "Yuji external dressing treats wounds without magically restoring inner energy")
+	lin_m["hp"] = 18
+	ValleyEvents.handle_choice("cv_yj_use_dressing", "yuji")
+	_check(int(lin_m["hp"]) == 18, "Yuji emergency dressing strictly cannot be reused (non-infinite)")
+
+	# 6. Zuoci martial insight (rigid failure + tempo positive + outdoor dummy non-softlock)
+	GameState.reset_new_game("青云", true)
+	GameState.world_flags["cv_awakened"] = true
+	ValleyEvents.handle_choice("cv_zuoci_insight", "")
+	var r_rigid: Dictionary = ValleyEvents.handle_choice("cv_zc_rigid", "")
+	_check(r_rigid.handled and r_rigid.sync_presence and ValleyEvents.zuoci_outcome() == "rigid"
+		and ValleyEvents.hermit_location("zuoci", false) == "room"
+		and BehaviorLedger.has_negative("cv_zuoci")
+		and JourneyLog.entries().get("cv_zuoci", {}).get("state", "") == "failed",
+		"Zuoci rigid stance records negative ledger, marks failed, and moves Zuoci indoors")
+	var dummy_lines: Array = ValleyEvents.talk_zuoci("", true)
+	_check(dummy_lines.size() == 1 and dummy_lines[0].choices.any(func(c): return c.id == "cv_start_tutorial"),
+		"Outdoor training dummy still launches sparring after Zuoci moves indoors (no softlock)")
+
+	# 7. Post-transition scene verification + isolated save/reload persistence of single-location state
+	ValleyEvents.handle_choice("cv_nh_pin_ford", "nanhua")
+	ValleyEvents.handle_choice("cv_nh_people", "nanhua")
+	ValleyEvents.handle_choice("cv_leaf_point", "")
+	ValleyEvents.handle_choice("cv_yj_refugees", "")
+	_check(GameState.wisdom == 10 and GameState.benevolence == 10 and GameState.courage == 10,
+		"All three optional sage events grant zero free virtue inflation")
+	var cv_save := "user://test_unit_cv_locations.json"
+	var prev_save := GameState.active_save_path
+	GameState.active_save_path = cv_save
+	_check(GameState.save_game(), "Isolated Cloud Valley state save succeeds")
+	GameState.reset_new_game("青云", true)
+	_check(GameState.load_game(), "Isolated Cloud Valley state cold reload succeeds")
+	_check(ValleyEvents.hermit_location("nanhua", false) == "yard"
+		and ValleyEvents.hermit_location("yuji", false) == "room"
+		and ValleyEvents.hermit_location("zuoci", false) == "room"
+		and ValleyEvents.nanhua_outcome() == "people"
+		and ValleyEvents.yuji_outcome() == "refugees"
+		and ValleyEvents.zuoci_outcome() == "rigid",
+		"Reloaded save preserves exact single-authoritative locations and all three outcomes")
+	var ext2 = ext_scn.instantiate()
+	var study2 = study_scn.instantiate()
+	var pharm2 = pharm_scn.instantiate()
+	var train2 = train_scn.instantiate()
+	for node in [ext2, study2, pharm2, train2]:
+		get_tree().root.add_child(node)
+	await get_tree().process_frame
+	_check(has_npc.call(ext2, "nanhua") and not has_npc.call(ext2, "yuji") and not has_npc.call(ext2, "zuoci")
+		and not has_npc.call(study2, "nanhua") and has_npc.call(pharm2, "yuji") and has_npc.call(train2, "zuoci"),
+		"After transitions + reload, every sage appears in EXACTLY ONE scene across all 4 valley scenes")
+	for node in [ext2, study2, pharm2, train2]:
+		node.queue_free()
+	await get_tree().process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(cv_save))
+	GameState.active_save_path = prev_save

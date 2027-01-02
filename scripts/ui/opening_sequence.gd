@@ -237,7 +237,7 @@ func finish_opening() -> void:
 	_finished = true
 	GameState.world_flags["opening_completed"] = true
 	_video_player.stop()
-	SceneRouter.go_to("cloud_valley_observatory", Vector2(780, 585))
+	SceneRouter.go_to("cloud_valley_observatory", GameState.Valley.AWAKEN)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _finished:

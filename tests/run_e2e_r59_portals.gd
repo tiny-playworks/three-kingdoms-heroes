@@ -221,7 +221,7 @@ func _controls() -> void:
 	var valley = tree.current_scene
 	var scroll := await _frame_scroll()
 	# Block all paths to the scroll, then restore the original terrace.
-	valley.walkable_obstacles.append(Rect2(0, 356, 1600, 40))
+	valley.walkable_obstacles.append(Rect2(GameState.Valley.TABLE - Vector2(150,150),Vector2(300,300)))
 	valley._prepare_paths()
 	await _hover(scroll)
 	await _check(valley.cursor_at(scroll) == "forbidden", "blocked scroll hover")

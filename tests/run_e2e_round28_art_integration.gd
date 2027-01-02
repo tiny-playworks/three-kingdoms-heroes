@@ -63,19 +63,20 @@ func _run() -> void:
 	GameState.world_flags["cv_awakened"] = true
 
 	# ---------------------------------------------------------
-	# 1. CLOUD VALLEY OBSERVATORY (1600x900 formal terrace + cliff bounds + stairs exit)
+	# 1. CLOUD VALLEY OBSERVATORY (three courtyards, terrace and valley gate)
 	# ---------------------------------------------------------
-	SceneRouter.go_to("cloud_valley_observatory", Vector2(760, 610))
+	SceneRouter.go_to("cloud_valley_observatory", GameState.Valley.AWAKEN)
 	await _wait(12)
 	var cv = get_tree().current_scene
 	_check(cv != null and GameState.current_scene == "cloud_valley_observatory", "Cloud Valley scene loaded")
-	var cv_bg: Sprite2D = cv.ground_layer.get_child(0)
-	_check(cv_bg != null and cv_bg.texture.get_size() == Vector2(1600, 900) and cv_bg.scale == Vector2.ONE, "Cloud Valley ground is uniform 1600x900 with zero stretch")
-	_check(not cv._is_blocked(Vector2(760, 610)), "Cloud Valley default spawn is walkable")
-	_check(not cv._is_blocked(Vector2(565, 435)), "Cloud Valley training-yard return point is walkable")
-	_check(cv._is_blocked(Vector2(800, 454)), "Cloud Valley central armillary pedestal blocks walking through bronze sphere")
-	_check(cv._is_blocked(Vector2(210, 220)) and cv._is_blocked(Vector2(1380, 230)) and cv._is_blocked(Vector2(260, 740)), "Cloud Valley outer cliff edges strictly block walking into abyss")
-	_check(not cv._is_blocked(Vector2(1155, 650)) and not cv._is_blocked(Vector2(1225, 735)), "Cloud Valley SE carved stone stairs corridor is walkable down to exit")
+	var cv_bg: Polygon2D = cv.ground_layer.get_child(0)
+	_check(cv_bg.material.get_shader_parameter("terrace").get_size() == Vector2(1600, 900), "Original terrace source on valley ground")
+	for point in [GameState.Valley.AWAKEN, GameState.Valley.TRAINING, GameState.Valley.RETURN, GameState.Valley.GATE]:
+		_check(not cv._is_blocked(point), "Walkable valley anchor " + str(point))
+	for home in GameState.Valley.ROOMS.values():
+		_check(not cv._is_blocked(home.door) and not cv._is_blocked(home.return_at), "Walkable door and return " + home.title)
+	_check(cv._is_blocked(GameState.Valley.SPHERE), "Armillary pedestal blocks walking")
+	_check(cv._is_blocked(Vector2(3400, 1050)) and cv._is_blocked(Vector2(3400, 2350)), "Valley ledges block walking")
 	var cv_after := await _snap("docs/screenshots/124_r28_cloud_valley.webp")
 
 	# Quick check Cloud Valley tutorial battle framing with 1600x900 ground
@@ -83,7 +84,7 @@ func _run() -> void:
 		"mode": "tutorial",
 		"is_story_battle": false,
 		"return_scene": "cloud_valley_observatory",
-		"return_pos": Vector2(565, 435)
+		"return_pos": GameState.Valley.TRAINING
 	})
 	await _wait(10)
 	var tut_b = get_tree().current_scene

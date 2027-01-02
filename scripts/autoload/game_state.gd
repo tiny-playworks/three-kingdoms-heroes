@@ -15,6 +15,7 @@ const WEI_HERO_IDS := ["xu_chu", "guojia", "xunyu"]
 const SHU_HERO_IDS := ["guanyu", "zhaoyun"]
 const WU_HERO_IDS := ["ganning", "lusu", "lumeng"]
 
+const Valley := preload("res://scripts/world/valley_layout.gd")
 const SAVE_SCHEMA := 5
 const STAR_TRIAL_GEAR := {1: "xuantie_chainmail", 2: "qingshuang_sword", 3: "jiangdong_scale_armor"}
 
@@ -94,7 +95,7 @@ func reset_new_game(custom_name: String = DEFAULT_PLAYER_NAME, start_in_prologue
 	var v := validate_player_name(custom_name)
 	player_name = String(v["name"]) if bool(v["ok"]) else DEFAULT_PLAYER_NAME
 	current_scene = "cloud_valley_observatory" if start_in_prologue else "huaiyin_town"
-	player_pos = Vector2(780, 560) if start_in_prologue else Vector2(930, 650)
+	player_pos = Valley.AWAKEN if start_in_prologue else Vector2(930, 650)
 	player_dir = "SE"
 	overworld_pos = Vector2(5790, 2935) if start_in_prologue else Vector2(6855, 3575)
 	encounter_cooldown = 0
@@ -967,6 +968,9 @@ static func get_slot_label(slot_idx: int) -> String:
 static func get_scene_display_name(scene_id: String) -> String:
 	match scene_id:
 		"cloud_valley_observatory": return "云谷 · 观星台"
+		"cloud_valley_training": return "云谷 · 左慈清修屋"
+		"cloud_valley_pharmacy": return "云谷 · 于吉药舍"
+		"cloud_valley_study": return "云谷 · 南华书房"
 		"overworld_map": return "中原大地图 · 自由探索"
 		"huaiyin_town": return "汝南 · 槐荫镇"
 		"gudu_ford": return "南郊 · 古渡枯林"

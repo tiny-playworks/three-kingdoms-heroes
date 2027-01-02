@@ -54,7 +54,10 @@ const ACTOR_NAMES := {
 	"xuchang_charcoal_hauler": "炭脚赵三",
 	"xuchang_gate_guard": "南门军吏",
 	"bookseller_zhou": "周文",
-	"xuchang_courier": "许昌驿使"
+	"xuchang_courier": "许昌驿使",
+	"nanhua": "南华",
+	"yuji": "于吉",
+	"zuoci": "左慈"
 }
 
 # Plausible local gossip / channel memberships for Huaiyin & Xuchang NPCs.
@@ -95,7 +98,10 @@ const NPC_CHANNELS := {
 	"xuchang_farmer_aman": ["xuchang_south_tea", "xuchang_smithy"],
 	"xuchang_gate_guard": ["xuchang_south_gate", "xuchang_avenue"],
 	"xuchang_courier": ["xuchang_avenue"],
-	"bookseller_zhou": ["xuchang_bookshop"]
+	"bookseller_zhou": ["xuchang_bookshop"],
+	"nanhua": ["cloud_valley_study", "cloud_valley_observatory"],
+	"yuji": ["cloud_valley_pharmacy", "cloud_valley_observatory"],
+	"zuoci": ["cloud_valley_training", "cloud_valley_observatory"]
 }
 
 static func _store_readonly() -> Dictionary:

@@ -68,8 +68,8 @@ func _run_e2e() -> void:
 	var cv := get_tree().current_scene
 	assert(GameState.current_scene == "cloud_valley_observatory", "Skipping opening lands in Cloud Valley Observatory")
 	assert(cv.dialogue.is_open(), "Awakening dialogue opens automatically on first arrival")
-	# Advance to the 3-way 智/仁/勇 choice line (line 5)
-	for _i in range(4):
+	# Advance to the 3-way 智/仁/勇 choice line (line 6)
+	for _i in range(5):
 		cv.dialogue.advance()
 		await _wait_frames(4)
 	await _wait_frames(8)
@@ -97,7 +97,7 @@ func _run_e2e() -> void:
 	assert(GameState.gold == 180 and GameState.get_item_count("jinchuang_balm") == 2, "Re-talking to hermits never duplicates starter kit")
 
 	# Position player cleanly in Cloud Valley plaza & capture modular scene overview!
-	cv.player.position = Vector2(760, 610)
+	cv.player.position = GameState.Valley.AWAKEN
 	cv.player.set_facing_dir("NE")
 	await _wait_frames(10)
 	await _snap("11_cloud_valley_observatory.webp")
