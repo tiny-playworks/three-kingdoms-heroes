@@ -31,6 +31,7 @@ var pending_spawn: Vector2 = Vector2(-1, -1)
 var battle_config: Dictionary = {}
 var is_in_battle: bool = false
 # Kept in memory only. Manual slots and the player autosave never serve as retry buffers.
+const Outcome := preload("res://scripts/combat/battle_outcome.gd")
 var _battle_checkpoint: Dictionary = {}
 
 func go_to(scene_id: String, spawn_pos: Vector2 = Vector2(-1, -1)) -> void:
@@ -96,7 +97,7 @@ func battle_origin_name() -> String:
 	return GameState.get_scene_display_name(String(GameState.pre_battle_snapshot.get("scene", GameState.current_scene)))
 
 func recover_defeat(retry: bool) -> void:
-	if not is_in_battle or _battle_checkpoint.is_empty():
+	if not is_in_battle or _battle_checkpoint.is_empty() or Outcome.contract(battle_config).type not in ["sparring","required_win"]:
 		return
 	if not GameState.from_save_dict(_battle_checkpoint):
 		push_error("Cannot restore battle checkpoint")
@@ -107,8 +108,6 @@ func recover_defeat(retry: bool) -> void:
 		return
 	var point := EncounterSystem.consume_return_point(GameState.current_scene, GameState.player_pos)
 	GameState.player_dir = point["dir"]
-	if battle_config.get("mode") == "wild":
-		GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 14)
 	go_to(point["scene"], point["pos"])
 
 func load_saved_scene(slot_idx: int = -1) -> bool:
