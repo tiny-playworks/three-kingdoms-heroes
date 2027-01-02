@@ -1,5 +1,9 @@
 # 运行资源与候选状态
 
+## [#4 战棋地形](TACTICAL_COMBAT.md)
+
+`assets/art_han25d/battle_terrain/` 已接入八张透明 WebP。土坡和石阶按台面定位，土墙与根岩按底边遮挡，拒马沿防护边摆放，泥地、碎石贴地，水岸仅取顶面。与原有粮车、石栏、树、木桩、火油桶共用棋盘。已做离屏取景和脚点检查，水岸与背景融合、密集站位辨识度待试玩。
+
 **当前基线：R68 [#39](https://github.com/tiny-playworks/three-kingdoms-heroes/pull/39) 已合并。** 机器可读源为 [manifest](../assets/art_han25d/manifest.json)、运行时 `assets/` 和实际场景引用；`art_reference/`、`audio_reference/`、`video_reference/` 是人工参考/候选，不是运行资产，不凭文件数算完成。
 
 | 类别 | 已接入（当前概览） |

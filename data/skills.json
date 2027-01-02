@@ -384,6 +384,18 @@
       "effect_value": 30,
       "description": "铁爪熊的重斧劈砍，威力不俗且附带轻度震击。"
     },
+    "enemy_cover": {
+      "id": "enemy_cover",
+      "name": "并盾护阵",
+      "kind": "enemy",
+      "mp_cost": 0,
+      "delay": 94,
+      "range": 1,
+      "target_type": "ally",
+      "effect": "shield_cover",
+      "def_bonus": 8,
+      "description": "为相邻同伴挡护，防御提高八点，持续两次行动。"
+    },
     "enemy_bow_shot": {
       "id": "enemy_bow_shot",
       "name": "冷箭点射",

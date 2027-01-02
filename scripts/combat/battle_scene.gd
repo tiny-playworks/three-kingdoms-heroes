@@ -18,7 +18,16 @@ const BATTLE_ITEMS := [
 
 @export var is_story_battle: bool = true
 
-var battle_mode: String = "story" # "story" | "tutorial" | "skirmish"
+const Board := preload("res://scripts/combat/battle_board.gd")
+const Resolver := preload("res://scripts/combat/battle_resolver.gd")
+const Outcome := preload("res://scripts/combat/battle_outcome.gd")
+var terrain := Board.new()
+var rules := Resolver.new(terrain)
+var outcome_rule: Dictionary
+var _walk_tree := {}
+var _old_facing := Vector2i.ZERO
+var _objective: Label
+var battle_mode := "story"
 var return_scene: String = "huaiyin_town"
 var return_pos: Vector2 = preload("res://scripts/world/huaiyin_paving.gd").gudu_return()
 
@@ -91,7 +100,8 @@ var _active_float_rects: Array[Dictionary] = []
 func _ready() -> void:
 	GameState.discover("troops")
 	var cfg: Dictionary = SceneRouter.battle_config
-	battle_mode = String(cfg.get("mode", "story"))
+	battle_mode = String(cfg.get("mode","story"))
+	outcome_rule = Outcome.contract(cfg)
 	if cfg.has("is_story_battle"):
 		is_story_battle = bool(cfg["is_story_battle"])
 	else:
@@ -132,6 +142,9 @@ func _setup_background_and_layers() -> void:
 			bg.modulate = Color(0.96, 0.92, 0.88)
 		elif battle_mode == "xuchang_tuntian":
 			bg.modulate = Color(1.0, 0.97, 0.90)
+	elif battle_mode=="wild":
+		bg.texture = load("res://assets/art_han25d/scenes/granary_battle_ground.webp")
+		bg.modulate = Color(0.93,1.0,0.88)
 	elif battle_mode == "tutorial" and ResourceLoader.exists("res://assets/art_han25d/scenes/cloud_valley_ground.webp"):
 		bg.texture = load("res://assets/art_han25d/scenes/cloud_valley_ground.webp")
 		bg.position = Vector2(-160, -90)
@@ -151,17 +164,78 @@ func _setup_background_and_layers() -> void:
 	add_child(_ysort)
 
 func cell_to_screen(c: Vector2i) -> Vector2:
-	return ISO_ORIGIN + STEP_X * float(c.x) + STEP_Y * float(c.y)
+	return ISO_ORIGIN + STEP_X * float(c.x) + STEP_Y * float(c.y) - Vector2(0,16*terrain.height(c))
 
 func screen_to_cell(pt: Vector2) -> Vector2i:
-	var rel := pt - ISO_ORIGIN
-	var u := rel.x / STEP_X.x
-	var v := rel.y / STEP_X.y
-	var gx := int(round((u + v) * 0.5))
-	var gy := int(round((v - u) * 0.5))
-	if gx < 0 or gy < 0 or gx >= GRID_W or gy >= GRID_H:
-		return Vector2i(-1, -1)
-	return Vector2i(gx, gy)
+	# Raised tops overlap the diamond behind them. A cliff face belongs to
+	# its upper tile, not the inaccessible sliver underneath the step.
+	var best := Vector2i(-1,-1)
+	var depth := -1
+	for c: Vector2i in terrain.tiles:
+		var delta := pt-cell_to_screen(c)
+		var dy := delta.y-clampf(delta.y,0.0,16.0*terrain.height(c))
+		if absf(delta.x)/64.0+absf(dy)/30.0<=1.0 and c.x+c.y>depth:
+			best = c
+			depth = c.x+c.y
+	return best
+
+# Anchors refer to the walk surface, not the bottom-most opaque pixel.
+const TERRAIN_ART := {
+	"earth_wall":[Vector2(160,191),0.33], "root_boulder":[Vector2(159,195),0.36],
+	"wood_barricade":[Vector2(160,212),0.23], "mud_patch":[Vector2(160,89),0.39],
+	"rubble_patch":[Vector2(160,88),0.39],
+	"earthen_ramp":[Vector2(160,92),0.4], "rock_slope":[Vector2(160,102),0.4]
+}
+
+# Project only the beach top onto the perimeter. The painted soil sides
+# belong to a raised tile and would read as a step if shown on deep water.
+func _shore(c: Vector2i) -> void:
+	var shore := Polygon2D.new()
+	shore.texture = preload("res://assets/art_han25d/battle_terrain/river_edge.webp")
+	shore.position = cell_to_screen(c)
+	shore.z_index = 1
+	var points := PackedVector2Array()
+	var texels := PackedVector2Array()
+	var colors := PackedColorArray()
+	var faces: Array[PackedInt32Array] = []
+	var axis := [-0.5,-0.32,0.32,0.5]
+	for j in 4:
+		for i in 4:
+			var x: float = axis[i]
+			var y: float = axis[j]
+			points.append(x*STEP_X+y*STEP_Y)
+			# Alternate along the bank so the facing texels agree at seams.
+			var along := x if c.x%2==0 else -x
+			var across := y if c.y>0 else -y
+			texels.append(Vector2(160,104)+along*Vector2(145,73)+across*Vector2(-145,73))
+			var bank_end: bool = (i==0 and obstacles.get(c+Vector2i.LEFT)!="river_edge") or (i==3 and obstacles.get(c+Vector2i.RIGHT)!="river_edge")
+			colors.append(Color(1,1,1,0 if bank_end or j in [0,3] else 1))
+			if j>0 and i>0:
+				var k := j*4+i
+				faces.append(PackedInt32Array([k-5,k-4,k,k-1]))
+	shore.polygon = points
+	shore.uv = texels
+	shore.vertex_colors = colors
+	shore.polygons = faces
+	shore.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(shore)
+
+func _terrain_piece(c: Vector2i, kind: String, solid: bool) -> void:
+	var sprite := Sprite2D.new()
+	var scale_v: float = TERRAIN_ART[kind][1]
+	sprite.texture = load("res://assets/art_han25d/battle_terrain/"+kind+".webp")
+	sprite.centered = false
+	sprite.offset = -Vector2(TERRAIN_ART[kind][0])
+	sprite.scale = Vector2.ONE*scale_v
+	sprite.position = cell_to_screen(c)
+	if kind=="wood_barricade":
+		sprite.position += STEP_X*terrain.tiles[c].cover.x*0.41
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if solid:
+		_ysort.add_child(sprite)
+	else:
+		sprite.z_index = 1
+		add_child(sprite)
 
 func _setup_grid() -> void:
 	astar = AStarGrid2D.new()
@@ -169,60 +243,12 @@ func _setup_grid() -> void:
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	astar.update()
 
-	if battle_mode == "tutorial":
-		obstacles = {
-			Vector2i(3, 1): "railing"
-		}
-	elif battle_mode == "xuchang_granary":
-		obstacles = {
-			Vector2i(2, 2): "grain_cart",
-			Vector2i(4, 1): "railing",
-			Vector2i(4, 4): "grain_cart"
-		}
-	elif battle_mode == "xuchang_tuntian":
-		obstacles = {
-			Vector2i(3, 1): "railing",
-			Vector2i(3, 4): "railing",
-			Vector2i(4, 2): "grain_cart"
-		}
-	elif battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue":
-		obstacles = {
-			Vector2i(3, 1): "railing",
-			Vector2i(4, 2): "oil_barrel",
-			Vector2i(5, 4): "oil_barrel",
-			Vector2i(3, 4): "grain_cart"
-		}
-	elif battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue":
-		obstacles = {
-			Vector2i(3, 1): "railing",
-			Vector2i(3, 4): "grain_cart",
-			Vector2i(5, 3): "railing"
-		}
-	elif battle_mode == "wild":
-		var wild_biome := String(SceneRouter.battle_config.get("biome", "plains_grassland"))
-		if wild_biome == "yangtze_riverbank":
-			obstacles = {
-				Vector2i(3, 1): "railing",
-				Vector2i(4, 2): "oil_barrel",
-				Vector2i(3, 4): "grain_cart"
-			}
-		elif wild_biome == "mountain_woodland":
-			obstacles = {
-				Vector2i(3, 1): "railing",
-				Vector2i(4, 2): "railing",
-				Vector2i(3, 4): "grain_cart"
-			}
-		else:
-			obstacles = {
-				Vector2i(3, 1): "railing",
-				Vector2i(4, 4): "dummy"
-			}
-	else:
-		obstacles = {
-			Vector2i(3, 1): "railing",
-			Vector2i(4, 3): "grain_cart",
-			Vector2i(3, 4): "dummy"
-		}
+	terrain.configure(battle_mode,SceneRouter.battle_config.get("biome","plains_grassland"))
+	obstacles = terrain.solids
+	for cell: Vector2i in terrain.tiles:
+		var tag: String = terrain.tiles[cell].tag
+		if Board.FLOOR.has(tag):
+			_terrain_piece(cell,Board.FLOOR[tag],false)
 	fire_barrels.clear()
 	for cell in obstacles.keys():
 		astar.set_point_solid(cell, true)
@@ -254,8 +280,18 @@ func _setup_grid() -> void:
 			_ysort.add_child(bh)
 			fire_barrels[cell] = bh
 			continue
+		if kind=="river_edge":
+			_shore(cell)
+			continue
+		if TERRAIN_ART.has(kind):
+			_terrain_piece(cell,kind,true)
+			continue
 		var sp := Sprite2D.new()
-		if kind == "grain_cart" and ResourceLoader.exists("res://assets/art_han25d/props/grain_cart.webp"):
+		if kind=="pine":
+			sp.texture = load("res://assets/art_han25d/props/central_plains_pine.webp")
+			sp.scale = Vector2.ONE*0.37
+			sp.offset = Vector2(0,-112)
+		elif kind=="grain_cart":
 			sp.texture = load("res://assets/art_han25d/props/grain_cart.webp")
 			sp.scale = Vector2(0.40, 0.40)
 			sp.offset = Vector2(0, -82)
@@ -304,7 +340,7 @@ func _spawn_units() -> void:
 			"move": int(eff["move"]),
 			"equipped_active": Array(m.get("equipped_active", [])).duplicate(),
 			"equipped_passive": String(m.get("equipped_passive", "")),
-			"cell": ally_spawns[mini(i, ally_spawns.size() - 1)],
+			"cell": terrain.spawn(ally_spawns[i%ally_spawns.size()],units,"ally"),
 			"alive": true,
 			"slow_turns": 0,
 			"atk_debuff": 0,
@@ -349,7 +385,7 @@ func _spawn_units() -> void:
 			"move": int(bs.get("move", 4)),
 			"equipped_active": Array(gtpl.get("equipped_active", [])).duplicate(),
 			"equipped_passive": String(gtpl.get("equipped_passive", "")),
-			"cell": ally_spawns[mini(g_idx, ally_spawns.size() - 1)],
+			"cell": terrain.spawn(ally_spawns[g_idx%ally_spawns.size()],units,"ally"),
 			"alive": true,
 			"slow_turns": 0,
 			"atk_debuff": 0,
@@ -360,6 +396,7 @@ func _spawn_units() -> void:
 			"shaken": false
 		}
 		gu["next_time"] = TimelineEngine.init_unit_clock(gu)
+		spawned_ally_ids[gid] = true
 		units.append(gu)
 		g_idx += 1
 
@@ -371,7 +408,7 @@ func _spawn_units() -> void:
 	elif battle_mode == "wild" or battle_mode == "xuchang_granary" or battle_mode == "xuchang_tuntian" or battle_mode == "nanyang_pursuit" or battle_mode == "bowang_rescue" or battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or battle_mode == "stele_trial":
 		var wild_list: Array = Array(SceneRouter.battle_config.get("enemies", ["blade_bandit", "shield_bandit"]))
 		var wb := String(SceneRouter.battle_config.get("biome", "plains_grassland"))
-		var wild_cells := [Vector2i(5, 2), Vector2i(5, 4), Vector2i(6, 3), Vector2i(6, 1)]
+		var wild_cells := [Vector2i(5, 2), Vector2i(5, 4), Vector2i(6, 1), Vector2i(6, 3)]
 		if battle_mode == "chaisang_dock" or battle_mode == "chaisang_lumeng_rescue" or (battle_mode == "wild" and wb == "yangtze_riverbank"):
 			wild_cells = [Vector2i(5, 2), Vector2i(5, 3), Vector2i(6, 2), Vector2i(6, 1)]
 		elif battle_mode == "wild" and wb == "mountain_woodland":
@@ -425,9 +462,11 @@ func _spawn_units() -> void:
 			"shaken": bool(ed["shaken"])
 		}
 		u["next_time"] = TimelineEngine.init_unit_clock(u)
+		u.cell = terrain.spawn(u.cell,units,"enemy")
 		units.append(u)
 
 	for u in units:
+		u.facing = Vector2i.RIGHT if u.team=="ally" else Vector2i.LEFT
 		_create_unit_visual(u)
 
 func _create_unit_visual(u: Dictionary) -> void:
@@ -439,7 +478,7 @@ func _create_unit_visual(u: Dictionary) -> void:
 	dsprite.name = "DirSprite"
 	holder.add_child(dsprite)
 	dsprite.setup_character(String(u.get("char_id", "")), String(u["sprite"]), 0.42, true)
-	dsprite.set_direction("SE" if String(u["team"]) == "ally" else "SW")
+	dsprite.set_direction("SE" if String(u["team"]) == "ally" else "NW")
 
 	var is_ally := String(u["team"]) == "ally"
 	var bar_border := ColorRect.new()
@@ -561,6 +600,7 @@ func _quick_note(words: String) -> void:
 func _process(_delta: float) -> void:
 	if not _quick.is_inside_tree():
 		return
+	_objective.visible = not _dialogue.is_open() and not _result_modal.visible
 	var feedback := Time.get_ticks_msec() < _quick_until
 	_quick.visible = not _dialogue.is_open() and not _result_modal.visible and (battle_phase == "player_input" or feedback)
 	if not _quick.visible:
@@ -663,6 +703,14 @@ func _build_ui() -> void:
 	_quick.add_theme_stylebox_override("normal",UITheme.make_wood_panel(Color("211c18ce"),Color("a78859"),1))
 	_quick.hide()
 	root.add_child(_quick)
+	_objective = Label.new()
+	_objective.position = Vector2(16,642)
+	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_objective.add_theme_stylebox_override("normal",UITheme.make_wood_panel(Color("201910ed"),Color("a78859"),1))
+	_objective.add_theme_color_override("font_color",Color("fff1c4"))
+	_objective.add_theme_font_size_override("font_size",15)
+	root.add_child(_objective)
+	_objective.text = Board.OBJECTIVES.get(battle_mode,"演阵")
 
 	_inspector = PanelContainer.new()
 	_inspector.position = Vector2(12, 8)
@@ -1020,7 +1068,7 @@ func _play_route_intro() -> void:
 		_advance_to_next_turn()
 		return
 	if battle_mode == "chaisang_dock":
-		_add_log("【柴桑水坞夜袭】甘宁助阵参战！攻击或波及「火油桶」邻格可引爆范围火伤并推后敌方时序。")
+		_add_log("【柴桑水坞夜袭】甘宁助阵参战！攻击或波及「火油桶」邻格可引爆范围火伤并推后双方时序。")
 		_advance_to_next_turn()
 		return
 	if battle_mode == "chaisang_lumeng_rescue":
@@ -1080,6 +1128,7 @@ func _advance_to_next_turn() -> void:
 	if current_unit.is_empty():
 		return
 	turn_start_cell = current_unit["cell"]
+	_old_facing = current_unit.facing
 	_turn_start_dir = unit_nodes[current_unit.uid].get_node("DirSprite").logical_dir
 	moved_steps_this_turn = 0
 	selected_skill_id = "basic_attack"
@@ -1103,29 +1152,8 @@ func _advance_to_next_turn() -> void:
 		_run_enemy_turn()
 
 func _compute_reachable_cells(actor: Dictionary) -> void:
-	reachable_cells.clear()
-	var occupied: Dictionary = {}
-	for u in units:
-		if bool(u["alive"]) and u["uid"] != actor["uid"]:
-			occupied[u["cell"]] = true
-	var start: Vector2i = actor["cell"]
-	var max_m: int = int(actor["move"])
-	reachable_cells[start] = 0
-	var frontier: Array[Vector2i] = [start]
-	while not frontier.is_empty():
-		var cur: Vector2i = frontier.pop_front()
-		var d: int = int(reachable_cells[cur])
-		if d >= max_m:
-			continue
-		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nxt: Vector2i = cur + step
-			if nxt.x < 0 or nxt.y < 0 or nxt.x >= GRID_W or nxt.y >= GRID_H:
-				continue
-			if astar.is_point_solid(nxt) or occupied.has(nxt):
-				continue
-			if not reachable_cells.has(nxt):
-				reachable_cells[nxt] = d + 1
-				frontier.append(nxt)
+	_walk_tree = terrain.routes(actor.cell,actor.move,units)
+	reachable_cells = _walk_tree.costs
 
 func _refresh_status_strip(u: Dictionary = {}) -> void:
 	var target: Dictionary = u if not u.is_empty() else current_unit
@@ -1168,6 +1196,7 @@ func _refresh_status_strip(u: Dictionary = {}) -> void:
 			_actor_mp_lbl.text = "蓝 %d/%d" % [int(target.get("mp", 0)), max_mp]
 	var p_tail := ("  ·  " + pass_name) if pass_name != "" else ""
 	_actor_stats_lbl.text = "攻%d 防%d 速%d 移%d%s" % [disp_atk, disp_def, eff_spd, int(target["move"]), p_tail]
+	_actor_stats_lbl.text += "\n"+terrain.describe(target.cell)
 	_actor_panel.reset_size()
 
 func _set_mode_prompt(badge: String, hint: String) -> void:
@@ -1219,39 +1248,13 @@ func _estimate_skill_damage(attacker: Dictionary, sk: Dictionary, target: Dictio
 	var raw := atk_val * float(sk.get("power_mult", 1.0)) - def_val * 0.45
 	if _has_honed_blade(attacker, sk):
 		raw += 5.0
-	return maxi(10, int(round(raw)))
+	var pct := int(rules.modifiers(attacker,target,board).percent)
+	return maxi(1,roundi(maxf(10.0,raw)*pct/100.0))
 
 func _compute_move_path(from_c: Vector2i, to_c: Vector2i) -> Array[Vector2i]:
-	var path: Array[Vector2i] = []
-	if from_c == to_c or not reachable_cells.has(to_c):
-		return path
-	var occupied: Dictionary = {}
-	for u in units:
-		if bool(u["alive"]) and u["uid"] != current_unit.get("uid", ""):
-			occupied[Vector2i(u["cell"])] = true
-	var parent: Dictionary = {from_c: from_c}
-	var queue: Array[Vector2i] = [from_c]
-	while not queue.is_empty():
-		var cur: Vector2i = queue.pop_front()
-		if cur == to_c:
-			break
-		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nxt: Vector2i = cur + step
-			if parent.has(nxt) or not reachable_cells.has(nxt):
-				continue
-			if occupied.has(nxt):
-				continue
-			parent[nxt] = cur
-			queue.append(nxt)
-	if not parent.has(to_c):
-		return path
-	var p := to_c
-	while p != from_c:
-		path.append(p)
-		p = Vector2i(parent[p])
-	path.append(from_c)
-	path.reverse()
-	return path
+	if not reachable_cells.has(to_c) or int(_walk_tree.costs.get(from_c,-1))!=0:
+		return []
+	return Board.path(_walk_tree,to_c)
 
 func _update_hover_inspector(c: Vector2i) -> void:
 	if battle_phase != "player_input" or current_unit.is_empty():
@@ -1261,13 +1264,16 @@ func _update_hover_inspector(c: Vector2i) -> void:
 		if reachable_cells.has(c) and c != current_unit["cell"] and u.is_empty():
 			var steps := int(reachable_cells[c])
 			_preview_basic_attack(steps)
+			_set_mode_prompt(terrain.describe(c),"行走 %d 格 · 移动力 %d/%d · 耗时 +%d" % [_hover_path_cells.size()-1,steps,current_unit.move,steps*TimelineEngine.MOVE_STEP_COST])
 		else:
 			_update_timeline_ui(0, 0, false)
 			_preview_lbl.text = "轮到 %s" % String(current_unit["name"])
 		if not u.is_empty():
 			_refresh_status_strip(u)
 		elif fire_barrels.has(c):
-			_set_mode_prompt("【火油桶】", "引爆波及周 1 格：灼伤 36 · 时序 +38")
+			_set_mode_prompt("火油 · 敌我同伤","十字一格 · 每桶伤 36 / 推后 38 · 相邻连爆")
+		elif terrain.tiles.has(c) and not reachable_cells.has(c):
+			_set_mode_prompt(terrain.describe(c),"本回合不可达" if terrain.tiles[c].walkable else "请绕开此格")
 		return
 	if input_mode == "target_select":
 		_update_target_prompt(c, u)
@@ -1285,6 +1291,11 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 		_update_timeline_ui(0, 0, false)
 		_preview_lbl.text = "气血已满 · 不耗内力与行动"
 		_set_mode_prompt("%s · 气血已满" % u.name, "请另选伤员。" if not targets.is_empty() else "范围内没有伤员，可返回换招。")
+		return
+	var reason := rules.reason(units,current_unit,sk,c,fire_barrels)
+	if reason!="" and terrain.tiles.has(c) and not kind in ["self_aoe","ally_aoe"]:
+		_update_timeline_ui(0,0,false)
+		_set_mode_prompt(reason,terrain.describe(c))
 		return
 	if targets.is_empty():
 		_update_timeline_ui(0, 0, false)
@@ -1307,9 +1318,13 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 			_set_mode_prompt("援护 %d 人 · 共回气血 %d · 内力 %d" % [count, hp_total, mp_total],
 				"自身内力 %d→%d%s\n自身 · %s\n%s" % [forecast.actor_mp_before, forecast.actor_mp_after, mp_tail, self_sum, hint])
 			return
-		var team := "敌军"
-		_set_mode_prompt("以自身为中心 · %s %d 人" % [team, count],
-			"点击自己或按回车施放。" if c == current_unit.cell else "请点自己，或用方向键选回自身。")
+		var lines: Array[String] = []
+		for t in units:
+			if forecast.hits.has(t.uid):
+				lines.append("%s %d→%d" % [t.name,t.hp,forecast.hits[t.uid].hp])
+		if not forecast.barrels.is_empty():
+			lines.append("火油 · "+forecast.summary)
+		_set_mode_prompt("波及 %d 人 · 内力 %d→%d" % [count,forecast.actor_mp_before,forecast.actor_mp_after],"\n".join(lines)+"\n点自己或回车确认")
 		return
 	var index := targets.find(c)
 	if index < 0:
@@ -1323,11 +1338,7 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 		return
 	var controls := "%d/%d　方向键切换 · 点击或回车" % [index + 1, targets.size()]
 	if fire_barrels.has(c):
-		var hits := 0
-		for unit in units:
-			if _in_blast(unit, c):
-				hits += 1
-		_set_mode_prompt("油桶 · 波及 %d 人 · 伤 36 / 时序 +38" % hits, controls)
+		_set_mode_prompt("连爆 %d 桶 · 敌我同伤" % forecast.barrels.size(),forecast.summary+"\n内力 %d→%d · 每桶推后 38" % [forecast.actor_mp_before,forecast.actor_mp_after])
 	elif kind == "ally":
 		var change: Dictionary = forecast.assists[u.uid]
 		var effect_text := _support_summary(change)
@@ -1338,7 +1349,7 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 		var hit: Dictionary = forecast.hits[u.uid]
 		var damage := int(hit.damage)
 		var defense := _battle_defense(u, units)
-		var eff_tags: Array[String] = []
+		var eff_tags: Array[String] = hit.tags.duplicate()
 		if _has_honed_blade(current_unit, sk):
 			eff_tags.append("淬锋+5")
 		var sk_eff := String(sk.get("effect", "none"))
@@ -1369,6 +1380,8 @@ func _update_target_prompt(c: Vector2i, u: Dictionary) -> void:
 		var stats := "血 %d→%d · 防 %d · 内力 %d→%d" % [u.hp, hit.hp, defense, int(forecast.actor_mp_before), int(forecast.actor_mp_after)]
 		if hit.hp > 0 and hit.delta > 0:
 			stats += "\n敌方行动延后 %.1f · 速 %d→%d" % [hit.delta, roundi(TimelineEngine.get_effective_speed(u)), hit.speed]
+		if not forecast.barrels.is_empty():
+			stats += "\n"+forecast.summary
 		_set_mode_prompt("%s · 预计伤 %d%s" % [u.name, damage, tail], stats + "\n" + controls)
 
 func _enter_move_ready() -> void:
@@ -1838,6 +1851,7 @@ func _undo_move() -> void:
 	current_unit["cell"] = turn_start_cell
 	unit_nodes[current_unit["uid"]].position = cell_to_screen(turn_start_cell)
 	unit_nodes[current_unit.uid].get_node("DirSprite").set_direction(_turn_start_dir)
+	current_unit.facing = _old_facing
 	moved_steps_this_turn = 0
 	_enter_move_ready()
 
@@ -1872,6 +1886,7 @@ func _apply_strike_hit(attacker: Dictionary, target: Dictionary, sk: Dictionary,
 	var dmg := _estimate_skill_damage(attacker, sk, target, board)
 	var immune := _team_has_passive(String(target["team"]), "qingyi_mingbian", board)
 	var clock := float(target["next_time"])
+	var tags: Array[String] = rules.modifiers(attacker,target,board).tags
 	var push := TimelineEngine.apply_hit(attacker, target, sk, dmg, immune)
 	var eff := String(sk.get("effect", "none"))
 	var mp_gain := 0
@@ -1901,7 +1916,11 @@ func _apply_strike_hit(attacker: Dictionary, target: Dictionary, sk: Dictionary,
 		attacker["def_buff"] = maxi(int(attacker.get("def_buff", 0)), db)
 		attacker["def_buff_turns"] = 2
 	var debuff_warded := immune and (eff in ["slow_and_push", "weaken_atk", "diplomatic_pacify"] or (eff == "true_armor_ignore" and int(sk.get("atk_drop", 0)) > 0))
+	var displacement := rules.displace(attacker,target,sk,board)
+	if displacement!="":
+		tags.append(displacement)
 	return {
+		"tags":tags,"cell":target.cell,
 		"damage": dmg,
 		"push": push,
 		"immune": immune,
@@ -1917,30 +1936,39 @@ func _apply_strike_hit(attacker: Dictionary, target: Dictionary, sk: Dictionary,
 func _wasted_heal(sk: Dictionary, target: Dictionary) -> bool:
 	return sk.get("target_type") == "ally" and sk.get("effect") == "heal" and not target.is_empty() and int(target.hp) >= int(target.max_hp)
 
-func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
-	var board := units.duplicate(true)
-	var actor: Dictionary = board[units.find(current_unit)]
-	var actor_mp_before := int(actor["mp"])
-	var kind := String(sk.get("target_type", "enemy"))
-	var needs_target := kind in ["enemy", "ally"]
-	var in_range := BattleAI.manhattan(actor["cell"], cell) <= int(sk.get("range", 1))
-	var targets := _skill_targets(board, actor, sk, cell if in_range else Vector2i(-1, -1))
+func _preview_skill(sk: Dictionary, cell := Vector2i(-1,-1)) -> Dictionary:
+	if sk.target_type in ["self","ally_aoe","self_aoe"]:
+		cell = current_unit.cell
+	var reason := rules.reason(units,current_unit,sk,cell,fire_barrels)
+	if reason!="":
+		var mp := int(current_unit.mp)
+		_update_timeline_ui(0,0,false)
+		_preview_lbl.text = sk.name+" · "+reason if terrain.tiles.has(cell) else sk.name+" · 待选目标"
+		return {"assists":{}, "hits":{}, "blocked":true, "reason":reason, "actor_mp_before":mp,
+			"actor_mp_after":mp, "actor_mp_gain":0, "delta_time":0.0, "net_time":0.0,
+			"total_cost":0, "next_rank":1, "queue":TimelineEngine.build_upcoming_queue(units)}
+	var prev := _simulate(units,current_unit,sk,cell,moved_steps_this_turn,true)
+	var label := String(sk.name)
+	if sk.target_type=="self" and prev.assists.has(current_unit.uid):
+		label += " "+_support_summary(prev.assists[current_unit.uid])
+	_update_timeline_ui(moved_steps_this_turn,TimelineEngine.skill_delay(sk),true,label,prev)
+	return prev
+
+func _simulate(source: Array, acting: Dictionary, sk: Dictionary, cell: Vector2i, cost: int, queue: bool) -> Dictionary:
+	var board := source.duplicate(true)
+	var actor: Dictionary = board[source.find(acting)]
+	var actor_mp_before := int(actor.mp)
+	var kind := String(sk.target_type)
+	var targets := _skill_targets(board,actor,sk,cell)
 	var hits := {}
 	var assists := {}
-	# Check original target HP before resolve_support tops off the copied target.
-	if not targets.is_empty() and _wasted_heal(sk, targets[0]):
-		_update_timeline_ui(0, 0, false)
-		_preview_lbl.text = "气血已满 · 请另选伤员"
-		return {"assists": assists, "hits": hits, "blocked": true, "actor_mp_before": actor_mp_before,
-			"actor_mp_after": actor_mp_before, "actor_mp_gain": 0, "delta_time": 0.0, "net_time": 0.0,
-			"total_cost": 0, "next_rank": 1, "queue": TimelineEngine.build_upcoming_queue(units)}
 	_spend_skill_mp(actor, sk)
 	if kind == "self" and sk.get("effect") == "rest_recover":
 		assists[actor.uid] = TimelineEngine.resolve_support(actor, sk)
 	var barrels: Array[Vector2i] = []
 	var total_mp_gain := int(assists[actor.uid].mp) if assists.has(actor.uid) else 0
-	if kind == "enemy" and fire_barrels.has(cell) and in_range:
-		barrels.append(cell)
+	if kind == "enemy" and fire_barrels.has(cell):
+		Resolver.ignite(fire_barrels,cell,barrels,true)
 	for target in targets:
 		if kind in ["ally", "ally_aoe"]:
 			assists[target.uid] = TimelineEngine.resolve_support(target, sk)
@@ -1951,55 +1979,37 @@ func _preview_skill(sk: Dictionary, cell := Vector2i(-1, -1)) -> Dictionary:
 			total_mp_gain += int(hit.mp_gain)
 			hits[target.uid] = hit
 			_collect_barrels(target["cell"], barrels)
+	var affected := {}
 	for barrel in barrels:
-		for u in board:
-			if _in_blast(u, barrel):
-				TimelineEngine.apply_barrel_hit(u)
-	for target in targets:
-		if hits.has(target.uid):
-			var hit: Dictionary = hits[target.uid]
-			hit.blast = hit.hp - target.hp
-			hit.hp = target.hp
-			hit.delta = target.next_time - hit.clock
-			hit.speed = roundi(TimelineEngine.get_effective_speed(target))
-	var label := String(sk.get("name", "招式"))
-	if needs_target and targets.is_empty() and barrels.is_empty():
-		label += "·待选目标"
-	var delay := TimelineEngine.skill_delay(sk)
-	var prev := TimelineEngine.preview_after_action(board, actor["uid"], moved_steps_this_turn, delay)
-	prev.blocked = false
-	prev.hits = hits
-	prev.assists = assists
-	# Preserve delta_time as the action charge. A self-pull changes the net clock.
-	prev.net_time = float(prev.delta_time) + float(actor.next_time) - float(current_unit.next_time)
-	if kind == "self" and assists.has(actor.uid):
-		label += " " + _support_summary(assists[actor.uid])
-	prev.actor_mp_before = actor_mp_before
-	prev.actor_mp_after = int(actor["mp"])
-	prev.actor_mp_gain = total_mp_gain
-	_update_timeline_ui(moved_steps_this_turn, delay, true, label, prev)
+		for u in Resolver.blast(board,barrel):
+			affected[u.uid] = u
+	var details: Array[String] = []
+	for i in board.size():
+		var t: Dictionary = board[i]
+		if affected.has(t.uid):
+			details.append("%s%s %d→%d" % ["我" if t.team==actor.team else "敌",t.name,source[i].hp,t.hp])
+		if hits.has(t.uid):
+			var hit: Dictionary = hits[t.uid]
+			hit.blast = hit.hp-t.hp
+			hit.hp = t.hp
+			hit.delta = t.next_time-hit.clock
+			hit.speed = roundi(TimelineEngine.get_effective_speed(t))
+	var prev := {}
+	if queue:
+		prev = TimelineEngine.preview_after_action(board,actor.uid,cost,TimelineEngine.skill_delay(sk))
+		prev.net_time = float(prev.delta_time)+float(actor.next_time)-float(acting.next_time)
+	prev.merge({"roster":board,"blocked":false,"hits":hits,"assists":assists,"barrels":barrels,
+		"summary":" · ".join(details) if not details.is_empty() else "仅清障，无人受伤",
+		"actor_mp_before":actor_mp_before,"actor_mp_after":actor.mp,"actor_mp_gain":total_mp_gain})
 	return prev
 
 func _skill_targets(board: Array, actor: Dictionary, sk: Dictionary, cell: Vector2i) -> Array[Dictionary]:
-	var targets: Array[Dictionary] = []
-	var kind := String(sk.get("target_type", "enemy"))
-	var area := kind in ["self_aoe", "ally_aoe"]
-	var friendly := kind in ["ally", "ally_aoe"]
-	var radius := int(sk.get("aoe_radius", 2)) if area else int(sk.get("range", 1))
-	for u in board:
-		if not u["alive"] or (u["team"] == actor["team"]) != friendly:
-			continue
-		if (area and BattleAI.manhattan(actor["cell"], u["cell"]) <= radius) or (not area and cell == u["cell"]):
-			targets.append(u)
-	return targets
+	if sk.target_type=="self":
+		return []
+	return rules.targets(board,actor,sk,cell)
 
 func _collect_barrels(cell: Vector2i, barrels: Array[Vector2i]) -> void:
-	for bcell in fire_barrels:
-		if BattleAI.manhattan(cell, bcell) <= 1 and not barrels.has(bcell):
-			barrels.append(bcell)
-
-func _in_blast(u: Dictionary, cell: Vector2i) -> bool:
-	return u["alive"] and u["team"] == "enemy" and BattleAI.manhattan(u["cell"], cell) <= 1
+	Resolver.ignite(fire_barrels,cell,barrels)
 
 func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: bool = true, action_name: String = "", forecast: Dictionary = {}) -> void:
 	for c in _timeline_row.get_children():
@@ -2014,7 +2024,7 @@ func _update_timeline_ui(preview_steps: int, preview_delay: int, show_preview: b
 		highlight_rank = int(prev["next_rank"])
 		var an := action_name if action_name != "" else String(DataRegistry.get_skill(selected_skill_id).get("name", "普攻"))
 		var rank_str := "第 %d 位" % highlight_rank if highlight_rank <= 8 else "8 位之后"
-		_preview_lbl.text = "预估【%s】 移%d格(+%d) + 行动%d = 耗时%d　净计时 %+.1f　下次排 %s" % [
+		_preview_lbl.text = "预估【%s】 移动费%d(+%d) + 行动%d = 耗时%d　净计时 %+.1f　下次排 %s" % [
 			an, preview_steps, preview_steps * TimelineEngine.MOVE_STEP_COST, preview_delay, int(prev["total_cost"]), float(prev.get("net_time", prev.delta_time)), rank_str
 		]
 	else:
@@ -2275,7 +2285,7 @@ func _point_at_cell(c: Vector2i) -> void:
 		if not u.is_empty():
 			_actor_panel.visible = true
 			_inspector.visible = false
-		elif fire_barrels.has(c):
+		elif terrain.tiles.has(c) and input_mode=="move_select":
 			_actor_panel.visible = false
 			_inspector.visible = true
 		elif _inspected_uid != "":
@@ -2312,15 +2322,7 @@ func _legal_targets() -> Array[Vector2i]:
 
 func _can_target(c: Vector2i) -> bool:
 	var sk := DataRegistry.get_skill(selected_skill_id)
-	if sk.get("target_type") in ["self_aoe", "ally_aoe"]:
-		return c == current_unit.cell and not _skill_targets(units, current_unit, sk, c).is_empty()
-	if BattleAI.manhattan(current_unit.cell, c) > int(sk.get("range", 1)):
-		return false
-	var kind := String(sk.get("target_type", "enemy"))
-	if kind == "enemy" and fire_barrels.has(c):
-		return true
-	var target := _get_unit_at_cell(c)
-	return not target.is_empty() and kind == target.team and not _wasted_heal(sk, target)
+	return rules.reason(units,current_unit,sk,c,fire_barrels)==""
 
 func _confirm_cell(c: Vector2i) -> void:
 	if c.x < 0:
@@ -2354,6 +2356,7 @@ func _move_unit_visual(u: Dictionary, dest: Vector2i, steps: int) -> void:
 		var tw := create_tween()
 		tw.tween_property(node, "position", pt, 0.125 if allied else 0.10)
 		await tw.finished
+		u.facing = cell-u.cell
 		u.cell = cell
 		_redraw_grid()
 	ds.set_anim_state("idle")
@@ -2408,6 +2411,10 @@ func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
 	if _wasted_heal(sk, _get_unit_at_cell(target_cell)):
 		_quick_note("气血已满，请另选伤员")
 		return
+	var reason := rules.reason(units,current_unit,sk,target_cell,fire_barrels)
+	if battle_phase!="player_input" or reason!="":
+		_quick_note(reason)
+		return
 	_begin_player_action()
 	_spend_skill_mp(current_unit, sk)
 
@@ -2421,24 +2428,37 @@ func _execute_player_action(skill_id: String, target_cell: Vector2i) -> void:
 
 func _run_enemy_turn() -> void:
 	await get_tree().create_timer(0.26).timeout
-	var plan := BattleAI.choose_action(current_unit, units, astar, Vector2i(GRID_W, GRID_H))
-	var dest: Vector2i = plan["dest"]
-	var steps: int = int(plan["steps"])
-	var sid: String = String(plan["skill_id"])
-	var t_uid: String = String(plan["target_uid"])
-
-	if dest != current_unit["cell"]:
+	if current_unit.has("charge"):
+		await _release_charge()
+		return
+	var warning := rules.windup(current_unit,units)
+	if not warning.is_empty():
+		current_unit.committed = true
+		current_unit.charge = warning
+		current_unit.facing = warning.direction
+		_face_unit_toward(current_unit,cell_to_screen(current_unit.cell+warning.direction))
+		_add_log("%s 蓄势「%s」，下次行动打击红格。" % [current_unit.name,warning.name])
+		TimelineEngine.advance_clock(current_unit,0,116)
+		# Guarantee an opportunity to move even after a long recovery.
+		var response := INF
+		for hero in units:
+			if hero.alive and hero.team=="ally":
+				response = minf(response,hero.next_time)
+		current_unit.next_time = maxf(current_unit.next_time,response+1)
+		_tick_unit_buffs(current_unit)
+		_advance_to_next_turn()
+		return
+	var plan := BattleAI.choose_action(current_unit,units,rules,fire_barrels,_simulate)
+	var steps: int = plan.steps
+	if plan.dest!=current_unit.cell:
 		_compute_reachable_cells(current_unit)
-		await _move_unit_visual(current_unit, dest, steps)
+		await _move_unit_visual(current_unit,plan.dest,steps)
 		reachable_cells.clear()
-
-	var sk := DataRegistry.get_skill(sid)
-	var target_cell: Vector2i = current_unit["cell"]
-	if t_uid != "":
-		for u in units:
-			if String(u["uid"]) == t_uid:
-				target_cell = u["cell"]
-				break
+	var sk := DataRegistry.get_skill(plan.skill_id)
+	var target_cell: Vector2i = plan.cell
+	if rules.reason(units,current_unit,sk,target_cell,fire_barrels)!="":
+		sk = DataRegistry.get_skill("rest_wait")
+		target_cell = current_unit.cell
 	_spend_skill_mp(current_unit, sk)
 
 	await _apply_skill_effect(current_unit, sk, target_cell)
@@ -2447,6 +2467,26 @@ func _run_enemy_turn() -> void:
 	_tick_unit_buffs(current_unit)
 	_refresh_unit_visual(current_unit)
 	await get_tree().create_timer(0.07 if sk.target_type in ["enemy", "self_aoe"] else 0.28).timeout
+	_advance_to_next_turn()
+
+func _release_charge() -> void:
+	var charge: Dictionary = current_unit.charge
+	current_unit.erase("charge")
+	var hits := 0
+	_redraw_grid()
+	for c in charge.cells:
+		var target := _get_unit_at_cell(c)
+		if target.is_empty() or target.team==current_unit.team:
+			continue
+		hits += 1
+		TimelineEngine.apply_hit(current_unit,target,{},charge.damage,false)
+		_spawn_floating_text(cell_to_screen(c)-Vector2(0,90),"−%d" % charge.damage,Color.ORANGE)
+		_refresh_unit_visual(target)
+	AudioManager.play_sfx("heavy")
+	_add_log("%s · %s" % [charge.name,"落空" if hits==0 else "击中 %d 人" % hits])
+	TimelineEngine.advance_clock(current_unit,0,132)
+	_tick_unit_buffs(current_unit)
+	await get_tree().create_timer(0.40).timeout
 	_advance_to_next_turn()
 
 func _team_has_passive(team_name: String, passive_id: String, board: Array = units) -> bool:
@@ -2590,6 +2630,8 @@ func _apply_skill_effect(attacker: Dictionary, sk: Dictionary, target_cell: Vect
 	var aim := cell_to_screen(target_cell)
 	if ttype == "self_aoe" and not targets.is_empty():
 		aim = cell_to_screen(targets[0].cell)
+	if target_cell!=attacker.cell:
+		attacker.facing = (target_cell-Vector2i(attacker.cell)).sign()
 	_face_unit_toward(attacker, aim)
 	var actor: DirectionalSprite2D = unit_nodes[attacker.uid].get_node("DirSprite")
 	var native_attack := actor.pose_count("attack") > 0 if actor.weapon_art == "" else actor.has_combat_frames("attack", actor.logical_dir)
@@ -2716,6 +2758,7 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 		var hp_before := int(t["hp"])
 		_start_reaction(t, cell_to_screen(attacker.cell), reactions)
 		var hit := _apply_strike_hit(attacker, t, sk, units)
+		unit_nodes[t.uid].position = cell_to_screen(t.cell)
 		outcome["hit_count"] = int(outcome["hit_count"]) + 1
 		if AudioManager.is_shielded_unit(t):
 			outcome["shield_contact"] = true
@@ -2762,6 +2805,8 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 			_refresh_unit_visual(attacker)
 			extra_msg = "，士别三日全额破甲、时序+%d且净除自身异常！" % push
 
+		if not hit.tags.is_empty():
+			extra_msg += " · "+" · ".join(hit.tags)
 		var pos: Vector2 = cell_to_screen(t["cell"]) - Vector2(0, 169)
 		var tag_txt := " 九曜星落!" if eff == "star_reversal" else (" 士别三日!" if eff == "shibie_burst" else (" 白衣破甲!" if eff == "true_armor_ignore" else (" 策锋护阵!" if eff == "armor_break_and_ward" else (" 调停折锋!" if eff == "diplomatic_pacify" else (" 窃时!" if eff == "timeline_steal" else (" 震击!" if eff == "stagger_push" else (" 缓行!" if eff == "slow_and_push" else "")))))))
 		var float_col := Color(0.55, 0.96, 1.0) if eff == "star_reversal" else Color(1.0, 0.88, 0.35)
@@ -2781,30 +2826,28 @@ func _resolve_strike(attacker: Dictionary, sk: Dictionary, target_cell: Vector2i
 	return outcome
 
 func detonate_fire_barrel(barrel_cell: Vector2i, trigger_name: String, reactions = null) -> int:
-	if not fire_barrels.has(barrel_cell):
-		return 0
-	var holder: Node2D = fire_barrels[barrel_cell]
-	fire_barrels.erase(barrel_cell)
-	obstacles.erase(barrel_cell)
-	astar.set_point_solid(barrel_cell, false)
-	if is_instance_valid(holder):
-		holder.queue_free()
-	AudioManager.play_sfx("heavy")
-	_spawn_floating_text(cell_to_screen(barrel_cell) - Vector2(0, 56), "火油引爆! 敌+38", Color(1.0, 0.48, 0.16))
-	var hit_cnt := 0
-	for u in units:
-		if _in_blast(u, barrel_cell):
-			if reactions != null:
-				_start_reaction(u, cell_to_screen(barrel_cell), reactions)
-			hit_cnt += 1
-			TimelineEngine.apply_barrel_hit(u)
-			_spawn_floating_text(cell_to_screen(u["cell"]) - Vector2(0, 102), "灼伤 -36", Color(1.0, 0.42, 0.16))
-			if int(u["hp"]) <= 0:
-				_add_log("【火油焚破】%s 在爆炸中溃倒！" % u["name"])
+	var chain: Array[Vector2i] = []
+	Resolver.ignite(fire_barrels,barrel_cell,chain,true)
+	var hits := 0
+	for cell in chain:
+		var holder: Node2D = fire_barrels[cell]
+		fire_barrels.erase(cell)
+		terrain.set_tile(cell,".")
+		astar.set_point_solid(cell,false)
+		if is_instance_valid(holder):
+			holder.queue_free()
+		AudioManager.play_sfx("heavy")
+		_spawn_floating_text(cell_to_screen(cell)-Vector2(0,56),"火油 · 推后38",Color(1,0.48,0.16))
+		for u in Resolver.blast(units,cell):
+			if reactions!=null:
+				_start_reaction(u,cell_to_screen(cell),reactions)
+			hits += 1
+			_spawn_floating_text(cell_to_screen(u.cell)-Vector2(0,102),"灼伤 -36",Color(1,0.42,0.16))
 			_refresh_unit_visual(u)
-	_add_log("【火油引爆】%s 触发柴桑水坞火油桶！波及 %d 名敌军（各受 36 灼伤、时序推后 +38）且打通该格路径！" % [trigger_name, hit_cnt])
-	_redraw_grid()
-	return hit_cnt
+	if not chain.is_empty():
+		_add_log("%s 引爆 %d 桶，敌我共受灼伤 %d 人次，桶位已打通。" % [trigger_name,chain.size(),hits])
+		_redraw_grid()
+	return hits
 
 func _spawn_floating_text(pos: Vector2, txt: String, col: Color) -> void:
 	var pill := PanelContainer.new()
@@ -2868,19 +2911,12 @@ func _float_lane(pos: Vector2, size: Vector2) -> Rect2:
 func _check_battle_end() -> bool:
 	if battle_phase in ["victory", "defeat", "recovering", "retreated"]:
 		return true
-	var ally_alive := 0
-	var enemy_alive := 0
-	for u in units:
-		if bool(u["alive"]):
-			if String(u["team"]) == "ally": ally_alive += 1
-			else: enemy_alive += 1
-	if enemy_alive == 0:
-		_show_victory()
-		return true
-	if ally_alive == 0:
-		_show_defeat()
-		return true
-	return false
+	match Outcome.result(units,battle_mode):
+		"defeat": _show_defeat()
+		"victory": _show_victory()
+		_: return false
+	return true
+
 
 # Award the whole bundle behind one persistent receipt, including EXP and
 # equipment-adjusted JP. A replay still needs a usable return button.
@@ -2905,7 +2941,7 @@ func _hero_jp() -> int:
 	return int(GameState.party[GameState.PROTAGONIST_ID].get("jp", 0))
 
 func _show_victory() -> void:
-	if battle_phase == "victory":
+	if battle_phase in ["victory","defeat","retreated","recovering"]:
 		return
 	battle_phase = "victory"
 	_hide_action_menus()
@@ -3157,7 +3193,12 @@ func _show_victory() -> void:
 		_result_modal.visible = true
 		return
 
-	_settle_gudu()
+	if battle_mode=="story":
+		_settle_gudu()
+	else:
+		_result_lbl.text = "演阵完成。"
+		_result_modal.visible = true
+		_loss_button("返回",func(): SceneRouter.go_to(return_scene,return_pos))
 
 # Keep knocked-out participants in the record. Reordering the squad after
 # returning to town (or recruiting Xu Chu later) must not rewrite this battle.
@@ -3309,31 +3350,79 @@ func _learnable_example(member: Dictionary) -> String:
 		return "尚缺前置武学"
 	return "尚需提升等级"
 
+func _loss_button(title: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = title
+	button.pressed.connect(callback)
+	UITheme.style_crimson_button(button)
+	_result_btn_box.add_child(button)
+	if _result_btn_box.get_child_count()==1:
+		button.grab_focus.call_deferred()
+
 func _show_defeat() -> void:
+	if battle_phase in ["defeat","victory","recovering","retreated"]:
+		return
 	battle_phase = "defeat"
 	_hide_action_menus()
-	var origin := SceneRouter.battle_origin_name()
-	_result_lbl.text = "[center][b]暂避锋芒 · 撤回重整[/b][/center]\n\n本战失利。可原阵再战，或返回【%s】重新整备。两者都会恢复战前状态与本战消耗的物品。" % origin
-	for c in _result_btn_box.get_children(): c.queue_free()
-	var retry_btn := Button.new()
-	retry_btn.text = "重整旗鼓（再战）"
-	UITheme.style_crimson_button(retry_btn)
-	retry_btn.pressed.connect(_recover_defeat.bind(true))
-	_result_btn_box.add_child(retry_btn)
-
-	var town_btn := Button.new()
-	town_btn.text = "返回%s" % origin
-	town_btn.pressed.connect(_recover_defeat.bind(false))
-	_result_btn_box.add_child(town_btn)
+	for child in _result_btn_box.get_children():
+		_result_btn_box.remove_child(child)
+		child.queue_free()
 	_result_modal.visible = true
+	var origin := SceneRouter.battle_origin_name()
+	match outcome_rule.type:
+		"wild":
+			_result_lbl.text = "[center][b]全军败退[/b][/center]\n\n野外失利，本次旅途结束。读取最近一次保存的进度，或回标题选择其他存档。"
+			var recent := GameState.get_most_recent_slot()
+			if not recent.is_empty():
+				_loss_button("读取"+String(recent.label),_load_after_loss.bind(int(recent.slot)))
+			_loss_button("回到标题",_end_journey)
+		"story_branch":
+			_result_lbl.text = outcome_rule.branch.line
+			_loss_button("继续",_continue_branch)
+		_:
+			var title := "切磋失利 · 未获胜" if outcome_rule.type=="sparring" else "战败 · 任务尚未完成"
+			_result_lbl.text = "[center][b]"+title+"[/b][/center]\n\n重试或回到【"+origin+"】整备，恢复开战前的状态与消耗。"
+			_loss_button("重整旗鼓（再战）",_recover_defeat.bind(true))
+			_loss_button("返回"+origin,_recover_defeat.bind(false))
+			var recent := GameState.get_most_recent_slot()
+			if outcome_rule.type=="required_win" and not recent.is_empty():
+				_loss_button("读取"+String(recent.label),_load_after_loss.bind(int(recent.slot)))
+
+func _load_after_loss(slot: int) -> void:
+	if battle_phase!="defeat":
+		return
+	battle_phase = "recovering"
+	if not SceneRouter.load_saved_scene(slot):
+		battle_phase = "defeat"
+		_result_lbl.text = "此档无法读取，请另选。"
+
+func _end_journey() -> void:
+	if battle_phase=="defeat" and outcome_rule.type=="wild":
+		battle_phase = "recovering"
+		SceneRouter.go_to("main_menu")
+
+func _continue_branch() -> void:
+	if battle_phase=="defeat" and outcome_rule.type=="story_branch":
+		battle_phase = "recovering"
+		Outcome.conclude_loss(outcome_rule,GameState)
+		SceneRouter.go_to(outcome_rule.branch.scene,outcome_rule.branch.position)
 
 func _recover_defeat(retry: bool) -> void:
-	if battle_phase != "defeat":
+	if battle_phase!="defeat" or outcome_rule.type not in ["sparring","required_win"]:
 		return
 	battle_phase = "recovering"
 	SceneRouter.recover_defeat(retry)
 
 func _redraw_grid() -> void:
+	if _objective:
+		_objective.visible = not _result_modal.visible
+		_objective.text = Board.OBJECTIVES.get(battle_mode,"演阵")
+		if battle_mode in Outcome.BREAKOUT:
+			_objective.text += "　全歼，或击破首领后在青色边线内结束行动"
+		for enemy in units:
+			if enemy.alive and enemy.has("charge"):
+				_objective.text = "%s · %s将打击红格，伤害 %d。离开或贴身击退破招，蓄势时受伤 +25%%" % [enemy.name,enemy.charge.name,enemy.charge.damage]
+				break
 	if _target_step:
 		_target_step.visible = input_mode == "target_select" and battle_phase == "player_input"
 	# Stacked diamonds share a screen column. A front nameplate above
@@ -3368,7 +3457,10 @@ func _draw_tactical_grid() -> void:
 		for x in range(GRID_W):
 			var c := Vector2i(x, y)
 			var dist_from_cur := BattleAI.manhattan(current_unit.cell, c)
-			var in_range := aiming and dist_from_cur <= radius
+			if battle_mode in Outcome.BREAKOUT and c.x>=6 and not obstacles.has(c):
+				var edge := cell_to_screen(c)
+				_grid_overlay.draw_polyline(PackedVector2Array([edge+hx-hy,edge+hx+hy,edge-hx+hy]),Color("6edecb"),2)
+			var in_range := aiming and dist_from_cur<=radius and terrain.obstruction(current_unit.cell,c,sk)==""
 			var movable := moving and reachable_cells.has(c)
 			if not in_range and not movable and c != current_unit.cell and c != minimap_focus_cell:
 				continue
@@ -3448,11 +3540,25 @@ func _draw_tactical_grid() -> void:
 			if c == minimap_focus_cell:
 				_grid_overlay.draw_arc(ctr, 28.0, 0.0, TAU, 24, Color(1.0, 0.92, 0.34, 0.92), 2.8)
 
+	for enemy in units:
+		if not enemy.alive or not enemy.has("charge"):
+			continue
+		for cell in enemy.charge.cells:
+			var mid := cell_to_screen(cell)
+			var ring := PackedVector2Array([mid-hx-hy,mid+hx-hy,mid+hx+hy,mid-hx+hy,mid-hx-hy])
+			_grid_overlay.draw_colored_polygon(ring,Color(0.82,0.06,0.02,0.58))
+			_grid_overlay.draw_polyline(ring,Color("ffbb78"),3)
+
 	# Subtle team ground rings beneath every living unit (+ double golden halo for active hero!)
 	for u in units:
 		if not bool(u.get("alive", false)):
 			continue
 		var uctr := cell_to_screen(Vector2i(u["cell"]))
+		var facing: Vector2i = u.get("facing",Vector2i.ZERO)
+		var tip := uctr + (STEP_X*facing.x+STEP_Y*facing.y)*0.48
+		var direction := uctr.direction_to(tip)
+		var cross := direction.orthogonal()*4
+		_grid_overlay.draw_colored_polygon(PackedVector2Array([tip+direction*5,tip-direction*5+cross,tip-direction*5-cross]),Color("fff1b0"))
 		var is_cur: bool = (not current_unit.is_empty() and String(u["uid"]) == String(current_unit.get("uid", "")))
 		var ring_col := Color(0.28, 0.86, 0.58, 0.65) if String(u["team"]) == "ally" else Color(0.92, 0.30, 0.24, 0.65)
 		_draw_iso_ellipse(_grid_overlay, uctr, 26.0, 12.0, ring_col, 2.0)
@@ -3521,6 +3627,12 @@ class _BattleMinimapView extends Control:
 				var ctr := _cell_pt(c)
 				var poly := PackedVector2Array([ctr - hx - hy, ctr + hx - hy, ctr + hx + hy, ctr - hx + hy])
 				var col := Color(0.58, 0.50, 0.36, 0.55)
+				if battle_ref.terrain.height(c)>0:
+					col = Color("e0bf87")
+				elif battle_ref.terrain.tiles[c].move_cost>1:
+					col = Color("754837")
+				elif battle_ref.terrain.tiles[c].cover!=Vector2i.ZERO:
+					col = Color("72bebe")
 				if battle_ref.fire_barrels.has(c):
 					col = Color(1.0, 0.52, 0.14, 0.95)
 				elif battle_ref.obstacles.has(c):

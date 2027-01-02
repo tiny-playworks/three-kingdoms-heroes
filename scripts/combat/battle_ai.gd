@@ -1,106 +1,109 @@
 class_name BattleAI
 extends RefCounted
 
+const Board := preload("res://scripts/combat/battle_board.gd")
+const Rules := preload("res://scripts/combat/battle_resolver.gd")
+
 static func manhattan(a: Vector2i, b: Vector2i) -> int:
-	return absi(a.x - b.x) + absi(a.y - b.y)
+	return Board.distance(a,b)
 
-static func choose_action(
-	actor: Dictionary,
-	units: Array,
-	astar: AStarGrid2D,
-	grid_size: Vector2i
-) -> Dictionary:
-	var allies: Array[Dictionary] = []
-	var occupied: Dictionary = {}
-	for u in units:
-		if not bool(u.get("alive", true)):
-			continue
-		var cell: Vector2i = u["cell"]
-		occupied[cell] = String(u["uid"])
-		if String(u["team"]) == "ally":
-			allies.append(u)
+static func role(actor: Dictionary) -> String:
+	if actor.char_id in Rules.GUARDS:
+		return "guard"
+	if actor.char_id=="wooden_dummy":
+		return "dummy"
+	return actor.get("ai_role","melee")
 
-	if allies.is_empty():
-		return {"dest": actor["cell"], "steps": 0, "skill_id": "rest_wait", "target_uid": ""}
-
-	# Compute reachable cells via BFS respecting AStarGrid2D solid tiles and other units
-	var start_cell: Vector2i = actor["cell"]
-	var move_range: int = int(actor.get("move", 3))
-	var reachable: Dictionary = {start_cell: 0}
-	var frontier: Array[Vector2i] = [start_cell]
-	while not frontier.is_empty():
-		var cur: Vector2i = frontier.pop_front()
-		var dist: int = int(reachable[cur])
-		if dist >= move_range:
-			continue
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nxt: Vector2i = cur + d
-			if nxt.x < 0 or nxt.y < 0 or nxt.x >= grid_size.x or nxt.y >= grid_size.y:
+# All candidates go through the player's legality and simulation. A stable
+# enumeration wins ties. Only visible units, current stats and terrain matter.
+static func choose_action(actor: Dictionary, roster: Array, rules: Rules, barrels: Dictionary, simulate: Callable) -> Dictionary:
+	var field := rules.field
+	var plan := {"dest":actor.cell,"steps":0,"skill_id":"rest_wait","cell":actor.cell}
+	var job := role(actor)
+	if job=="dummy":
+		return plan
+	var reach: Dictionary = field.routes(actor.cell,actor.move,roster).costs
+	var skills: Array = actor.skills.duplicate()
+	skills.append("basic_attack")
+	if job=="guard":
+		skills.append("enemy_cover")
+	if actor.mp<actor.max_mp and job=="ranged":
+		skills.append("combat_rest")
+	var best := -INF
+	# Reverse distances keep melee pursuers from waiting at a local
+	# Manhattan minimum behind walls. Final routes still respect occupants.
+	var approach := {}
+	for enemy in roster:
+		if enemy.alive and enemy.team!=actor.team:
+			var costs: Dictionary = field.routes(enemy.cell,99,[]).costs
+			for at in costs:
+				approach[at] = mini(approach.get(at,999),costs[at])
+	var mock := roster.duplicate(true)
+	var mover: Dictionary = mock[roster.find(actor)]
+	for cell: Vector2i in reach:
+		mover.cell = cell
+		var cost := int(reach[cell])
+		var nearest := 99
+		var danger := 0
+		var protected := 0
+		var cover := 0
+		for u in mock:
+			if not u.alive or u.uid==actor.uid:
 				continue
-			if astar.is_point_solid(nxt):
+			var dist := manhattan(cell,u.cell)
+			if u.team==actor.team:
+				if job=="guard" and dist==1 and u.ai_role in ["ranged","boss"]:
+					for enemy in mock:
+						if enemy.alive and enemy.team!=u.team and manhattan(enemy.cell,cell)<manhattan(enemy.cell,u.cell):
+							protected += 1
+							break
 				continue
-			if occupied.has(nxt) and occupied[nxt] != actor["uid"]:
-				continue
-			if not reachable.has(nxt):
-				reachable[nxt] = dist + 1
-				frontier.append(nxt)
-
-	# Determine candidate skills
-	var skill_ids: Array[String] = []
-	for sid in actor.get("skills", []):
-		var sk := DataRegistry.get_skill(String(sid))
-		if not sk.is_empty() and int(actor.get("mp", 0)) >= int(sk.get("mp_cost", 0)):
-			skill_ids.append(String(sid))
-	if String(actor.get("ai_role", "melee")) != "ranged":
-		skill_ids.append("basic_attack")
-
-	var best_score := -99999.0
-	var best_plan := {"dest": start_cell, "steps": 0, "skill_id": "rest_wait", "target_uid": ""}
-
-	# Evaluate attack options from every reachable cell
-	for cell in reachable.keys():
-		var steps: int = int(reachable[cell])
-		for sid in skill_ids:
+			nearest = mini(nearest,dist)
+			danger += int(dist==1)
+			cover += int(field.covered(u.cell,cell))
+		var retreat: bool = actor.hp*4<actor.max_hp
+		var position := float(protected*24+mini(cover,1)*9-cost*2)
+		position += field.height(cell)*(13 if job=="ranged" else 4)
+		if job=="ranged" or retreat:
+			position -= absi(nearest-3)*6+danger*(24 if retreat else 12)
+		else:
+			position -= int(approach.get(cell,nearest))*6
+		if position>best:
+			best = position
+			plan = {"dest":cell,"steps":cost,"skill_id":"rest_wait","cell":cell}
+		for sid in skills:
 			var sk := DataRegistry.get_skill(sid)
-			var rng: int = int(sk.get("range", 1))
-			var power: float = float(sk.get("power_mult", 1.0))
-			for t in allies:
-				var d := manhattan(cell, t["cell"])
-				if d <= rng and d >= 1:
-					var score := power * 60.0 - float(steps) * 2.5
-					# Prefer low HP targets
-					var hp_ratio := float(t["hp"]) / maxf(1.0, float(t["max_hp"]))
-					score += (1.0 - hp_ratio) * 35.0
-					# Ranged archers prefer distance 2-3
-					if String(actor.get("ai_role", "")) == "ranged":
-						score += float(d) * 14.0
-					if score > best_score:
-						best_score = score
-						best_plan = {"dest": cell, "steps": steps, "skill_id": sid, "target_uid": String(t["uid"])}
-
-	if best_score > -90000.0:
-		return best_plan
-
-	# No target in attack range: move closer to nearest ally using AStarGrid2D
-	var nearest_ally: Dictionary = allies[0]
-	var min_d := 999
-	for t in allies:
-		var md := manhattan(start_cell, t["cell"])
-		if md < min_d:
-			min_d = md
-			nearest_ally = t
-
-	var best_move_cell := start_cell
-	var best_move_dist := manhattan(start_cell, nearest_ally["cell"])
-	for cell in reachable.keys():
-		var md := manhattan(cell, nearest_ally["cell"])
-		if md < best_move_dist:
-			best_move_dist = md
-			best_move_cell = cell
-
-	return {
-		"dest": best_move_cell,
-		"steps": int(reachable.get(best_move_cell, 0)),
-		"skill_id": "rest_wait",
-		"target_uid": ""
-	}
+			if sk.is_empty() or sk.get("mp_cost",0)>actor.mp:
+				continue
+			var choices: Array = [cell]
+			if sk.target_type in ["enemy","ally"]:
+				choices.clear()
+				for u in mock:
+					if u.alive and (u.team==actor.team)==(sk.target_type=="ally"):
+						choices.append(u.cell)
+				if sk.target_type=="enemy":
+					choices.append_array(barrels.keys())
+			for point: Vector2i in choices:
+				if rules.reason(mock,mover,sk,point,barrels)!="":
+					continue
+				var sim: Dictionary = simulate.call(mock,mover,sk,point,cost,false)
+				var score := position - 0.07*TimelineEngine.compute_time_delta(mover,cost,TimelineEngine.skill_delay(sk)) - float(sk.mp_cost)*0.25
+				for i in mock.size():
+					var before: Dictionary = mock[i]
+					var after: Dictionary = sim.roster[i]
+					if not before.alive:
+						continue
+					var harm := float(before.hp-after.hp) + (60 if not after.alive else 0)
+					harm += clampf(after.next_time-before.next_time,-65,65)*0.2
+					harm += 8 if after.slow_turns>before.slow_turns else 0
+					harm += (int(after.atk_debuff)-int(before.atk_debuff))*1.5
+					harm -= int(after.def_buff)-int(before.def_buff)+int(after.atk_buff)-int(before.atk_buff)
+					score += harm if before.team!=actor.team else -1.25*harm
+				if sid=="enemy_cover":
+					score += 12
+				if sid=="combat_rest":
+					score += mini(14,sim.actor_mp_gain)
+				if score>best:
+					best = score
+					plan = {"dest":cell,"steps":cost,"skill_id":sid,"cell":point}
+	return plan

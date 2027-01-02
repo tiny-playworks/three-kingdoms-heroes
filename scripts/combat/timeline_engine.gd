@@ -86,7 +86,7 @@ static func resolve_support(unit: Dictionary, sk: Dictionary) -> Dictionary:
 			healing = int(sk.get("effect_value", 34))
 			mana = int(sk.get("mp_restore", 12))
 			defense = int(sk.get("def_bonus", 6))
-		"team_order":
+		"team_order", "shield_cover":
 			defense = int(sk.get("def_bonus", 6))
 		"zhiqun_sustain":
 			healing = int(sk.get("effect_value", 42))
