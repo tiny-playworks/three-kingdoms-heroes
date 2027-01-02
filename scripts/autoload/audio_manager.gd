@@ -56,8 +56,8 @@ var current_amb_key: String = ""
 func _ready() -> void:
 	_bgm_player = _make_score_player(-12.0)
 	_bgm_player_alt = _make_score_player(SILENT_DB)
-	_amb_player = _make_score_player(SILENT_DB)
-	_amb_player_alt = _make_score_player(SILENT_DB)
+	_amb_player = _make_score_player(SILENT_DB, "Ambience")
+	_amb_player_alt = _make_score_player(SILENT_DB, "Ambience")
 	# 12 voices: 0..3 for steps/UI, 4..11 dedicated to combat releases, impacts, outcomes and voices.
 	for i in range(12):
 		var voice := AudioStreamPlayer.new()
@@ -74,9 +74,9 @@ func _ready() -> void:
 	_streams.bowl_tap = _bowl_contact(0.105)
 	_streams.bowl_ring = _bowl_contact(0.405)
 
-func _make_score_player(vol_db: float) -> AudioStreamPlayer:
+func _make_score_player(vol_db: float, bus: String = "Score") -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
-	p.bus = "Score"
+	p.bus = bus
 	p.volume_db = vol_db
 	add_child(p)
 	return p

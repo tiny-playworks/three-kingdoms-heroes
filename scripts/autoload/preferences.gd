@@ -9,8 +9,8 @@ const KEYS := {"up":KEY_W, "down":KEY_S, "left":KEY_A, "right":KEY_D, "interact"
 	"menu":KEY_TAB, "map":KEY_M, "journal":KEY_J, "book":KEY_F1, "talk":KEY_T, "track":KEY_Q}
 const SIZES := [Vector2i(1024,576), Vector2i(1280,720), Vector2i(1600,900), Vector2i(1920,1080), Vector2i(2560,1440)]
 const DEFAULTS := {"size":1, "fullscreen":false, "smooth":true, "track":false, "camera":true,
-	"master":100, "music":100, "effects":100, "voices":100}
-const BUSES := {"master":"Master", "music":"Score", "effects":"Effects", "voices":"Voices"}
+	"master":100, "music":100, "ambience":100, "effects":100, "voices":100}
+const BUSES := {"master":"Master", "music":"Score", "ambience":"Ambience", "effects":"Effects", "voices":"Voices"}
 const QUICK := ["basic_attack","slot1","slot2","jinchuang_balm","cloud_valley_herbs","huiqi_pill","combat_rest","rest_wait","slot3"]
 const LABELS := {"":"空", "slot1":"主动一", "slot2":"主动二", "slot3":"主动三", "basic_attack":"普攻",
 	"combat_rest":"休息", "rest_wait":"待机"}
@@ -28,10 +28,7 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	var loaded := config.load(path) == OK
 	if loaded:
-		for k in DEFAULTS:
-			var v = config.get_value("game", k, DEFAULTS[k])
-			if typeof(v) == typeof(DEFAULTS[k]):
-				options[k] = v
+		options = _read_options(config)
 		for k in KEYS:
 			keys[k] = int(config.get_value("keys", k, KEYS[k]))
 		var custom = config.get_value("battle", "slots", {})
@@ -42,6 +39,19 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	_apply(loaded)
+
+# Old device configs had environment and music on the same Score bus.
+# Inherit that level only once, so a player who muted music does not hear
+# unexpected ambience on upgrade; subsequent changes are independent.
+func _read_options(config: ConfigFile) -> Dictionary:
+	var loaded_options := DEFAULTS.duplicate()
+	for k in DEFAULTS:
+		var v = config.get_value("game", k, DEFAULTS[k])
+		if typeof(v) == typeof(DEFAULTS[k]):
+			loaded_options[k] = v
+	if not config.has_section_key("game", "ambience"):
+		loaded_options["ambience"] = clampi(loaded_options["music"], 0, 100)
+	return loaded_options
 
 func _apply(display: bool) -> void:
 	for k in BUSES:

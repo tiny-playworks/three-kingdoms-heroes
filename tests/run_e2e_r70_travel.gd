@@ -264,6 +264,8 @@ func _run() -> void:
 	GameState.overworld_pos = mid_pos
 	GameState.player_dir = "NW"
 	GameState.encounter_cooldown = 11
+	GameState.encounter_partial_px = 13.5
+	GameState.encounter_pressure_steps = 7
 	GameState.current_scene = "overworld_map"
 	var saved_ok := GameState.save_game()
 	_check(saved_ok, "T6 Mid-ridge save written to isolated test slot")
@@ -276,6 +278,8 @@ func _run() -> void:
 	_check(ow.player.position.distance_to(mid_pos) <= 4.0, "T6 Loaded position preserved (dist=%.2f)" % ow.player.position.distance_to(mid_pos))
 	_check(GameState.player_dir == "NW", "T6 Loaded facing preserved")
 	_check(GameState.encounter_cooldown == 11, "T6 Loaded encounter_cooldown preserved")
+	_check(is_equal_approx(ow.encounter_sys._accum_px, 13.5) and ow.encounter_sys._post_cd_steps == 7, "T6 Loaded partial encounter distance and pressure preserved")
+	_check(not ow._peddler_cart.visible and not ow._peddler_departed_cart.visible, "T6 Resolved peddler no longer appears in overturned cart scene")
 	_check(String(GameState.world_flags.get("huaixu_ridge_peddler", "")) == "scouted", "T6 Loaded peddler flag preserved")
 	_check(GameState.claimed_rewards.has("huaixu_ridge_peddler"), "T6 Loaded claimed_rewards prevents re-claim")
 

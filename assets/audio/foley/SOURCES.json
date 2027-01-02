@@ -282,5 +282,29 @@
     "sha256": "049b55853840a1b6f3d201b012b4c7bd09559c7bfab5cd630715afc68448b1da",
     "license": "CC0-1.0",
     "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "amb_field.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Gentle_breeze_and_birds_singing.ogg",
+    "original_sha1": "8a88bdb353adb8361e04e65f4db5fec671352ccf",
+    "id": "pdsounds-129-r70-loop",
+    "original_title": "Gentle breeze with a Blackcap Sylvia atricapilla and a Chaffinch Fringilla coelebs singing",
+    "license": "PD-author (worldwide, unrestricted); CC0-1.0 project-original texture",
+    "author": "ezwa (PDSounds) + Project Original",
+    "processing": "tools/enhance_r70_ambience.mjs: filtered 18s loop with raised-cosine overlap and original synthesized texture; no music",
+    "sha256": "863a704685ee94bd7e3867cd5b1ecc2f0bb5c4fc223c41c176702a64250080d6"
+  },
+  {
+    "file": "amb_street.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Group_discussion_3.ogg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/82/Group_discussion_3.ogg",
+    "original_sha1": "61817027525da2444b46ab46c2f078d204a9e1c6",
+    "id": "pdsounds-665-r70-loop",
+    "original_title": "Group discussion - 3",
+    "license": "PD-author (worldwide, unrestricted); CC0-1.0 project-original texture",
+    "author": "ezwa (PDSounds) + Project Original",
+    "processing": "tools/enhance_r70_ambience.mjs: 18s low-pass filtered mixed non-synchronous distant murmur, one reversed layer, raised-cosine overlap with original synthesized texture; no music or intentional dialogue",
+    "sha256": "c53c08806feec80b70d5cd645a1bee9d5b75b165bd8467b602b8eedf3aa43abc"
   }
 ]

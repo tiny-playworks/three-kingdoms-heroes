@@ -264,6 +264,87 @@ func _run() -> void:
 	_check(AudioManager._amb_player.playing and not AudioManager._amb_player_alt.playing,
 		"A6 Interrupted same-ambience transition stops outgoing field loop")
 
+	# --- A7: legacy device preferences migrate without changing audible level. ---
+	var previous_options: Dictionary = Preferences.options.duplicate()
+	var previous_path: String = Preferences.path
+	var legacy := ConfigFile.new()
+	legacy.set_value("game", "music", 37)
+	legacy.set_value("game", "effects", 82)
+	var migrated: Dictionary = Preferences._read_options(legacy)
+	_check(migrated["ambience"] == 37 and migrated["music"] == 37 and migrated["effects"] == 82,
+		"A7 Legacy config inherits environment from music only, preserving other options")
+	legacy.set_value("game", "music", 0)
+	_check(Preferences._read_options(legacy)["ambience"] == 0, "A7 Legacy music mute remains environment mute after migration")
+	legacy.set_value("game", "ambience", 66)
+	_check(Preferences._read_options(legacy)["ambience"] == 66, "A7 Explicit ambience setting overrides legacy inheritance")
+
+	# Exercise the actual panel sliders; writes go to dedicated test config.
+	Preferences.path = "user://test_r70_audio_preferences.cfg"
+	Preferences.options = Preferences.DEFAULTS.duplicate()
+	Preferences._apply(false)
+	var score_idx := AudioServer.get_bus_index("Score")
+	var amb_idx := AudioServer.get_bus_index("Ambience")
+	var master_idx := AudioServer.get_bus_index("Master")
+	_check(score_idx >= 0 and amb_idx >= 0 and score_idx != amb_idx
+		and AudioManager._bgm_player.bus == "Score" and AudioManager._bgm_player_alt.bus == "Score"
+		and AudioManager._amb_player.bus == "Ambience" and AudioManager._amb_player_alt.bus == "Ambience",
+		"A7 Both crossfade players use dedicated score and ambience buses")
+	Preferences.open_panel("settings_panel")
+	var settings: Control = Preferences.overlay
+	settings.call("_show", 1)
+	await _wait_frames(4)
+	var sliders := settings.find_children("*", "HSlider", true, false)
+	_check(sliders.size() == 5, "A7 Real settings panel has five audio sliders")
+	var all_visible := true
+	for slider in sliders:
+		all_visible = all_visible and settings.get_viewport_rect().encloses(slider.get_global_rect())
+	_check(all_visible, "A7 All five volume sliders fit in the visible game viewport")
+	var music_slider := settings.find_child("Volume_music", true, false) as HSlider
+	var ambience_slider := settings.find_child("Volume_ambience", true, false) as HSlider
+	var master_slider := settings.find_child("Volume_master", true, false) as HSlider
+	music_slider.value = 0
+	_check(AudioServer.is_bus_mute(score_idx) and not AudioServer.is_bus_mute(amb_idx),
+		"A7 Music slider mutes only score")
+	ambience_slider.value = 0
+	music_slider.value = 63
+	_check(AudioServer.is_bus_mute(amb_idx) and not AudioServer.is_bus_mute(score_idx),
+		"A7 Ambience slider mutes only ambience")
+	ambience_slider.value = 27
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(amb_idx), linear_to_db(0.27))
+		and is_equal_approx(AudioServer.get_bus_volume_db(score_idx), linear_to_db(0.63)),
+		"A7 Distinct levels reach real audio buses")
+	master_slider.value = 0
+	_check(AudioServer.is_bus_mute(master_idx), "A7 Master mute still controls all buses")
+	master_slider.value = 100
+	var persisted := ConfigFile.new()
+	_check(persisted.load(Preferences.path) == OK
+		and Preferences._read_options(persisted)["music"] == 63
+		and Preferences._read_options(persisted)["ambience"] == 27,
+		"A7 Independent audio preferences persist to device config")
+	Preferences.close_panel()
+	AudioManager.set_soundscape("field", "town_bgm", 0.0)
+	AudioManager.set_soundscape("interior", "town_bgm", 0.2)
+	await get_tree().create_timer(0.3).timeout
+	_check(AudioManager._amb_player.bus == "Ambience" and AudioManager._bgm_player.bus == "Score"
+		and is_equal_approx(AudioServer.get_bus_volume_db(amb_idx), linear_to_db(0.27))
+		and is_equal_approx(AudioServer.get_bus_volume_db(score_idx), linear_to_db(0.63)),
+		"A7 Scene transitions preserve independent user volume levels")
+	Preferences.options = previous_options
+	Preferences.path = previous_path
+	Preferences._apply(false)
+
+	# --- A8: real-recording upgrades are active, looped, and correctly sized;
+	# existing procedural WAVs and all approved score/SFX remain available.
+	for key in ["amb_field", "amb_street"]:
+		var stream: AudioStream = AudioManager._streams[key]
+		_check(stream is AudioStreamOggVorbis and stream.loop
+			and stream.resource_path == AudioManager.SFX_DIR + key + ".ogg"
+			and absf(stream.get_length() - 18.0) < 0.05,
+			"A8 Recorded 18s seamless loop selected: " + key)
+	_check(AudioManager._streams["amb_room"] is AudioStreamWAV
+		and AudioManager._streams["amb_room"].loop_mode == AudioStreamWAV.LOOP_FORWARD,
+		"A8 Existing quiet room tone remains unchanged and looping")
+
 	print("R70 AUDIO SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	await AudioManager.stop_playback()
 	get_tree().quit(0 if _failed == 0 else 1)
