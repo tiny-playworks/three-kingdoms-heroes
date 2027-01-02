@@ -18,6 +18,8 @@ const SFX_KEYS := [
 const AMB_KEYS := ["amb_field", "amb_street", "amb_room"]
 
 const SOUNDSCAPE_CONFIG := {
+	"menu": {"bgm_db": -12.0, "amb": "", "amb_db": -60.0},
+	"opening": {"bgm_db": -12.0, "amb": "", "amb_db": -60.0},
 	"street": {"bgm_db": -12.0, "amb": "amb_street", "amb_db": -16.0},
 	"interior": {"bgm_db": -19.0, "amb": "amb_room", "amb_db": -16.0},
 	"field": {"bgm_db": -17.0, "amb": "amb_field", "amb_db": -13.0},
@@ -169,9 +171,18 @@ func play_bgm(key: String = "town_bgm", target_db: float = -999.0, fade_sec: flo
 			_bgm_tween.kill()
 		if fade_sec <= 0.01:
 			_bgm_player.volume_db = dest_db
+			_bgm_player_alt.stop()
 		else:
-			_bgm_tween = create_tween()
+			_bgm_tween = create_tween().set_parallel(true)
 			_bgm_tween.tween_property(_bgm_player, "volume_db", dest_db, fade_sec).set_trans(Tween.TRANS_SINE)
+			# A second same-track request may interrupt the preceding crossfade. Complete its outgoing fade too.
+			if _bgm_player_alt.playing:
+				var out := _bgm_player_alt
+				_bgm_tween.tween_property(out, "volume_db", SILENT_DB, fade_sec).set_trans(Tween.TRANS_SINE)
+				_bgm_tween.chain().tween_callback(func():
+					if is_instance_valid(out) and out != _bgm_player:
+						out.stop()
+				)
 		return
 	if _bgm_tween and _bgm_tween.is_valid():
 		_bgm_tween.kill()
@@ -219,9 +230,17 @@ func _set_ambience(amb_key: String, target_db: float, fade_sec: float = CROSSFAD
 	if _amb_player.stream == next_stream and _amb_player.playing:
 		if fade_sec <= 0.01:
 			_amb_player.volume_db = target_db
+			_amb_player_alt.stop()
 		else:
-			_amb_tween = create_tween()
+			_amb_tween = create_tween().set_parallel(true)
 			_amb_tween.tween_property(_amb_player, "volume_db", target_db, fade_sec).set_trans(Tween.TRANS_SINE)
+			if _amb_player_alt.playing:
+				var out := _amb_player_alt
+				_amb_tween.tween_property(out, "volume_db", SILENT_DB, fade_sec).set_trans(Tween.TRANS_SINE)
+				_amb_tween.chain().tween_callback(func():
+					if is_instance_valid(out) and out != _amb_player:
+						out.stop()
+				)
 		return
 	if not _amb_player.playing or fade_sec <= 0.01:
 		_amb_player_alt.stop()

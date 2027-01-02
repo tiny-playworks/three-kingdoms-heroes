@@ -136,7 +136,7 @@ func _ready() -> void:
 	_save_modal = SaveSlotModal.new()
 	add_child(_save_modal)
 	refresh_save_buttons()
-	AudioManager.play_bgm("town_bgm")
+	AudioManager.set_soundscape("menu", "town_bgm")
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed):

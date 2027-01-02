@@ -176,7 +176,7 @@ func _ready() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade_rect)
 
-	AudioManager.play_bgm("valley_bgm")
+	AudioManager.set_soundscape("opening", "valley_bgm")
 	show_beat(0)
 
 func show_beat(idx: int) -> void:
