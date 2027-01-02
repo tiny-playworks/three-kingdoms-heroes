@@ -8,6 +8,7 @@ const HerbMarket := preload("res://scripts/world/huaiyin_herb_market.gd")
 const LedgerAudit := preload("res://scripts/world/huaiyin_ledger_audit.gd")
 const Cargo := preload("res://scripts/world/huaiyin_cargo.gd")
 const XuchangForge := preload("res://scripts/world/xuchang_forge_queue.gd")
+const ValleyEvents := preload("res://scripts/world/valley_events.gd")
 const Ledger := preload("res://scripts/systems/behavior_ledger.gd")
 
 # Project actual journey state with explicit main/side classification and
@@ -25,6 +26,10 @@ static func entries() -> Dictionary:
 		if GameState.prologue_completed:
 			aim = "已带着浑仪残盘下山，随时可回云谷。"
 		_add(result, "valley", "云谷初醒", "main", "醒来时，展柜和人群都不见了。", aim, rw, GameState.prologue_completed)
+
+	var valley_side := ValleyEvents.journal_entries()
+	for vk in valley_side:
+		result[vk] = valley_side[vk]
 
 	var stage := GameState.quest_stage
 	if stage > 0 or f.get("ford_rescue_pending", false):

@@ -1848,6 +1848,7 @@ func _execute_retreat() -> void:
 	_hide_action_menus()
 	if battle_mode == "tutorial":
 		GameState.tutorial_completed = true
+		GameState.world_flags["cv_trial_retreated"] = true
 		_add_log("演武试招结束，返回左慈演武院。")
 		GameState.heal_party_full()
 		SceneRouter.go_to("cloud_valley_observatory", return_pos)
@@ -2890,6 +2891,7 @@ func _show_victory() -> void:
 	_consume_honed_blade()
 	if battle_mode == "tutorial":
 		GameState.tutorial_completed = true
+		GameState.world_flags["cv_trial_won"] = true
 		GameState.heal_party_full()
 		_result_lbl.text = GameState.format_text("[center][b]演武试招完成！[/b][/center]\n\n" + \
 			"左慈抚须笑道：「不错！{player_name}已摸清移动步数、招式耗时与顺位推演的窍门。今后纵横九州，善用快慢时序与撤退保命，方能以弱胜强！」\n\n" + \
