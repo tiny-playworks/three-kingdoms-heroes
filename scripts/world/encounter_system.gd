@@ -23,6 +23,47 @@ const REGION_TABLES := {
 		"drop_pool": [],
 		"enemy_groups": []
 	},
+	"huaixu_guandao": {
+		"enabled": true,
+		"biome": "plains_grassland",
+		"danger_tier": 1,
+		"rec_lv_min": 1,
+		"rec_lv_max": 2,
+		"label": "许槐官道（巡骑常过 · 推荐 Lv.1–2）",
+		"battle_title": "许槐官道 · 散匪劫道遭遇战",
+		"step_px": 32.0,
+		"base_chance": 0.011,
+		"ramp_after": 36,
+		"cooldown_steps": 24,
+		"silver_base": 36,
+		"drop_pool": ["cloud_valley_herbs"],
+		"drop_chance": 0.35,
+		"enemy_groups": [
+			["blade_bandit"],
+			["blade_bandit", "shield_bandit"]
+		]
+	},
+	"huaixu_ridge": {
+		"enabled": true,
+		"biome": "mountain_woodland",
+		"danger_tier": 2,
+		"rec_lv_min": 2,
+		"rec_lv_max": 3,
+		"label": "槐岗野径（近道多寇 · 推荐 Lv.2–3）",
+		"battle_title": "槐岗野径 · 坡林伏哨遭遇战",
+		"step_px": 32.0,
+		"base_chance": 0.072,
+		"ramp_after": 8,
+		"cooldown_steps": 14,
+		"silver_base": 54,
+		"drop_pool": ["cloud_valley_herbs", "smoke_bomb"],
+		"drop_chance": 0.48,
+		"enemy_groups": [
+			["blade_bandit", "forest_archer"],
+			["shield_bandit", "forest_archer"],
+			["hedong_spearman", "hedong_scout"]
+		]
+	},
 	"plains_grassland": {
 		"enabled": true,
 		"biome": "plains_grassland",
@@ -295,6 +336,8 @@ func tick_movement(region_id: String, distance_px: float) -> Dictionary:
 	var gs := _get_gs()
 	var step_px: float = maxf(16.0, float(cfg.get("step_px", 32.0)))
 	var rate_mult := get_encounter_rate_multiplier(gs)
+	if region_id == "huaixu_ridge" and gs != null and String(gs.world_flags.get("huaixu_ridge_peddler", "")) == "scouted":
+		rate_mult *= 0.42
 	_accum_px += maxf(0.0, distance_px)
 	while _accum_px >= step_px:
 		_accum_px -= step_px

@@ -178,5 +178,133 @@
     "sha256": "086fd4ab3546a507ea5f5c759a9a10e535c95ade13705c238bc0eeffd7d4e8ba",
     "license": "CC0-1.0",
     "author": "Kenney"
+  },
+  {
+    "file": "hammer_swing.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_hammer_swing",
+    "sha256": "d6e6580d41fa9bfe0eee85835b7dc42e31f32602d54e8b3609166623cc4f3cd1",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "staff_swing.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_staff_swing",
+    "sha256": "e5cc35c5abc17da191852e6b7f8b138f6538f06db4a885d030ed909db9733ee5",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "sword_cut.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_sword_cut",
+    "sha256": "8fee59cca3ad094f07c0cdbafe5b5c1eaafdf3e71fb334da2acc03cff16bafa0",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "spear_pierce.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_spear_pierce",
+    "sha256": "3f9af77e3f303026f116b407bd7883b775c0bcf4b771b11de7b75f1519e9fc3d",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "staff_knock.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_staff_knock",
+    "sha256": "27fd35bb0a156b636d3568c280db5b3d6b2f072ab91844239db25d02a9612bb2",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "shield_contact.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_shield_contact",
+    "sha256": "bb66fea55b9bdec967a7c5d1e7bb444efbc4e4f0479c77f7df08a28b316e04f6",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "ward_chime.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_ward_chime",
+    "sha256": "d4a6b28c4d0324ccc3fcddcff55b0a7a40e832bfee22d5e70c62063d57d156ea",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "body_hurt_1.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_body_hurt_1",
+    "sha256": "b134d75c4fd5a5ff2c74a057a43a43fc1576b6636be56941d50e18a7d3dc300f",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "body_hurt_2.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_body_hurt_2",
+    "sha256": "8586a28da1ab797f4f4df697e6a09c37bcbd4d43766a731c14cf0ac78c52f12e",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "ko_fall.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_ko_fall",
+    "sha256": "8b51daa06a64ec8fbd86c4c5b9bec6f50d6005a871165ceb470da29fb603ae29",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "amb_field.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_amb_field",
+    "sha256": "e7c7bd8abeedc7674872d50d3d7bf466dc606d7cb6aa69bd370f3dca0ec6b86d",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "amb_street.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_amb_street",
+    "sha256": "332a5736b3c54f821cf2e5e32a06de302530bdf86afff2f7e92abe467007d9f3",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "amb_room.wav",
+    "source": "tools/generate_r70_audio.mjs",
+    "id": "r70_amb_room",
+    "sha256": "049b55853840a1b6f3d201b012b4c7bd09559c7bfab5cd630715afc68448b1da",
+    "license": "CC0-1.0",
+    "author": "Project Original (procedural synthesis)"
+  },
+  {
+    "file": "amb_field.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Gentle_breeze_and_birds_singing.ogg",
+    "original_sha1": "8a88bdb353adb8361e04e65f4db5fec671352ccf",
+    "id": "pdsounds-129-r70-loop",
+    "original_title": "Gentle breeze with a Blackcap Sylvia atricapilla and a Chaffinch Fringilla coelebs singing",
+    "license": "PD-author (worldwide, unrestricted); CC0-1.0 project-original texture",
+    "author": "ezwa (PDSounds) + Project Original",
+    "processing": "tools/enhance_r70_ambience.mjs: filtered 18s loop with raised-cosine overlap and original synthesized texture; no music",
+    "sha256": "863a704685ee94bd7e3867cd5b1ecc2f0bb5c4fc223c41c176702a64250080d6"
+  },
+  {
+    "file": "amb_street.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Group_discussion_3.ogg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/82/Group_discussion_3.ogg",
+    "original_sha1": "61817027525da2444b46ab46c2f078d204a9e1c6",
+    "id": "pdsounds-665-r70-loop",
+    "original_title": "Group discussion - 3",
+    "license": "PD-author (worldwide, unrestricted); CC0-1.0 project-original texture",
+    "author": "ezwa (PDSounds) + Project Original",
+    "processing": "tools/enhance_r70_ambience.mjs: 18s low-pass filtered mixed non-synchronous distant murmur, one reversed layer, raised-cosine overlap with original synthesized texture; no music or intentional dialogue",
+    "sha256": "c53c08806feec80b70d5cd645a1bee9d5b75b165bd8467b602b8eedf3aa43abc"
   }
 ]

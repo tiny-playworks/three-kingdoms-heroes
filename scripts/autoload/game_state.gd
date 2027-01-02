@@ -28,6 +28,8 @@ var player_pos: Vector2 = Vector2(930, 650)
 var player_dir: String = "SE"
 var overworld_pos: Vector2 = Vector2(6855, 3575)
 var encounter_cooldown: int = 0
+var encounter_partial_px: float = 0.0
+var encounter_pressure_steps: int = 0
 var pre_battle_snapshot: Dictionary = {}
 var scene_return_stack: Array = []
 var prologue_completed: bool = false
@@ -99,6 +101,8 @@ func reset_new_game(custom_name: String = DEFAULT_PLAYER_NAME, start_in_prologue
 	player_dir = "SE"
 	overworld_pos = Vector2(5790, 2935) if start_in_prologue else Vector2(6855, 3575)
 	encounter_cooldown = 0
+	encounter_partial_px = 0.0
+	encounter_pressure_steps = 0
 	pre_battle_snapshot.clear()
 	scene_return_stack.clear()
 	prologue_completed = not start_in_prologue
@@ -829,6 +833,8 @@ func to_save_dict() -> Dictionary:
 		"overworld_pos": [overworld_pos.x, overworld_pos.y],
 		"world_layout": WorldRegistry.LAYOUT_VERSION,
 		"encounter_cooldown": encounter_cooldown,
+		"encounter_partial_px": encounter_partial_px,
+		"encounter_pressure_steps": encounter_pressure_steps,
 		"pre_battle_snapshot": pre_battle_snapshot.duplicate(true),
 		"scene_return_stack": scene_return_stack.duplicate(true),
 		"prologue_completed": prologue_completed,
@@ -864,6 +870,8 @@ func from_save_dict(d: Dictionary) -> bool:
 	else:
 		overworld_pos = Vector2(6855, 3575)
 	encounter_cooldown = int(d.get("encounter_cooldown", 0))
+	encounter_partial_px = clampf(float(d.get("encounter_partial_px", 0.0)), 0.0, 64.0)
+	encounter_pressure_steps = maxi(0, int(d.get("encounter_pressure_steps", 0)))
 	pre_battle_snapshot = Dictionary(d.get("pre_battle_snapshot", {})).duplicate(true)
 	scene_return_stack = Array(d.get("scene_return_stack", [])).duplicate(true)
 	if int(d.get("world_layout", 1)) < 2:

@@ -6192,6 +6192,9 @@
 			"path": "res://assets/art_han25d/props/overworld_roadside_stele.webp",
 			"width": 164
 		},
+		"huaixu_post_station": {"anchor_x": 251, "anchor_y": 468, "asset_tier": "real_han25d", "height": 512, "path": "res://assets/art_han25d/props/huaixu_post_station.webp", "width": 505},
+		"huaixu_injured_peddler": {"anchor_x": 256, "anchor_y": 241, "asset_tier": "real_han25d", "height": 260, "path": "res://assets/art_han25d/props/huaixu_injured_peddler.webp", "width": 512},
+		"huaixu_station_attendant": {"anchor_x": 69, "anchor_y": 229, "asset_tier": "real_han25d", "height": 232, "path": "res://assets/art_han25d/props/huaixu_station_attendant.webp", "width": 138},
 		"overworld_abandoned_pavilion": {
 			"anchor_x": 180,
 			"anchor_y": 338,

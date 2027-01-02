@@ -36,10 +36,17 @@ var _stele: Sprite2D
 var _cam_tween: Tween
 var _obstacle_polygons: Array[PackedVector2Array] = []
 var _obstacle_bounds: Array[Rect2] = []
+var _poi_obstacle_polygons: Array[PackedVector2Array] = []
+var _poi_obstacle_bounds: Array[Rect2] = []
+var _poi_sprites: Dictionary = {}
+var _peddler_cart: Sprite2D
+var _peddler_departed_cart: Sprite2D
 var _occlusion := ShaderMaterial.new()
 
 func _ready() -> void:
 	encounter_sys = EncounterSystem.new()
+	encounter_sys._accum_px = GameState.encounter_partial_px
+	encounter_sys._post_cd_steps = GameState.encounter_pressure_steps
 
 	_overview_bg = Sprite2D.new()
 	_overview_bg.texture = load("res://assets/art_han25d/scenes/han_world_terrain_2720.webp")
@@ -184,7 +191,7 @@ func _ready() -> void:
 	if not bool(GameState.world_flags.get("ow_first_guide_seen", false)):
 		GameState.world_flags["ow_first_guide_seen"] = true
 		hud.show_toast("山路尽头，官道向东南延伸。")
-	AudioManager.play_bgm("town_bgm")
+	AudioManager.set_soundscape("field", "town_bgm")
 
 func _clamp_to_frontier(pt: Vector2) -> Vector2:
 	var r := WorldRegistry.ACTIVE_FRONTIER_RECT
@@ -300,6 +307,8 @@ func _build_world_exteriors_and_overview() -> void:
 			bounds = bounds.expand(pt)
 		_obstacle_bounds.append(bounds.grow(0.1))
 
+	_build_huaixu_route_pois(manifest["props"])
+
 	for prov in WorldRegistry.PROVINCES:
 		_atlas_name(prov.name, prov.pos, 16, Color("593619"), Color("ecd7ae"))
 	for pc in WorldRegistry.PLANNED_CITIES:
@@ -322,6 +331,14 @@ func _build_world_exteriors_and_overview() -> void:
 	# Live player position marker visible on M Overview (exact same coordinates!)
 	_overview_player_pin = _PlayerOverviewPin.new()
 	_overview_markers.add_child(_overview_player_pin)
+
+	for poi in WorldRegistry.ROUTE_POIS:
+		var albl := String(poi.get("atlas_label", ""))
+		if albl.is_empty():
+			continue
+		var apos: Vector2 = poi.get("atlas_pos", poi["pos"])
+		var col := Color("f6c28b") if String(poi.get("route", "")) == "ridge" else Color("f6e3b0")
+		_atlas_name(albl, apos, 12, col, Color("382210"))
 
 # Render at screen font size instead of shrinking large outlined glyphs 8.5x.
 func _atlas_name(title: String, center: Vector2, size_px: int, ink: Color, stroke: Color) -> Label:
@@ -429,6 +446,109 @@ func _place_prop(meta: Dictionary, foot: Vector2, sc: float, half_size: Vector2,
 	var footprint_scale := sc if collision_scale < 0.0 else collision_scale
 	_obstacle_polygons.append(_make_diamond(foot, half_size.x * footprint_scale, half_size.y * footprint_scale))
 
+func _add_poi_obstacle(poly: PackedVector2Array) -> void:
+	_poi_obstacle_polygons.append(poly)
+	var bounds := Rect2(poly[0], Vector2.ZERO)
+	for pt in poly:
+		bounds = bounds.expand(pt)
+	_poi_obstacle_bounds.append(bounds.grow(0.1))
+
+func _place_poi_sprite(poi_id: String, meta: Dictionary, foot: Vector2, sc: float) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = load(meta.path)
+	sp.centered = false
+	sp.position = foot
+	sp.offset = -Vector2(meta.anchor_x, meta.anchor_y)
+	sp.scale = Vector2.ONE * sc
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sp.material = _occlusion
+	_ysort_world.add_child(sp)
+	if not _poi_sprites.has(poi_id):
+		_poi_sprites[poi_id] = []
+	_poi_sprites[poi_id].append(sp)
+	return sp
+
+func _add_local_plaque(title: String, pos: Vector2, tint: Color = Color(1.0, 0.95, 0.76)) -> void:
+	var glbl := Label.new()
+	glbl.text = title
+	glbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var width := 22 + glbl.text.length() * 15
+	glbl.position = pos + Vector2(-width * 0.5, 22)
+	glbl.size = Vector2(width, 24)
+	glbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var plaque := StyleBoxFlat.new()
+	plaque.bg_color = Color("372412c4")
+	plaque.set_corner_radius_all(4)
+	glbl.add_theme_stylebox_override("normal", plaque)
+	glbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glbl.add_theme_font_override("font", UITheme.get_title_font())
+	glbl.add_theme_font_size_override("font_size", 14)
+	glbl.add_theme_color_override("font_color", tint)
+	glbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_local_labels.add_child(glbl)
+
+func _build_huaixu_route_pois(props: Dictionary) -> void:
+	# Ground earth-bank transitions mark the ridge shortcut visually without adding fake road lines.
+	_place_ground_detail(props.overworld_grass_earth_bank, Vector2(6740, 3230), 0.28)
+	_place_ground_detail(props.overworld_grass_earth_bank, Vector2(6660, 2830), 0.26)
+	var peddler_state := String(GameState.world_flags.get("huaixu_ridge_peddler", ""))
+	for poi in WorldRegistry.ROUTE_POIS:
+		var pid := String(poi["id"])
+		var pos: Vector2 = poi["pos"]
+		var ch: Vector2 = poi["collision_half"]
+		match pid:
+			"huaixu_post_station":
+				_place_ground_detail(props.overworld_grass_earth_bank, pos + Vector2(-6, 12), 0.34)
+				_place_poi_sprite(pid, props.huaixu_post_station, pos + Vector2(10, -6), 0.43)
+				_place_poi_sprite(pid, props.huaixu_station_attendant, pos + Vector2(-53, 22), 0.47)
+				_place_poi_sprite(pid, props.courier_signpost, pos + Vector2(83, 20), 0.40)
+				_add_poi_obstacle(_make_diamond(pos, ch.x, ch.y))
+				_add_poi_obstacle(_make_diamond(pos + Vector2(-53, 22), 10.0, 7.0))
+				_add_poi_obstacle(_make_diamond(pos + Vector2(83, 20), 9.0, 6.0))
+				_add_local_plaque(String(poi["name"]), pos, Color(0.98, 0.92, 0.72))
+			"huaixu_ridge_peddler":
+				_place_ground_detail(props.overworld_grass_earth_bank, pos + Vector2(4, 10), 0.32)
+				_place_poi_sprite(pid, props.overworld_boulder_cluster, pos + Vector2(-10, -3), 0.20)
+				_peddler_cart = _place_poi_sprite(pid, props.huaixu_injured_peddler, pos + Vector2(7, 6), 0.35)
+				_peddler_departed_cart = _place_poi_sprite(pid, props.grain_cart, pos + Vector2(-10, -15), 0.29)
+				_refresh_peddler_visual(peddler_state)
+				_add_poi_obstacle(_make_diamond(pos, ch.x, ch.y))
+				_add_local_plaque(String(poi["name"]), pos, Color(1.0, 0.78, 0.56))
+			"huaixu_fork_signpost":
+				_place_poi_sprite(pid, props.courier_signpost, pos, 0.46)
+				_add_poi_obstacle(_make_diamond(pos, ch.x, ch.y))
+			"huaixu_north_milestone":
+				_place_poi_sprite(pid, props.overworld_roadside_stele, pos, 0.40)
+				_add_poi_obstacle(_make_diamond(pos, ch.x, ch.y))
+	# Subtle feathered terrain textures, not an overlay route line. Preserve free cross-country travel.
+	_stamp_route_surface([Vector2(6855, 3555), Vector2(6735, 3040), Vector2(6630, 2540)], "huaixu_ridge", preload("res://assets/art_han25d/terrain/huaixu_trail_worn.webp"), 54.0, 0.66)
+	_stamp_route_surface([Vector2(6855, 3555), Vector2(7015, 3355), Vector2(7165, 3145), Vector2(7025, 2735), Vector2(6630, 2540)], "huaixu_guandao", preload("res://assets/art_han25d/terrain/huaixu_road_worn.webp"), 92.0, 0.78)
+
+func _refresh_peddler_visual(state: String) -> void:
+	if is_instance_valid(_peddler_cart):
+		_peddler_cart.visible = state.is_empty()
+	if is_instance_valid(_peddler_departed_cart):
+		_peddler_departed_cart.visible = state == "guided"
+
+func _stamp_route_surface(points: Array, region: String, tex: Texture2D, width: float, opacity: float) -> void:
+	for i in range(points.size() - 1):
+		var start: Vector2 = points[i]
+		var finish: Vector2 = points[i + 1]
+		var d := finish - start
+		var count := maxi(1, ceili(d.length() / 34.0))
+		for j in range(count + 1):
+			var at := start.lerp(finish, float(j) / float(count))
+			if _is_blocked(at) or String(WorldRegistry.get_terrain_at(at)["encounter_region"]) != region:
+				continue
+			var stamp := Sprite2D.new()
+			stamp.texture = tex
+			stamp.position = at
+			stamp.rotation = d.angle()
+			stamp.scale = Vector2(86.0, width) / tex.get_size()
+			stamp.modulate.a = opacity
+			stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			_countryside_ground_details.add_child(stamp)
+
 func _build_map_hud_controls() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 16
@@ -501,8 +621,24 @@ func set_overview_mode(enable: bool, instant: bool = false) -> void:
 		_cam_tween.tween_property(camera, "zoom", target_zoom, 0.32).set_trans(Tween.TRANS_SINE)
 		_cam_tween.tween_property(camera, "position", target_pos, 0.32).set_trans(Tween.TRANS_SINE)
 
+func _all_obstacle_count() -> int:
+	return _obstacle_polygons.size() + _poi_obstacle_polygons.size()
+
+func _get_obstacle_poly(idx: int) -> PackedVector2Array:
+	if idx < _obstacle_polygons.size():
+		return _obstacle_polygons[idx]
+	return _poi_obstacle_polygons[idx - _obstacle_polygons.size()]
+
+func _get_obstacle_bound(idx: int) -> Rect2:
+	if idx < _obstacle_bounds.size():
+		return _obstacle_bounds[idx]
+	return _poi_obstacle_bounds[idx - _obstacle_bounds.size()]
+
 func _is_blocked(pt: Vector2) -> bool:
 	for poly in _obstacle_polygons:
+		if Geometry2D.is_point_in_polygon(pt, poly):
+			return true
+	for poly in _poi_obstacle_polygons:
 		if Geometry2D.is_point_in_polygon(pt, poly):
 			return true
 	return false
@@ -513,7 +649,8 @@ func _safe_spawn(pos: Vector2) -> Vector2:
 	if not _is_blocked(pos):
 		return pos
 	var best := WorldRegistry.gate_return("huaiyin_town")
-	for poly in _obstacle_polygons:
+	for idx in _all_obstacle_count():
+		var poly := _get_obstacle_poly(idx)
 		if not Geometry2D.is_point_in_polygon(pos, poly):
 			continue
 		for i in poly.size():
@@ -530,10 +667,10 @@ func _safe_spawn(pos: Vector2) -> Vector2:
 
 func _blocking_polygon(a: Vector2, b: Vector2) -> int:
 	var segment := Rect2(a, b - a).abs()
-	for idx in _obstacle_polygons.size():
-		if not _obstacle_bounds[idx].intersects(segment, true):
+	for idx in _all_obstacle_count():
+		if not _get_obstacle_bound(idx).intersects(segment, true):
 			continue
-		var poly := _obstacle_polygons[idx]
+		var poly := _get_obstacle_poly(idx)
 		for i in poly.size():
 			if Geometry2D.segment_intersects_segment(a, b, poly[i - 1], poly[i]) != null:
 				return idx
@@ -571,7 +708,7 @@ func _path_to(dest: Vector2) -> PackedVector2Array:
 			if expanded.has(hit):
 				continue
 			expanded[hit] = true
-			for outline in Geometry2D.offset_polygon(_obstacle_polygons[hit], 7.0, Geometry2D.JOIN_MITER):
+			for outline in Geometry2D.offset_polygon(_get_obstacle_poly(hit), 7.0, Geometry2D.JOIN_MITER):
 				for pt in outline:
 					if pt != _clamp_to_frontier(pt) or _is_blocked(pt):
 						continue
@@ -652,13 +789,15 @@ func _process(delta: float) -> void:
 		_terrain_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.36) if bool(th_lbl["is_danger"]) else Color(0.95, 0.90, 0.78))
 
 	if moved_dist > 0.0:
-		AudioManager.player_step(moved_dist, move_speed * 0.32, "grass")
+		AudioManager.player_step(moved_dist, move_speed * 0.32, String(terrain.get("surface", "grass")))
 		_update_occlusion()
 		var steps_d := moved_dist / WorldRegistry.LOGICAL_STEP_PX
 		logical_steps_walked += steps_d
 		TradeSystem.on_world_travel_steps(GameState, steps_d)
 		var region_id := String(terrain.get("encounter_region", "cloud_valley_road"))
 		var enc := encounter_sys.tick_movement(region_id, moved_dist)
+		GameState.encounter_partial_px = encounter_sys._accum_px
+		GameState.encounter_pressure_steps = encounter_sys._post_cd_steps
 		if bool(enc.get("triggered", false)):
 			present_wild_encounter(enc)
 
@@ -753,9 +892,22 @@ func _on_stele(at: Vector2) -> bool:
 	# transparent corners, without changing scroll-table hotspots elsewhere.
 	return _stele.is_pixel_opaque(_stele.to_local(to_global(at)))
 
+func _on_poi(poi_id: String, at: Vector2) -> bool:
+	var sprites: Array = _poi_sprites.get(poi_id, [])
+	for sp in sprites:
+		if is_instance_valid(sp) and sp.visible and sp.is_pixel_opaque(sp.to_local(to_global(at))):
+			return true
+	return false
+
 func _gate_at(at: Vector2) -> String:
 	if _on_stele(at):
 		return "runan_star_stele"
+	for poi in WorldRegistry.ROUTE_POIS:
+		if not bool(poi.get("interactive", false)):
+			continue
+		var pid := String(poi["id"])
+		if at.distance_to(Vector2(poi["pos"])) <= 38.0 or _on_poi(pid, at):
+			return pid
 	for n in WorldRegistry.ACCESSIBLE_NODES:
 		if n.id == "runan_star_stele":
 			continue
@@ -774,6 +926,9 @@ func cursor_at(screen: Vector2) -> String:
 	var gate := _gate_at(at)
 	if gate == "runan_star_stele":
 		return "pickup" if _nearby_gate().get("id") == gate else "treasure"
+	var poi := WorldRegistry.get_route_poi(gate)
+	if not poi.is_empty():
+		return String(poi.get("cursor", "pickup"))
 	if not gate.is_empty():
 		return "door"
 	return "forbidden" if _is_blocked(at) else "default_hand"
@@ -832,7 +987,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _nearby_gate().get("id") == gate:
 			trigger_location(gate)
 		else:
-			_walk_to(WorldRegistry.get_accessible_node(gate).gate_pos, gate)
+			var poi := WorldRegistry.get_route_poi(gate)
+			if not poi.is_empty():
+				_walk_to(Vector2(poi["interact_pos"]), gate)
+			else:
+				_walk_to(WorldRegistry.get_accessible_node(gate).gate_pos, gate)
 
 func _nearby_gate() -> Dictionary:
 	var best := {}
@@ -842,6 +1001,14 @@ func _nearby_gate() -> Dictionary:
 		if d < best_d and _clear_segment(player.position, n["gate_pos"]):
 			best_d = d
 			best = n
+	for poi in WorldRegistry.ROUTE_POIS:
+		if not bool(poi.get("interactive", false)):
+			continue
+		var target_pt: Vector2 = poi["interact_pos"]
+		var d := player.position.distance_to(target_pt)
+		if d < minf(best_d, 108.0) and _clear_segment(player.position, target_pt):
+			best_d = d
+			best = poi
 	return best
 
 func _interact_nearest_gate() -> void:
@@ -867,6 +1034,10 @@ func trigger_location(node_id: String) -> void:
 			SceneRouter.enter_subscene("huaiyin_town", Vector2(930, 650), "overworld_map", Vector2(6855, 3575), "SW", "huaiyin_gate")
 		"runan_star_stele":
 			_inspect_runan_star_stele()
+		"huaixu_post_station":
+			_interact_huaixu_post_station()
+		"huaixu_ridge_peddler":
+			_interact_huaixu_ridge_peddler()
 		"gudu_battle":
 			GameState.player_dir = "NE"
 			SceneRouter.go_to("gudu_ford", Vector2(388,1346))
@@ -898,8 +1069,102 @@ func _inspect_runan_star_stele() -> void:
 			"text": "拨开荒林藤蔓，石碑上赫然刻着「天玑」星图！拓下【星碑拓片·天玑】收入行囊，拓边还有两道残缺的星轨。"
 		}])
 
+func _interact_huaixu_post_station() -> void:
+	var p_cur := "res://assets/art_han25d/portraits/huaixu_station_attendant.webp"
+	var gold_now := int(GameState.gold)
+	var rest_label := "【投宿歇脚 · 付 15 两】整队歇息，气血与内力回满（现有 %d 两）" % gold_now
+	dialogue.start_dialogue([{
+		"speaker": "十里驿亭 · 亭卒",
+		"title": "许槐官道 · 十里驿亭",
+		"portrait": p_cur,
+		"text": "远客歇脚？此处正卡在槐荫与许昌官道中段，东边平阔、巡骑常过。要热茶粗饭打尖回气，十五两银子管够；也可打听西面槐岗野径的近况。",
+		"choices": [
+			{"id": "post_rest_15", "label": rest_label, "style": "jade"},
+			{"id": "post_road_intel", "label": "【打听路况】问清官道与槐岗野径近况"},
+			{"id": "post_leave", "label": "暂且赶路"}
+		]
+	}])
+
+func _interact_huaixu_ridge_peddler() -> void:
+	var p_lin := "res://assets/art_han25d/portraits/lin_qingyun.webp"
+	var state := String(GameState.world_flags.get("huaixu_ridge_peddler", ""))
+	if GameState.claimed_rewards.has("huaixu_ridge_peddler") or not state.is_empty():
+		var msg := "塌坡旁只余深浅车辙。早先那位货郎绘下的暗哨草图依然管用，走槐岗野径已稳妥许多。"
+		if state == "guided":
+			msg = "塌坡旁的货车已经移往路侧。那日雇脚夫绕开游哨后，货郎一家也已平安下坡。"
+		elif state == "ignored":
+			msg = "乱石塌坡旁空荡荡的，只余几道仓促离去的车辙。"
+		dialogue.start_dialogue([{
+			"speaker": "{player_name}",
+			"title": "槐岗塌坡",
+			"portrait": p_lin,
+			"text": msg
+		}])
+		return
+	var balm_cnt := GameState.get_item_count("jinchuang_balm")
+	var choices: Array = []
+	if balm_cnt > 0:
+		choices.append({"id": "peddler_give_balm", "label": "【赠金疮药救伤】匀 1 包金疮药止血（剩 %d）→ 获野径暗哨避险图（长久降险）" % balm_cnt, "style": "jade"})
+	choices.append({"id": "peddler_hire_porter", "label": "【付 20 两请无伤脚夫引路】货郎留坡候救，脚夫带你绕开本趟游哨（28 步冷却，现有 %d 两）" % int(GameState.gold)})
+	choices.append({"id": "peddler_ignore", "label": "【自顾赶路】眼下自顾不暇，绕坡而去"})
+	choices.append({"id": "peddler_defer", "label": "【暂缓决定】先查点行囊再说"})
+	dialogue.start_dialogue([{
+		"speaker": "塌坡货郎",
+		"title": "槐岗野径 · 翻车货郎",
+		"portrait": "res://assets/art_han25d/portraits/huaixu_peddler.webp",
+		"text": "哎哟……抄这条槐岗近道图省十来步，不想车轮压塌了乱石，腿骨擦破流血动弹不得。我这随行脚夫熟记坡上流寇暗哨，我自个儿走不了路，少侠若肯匀包金疮药，我把各处暗哨画给你往后长久避险；或者出二十两脚钱，让我家无伤的脚夫送你绕过眼下这片游哨！",
+		"choices": choices
+	}])
+
 func _on_dialogue_choice(choice_id: String) -> void:
 	match choice_id:
+		"post_rest_15":
+			if GameState.gold >= 15:
+				GameState.gold -= 15
+				GameState.heal_party_full()
+				AudioManager.play_sfx("item")
+				hud.show_toast("付 15 两在十里驿亭歇脚整顿，全队气血与内力已回满！（余 %d 两）" % int(GameState.gold))
+			else:
+				hud.show_toast("随身银两不足 15 两，驿亭不赊账。")
+		"post_road_intel":
+			var th := EncounterSystem.assess_threat(GameState, "huaixu_ridge")
+			var cd_txt := "你身上尚余 %d 步避敌空当。" % GameState.encounter_cooldown if GameState.encounter_cooldown > 0 else "眼下沿途并无避敌空当，离了安全地界便可能撞见游哨。"
+			var ridge_note := "西面槐岗野径经货郎点明暗哨后，游寇已少拦路，但仍有二阶伏兵。" if String(GameState.world_flags.get("huaixu_ridge_peddler", "")) == "scouted" else "西面槐岗野径直连两城、约少走十一二步，但乱石多伏哨（推荐 Lv.2–3），中段塌坡近来还有货郎翻车。"
+			var advise := "看你们如今战力（均级 Lv.%.1f），贸然穿野径恐吃亏，走东边官道更稳妥。" % float(th["avg_lv"]) if bool(th["is_danger"]) else "以你们眼下的身手（均级 Lv.%.1f），两条路皆可量力择行。" % float(th["avg_lv"])
+			dialogue.start_dialogue([{
+				"speaker": "十里驿亭 · 亭卒",
+				"title": "实况路报",
+				"portrait": "res://assets/art_han25d/portraits/huaixu_station_attendant.webp",
+				"text": "东边许槐官道全程约四十余步，巡骑常过、偶见散匪；%s\n%s %s" % [ridge_note, advise, cd_txt]
+			}])
+		"peddler_give_balm":
+			if not GameState.claimed_rewards.has("huaixu_ridge_peddler") and GameState.remove_item("jinchuang_balm", 1):
+				GameState.claim_reward_once("huaixu_ridge_peddler", {})
+				GameState.world_flags["huaixu_ridge_peddler"] = "scouted"
+				_refresh_peddler_visual("scouted")
+				AudioManager.play_sfx("item")
+				hud.show_toast("赠出金疮药一包，获绘明暗哨的野径避险图——此后走槐岗野径遇敌率长久降低！")
+			else:
+				hud.show_toast("行囊中并无金疮药，或此事已经了结。")
+		"peddler_hire_porter":
+			if GameState.claimed_rewards.has("huaixu_ridge_peddler"):
+				return
+			if GameState.gold >= 20:
+				GameState.gold -= 20
+				GameState.claim_reward_once("huaixu_ridge_peddler", {})
+				GameState.world_flags["huaixu_ridge_peddler"] = "guided"
+				_refresh_peddler_visual("guided")
+				GameState.encounter_cooldown = maxi(GameState.encounter_cooldown, 28)
+				AudioManager.play_sfx("click")
+				hud.show_toast("付 20 两请同行无伤脚夫带你绕开本趟游哨（货郎留坡候救），获 28 步避敌冷却！")
+			else:
+				hud.show_toast("随身银两不足 20 两，可改日备药或绕东边官道。")
+		"peddler_ignore":
+			if not GameState.claimed_rewards.has("huaixu_ridge_peddler"):
+				GameState.claim_reward_once("huaixu_ridge_peddler", {})
+				GameState.world_flags["huaixu_ridge_peddler"] = "ignored"
+				_refresh_peddler_visual("ignored")
+				hud.show_toast("绕过槐岗塌坡继续赶路。")
 		"wild_skirmish_now":
 			launch_wild_encounter(["blade_bandit", "forest_archer"], "mountain_woodland")
 		"enc_fight":

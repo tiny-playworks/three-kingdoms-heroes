@@ -61,8 +61,9 @@ func _show(index: int) -> void:
 			label(body,"已单独指定采样的美术沿用原设置。全屏随显示器，窗口尺寸在切回窗口时生效。",16)
 		1:
 			for k in Preferences.BUSES:
-				var line := _line({"master":"总音量","music":"乐曲","effects":"环境与音效","voices":"战斗人声"}[k])
+				var line := _line({"master":"总音量","music":"乐曲","ambience":"环境声","effects":"音效","voices":"战斗人声"}[k])
 				var slider := HSlider.new()
+				slider.name = "Volume_" + k
 				slider.size_flags_horizontal = SIZE_EXPAND_FILL
 				slider.size_flags_vertical = SIZE_SHRINK_CENTER
 				slider.value = Preferences.options[k]
@@ -74,7 +75,7 @@ func _show(index: int) -> void:
 					Preferences.options[k] = int(value)
 					_save()
 				)
-			label(body,"拖至最左静音。战斗人声指角色出招时的发力声。",17)
+			label(body,"拖至最左静音。乐曲与环境声独立；战斗人声指角色出招时的发力声。",17)
 		2:
 			var grid := GridContainer.new()
 			grid.columns = 4

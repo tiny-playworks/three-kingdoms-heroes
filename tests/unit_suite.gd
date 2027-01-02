@@ -363,7 +363,17 @@ func _run_all() -> void:
 		if key in ["bowl_tap", "bowl_ring"]:
 			if not (am._streams[key] is AudioStreamWAV and path.is_empty()):
 				rejected.append(key)
-		elif not (key in am.SFX_KEYS and path == am.SFX_DIR + key + ".ogg" and not am._streams[key].loop):
+		elif key in am.AMB_KEYS:
+			var amb_stream = am._streams[key]
+			var amb_ok: bool = (amb_stream is AudioStreamWAV and path == am.SFX_DIR + key + ".wav" and amb_stream.loop_mode == AudioStreamWAV.LOOP_FORWARD) or (amb_stream is AudioStreamOggVorbis and path == am.SFX_DIR + key + ".ogg" and amb_stream.loop)
+			if not amb_ok:
+				rejected.append(key)
+		elif key in am.SFX_KEYS:
+			var sfx_stream = am._streams[key]
+			var sfx_ok: bool = (sfx_stream is AudioStreamOggVorbis and path == am.SFX_DIR + key + ".ogg" and not sfx_stream.loop) or (sfx_stream is AudioStreamWAV and path == am.SFX_DIR + key + ".wav" and sfx_stream.loop_mode == AudioStreamWAV.LOOP_DISABLED)
+			if not sfx_ok:
+				rejected.append(key)
+		else:
 			rejected.append(key)
 	_check(rejected.is_empty(), "Only approved effects outside the three scores. Unexpected keys %s" % [rejected])
 	_check(am._streams.bowl_tap.get_length() < 0.15 and am._streams.bowl_ring.get_length() > 0.39, "Distinct short and sustained bowl contacts")

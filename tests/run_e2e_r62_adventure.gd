@@ -132,14 +132,14 @@ func _ui() -> void:
 			await _button(b)
 			break
 	var sliders := Preferences.overlay.find_children("*","HSlider",true,false)
-	await _check(sliders.size() == 4,"four sliders")
-	for i in 4:
+	await _check(sliders.size() == Preferences.BUSES.size(),"one slider per audio bus")
+	for i in Preferences.BUSES.size():
 		var rect: Rect2 = sliders[i].get_global_rect()
 		var bus := AudioServer.get_bus_index(Preferences.BUSES.values()[i])
 		await _click(Vector2(rect.position.x+1,rect.get_center().y))
 		await _check(AudioServer.is_bus_mute(bus),"mute bus %d" % i)
 	await _snap("muted")
-	for i in 4:
+	for i in Preferences.BUSES.size():
 		var rect: Rect2 = sliders[i].get_global_rect()
 		await _click(Vector2(rect.end.x-1,rect.get_center().y))
 		await _check(not AudioServer.is_bus_mute(AudioServer.get_bus_index(Preferences.BUSES.values()[i])),"restore test bus %d" % i)

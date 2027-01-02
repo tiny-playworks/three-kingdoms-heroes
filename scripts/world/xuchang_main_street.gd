@@ -438,6 +438,7 @@ func _trigger_interact(id: String) -> void:
 				_play_resident_action(_npc_gate_guard, "passcheck_SE", "SE", Vector2(80,245), [0.25, 0.25, 0.45, 0.30])
 			var lines := ForgeQueue.talk_gate_guard()
 			lines[0].choices = [
+				{"id": "walk_south_intel", "label": "打听出南门往槐荫镇的路况"},
 				{"id": "walk_clerk", "label": "问路 · 沿街走到程简的配给案前"},
 				{"id": "walk_bookshop", "label": "问路 · 走到文渊书肆门前"},
 				{"id": "walk_armory", "label": "问路 · 走到百工甲兵铺门前"},
@@ -550,6 +551,9 @@ func _inspect_notice_board() -> void:
 	if bool(GameState.world_flags.get("xuchang_case_resolved", false)):
 		body = "旧日伪造的《征调军粮令》已被撤下，换作新贴的《豫州救荒开仓安民榜》。"
 	body += ForgeQueue.notice_board_extra_line()
+	var scouted := String(GameState.world_flags.get("huaixu_ridge_peddler", "")) == "scouted"
+	var ridge_status := "近日已有行客摸清野径暗哨，险情稍减但仍须戒备。" if scouted else "野径中段塌坡险峻、游哨频出（推荐 Lv.2–3），行旅量力择道。"
+	body += "\n\n【南道驿况】出南门往槐荫镇分两路：东绕「许槐官道」经「十里驿亭」约四十余步，巡骑常过，驿亭付十五两可歇脚回气；直南「槐岗野径」约三十步，%s" % ridge_status
 	dialogue.start_dialogue([{
 		"speaker": "{player_name}", "title": "许昌官府布告栏", "portrait": p_lin,
 		"text": body
@@ -915,6 +919,16 @@ func _on_dialogue_choice(choice_id: String) -> void:
 		_refresh_xuchang_visuals()
 		return
 	match choice_id:
+		"walk_south_intel":
+			var th := EncounterSystem.assess_threat(GameState, "huaixu_ridge")
+			var scouted := String(GameState.world_flags.get("huaixu_ridge_peddler", "")) == "scouted"
+			var ridge_txt := "直南槐岗野径约三十步，暗哨虽被摸清了些，仍有二阶游哨出没。" if scouted else "直南槐岗野径约三十步，虽近十来步但多乱石伏哨（推荐 Lv.2–3），中段塌坡还有货郎受困。"
+			var tip := "你眼下均级 Lv.%.1f，回槐荫建议绕东边官道。" % float(th["avg_lv"]) if bool(th["is_danger"]) else "你如今均级 Lv.%.1f，两条路可按盘缠与脚程自择。" % float(th["avg_lv"])
+			dialogue.start_dialogue([{
+				"speaker": "南门军吏", "title": "许昌南门 · 南道路况",
+				"portrait": "res://assets/art_han25d/portraits/xuchang_gate_guard.webp",
+				"text": "出南门往南去槐荫镇：东绕许槐官道经十里驿亭约四十余步，官军巡骑常过，驿亭十五两管歇脚回气；%s %s" % [ridge_txt, tip]
+			}])
 		"walk_clerk":
 			_direct_walk(_npc_cheng.position + CLERK_APPROACH)
 		"walk_bookshop":

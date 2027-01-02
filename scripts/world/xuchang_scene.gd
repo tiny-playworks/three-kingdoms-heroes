@@ -14,6 +14,9 @@ var _speaker: CharacterActor
 func _zoom() -> float:
 	return STREET_ZOOM if _street else 2.24
 
+func _scene_soundscape() -> String:
+	return "street" if _street else "interior"
+
 func _path_pitch() -> int:
 	return 20 if _street else 8
 
